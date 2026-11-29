@@ -1,0 +1,3 @@
+### Corrigé
+
+- **Pluie dans l'heure : plus de « pas de données » fugace ni d'avertissement « source_lue is undefined »** : quand un déclencheur du capteur `sensor.tab5_pluie_dans_l_heure` arrivait pendant que le passage précédent attendait encore sa requête de pluie (« Already running » dans le journal), Home Assistant 2026.8 à 2026.11 mettait quand même le capteur à jour sans les variables de ses actions : la carte pluie passait un instant à « pas de données » et le journal écrivait « 'source_lue' is undefined ». Le capteur garde alors son état, ses barres et sa source, que le passage en cours remplace juste après (`packages/tab5_meteo_sources.yaml`). Le repli de Vigie sur Open-Meteo ([ADR-0085](docs/decisions/0085-vigie-rain-open-meteo-fallback.md)) ne change pas.

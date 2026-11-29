@@ -284,3 +284,39 @@ def test_vigie_liste_de_5_min_vide_lit_les_15_min():
     """Une liste de pas de 5 min vide ne cache plus les pas de 15 min (même règle que le repli)."""
     serie = _serie("Vigie", _vigie([], [0.0, 0.5, 2.0, 0.0]))
     assert serie == _serie("Vigie", _vigie(None, [0.0, 0.5, 2.0, 0.0])) and len(serie) == 4, serie
+
+class _This:
+    """`this` des modèles d'entité de HA : l'état et les attributs actuels du capteur."""
+
+    def __init__(self, state, attributes):
+        self.state = state
+        self.attributes = attributes
+
+
+def test_mise_a_jour_sans_les_actions_garde_l_etat_d_avant():
+    """« Already running » (journal de HA du 29/11/2026, « 'source_lue' is undefined ») : HA
+    2026.8 à 2026.11 met le capteur à jour sans les variables des actions quand un déclencheur
+    tombe pendant le passage précédent. Le capteur garde alors son état, ses barres et sa source
+    au lieu de passer un instant à « pas de données » ; le passage en cours écrit juste après."""
+    _, capteur = _capteur_pluie()
+    avant = _This("@2,1795980600", {"barres": "0|0;1|0;2|2;3|2;4|0;5|0;6|0;7|0;8|0;",
+                                    "source": "Open-Meteo"})
+    for choix, mf_pluie in [("Vigie", ""), ("Météo-France", "sensor.paris_next_rain"), ("None", "")]:
+        variables = {"source": _source(choix, mf_pluie), "mf_pluie": mf_pluie, "this": avant}
+        assert _rendre(capteur["state"], choix=choix, **variables) == avant.state, choix
+        assert _rendre(capteur["attributes"]["barres"], choix=choix, **variables) == avant.attributes["barres"]
+        assert _rendre(capteur["attributes"]["source"], choix=choix, **variables) == "Open-Meteo"
+    # Premier passage sans état d'avant (capteur neuf, « unknown ») : « pas de données », comme avant.
+    neuf = _This("unknown", {})
+    variables = {"source": "Vigie", "mf_pluie": "", "this": neuf}
+    assert _rendre(capteur["state"], **variables) == "@-1,0"
+    assert _rendre(capteur["attributes"]["barres"], **variables) == "".join(f"{i}|0;" for i in range(9))
+    assert _rendre(capteur["attributes"]["source"], **variables) == "Vigie"
+
+
+def test_passage_complet_ne_lit_pas_this():
+    """Passage normal (actions faites) : `this` n'est jamais lu (StrictUndefined le relèverait)."""
+    _, capteur = _capteur_pluie()
+    variables = {"source": "Vigie", "mf_pluie": "", "serie": None, "source_lue": "Vigie"}
+    assert _rendre(capteur["state"], **variables) == "@-1,0"
+    assert _rendre(capteur["attributes"]["source"], **variables) == "Vigie"
