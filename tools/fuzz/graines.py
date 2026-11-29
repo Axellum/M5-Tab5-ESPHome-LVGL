@@ -47,6 +47,7 @@ FAMILLES = [
     ("F", "tab5_maj_voiture_jour", ("rang", "debut", "valeurs")),
     ("G", "tab5_maj_voiture_trajets", ("rang", "payload")),
     ("H", "tab5_maj_voiture_bilan", ("vue", "debut", "payload")),
+    ("I", "tab5_maj_normale", "payload"),
 ]
 
 
@@ -75,6 +76,12 @@ def graines() -> dict[str, bytes]:
 # Cas limites des cinq défauts corrigés après le lot F (tools/test_parse.cpp, « [corrigé] ») :
 # le fuzz part aussi de ces chemins-là, pas seulement des payloads valides.
 LIMITES = [
+    # Page « Normale » du popup Météo (ADR-0087) : dates impossibles ou d'une année seule, nombres hors bornes
+    # ou illisibles, station hors des polices, un payload court, des champs en trop.
+    ("I", "normale_bornes", "heat_record|13|1e99|-61|nan|inf|60|-60|61|2022|-5.7|2026-02-30|-1|2001|1799-01-01|"
+                            "Saint-Étienne łódź|1001"),
+    ("I", "normale_courte", "near_normal|6"),
+    ("I", "normale_trop", "above_normal|11|||||15.4|7.9||||||||x|2.4|9|9|9|9|9"),
     ("0", "heures_illisibles", "abc|10:00|sunny|nan|inf;|11:00|rainy|1e99|-1e99;2|12:00|sunny|-100.5|1000.5;"),
     ("1", "jours_illisibles", "x|Auj|rainy|inf|nan|0|0|0|;0|Auj|a|1|1e99|0|0|0|08:00-16:00;"),
     ("2", "vigilance_champs_vides", "@-1,0|Jaune||Orange||||Rouge|||||"),

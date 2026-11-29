@@ -105,6 +105,10 @@ GRAINES: dict[str, dict[str, str]] = {
     # kWh / 100 km estimé, sept km par jour et sept kWh par jour (vide : un jour sans relevé).
     "tab5_maj_voiture_trajets": {"rang": "1",
                                  "payload": "2026-11-04|41280|600|18.6|62;81;47;112;74;38;5|0;0;19.8;11;0;0;12.4"},
+    # La normale du mois (page « Normale » du popup Météo, ADR-0087) : verdict, mois, écarts, journée, normales,
+    # records et leurs dates, pluie, station et sa distance (Biarritz, le 22/11/2026).
+    "tab5_maj_normale": {"payload": "above_normal|11|2.7|5.4|18.1|13.3|15.4|7.9|27.8|2020-11-01|-5.7|1988-11-23|"
+                                    "14.7|74.6|1967-11-05|Biarritz-Pays-Basque|2.4"},
     "tab5_maj_energie_historique": {"vue": "heures", "debut": "2026-06-16",
                                     "valeurs": "0;0;0;0;0;0;0.05;0.4;1.1;1.9;2.6;3;3.1;;;;;;;;;;;"},
     # Pages « Aujourd'hui » et « Bilan » (ADR-0058) : les 24 valeurs de prevu et de clair, un créneau,

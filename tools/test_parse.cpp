@@ -2667,6 +2667,134 @@ static void test_trajets_lire() {
            "trajets : une lecture repart d'un état neuf");
 }
 
+// ─── 22. Normale du mois (page « Normale » du popup Météo, ADR-0087) ───
+static void test_normale_lire() {
+    // Biarritz, le 22/11/2026 : les chiffres réels du capteur « Écart à la normale » de Vigie.
+    const char* biarritz =
+        "above_normal|11|2.7|5.4|18.1|13.3|15.4|7.9|27.8|2020-11-01|-5.7|1988-11-23|14.7|74.6|"
+        "1967-11-05|Biarritz-Pays-Basque|2.4";
+    NormaleLue n;
+    expect(normale_lire(ch(biarritz), n) && n.presente && n.verdict == NormaleVerdict::PLUS_DOUX && n.mois == 11 &&
+               proche(n.ecart_jour, 2.7f) && proche(n.ecart_nuit, 5.4f) && proche(n.maxi, 18.1f) &&
+               proche(n.mini, 13.3f) && proche(n.normale_max, 15.4f) && proche(n.normale_min, 7.9f) &&
+               proche(n.record_chaud, 27.8f) && proche(n.record_froid, -5.7f) && proche(n.pluie, 14.7f) &&
+               proche(n.record_pluie, 74.6f) && proche(n.distance_km, 2.4f),
+           "normale : le payload complet de Biarritz");
+    expect(n.date_chaud.annee == 2020 && n.date_chaud.mois == 11 && n.date_chaud.jour == 1 &&
+               n.date_froid.annee == 1988 && n.date_froid.jour == 23 && n.date_pluie.annee == 1967 &&
+               n.date_pluie.mois == 11 && n.date_pluie.jour == 5 && std::strcmp(n.station, "Biarritz-Pays-Basque") == 0,
+           "normale : les dates des records (1967 compris) et la station");
+    // Les verdicts du capteur, un inconnu ou vide = pas de jugement (la page reste, son titre dit le mois).
+    const char* codes[] = {"heat_record", "cold_record", "below_normal", "near_normal", "bizarre", ""};
+    const NormaleVerdict attendus[] = {NormaleVerdict::RECORD_CHALEUR, NormaleVerdict::RECORD_FROID,
+                                       NormaleVerdict::PLUS_FRAIS, NormaleVerdict::NORMALE, NormaleVerdict::AUCUN,
+                                       NormaleVerdict::AUCUN};
+    for (int i = 0; i < 6; i++) {
+        const std::string p = std::string(codes[i]) + "|7|||||22.6|14.4";
+        expect(normale_lire(ch(p.c_str()), n) && n.verdict == attendus[i] && std::isnan(n.maxi) &&
+                   std::isnan(n.ecart_jour) && n.date_chaud.annee == 0 && n.station[0] == '\0',
+               "normale : verdict lu, le reste inconnu (jamais 0)");
+    }
+    // Une année seule, une date impossible, des nombres hors bornes ou illisibles : inconnus.
+    expect(normale_lire(ch("|2|||1e99|nan|10|2|61|2022|-60|2026-02-30|-1|2001|1850-02-29|X|1001"), n) &&
+               n.date_chaud.annee == 2022 && n.date_chaud.mois == 0 && n.date_chaud.jour == 0 &&
+               n.date_froid.annee == 0 && std::isnan(n.maxi) && std::isnan(n.mini) && std::isnan(n.record_chaud) &&
+               proche(n.record_froid, -60.0f) && std::isnan(n.pluie) && std::isnan(n.record_pluie) &&
+               n.date_pluie.annee == 0 && std::isnan(n.distance_km),
+           "normale : bornes, année seule, 30 février et 29 février 1850 refusés");
+    // Sans mois ou sans l'une des deux normales, ou vide : pas de normales (la page et son onglet disparaissent).
+    expect(!normale_lire(ch(""), n) && !n.presente && !normale_lire(Champ{nullptr, 3}, n) &&
+               !normale_lire(ch("above_normal|0|2.7|5.4|18.1|13.3|15.4|7.9"), n) &&
+               !normale_lire(ch("above_normal|13|2.7|5.4|18.1|13.3|15.4|7.9"), n) &&
+               !normale_lire(ch("above_normal|11|2.7|5.4|18.1|13.3|15.4|"), n) && !n.presente && n.mois == 0 &&
+               !normale_lire(ch("above_normal|11"), n),
+           "normale : pas de normales sans mois ou sans les deux normales");
+    // Un payload plus long (champs ajoutés plus tard) : la fin est ignorée.
+    const std::string long_ = std::string(biarritz) + "|1200|nouveau";
+    expect(normale_lire(ch(long_.c_str()), n) && proche(n.distance_km, 2.4f), "normale : champs en plus ignorés");
+}
+
+static void test_normale_echelle() {
+    NormaleLue n;
+    normale_lire(ch("above_normal|11|2.7|5.4|18.1|13.3|15.4|7.9|27.8|2020-11-01|-5.7|1988-11-23"), n);
+    const NormaleEchelle e = normale_echelle(n);
+    // De −5,7 à 27,8 : 33,5 °C d'écart, 2,68 de marge de chaque côté.
+    expect(std::fabs(e.bas - (-8.38f)) < 0.01f && std::fabs(e.haut - 30.48f) < 0.01f && e.pas == 5,
+           "échelle : bornée par les records, avec sa marge");
+    normale_lire(ch("|7|||||15|14"), n);
+    const NormaleEchelle s = normale_echelle(n);
+    expect(proche(s.haut - s.bas, 10.0f) && proche((s.haut + s.bas) / 2.0f, 14.5f), "échelle : 10 °C au moins");
+    normale_lire(ch("|1|||||-10|-20|40|1900|-50|1900"), n);
+    expect(normale_echelle(n).pas == 10, "échelle : pas de 10 °C au-delà de 60 °C");
+    const NormaleEchelle vide = normale_echelle(NormaleLue{});
+    expect(proche(vide.bas, 0.0f) && proche(vide.haut, 10.0f) && vide.pas == 5, "échelle : rien de connu");
+}
+
+static void test_etiquettes_etaler() {
+    // Trois étiquettes de 200 px qui se chevauchent au milieu d'une ligne de 1000 : poussées de part et d'autre.
+    const int32_t c[3] = {500, 450, 560}, w[3] = {200, 200, 200};
+    int32_t g[3] = {};
+    expect(etiquettes_etaler(c, w, 3, 1000, 20, g), "étiquettes : elles tiennent");
+    expect(g[1] + 200 + 20 <= g[0] && g[0] + 200 + 20 <= g[2] && g[1] >= 0 && g[2] + 200 <= 1000,
+           "étiquettes : dans l'ordre des centres, sans se toucher, dans la ligne");
+    // Près des bords : gardées dans la ligne.
+    const int32_t c2[2] = {10, 995}, w2[2] = {100, 100};
+    int32_t g2[2] = {};
+    expect(etiquettes_etaler(c2, w2, 2, 1000, 10, g2) && g2[0] == 0 && g2[1] == 900, "étiquettes : bornées aux bords");
+    // Trop larges ensemble : faux, chacune centrée et bornée.
+    const int32_t c3[2] = {300, 320}, w3[2] = {600, 600};
+    int32_t g3[2] = {};
+    expect(!etiquettes_etaler(c3, w3, 2, 1000, 10, g3) && g3[0] == 0 && g3[1] == 20, "étiquettes : elles ne tiennent pas");
+    expect(!etiquettes_etaler(c3, w3, 0, 1000, 10, g3) && !etiquettes_etaler(nullptr, w3, 2, 1000, 10, g3),
+           "étiquettes : rien à étaler");
+}
+
+static void test_normale_textes() {
+    char b[24];
+    normale_nombre(b, sizeof(b), 2.7f, true);
+    expect(std::strcmp(b, "+2,7") == 0, "nombre : virgule et signe plus");
+    normale_nombre(b, sizeof(b), -5.7f, true);
+    expect(std::strcmp(b,
+                       "\xE2\x88\x92"
+                       "5,7") == 0,
+           "nombre : vrai signe moins");
+    normale_nombre(b, sizeof(b), -0.04f, true);
+    expect(std::strcmp(b, "0,0") == 0, "nombre : un zéro arrondi n'a pas de signe");
+    normale_nombre(b, sizeof(b), 15.4f, false);
+    expect(std::strcmp(b, "15,4") == 0, "nombre : sans signe");
+    normale_nombre(b, sizeof(b), NAN, true);
+    expect(b[0] == '\0', "nombre : inconnu");
+    normale_nombre(b, sizeof(b), 1e7f, true);
+    expect(b[0] == '\0', "nombre : hors bornes");
+
+    expect(normale_date_texte(NormaleDate{2020, 11, 1}) == "1er novembre 2020" &&
+               normale_date_texte(NormaleDate{1988, 11, 23}) == "23 novembre 1988" &&
+               normale_date_texte(NormaleDate{2022, 0, 0}) == "2022" && normale_date_texte(NormaleDate{}).empty(),
+           "date : « 1er », le mois en toutes lettres, l'année seule");
+
+    NormaleLue n;
+    normale_lire(ch("above_normal|11|2.7|5.4|18.1|13.3|15.4|7.9"), n);
+    expect(normale_titre(n) == "Plus doux que la normale de novembre", "titre : plus doux");
+    expect(normale_ecarts_texte(n) == "+2,7\xC2\xB0 le jour, +5,4\xC2\xB0 la nuit", "écarts : le jour et la nuit");
+    normale_lire(ch("below_normal|4|-1.2||10||15.4|7.9"), n);
+    expect(normale_titre(n) == "Plus frais que la normale d'avril", "titre : élision d'avril");
+    expect(normale_ecarts_texte(n) ==
+               "\xE2\x88\x92"
+               "1,2\xC2\xB0 le jour",
+           "écarts : le jour seul");
+    normale_lire(ch("heat_record|8||0.4|||15.4|7.9"), n);
+    expect(normale_titre(n) == "Record de chaleur d'août battu" && normale_ecarts_texte(n) == "+0,4\xC2\xB0 la nuit",
+           "titre : record de chaleur, la nuit seule");
+    normale_lire(ch("cold_record|10|||||15.4|7.9"), n);
+    expect(normale_titre(n) == "Record de froid d'octobre battu" && normale_ecarts_texte(n).empty(),
+           "titre : record de froid, aucun écart");
+    normale_lire(ch("near_normal|6|0.3|-0.6|||22.6|14.4"), n);
+    expect(normale_titre(n) == "Dans la normale de juin", "titre : dans la normale");
+    normale_lire(ch("|12|||||9|3"), n);
+    expect(normale_titre(n) == "Normales de décembre", "titre : sans jugement");
+    expect(normale_titre(NormaleLue{}).empty() && normale_ecarts_texte(NormaleLue{}).empty(), "titre : sans normales");
+}
+
 int main() {
     setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);  // Europe/Paris, comme le firmware
     tzset();
@@ -2731,6 +2859,10 @@ int main() {
     test_conso_jour();
     test_trajets_lire();
     test_voiture_bilan();
+    test_normale_lire();
+    test_normale_echelle();
+    test_etiquettes_etaler();
+    test_normale_textes();
     test_payloads_ha();
 
     std::printf("=== %s (%d OK, %d FAIL) ===\n", g_fail ? "FAILED" : "ALL PASSED", g_ok, g_fail);

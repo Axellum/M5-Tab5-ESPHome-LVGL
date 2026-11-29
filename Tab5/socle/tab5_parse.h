@@ -1488,3 +1488,84 @@ VoitureBilanTotal voiture_bilan_total(const VoitureBilanLu& b);
 // Ce que pèse chaque voiture dans la maison (0..100, `part` répartie à l'énergie de chacune) ; NAN pour
 // une voiture absente ou quand la part de la maison est inconnue. Le total des deux ne dépasse pas `part`.
 void voiture_bilan_parts(const VoitureBilanLu& b, float parts[kVoituresMax]);
+
+// ─── 22. Normale du mois (page « Normale » du popup Météo, tab5_maj_normale, ADR-0087) ───
+// Aujourd'hui face aux normales du mois (fiches climatologiques de Météo-France, 1991-2020) : le capteur
+// « Écart à la normale » de l'intégration Vigie, mis en chaîne par sensor.tab5_normale
+// (packages/tab5_meteo_sources.yaml). Un `payload` de dix-sept champs séparés par « | » :
+//   verdict      heat_record, cold_record, above_normal, below_normal ou near_normal : le jugement du
+//                capteur (un record battu d'abord, puis l'écart du maxi prévu à la normale du maxi, « dans
+//                la normale » sous 1 °C) ; vide ou inconnu = pas de jugement (le titre dit alors le mois) ;
+//   mois         1..12, le mois des normales ;
+//   ecart_jour   maxi prévu − normale du maxi (°C, au dixième) ; ecart_nuit : mini prévu − normale du mini ;
+//   maxi, mini   prévus aujourd'hui ; normale_max, normale_min : normales du mois ;
+//   record_chaud, date_chaud   record de chaleur du mois et sa date, « AAAA-MM-JJ » ou l'année seule ;
+//   record_froid, date_froid   record de froid, même forme ;
+//   pluie        pluie prévue aujourd'hui (mm) ; record_pluie, date_pluie : record de pluie en un jour ;
+//   station      nom de la station, déjà en casse lisible (sans « (64) ») ; distance_km : à combien du lieu.
+// Un champ vide ou illisible est inconnu, jamais 0 ; une température ou un écart au-delà de ±kNormaleTempMax,
+// une pluie hors 0..kNormalePluieMax, une distance hors 0..kNormaleDistanceMax, une date impossible sont
+// inconnus. Sans mois ni les deux normales (payload vide : hors France, pas d'intégration Vigie), pas de
+// normales : la page et son onglet n'existent pas. On ajoute des champs à la FIN seulement.
+constexpr int kNormaleChamps = 17;
+constexpr float kNormaleTempMax = 60.0f;
+constexpr float kNormalePluieMax = 2000.0f;
+constexpr float kNormaleDistanceMax = 1000.0f;
+constexpr size_t kNormaleStationMax = 48;
+enum class NormaleVerdict : uint8_t { AUCUN,
+                                      RECORD_CHALEUR,
+                                      RECORD_FROID,
+                                      PLUS_DOUX,
+                                      PLUS_FRAIS,
+                                      NORMALE };
+// Date d'un record : annee 0 = inconnue ; mois et jour 0 = l'année seule (« 2022 »).
+struct NormaleDate {
+    int annee = 0;
+    int mois = 0;
+    int jour = 0;
+};
+struct NormaleLue {
+    bool presente = false;      // mois et normales connus : la page existe
+    NormaleVerdict verdict = NormaleVerdict::AUCUN;
+    int mois = 0;               // 1..12
+    float ecart_jour = NAN, ecart_nuit = NAN;
+    float maxi = NAN, mini = NAN;
+    float normale_max = NAN, normale_min = NAN;
+    float record_chaud = NAN, record_froid = NAN;
+    NormaleDate date_chaud, date_froid;
+    float pluie = NAN, record_pluie = NAN;
+    NormaleDate date_pluie;
+    char station[kNormaleStationMax] = {};   // réduit aux glyphes des polices (texte_glyphes_copier)
+    float distance_km = NAN;
+};
+// Lit un payload ; vrai si des normales sont présentes (out.presente). Aucune écriture dans le payload ;
+// `out` ne contient rien qui y pointe.
+bool normale_lire(const Champ& payload, NormaleLue& out);
+// Échelle du thermomètre de la page : de `bas` à `haut` (°C), graduée aux multiples de `pas`. Bornée par
+// les records, la journée et les normales connus, plus une marge (8 % de l'écart, 1,5 °C au moins), jamais
+// moins de 10 °C de large ; pas de 5 °C, 10 au-delà de 60 °C. Rien de connu : 0 à 10 °C.
+struct NormaleEchelle {
+    float bas = 0.0f;
+    float haut = 10.0f;
+    int pas = 5;
+};
+NormaleEchelle normale_echelle(const NormaleLue& n);
+// Étale `n` étiquettes (kEtiquettesMax au plus) sur une ligne de `longueur` px, chacune au plus près de son
+// centre voulu `centre[i]` (largeur `largeur[i]`), sans se toucher (`ecart` px au moins entre deux), dans
+// l'ordre des centres : le bord gauche de chacune dans `gauche[i]`. Faux si elles ne tiennent pas côte à
+// côte (ou n hors 1..kEtiquettesMax) : `gauche[i]` est alors l'étiquette centrée, gardée dans la ligne.
+constexpr int kEtiquettesMax = 8;
+bool etiquettes_etaler(const int32_t* centre, const int32_t* largeur, int n, int32_t longueur, int32_t ecart,
+                       int32_t* gauche);
+// Un nombre au dixième dans la langue de l'écran : virgule en français (tr_ctx("decimale", ",")), vrai signe
+// moins (U+2212, dans les polices), « + » devant un positif si `signe` ; « 0,0 » sans signe pour un zéro
+// arrondi. "" pour une valeur non finie ou au-delà de ±1e6. 16 octets suffisent.
+void normale_nombre(char* out, size_t n, float v, bool signe);
+// « 1er novembre 2020 », « 23 novembre 1988 » ou « 2022 » dans la langue de l'écran ; "" si inconnue.
+std::string normale_date_texte(const NormaleDate& d);
+// Titre de la page : « Plus doux que la normale de novembre », « Plus frais… », « Dans la normale… »,
+// « Record de chaleur de novembre battu », « Record de froid… », sans verdict « Normales de novembre ».
+// "" sans normales.
+std::string normale_titre(const NormaleLue& n);
+// « +2,7° le jour, +5,4° la nuit », ou la moitié connue ; "" si aucun écart n'est connu.
+std::string normale_ecarts_texte(const NormaleLue& n);

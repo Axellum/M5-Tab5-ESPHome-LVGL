@@ -8,6 +8,7 @@
  *       défauts corrigés à part ensuite (commentaires « correctif du lot F »).
  */
 #include "tab5_parse.h"
+#include "tab5_i18n.h"
 
 #include <algorithm>
 #include <cctype>
@@ -2228,4 +2229,202 @@ void voiture_bilan_parts(const VoitureBilanLu& b, float parts[kVoituresMax]) {
         const VoitureBilanVoiture& v = b.voiture[r];
         parts[r] = v.presente && std::isfinite(b.part) && somme > 0.0f ? b.part * v.kwh / somme : NAN;
     }
+}
+
+// ─── 22. Normale du mois (page « Normale » du popup Météo, ADR-0087) ───
+namespace {
+float normale_borne(const Champ& c, float bas, float haut) {
+    const float v = champ_nombre(c, NAN);
+    return std::isfinite(v) && v >= bas && v <= haut ? v : NAN;
+}
+
+// « AAAA-MM-JJ » (un vrai jour, de 1800 à 2200 : les records remontent au XIXe siècle) ou « AAAA » seule ;
+// inconnue sinon.
+NormaleDate normale_date(const Champ& c) {
+    NormaleDate d;
+    if (c.p == nullptr) return d;
+    if (c.n == 4) {
+        const int a = charge_chiffres(c, 0, 4);
+        if (a >= 1800 && a <= 2200) d.annee = a;
+        return d;
+    }
+    if (c.n != 10 || c.p[4] != '-' || c.p[7] != '-') return d;
+    const int a = charge_chiffres(c, 0, 4), m = charge_chiffres(c, 5, 2), j = charge_chiffres(c, 8, 2);
+    if (a < 1800 || a > 2200 || m < 1 || m > 12 || j < 1 || j > jours_du_mois(a, m)) return d;
+    d.annee = a;
+    d.mois = m;
+    d.jour = j;
+    return d;
+}
+
+NormaleVerdict normale_verdict(const Champ& c) {
+    if (champ_est(c, "heat_record")) return NormaleVerdict::RECORD_CHALEUR;
+    if (champ_est(c, "cold_record")) return NormaleVerdict::RECORD_FROID;
+    if (champ_est(c, "above_normal")) return NormaleVerdict::PLUS_DOUX;
+    if (champ_est(c, "below_normal")) return NormaleVerdict::PLUS_FRAIS;
+    if (champ_est(c, "near_normal")) return NormaleVerdict::NORMALE;
+    return NormaleVerdict::AUCUN;
+}
+
+// « de novembre », « d'avril » : le complément du mois des titres, traduit d'un bloc (« for November »).
+constexpr const char* kDeMois[12] = {
+    tr_noop("de janvier"),
+    tr_noop("de février"),
+    tr_noop("de mars"),
+    tr_noop("d'avril"),
+    tr_noop("de mai"),
+    tr_noop("de juin"),
+    tr_noop("de juillet"),
+    tr_noop("d'août"),
+    tr_noop("de septembre"),
+    tr_noop("d'octobre"),
+    tr_noop("de novembre"),
+    tr_noop("de décembre"),
+};
+}  // namespace
+
+bool normale_lire(const Champ& payload, NormaleLue& out) {
+    out = NormaleLue{};
+    if (payload.p == nullptr || payload.n == 0) return false;
+    Champ f[kNormaleChamps];
+    const int k = champs_decouper(payload.p, payload.n, '|', f, kNormaleChamps);
+    for (int i = k; i < kNormaleChamps; i++) f[i] = Champ{payload.p + payload.n, 0};
+    const float t = kNormaleTempMax;
+    out.verdict = normale_verdict(f[0]);
+    out.mois = static_cast<int>(champ_entier(f[1], 12, 0));
+    out.ecart_jour = normale_borne(f[2], -t, t);
+    out.ecart_nuit = normale_borne(f[3], -t, t);
+    out.maxi = normale_borne(f[4], -t, t);
+    out.mini = normale_borne(f[5], -t, t);
+    out.normale_max = normale_borne(f[6], -t, t);
+    out.normale_min = normale_borne(f[7], -t, t);
+    out.record_chaud = normale_borne(f[8], -t, t);
+    out.date_chaud = normale_date(f[9]);
+    out.record_froid = normale_borne(f[10], -t, t);
+    out.date_froid = normale_date(f[11]);
+    out.pluie = normale_borne(f[12], 0.0f, kNormalePluieMax);
+    out.record_pluie = normale_borne(f[13], 0.0f, kNormalePluieMax);
+    out.date_pluie = normale_date(f[14]);
+    texte_glyphes_copier(out.station, sizeof(out.station), f[15].p, f[15].n);
+    out.distance_km = normale_borne(f[16], 0.0f, kNormaleDistanceMax);
+    out.presente = out.mois >= 1 && out.mois <= 12 && std::isfinite(out.normale_max) && std::isfinite(out.normale_min);
+    if (!out.presente) out = NormaleLue{};
+    return out.presente;
+}
+
+NormaleEchelle normale_echelle(const NormaleLue& n) {
+    NormaleEchelle e;
+    float bas = NAN, haut = NAN;
+    for (float v : {n.record_froid, n.record_chaud, n.mini, n.maxi, n.normale_min, n.normale_max}) {
+        if (!std::isfinite(v)) continue;
+        bas = std::isfinite(bas) ? std::min(bas, v) : v;
+        haut = std::isfinite(haut) ? std::max(haut, v) : v;
+    }
+    if (!std::isfinite(bas)) return e;
+    const float marge = std::max(1.5f, 0.08f * (haut - bas));
+    bas -= marge;
+    haut += marge;
+    if (haut - bas < 10.0f) {
+        const float c = (bas + haut) / 2.0f;
+        bas = c - 5.0f;
+        haut = c + 5.0f;
+    }
+    e.bas = bas;
+    e.haut = haut;
+    e.pas = haut - bas > 60.0f ? 10 : 5;
+    return e;
+}
+
+bool etiquettes_etaler(const int32_t* centre, const int32_t* largeur, int n, int32_t longueur, int32_t ecart,
+                       int32_t* gauche) {
+    if (centre == nullptr || largeur == nullptr || gauche == nullptr || n < 1) return false;
+    const int m = n > kEtiquettesMax ? kEtiquettesMax : n;
+    const int64_t lg = longueur > 0 ? longueur : 0;
+    const int64_t ec = ecart > 0 ? ecart : 0;
+    int64_t w[kEtiquettesMax], g[kEtiquettesMax], centree[kEtiquettesMax];
+    int ordre[kEtiquettesMax];
+    int64_t total = 0;
+    for (int i = 0; i < m; i++) {
+        w[i] = largeur[i] > 0 ? largeur[i] : 0;
+        int64_t x = static_cast<int64_t>(centre[i]) - w[i] / 2;
+        if (x > lg - w[i]) x = lg - w[i];
+        if (x < 0) x = 0;
+        g[i] = centree[i] = x;
+        total += w[i] + (i > 0 ? ec : 0);
+        // Rangée à sa place dans l'ordre des centres (n est petit : une insertion).
+        int j = i;
+        while (j > 0 && centre[ordre[j - 1]] > centre[i]) {
+            ordre[j] = ordre[j - 1];
+            j--;
+        }
+        ordre[j] = i;
+    }
+    const bool tient = n <= kEtiquettesMax && total <= lg;
+    if (tient) {
+        // Vers la droite : chacune après la précédente ; puis vers la gauche, depuis le bord droit.
+        for (int k = 1; k < m; k++) {
+            const int a = ordre[k - 1], b = ordre[k];
+            if (g[b] < g[a] + w[a] + ec) g[b] = g[a] + w[a] + ec;
+        }
+        const int der = ordre[m - 1];
+        if (g[der] + w[der] > lg) g[der] = lg - w[der];
+        for (int k = m - 2; k >= 0; k--) {
+            const int a = ordre[k], b = ordre[k + 1];
+            if (g[a] > g[b] - ec - w[a]) g[a] = g[b] - ec - w[a];
+        }
+    }
+    for (int i = 0; i < m; i++) gauche[i] = static_cast<int32_t>(tient ? g[i] : centree[i]);
+    return tient;
+}
+
+void normale_nombre(char* out, size_t n, float v, bool signe) {
+    if (out == nullptr || n == 0) return;
+    out[0] = '\0';
+    if (!std::isfinite(v) || std::fabs(v) > 1e6f) return;
+    const long dixiemes = std::lround(static_cast<double>(v) * 10.0);
+    const long a = dixiemes < 0 ? -dixiemes : dixiemes;
+    const char* prefixe = dixiemes < 0 ? "\xE2\x88\x92" : (signe && a > 0 ? "+" : "");
+    snprintf(out, n, "%s%ld%s%ld", prefixe, a / 10, tr_ctx("decimale", ","), a % 10);
+}
+
+std::string normale_date_texte(const NormaleDate& d) {
+    if (d.annee <= 0) return "";
+    const std::string annee = std::to_string(d.annee);
+    if (d.mois < 1 || d.mois > 12 || d.jour < 1) return annee;
+    const std::string quantieme = d.jour == 1 ? std::string(tr("1er")) : std::to_string(d.jour);
+    return tr_fill("{quantieme} {mois} {annee}",
+                   {{"quantieme", quantieme}, {"mois", month_long_utf8(d.mois)}, {"annee", annee}});
+}
+
+std::string normale_titre(const NormaleLue& n) {
+    if (!n.presente || n.mois < 1 || n.mois > 12) return "";
+    const std::string de_mois = tr(kDeMois[n.mois - 1]);
+    switch (n.verdict) {
+        case NormaleVerdict::RECORD_CHALEUR:
+            return tr_fill("Record de chaleur {de_mois} battu", {{"de_mois", de_mois}});
+        case NormaleVerdict::RECORD_FROID:
+            return tr_fill("Record de froid {de_mois} battu", {{"de_mois", de_mois}});
+        case NormaleVerdict::PLUS_DOUX:
+            return tr_fill("Plus doux que la normale {de_mois}", {{"de_mois", de_mois}});
+        case NormaleVerdict::PLUS_FRAIS:
+            return tr_fill("Plus frais que la normale {de_mois}", {{"de_mois", de_mois}});
+        case NormaleVerdict::NORMALE:
+            return tr_fill("Dans la normale {de_mois}", {{"de_mois", de_mois}});
+        default:
+            return tr_fill("Normales {de_mois}", {{"de_mois", de_mois}});
+    }
+}
+
+std::string normale_ecarts_texte(const NormaleLue& n) {
+    if (!n.presente) return "";
+    char jour[24] = {}, nuit[24] = {};
+    normale_nombre(jour, sizeof(jour) - 2, n.ecart_jour, true);
+    normale_nombre(nuit, sizeof(nuit) - 2, n.ecart_nuit, true);
+    if (jour[0] != '\0') strcat(jour, "\xC2\xB0");
+    if (nuit[0] != '\0') strcat(nuit, "\xC2\xB0");
+    if (jour[0] != '\0' && nuit[0] != '\0')
+        return tr_fill("{jour} le jour, {nuit} la nuit", {{"jour", jour}, {"nuit", nuit}});
+    if (jour[0] != '\0') return tr_fill("{jour} le jour", {{"jour", jour}});
+    if (nuit[0] != '\0') return tr_fill("{nuit} la nuit", {{"nuit", nuit}});
+    return "";
 }
