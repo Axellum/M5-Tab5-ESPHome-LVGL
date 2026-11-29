@@ -1,34 +1,104 @@
-/* Site de documentation (ADR-0030) : les couleurs de la vitrine (web/index.html). */
+/* Site de documentation (ADR-0030) : les couleurs de auxfilsdesidees.fr (fond chaud, accent terre cuite,
+   liens bleus), pour qu'on ne change pas de monde en passant de la vitrine à la doc. */
 :root, [data-md-color-scheme="default"] {
-  --md-primary-fg-color: #f6f7f9;
+  --af-fond: #f7f6f2;
+  --af-fond-2: #efede6;
+  --af-carte: #ffffff;
+  --af-trait: #e4e1d9;
+  --af-doux: #5a6370;
+  --af-accent: #b4521f;
+  --af-accent-fond: #f8e9de;
+  --af-ok: #1d7a46;
+  --af-ok-fond: #e3f3e9;
+  --af-ombre: 0 1px 2px rgb(20 24 30 / .05), 0 10px 28px rgb(20 24 30 / .08);
+  --md-primary-fg-color: var(--af-fond);
   --md-primary-fg-color--light: #ffffff;
-  --md-primary-fg-color--dark: #eceff4;
-  --md-primary-bg-color: #1d2330;
-  --md-primary-bg-color--light: #5b6475;
-  --md-accent-fg-color: #0b6bcb;
-  --md-accent-fg-color--transparent: #e3eefb;
-  --md-typeset-a-color: #0b6bcb;
-  --md-default-bg-color: #ffffff;
+  --md-primary-fg-color--dark: var(--af-fond-2);
+  --md-primary-bg-color: #161b22;
+  --md-primary-bg-color--light: var(--af-doux);
+  --md-accent-fg-color: var(--af-accent);
+  --md-accent-fg-color--transparent: var(--af-accent-fond);
+  --md-typeset-a-color: #1f5fa8;
+  --md-default-bg-color: var(--af-fond);
+  --md-default-fg-color: #161b22;
+  --md-code-bg-color: var(--af-fond-2);
 }
 [data-md-color-scheme="slate"] {
-  --md-primary-fg-color: #161b23;
-  --md-primary-fg-color--light: #1a2029;
-  --md-primary-fg-color--dark: #11151c;
-  --md-primary-bg-color: #e6e9ef;
-  --md-primary-bg-color--light: #9aa3b2;
-  --md-accent-fg-color: #4ea1f3;
-  --md-accent-fg-color--transparent: #16283d;
-  --md-typeset-a-color: #4ea1f3;
-  --md-default-bg-color: #11151c;
+  --af-fond: #0e1319;
+  --af-fond-2: #121a23;
+  --af-carte: #161e28;
+  --af-trait: #263240;
+  --af-doux: #9aa6b4;
+  --af-accent: #f0a46f;
+  --af-accent-fond: #33241b;
+  --af-ok: #6fd39a;
+  --af-ok-fond: #15291f;
+  --af-ombre: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px rgb(0 0 0 / .35);
+  --md-primary-fg-color: var(--af-fond);
+  --md-primary-fg-color--light: var(--af-fond-2);
+  --md-primary-fg-color--dark: #0a0e13;
+  --md-primary-bg-color: #e8ecf1;
+  --md-primary-bg-color--light: var(--af-doux);
+  --md-accent-fg-color: var(--af-accent);
+  --md-accent-fg-color--transparent: var(--af-accent-fond);
+  --md-typeset-a-color: #8fc0ff;
+  --md-default-bg-color: var(--af-fond);
+  --md-code-bg-color: var(--af-fond-2);
   --md-hue: 215;
 }
 
 /* Barre du haut claire, comme la vitrine : un filet plutôt qu'une ombre. */
-.md-header { border-bottom: 1px solid var(--md-default-fg-color--lightest); box-shadow: none; }
+.md-header { border-bottom: 1px solid var(--af-trait); box-shadow: none; }
 .md-header[data-md-state="shadow"], .md-header--shadow { box-shadow: none; }
 .md-search__input { background-color: var(--md-default-fg-color--lightest); color: var(--md-default-fg-color); }
 .md-search__input::placeholder, .md-search__icon { color: var(--md-default-fg-color--light); }
+.md-nav__link--active, .md-nav__item--active > .md-nav__link { color: var(--af-accent); font-weight: 600; }
+.md-typeset h1 { color: var(--md-default-fg-color); font-weight: 700; letter-spacing: -.01em; }
 
 /* Photos et captures : coins arrondis, jamais plus larges que le texte. */
 .md-typeset img { border-radius: 8px; max-width: 100%; height: auto; }
 .md-typeset table img { border-radius: 4px; }
+
+/* Boutons : terre cuite pleine pour l'action principale. */
+.md-typeset .md-button { border-radius: 10px; border-color: var(--af-accent); color: var(--af-accent); }
+.md-typeset .md-button--primary { background: var(--af-accent); color: #fff; box-shadow: var(--af-ombre); }
+.md-typeset .md-button--primary:hover, .md-typeset .md-button--primary:focus { background: var(--af-accent); color: #fff; filter: brightness(1.08); }
+[data-md-color-scheme="slate"] .md-typeset .md-button--primary { color: #1a1108; }
+
+/* Étape d'installation « deux chemins, un fil » (esquisse B, choisie le 29/11/2026). Sur GitHub, les classes
+   tombent et il reste des liens, une liste et des paragraphes : la page se lit pareil. */
+.md-typeset .deux-chemins { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin: 1.2rem 0 1.6rem; }
+.md-typeset .deux-chemins p { margin: 0; }
+.md-typeset .chemin { display: block; height: 100%; padding: .9rem 1.1rem; border: 2px solid var(--af-trait); border-radius: 14px;
+  background: var(--af-carte); color: var(--af-doux); text-decoration: none; transition: border-color .15s; }
+.md-typeset .chemin:hover, .md-typeset .chemin:focus-visible { border-color: var(--af-accent); color: var(--af-doux); }
+.md-typeset .chemin strong { color: var(--md-default-fg-color); font-size: 1.15em; }
+.md-typeset .chemin.recommande { border-color: var(--af-accent); box-shadow: var(--af-ombre); }
+.md-typeset .chemin em { font-style: normal; font-size: .75em; font-weight: 700; color: var(--af-ok); background: var(--af-ok-fond);
+  padding: .1em .55em; border-radius: 99px; margin-left: .35em; vertical-align: .15em; }
+
+.md-typeset .fil { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 37%); gap: 1.6rem; align-items: start; }
+.md-typeset .fil .animation { position: sticky; top: 4.2rem; }
+.md-typeset .fil .animation p:last-child { font-size: .8em; color: var(--af-doux); margin-top: .4em; }
+.md-typeset .etapes > ol { list-style: none; counter-reset: etape; margin: 0; padding: 0 0 0 1.1rem; border-left: 3px solid var(--af-accent-fond); }
+.md-typeset .etapes > ol > li { counter-increment: etape; position: relative; margin: 0 0 1.4rem; padding-left: .7rem; }
+.md-typeset .etapes > ol > li::before { content: counter(etape); position: absolute; left: -2.15rem; top: -.1rem; width: 1.9rem; height: 1.9rem;
+  border-radius: 50%; background: var(--af-accent); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: .85em; }
+[data-md-color-scheme="slate"] .md-typeset .etapes > ol > li::before { color: #1a1108; }
+.md-typeset .etapes .md-button { margin: .2em 0 .4em .4em; padding: .45em 1.1em; }
+
+.md-typeset .reussi { background: var(--af-ok-fond); border-left: 4px solid var(--af-ok); border-radius: 10px; padding: .1rem 1rem; margin: 1rem 0; }
+.md-typeset .reussi strong:first-child { color: var(--af-ok); }
+
+@media (max-width: 60em) {
+  .md-typeset .fil { grid-template-columns: minmax(0, 1fr); }
+  .md-typeset .fil .animation { position: static; }
+}
+@media (max-width: 36em) {
+  .md-typeset .deux-chemins { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* « Ça ne marche pas ? » : un <details> sans classe, aux couleurs du site plutôt qu'au bleu des notes de Material. */
+.md-typeset details:not([class]) { border-color: var(--af-trait); background: var(--af-carte); box-shadow: none; }
+.md-typeset details:not([class]) > summary { background: var(--af-accent-fond); }
+.md-typeset details:not([class]) > summary::before { background-color: var(--af-accent); }
