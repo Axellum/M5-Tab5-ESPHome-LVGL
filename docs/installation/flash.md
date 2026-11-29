@@ -4,47 +4,79 @@
 
 ---
 
-The firmware installs from the [install page](https://axellum.github.io/M5-Tab5-ESPHome-LVGL/install/), over USB: nothing to compile, it is built and signed by the project ([ADR-0022](../decisions/0022-published-firmware-pages-channels.md)). To compile it yourself instead: [build your own firmware](build.md).
+The firmware installs from the [install page](https://axellum.github.io/M5-Tab5-ESPHome-LVGL/install/), over USB: nothing to compile, it is built and signed by the project ([ADR-0022](../decisions/0022-published-firmware-pages-channels.md)). You need a computer with **Chrome or Edge** and a **USB-C cable that carries data**. Pick how to install:
 
-## 1. Open the install page
+<div class="deux-chemins">
+<p><a class="chemin recommande" href="#from-the-install-page"><strong>From the install page</strong> <em>recommended</em><br>Four steps in the browser, nothing to compile.</a></p>
+<p><a class="chemin" href="build.md"><strong>Compile it yourself</strong><br>Your own changes: build your own firmware.</a></p>
+</div>
 
-Open the [install page](https://axellum.github.io/M5-Tab5-ESPHome-LVGL/install/) in **Chrome or Edge, on a computer**: it talks to the tablet through Web Serial, which other browsers and phones lack (the page says so in place of its button). Plug the tablet into the computer with a **USB-C cable that carries data**.
+## From the install page
 
-## 2. Pick your display chip
+<div class="fil" markdown>
 
-The display chip is printed on the sticker on the back of the tablet, just above the Espressif logo. Each one has its own firmware ([hardware revisions](../hardware.md#hardware-revisions)):
+<div class="etapes" markdown>
 
-| Display chip | Units made | With this firmware |
-|---|---|---|
-| ST7123 | October 2025 → April 2026 | the author's unit, used every day |
-| ST7121 | since April 2026 | the author's second tablet since 21 Oct 2026, and another user's unit since October 2026 |
-| ILI9881C | May → October 2025 | built, never tested |
+1. **Open the install page.** Open the [install page](https://axellum.github.io/M5-Tab5-ESPHome-LVGL/install/) in **Chrome or Edge, on a computer**: it talks to the tablet through Web Serial, which other browsers and phones lack (the page says so in place of its button). Plug the tablet into the computer with a **USB-C cable that carries data**.
 
-A unit labelled « ST7123 » may carry an ST7121: if you are unsure, try one, then the other.
+2. **Pick your display chip.** It is printed on the sticker on the back of the tablet, just above the Espressif logo. Each one has its own firmware ([hardware revisions](../hardware.md#hardware-revisions)):
 
-**A Waveshare ESP32-P4 7B** (another board, 7-inch, from 3.9.0): pick « Waveshare ESP32-P4 7B » and plug in the USB-C port of its ESP32-P4 ([Waveshare 7B](../waveshare-7b.md)).
+    | Display chip | Units made | With this firmware |
+    |---|---|---|
+    | ST7123 | October 2025 → April 2026 | the author's unit, used every day |
+    | ST7121 | since April 2026 | the author's second tablet since 21 Oct 2026, and another user's unit since October 2026 |
+    | ILI9881C | May → October 2025 | built, never tested |
+
+    A unit labelled « ST7123 » may carry an ST7121: if you are unsure, try one, then the other.
+
+    **A Waveshare ESP32-P4 7B** (another board, 7-inch, from 3.9.0): pick « Waveshare ESP32-P4 7B » and plug in the USB-C port of its ESP32-P4 ([Waveshare 7B](../waveshare-7b.md)).
+
+3. **Pick the channel.** **Stable**, unless you want to try the next version before everyone (**Beta**). [More on channels](#3-pick-the-channel).
+
+4. **Connect and install.** Press *Connect and install*. The browser lists the serial ports: the tablet is « USB JTAG/serial debug unit ». If several ports have that name, unplug the tablet: the one that disappears is hers. Then:
+
+    - **A new tablet** (it comes with M5Stack's demo): *Install*, then accept to erase the device.
+    - **A tablet already installed**: *Update*, without erasing: it keeps its Wi-Fi, its Home Assistant key and its settings. If the page offers *Install* instead (it does not recognise the firmware on the tablet), leave « Erase device » unticked in the box that follows: an erase also takes the Home Assistant key and the screen settings, and Home Assistant then waits for a confirmation ([reinstalled with an erase](../troubleshooting.md#home-assistant-no-longer-connects-after-a-reinstall-with-erase-2026-10-19)).
+
+    Wait for the end of the install. The same window then offers to set the Wi-Fi: that is [step 3](wifi.md).
+
+</div>
+
+<div class="animation" markdown>
+
+![The install page step by step: the board picked, Connect and install, Install in the window, then the confirmation](../images/installation/page_installation.webp)
+
+In the animation: **1** your display chip, or the Waveshare 7B · **2** *Connect and install*, then the port in Chrome's own list (not shown) · **3** *Install* (*Update* on a tablet already installed) · **4** *Install* again to confirm: on a new tablet, erasing is expected.
+
+</div>
+
+</div>
+
+<div class="reussi" markdown>
+
+**It worked if** the install ends and the same window offers to set the Wi-Fi. Closing the window restarts the tablet once: that is normal.
+
+</div>
+
+<a id="if-it-does-not-work"></a>
+
+<details markdown>
+<summary>It does not work?</summary>
+
+- **No port in the list**: a cable that only charges shows no port: try another cable, then another USB port of the computer. Still nothing: put the tablet in download mode (next item). One user got there by unplugging the cable, pressing that button, then plugging the cable back in.
+- **« Failed to initialize… holding the BOOT button »**: the Tab5 has no BOOT button. Hold its reset button for about 2 s, until the internal green LED blinks fast: the tablet is in download mode. Start *Connect and install* again; at the end, a short press on reset restarts it.
+- **The same message on the Waveshare 7B**: on 29 Oct 2026 the page never got through on the author's board: « Failed to initialize » on its « USB » port (the ESP32-P4's own), « Possible serial noise » on « USB TO UART », and the same in download mode (hold BOOT, press RESET, release BOOT). What worked: [esptool](https://docs.espressif.com/projects/esptool/en/latest/esp32p4/) 5.3.1 from the computer, on « USB TO UART », with `tab5-ha-hmi-waveshare-7b.factory.bin` from the release (*Assets*): `esptool --port COM10 --baud 921600 erase-flash`, then `esptool --port COM10 --baud 921600 write-flash 0x0 tab5-ha-hmi-waveshare-7b.factory.bin` (your port has another number). Then plug in « USB » again for the Wi-Fi from the install page ([step 3](wifi.md)): it answers there, not on « USB TO UART ». After that erase, Home Assistant asks for a confirmation ([reinstalled with an erase](../troubleshooting.md#home-assistant-no-longer-connects-after-a-reinstall-with-erase-2026-10-19); [Waveshare 7B](../waveshare-7b.md)).
+- **No *Install* button**: the same version is already on the tablet. To start from scratch, « Erase User Data » (in red, at the bottom) erases everything, Wi-Fi, key and settings included (alarm clock, brightness…: note them in Home Assistant first), then installs again; Home Assistant then asks for a confirmation ([reinstalled with an erase](../troubleshooting.md#home-assistant-no-longer-connects-after-a-reinstall-with-erase-2026-10-19)).
+- **« This browser has no Web Serial »**: Chrome or Edge, on a computer.
+- **The screen is not right after the install**: the wrong display chip, maybe: a sticker saying « ST7123 » may hide an ST7121. Install the other one (*Update*, without erasing).
+
+Other cases already met on this tablet: [known incidents](../troubleshooting.md).
+
+</details>
 
 ## 3. Pick the channel
 
 **Stable** unless you want to try the next version before everyone (**Beta**, which moves on to the next stable one). The tablet then follows the channel you installed: its updates show up in Home Assistant ([updates](updates.md)). To switch channels later, install again from the page, without erasing. On Beta, also take `tab5_home_assistant.zip` from that pre-release (*Assets* on its [releases page](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases)), or let the HACS integration do it with beta versions switched on: the files of the stable release do not have what the pre-release adds on the Home Assistant side.
-
-## 4. Connect and install
-
-1. *Connect and install*. The browser lists the serial ports: the tablet is « USB JTAG/serial debug unit ». If several ports have that name, unplug the tablet: the one that disappears is hers.
-2. **A new tablet** (it comes with M5Stack's demo): *Install*, then accept to erase the device.
-   **A tablet already installed**: *Update*, without erasing: it keeps its Wi-Fi, its Home Assistant key and its settings. If the page offers *Install* instead (it does not recognise the firmware on the tablet), leave « Erase device » unticked in the box that follows: an erase also takes the Home Assistant key and the screen settings, and Home Assistant then waits for a confirmation ([reinstalled with an erase](../troubleshooting.md#home-assistant-no-longer-connects-after-a-reinstall-with-erase-2026-10-19)).
-3. Wait for the end of the install. The same window then offers to set the Wi-Fi: that is [step 3](wifi.md).
-
-![The install page step by step: the board picked, Connect and install, Install in the window, then the confirmation](../images/installation/page_installation.webp)
-
-| | In the animation |
-|---|---|
-| **1** | your display chip, or the Waveshare 7B |
-| **2** | *Connect and install*, then the port in Chrome's own list (not shown) |
-| **3** | *Install* (*Update* on a tablet already installed) |
-| **4** | *Install* again to confirm: on a new tablet, erasing is expected |
-
-Closing the window restarts the tablet once: that is normal.
 
 ## Check a download (optional)
 
@@ -57,19 +89,6 @@ gh attestation verify tab5-ha-hmi-st7123.ota.bin --repo Axellum/M5-Tab5-ESPHome-
 
 The install page and the tablet do not need this: the tablet only accepts a firmware signed with the project key ([ADR-0020](../decisions/0020-no-secret-firmware-signed-ota.md)), and the page checks the SHA-256 of the manifest.
 
-## If it does not work
-
-| What you see | What to do |
-|---|---|
-| No port in the list | a cable that only charges shows no port: try another cable, then another USB port of the computer. Still nothing: put the tablet in download mode (next row). One user got there by unplugging the cable, pressing that button, then plugging the cable back in |
-| « Failed to initialize… holding the BOOT button » | the Tab5 has no BOOT button. Hold its reset button for about 2 s, until the internal green LED blinks fast: the tablet is in download mode. Start *Connect and install* again; at the end, a short press on reset restarts it |
-| The same message on the Waveshare 7B | on 29 Oct 2026 the page never got through on the author's board: « Failed to initialize » on its « USB » port (the ESP32-P4's own), « Possible serial noise » on « USB TO UART », and the same in download mode (hold BOOT, press RESET, release BOOT). What worked: [esptool](https://docs.espressif.com/projects/esptool/en/latest/esp32p4/) 5.3.1 from the computer, on « USB TO UART », with `tab5-ha-hmi-waveshare-7b.factory.bin` from the release (*Assets*): `esptool --port COM10 --baud 921600 erase-flash`, then `esptool --port COM10 --baud 921600 write-flash 0x0 tab5-ha-hmi-waveshare-7b.factory.bin` (your port has another number). Then plug in « USB » again for the Wi-Fi from the install page ([step 3](wifi.md)): it answers there, not on « USB TO UART ». After that erase, Home Assistant asks for a confirmation ([reinstalled with an erase](../troubleshooting.md#home-assistant-no-longer-connects-after-a-reinstall-with-erase-2026-10-19); [Waveshare 7B](../waveshare-7b.md)) |
-| No *Install* button | the same version is already on the tablet. To start from scratch, « Erase User Data » (in red, at the bottom) erases everything, Wi-Fi, key and settings included (alarm clock, brightness…: note them in Home Assistant first), then installs again; Home Assistant then asks for a confirmation ([reinstalled with an erase](../troubleshooting.md#home-assistant-no-longer-connects-after-a-reinstall-with-erase-2026-10-19)) |
-| « This browser has no Web Serial » | Chrome or Edge, on a computer |
-| The screen is not right after the install | the wrong display chip, maybe: a sticker saying « ST7123 » may hide an ST7121. Install the other one (*Update*, without erasing) |
-
-Other cases already met on this tablet: [known incidents](../troubleshooting.md).
-
 **Next: [step 3, Wi-Fi](wifi.md).**
 
 ---
@@ -78,47 +97,79 @@ Other cases already met on this tablet: [known incidents](../troubleshooting.md)
 
 ---
 
-Le firmware s'installe depuis la [page d'installation](https://axellum.github.io/M5-Tab5-ESPHome-LVGL/install/), par l'USB : rien à compiler, il est compilé et signé par le projet ([ADR-0022](../decisions/0022-published-firmware-pages-channels.md)). Pour le compiler vous-même à la place : [compiler son propre firmware](build.md#version-française).
+Le firmware s'installe depuis la [page d'installation](https://axellum.github.io/M5-Tab5-ESPHome-LVGL/install/), par l'USB : rien à compiler, il est compilé et signé par le projet ([ADR-0022](../decisions/0022-published-firmware-pages-channels.md)). Il vous faut un ordinateur avec **Chrome ou Edge** et un **câble USB-C qui transmet les données**. Choisissez comment installer :
 
-## 1. Ouvrir la page d'installation
+<div class="deux-chemins">
+<p><a class="chemin recommande" href="#depuis-la-page-dinstallation"><strong>Depuis la page d'installation</strong> <em>recommandé</em><br>Quatre étapes dans le navigateur, rien à compiler.</a></p>
+<p><a class="chemin" href="build.md#version-française"><strong>Le compiler soi-même</strong><br>Vos propres changements : compiler son propre firmware.</a></p>
+</div>
 
-Ouvrez la [page d'installation](https://axellum.github.io/M5-Tab5-ESPHome-LVGL/install/) dans **Chrome ou Edge, sur un ordinateur** : elle parle à la tablette par Web Serial, que les autres navigateurs et les téléphones n'ont pas (la page le dit à la place de son bouton). Branchez la tablette à l'ordinateur avec un **câble USB-C qui transmet les données**.
+## Depuis la page d'installation
 
-## 2. Choisir sa puce d'écran
+<div class="fil" markdown>
 
-La puce d'écran est écrite sur l'autocollant au dos de la tablette, juste au-dessus du logo Espressif. Chacune a son firmware ([révisions matérielles](../hardware.md#révisions-matérielles)) :
+<div class="etapes" markdown>
 
-| Puce d'écran | Fabriquées | Avec ce firmware |
-|---|---|---|
-| ST7123 | octobre 2025 → avril 2026 | celle de l'auteur, utilisée tous les jours |
-| ST7121 | depuis avril 2026 | la deuxième tablette de l'auteur depuis le 21/10/2026, et celle d'un autre utilisateur depuis octobre 2026 |
-| ILI9881C | mai → octobre 2025 | compilée, jamais essayée |
+1. **Ouvrez la page d'installation.** Ouvrez la [page d'installation](https://axellum.github.io/M5-Tab5-ESPHome-LVGL/install/) dans **Chrome ou Edge, sur un ordinateur** : elle parle à la tablette par Web Serial, que les autres navigateurs et les téléphones n'ont pas (la page le dit à la place de son bouton). Branchez la tablette à l'ordinateur avec un **câble USB-C qui transmet les données**.
 
-Une tablette étiquetée « ST7123 » peut porter une ST7121 : dans le doute, essayez l'une, puis l'autre.
+2. **Choisissez votre puce d'écran.** Elle est écrite sur l'autocollant au dos de la tablette, juste au-dessus du logo Espressif. Chacune a son firmware ([révisions matérielles](../hardware.md#révisions-matérielles)) :
 
-**Une Waveshare ESP32-P4 7B** (une autre carte, 7 pouces, dès la 3.9.0) : choisissez « Waveshare ESP32-P4 7B » et branchez le port USB-C de son ESP32-P4 ([Waveshare 7B](../waveshare-7b.md#version-française)).
+    | Puce d'écran | Fabriquées | Avec ce firmware |
+    |---|---|---|
+    | ST7123 | octobre 2025 → avril 2026 | celle de l'auteur, utilisée tous les jours |
+    | ST7121 | depuis avril 2026 | la deuxième tablette de l'auteur depuis le 21/10/2026, et celle d'un autre utilisateur depuis octobre 2026 |
+    | ILI9881C | mai → octobre 2025 | compilée, jamais essayée |
+
+    Une tablette étiquetée « ST7123 » peut porter une ST7121 : dans le doute, essayez l'une, puis l'autre.
+
+    **Une Waveshare ESP32-P4 7B** (une autre carte, 7 pouces, dès la 3.9.0) : choisissez « Waveshare ESP32-P4 7B » et branchez le port USB-C de son ESP32-P4 ([Waveshare 7B](../waveshare-7b.md#version-française)).
+
+3. **Choisissez le canal.** **Stable**, sauf si vous voulez essayer la prochaine version avant tout le monde (**Bêta**). [Plus de détails sur les canaux](#3-choisir-le-canal).
+
+4. **Connectez et installez.** Appuyez sur *Connecter et installer*. Le navigateur liste les ports série : la tablette s'appelle « USB JTAG/serial debug unit ». Si plusieurs ports portent ce nom, débranchez la tablette : celui qui disparaît est le sien. Ensuite :
+
+    - **Une tablette neuve** (elle porte la démo de M5Stack) : *Install*, puis acceptez d'effacer l'appareil.
+    - **Une tablette déjà installée** : *Update*, sans effacer : elle garde son Wi-Fi, sa clé de Home Assistant et ses réglages. Si la page propose *Install* à la place (elle ne reconnaît pas le firmware de la tablette), laissez « Erase device » décoché dans la boîte qui suit : un effacement emporte aussi la clé de Home Assistant et les réglages de l'écran, et Home Assistant attend ensuite une confirmation ([réinstallée avec effacement](../troubleshooting.md#home-assistant-ne-se-reconnecte-plus-après-une-réinstallation-avec-effacement-19102026)).
+
+    Attendez la fin de l'installation. La même fenêtre propose ensuite de régler le Wi-Fi : c'est l'[étape 3](wifi.md#version-française).
+
+</div>
+
+<div class="animation" markdown>
+
+![La page d'installation pas à pas : la carte choisie, Connecter et installer, Install dans la fenêtre, puis la confirmation](../images/installation/page_installation.webp)
+
+Dans l'animation (page en anglais) : **1** votre puce d'écran, ou la Waveshare 7B · **2** *Connect and install* (connecter et installer), puis le port dans la liste de Chrome (non montrée) · **3** *Install* (*Update* sur une tablette déjà installée) · **4** encore *Install* pour confirmer : sur une tablette neuve, l'effacement est attendu.
+
+</div>
+
+</div>
+
+<div class="reussi" markdown>
+
+**C'est bon si** l'installation se termine et que la même fenêtre propose de régler le Wi-Fi. Fermer la fenêtre redémarre la tablette une fois : c'est normal.
+
+</div>
+
+<a id="si-ça-ne-marche-pas"></a>
+
+<details markdown>
+<summary>Ça ne marche pas ?</summary>
+
+- **Aucun port dans la liste** : un câble qui ne fait que charger ne montre aucun port : essayez un autre câble, puis un autre port USB de l'ordinateur. Toujours rien : mettez la tablette en mode téléchargement (point suivant). Un utilisateur y est arrivé en débranchant le câble, en appuyant sur ce bouton, puis en rebranchant le câble.
+- **« Failed to initialize… holding the BOOT button »** : le Tab5 n'a pas de bouton BOOT. Maintenez son bouton reset environ 2 s, jusqu'à ce que la LED verte interne clignote vite : la tablette est en mode téléchargement. Relancez *Connecter et installer* ; à la fin, un appui court sur reset la redémarre.
+- **Le même message sur la Waveshare 7B** : le 29/10/2026, la page n'est jamais passée sur la carte de l'auteur : « Failed to initialize » par son port « USB » (celui de l'ESP32-P4), « Possible serial noise » par « USB TO UART », et pareil en mode téléchargement (maintenir BOOT, appuyer sur RESET, relâcher BOOT). Ce qui a marché : [esptool](https://docs.espressif.com/projects/esptool/en/latest/esp32p4/) 5.3.1 depuis l'ordinateur, par « USB TO UART », avec `tab5-ha-hmi-waveshare-7b.factory.bin` de la release (*Assets*) : `esptool --port COM10 --baud 921600 erase-flash`, puis `esptool --port COM10 --baud 921600 write-flash 0x0 tab5-ha-hmi-waveshare-7b.factory.bin` (votre port a un autre numéro). Rebranchez ensuite « USB » pour le Wi-Fi depuis la page d'installation ([étape 3](wifi.md#version-française)) : il répond là, pas par « USB TO UART ». Après cet effacement, Home Assistant demande une confirmation ([réinstallée avec effacement](../troubleshooting.md#home-assistant-ne-se-reconnecte-plus-après-une-réinstallation-avec-effacement-19102026) ; [Waveshare 7B](../waveshare-7b.md#version-française)).
+- **Pas de bouton *Install*** : la même version est déjà sur la tablette. Pour repartir de zéro, « Erase User Data » (en rouge, en bas) efface tout, Wi-Fi, clé et réglages compris (réveil, luminosité… : notez-les d'abord dans Home Assistant), puis réinstalle ; Home Assistant demande ensuite une confirmation ([réinstallée avec effacement](../troubleshooting.md#home-assistant-ne-se-reconnecte-plus-après-une-réinstallation-avec-effacement-19102026)).
+- **« Ce navigateur ne gère pas Web Serial »** : Chrome ou Edge, sur un ordinateur.
+- **L'écran n'est pas normal après l'installation** : peut-être la mauvaise puce d'écran : un autocollant « ST7123 » peut cacher une ST7121. Installez l'autre (*Update*, sans effacer).
+
+Autres cas déjà rencontrés sur cette tablette : [incidents connus](../troubleshooting.md#version-française).
+
+</details>
 
 ## 3. Choisir le canal
 
 **Stable**, sauf si vous voulez essayer la prochaine version avant tout le monde (**Bêta**, qui passe à la stable suivante). La tablette suit ensuite le canal installé : ses mises à jour arrivent dans Home Assistant ([mises à jour](updates.md#version-française)). Pour changer de canal plus tard, réinstallez depuis la page, sans effacer. En Bêta, prenez aussi `tab5_home_assistant.zip` de cette pré-release (*Assets* sur la [page des releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases)), ou laissez l'intégration HACS le faire avec les versions bêta activées : les fichiers de la stable n'ont pas ce que la pré-release ajoute côté Home Assistant.
-
-## 4. Connecter et installer
-
-1. *Connecter et installer*. Le navigateur liste les ports série : la tablette s'appelle « USB JTAG/serial debug unit ». Si plusieurs ports portent ce nom, débranchez la tablette : celui qui disparaît est le sien.
-2. **Une tablette neuve** (elle porte la démo de M5Stack) : *Install*, puis acceptez d'effacer l'appareil.
-   **Une tablette déjà installée** : *Update*, sans effacer : elle garde son Wi-Fi, sa clé de Home Assistant et ses réglages. Si la page propose *Install* à la place (elle ne reconnaît pas le firmware de la tablette), laissez « Erase device » décoché dans la boîte qui suit : un effacement emporte aussi la clé de Home Assistant et les réglages de l'écran, et Home Assistant attend ensuite une confirmation ([réinstallée avec effacement](../troubleshooting.md#home-assistant-ne-se-reconnecte-plus-après-une-réinstallation-avec-effacement-19102026)).
-3. Attendez la fin de l'installation. La même fenêtre propose ensuite de régler le Wi-Fi : c'est l'[étape 3](wifi.md#version-française).
-
-![La page d'installation pas à pas : la carte choisie, Connecter et installer, Install dans la fenêtre, puis la confirmation](../images/installation/page_installation.webp)
-
-| | Dans l'animation (page en anglais) |
-|---|---|
-| **1** | votre puce d'écran, ou la Waveshare 7B |
-| **2** | *Connect and install* (connecter et installer), puis le port dans la liste de Chrome (non montrée) |
-| **3** | *Install* (*Update* sur une tablette déjà installée) |
-| **4** | encore *Install* pour confirmer : sur une tablette neuve, l'effacement est attendu |
-
-Fermer la fenêtre redémarre la tablette une fois : c'est normal.
 
 ## Vérifier un téléchargement (facultatif)
 
@@ -130,18 +181,5 @@ gh attestation verify tab5-ha-hmi-st7123.ota.bin --repo Axellum/M5-Tab5-ESPHome-
 ```
 
 La page d'installation et la tablette n'en ont pas besoin : la tablette n'accepte qu'un firmware signé par la clé du projet ([ADR-0020](../decisions/0020-no-secret-firmware-signed-ota.md)), et la page contrôle le SHA-256 du manifeste.
-
-## Si ça ne marche pas
-
-| Ce que vous voyez | Que faire |
-|---|---|
-| Aucun port dans la liste | un câble qui ne fait que charger ne montre aucun port : essayez un autre câble, puis un autre port USB de l'ordinateur. Toujours rien : mettez la tablette en mode téléchargement (ligne suivante). Un utilisateur y est arrivé en débranchant le câble, en appuyant sur ce bouton, puis en rebranchant le câble |
-| « Failed to initialize… holding the BOOT button » | le Tab5 n'a pas de bouton BOOT. Maintenez son bouton reset environ 2 s, jusqu'à ce que la LED verte interne clignote vite : la tablette est en mode téléchargement. Relancez *Connecter et installer* ; à la fin, un appui court sur reset la redémarre |
-| Le même message sur la Waveshare 7B | le 29/10/2026, la page n'est jamais passée sur la carte de l'auteur : « Failed to initialize » par son port « USB » (celui de l'ESP32-P4), « Possible serial noise » par « USB TO UART », et pareil en mode téléchargement (maintenir BOOT, appuyer sur RESET, relâcher BOOT). Ce qui a marché : [esptool](https://docs.espressif.com/projects/esptool/en/latest/esp32p4/) 5.3.1 depuis l'ordinateur, par « USB TO UART », avec `tab5-ha-hmi-waveshare-7b.factory.bin` de la release (*Assets*) : `esptool --port COM10 --baud 921600 erase-flash`, puis `esptool --port COM10 --baud 921600 write-flash 0x0 tab5-ha-hmi-waveshare-7b.factory.bin` (votre port a un autre numéro). Rebranchez ensuite « USB » pour le Wi-Fi depuis la page d'installation ([étape 3](wifi.md#version-française)) : il répond là, pas par « USB TO UART ». Après cet effacement, Home Assistant demande une confirmation ([réinstallée avec effacement](../troubleshooting.md#home-assistant-ne-se-reconnecte-plus-après-une-réinstallation-avec-effacement-19102026) ; [Waveshare 7B](../waveshare-7b.md#version-française)) |
-| Pas de bouton *Install* | la même version est déjà sur la tablette. Pour repartir de zéro, « Erase User Data » (en rouge, en bas) efface tout, Wi-Fi, clé et réglages compris (réveil, luminosité… : notez-les d'abord dans Home Assistant), puis réinstalle ; Home Assistant demande ensuite une confirmation ([réinstallée avec effacement](../troubleshooting.md#home-assistant-ne-se-reconnecte-plus-après-une-réinstallation-avec-effacement-19102026)) |
-| « Ce navigateur ne gère pas Web Serial » | Chrome ou Edge, sur un ordinateur |
-| L'écran n'est pas normal après l'installation | peut-être la mauvaise puce d'écran : un autocollant « ST7123 » peut cacher une ST7121. Installez l'autre (*Update*, sans effacer) |
-
-Autres cas déjà rencontrés sur cette tablette : [incidents connus](../troubleshooting.md#version-française).
 
 **Ensuite : [étape 3, le Wi-Fi](wifi.md#version-française).**
