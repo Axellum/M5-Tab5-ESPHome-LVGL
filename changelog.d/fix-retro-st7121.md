@@ -1,0 +1,3 @@
+### Corrigé
+
+- **Luminosité de l'écran sur un Tab5 ST7121** : le rétroéclairage de cette révision ne bouge pas sous environ 25 % de rapport cyclique, si bien que le curseur des Réglages et la lumière « Display Backlight » de Home Assistant ne changeaient rien sous ~60 % ([#647](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/issues/647), mesuré sur la tablette de l'auteur). Sur le ST7121 seulement, le bas du curseur tombe maintenant sur ce seuil et la courbe est linéaire : tout le curseur agit, de la plus faible lumière que la dalle sait faire jusqu'au maximum. La dalle ne descend pas plus bas qu'avant, c'est une limite du matériel ; l'écran éteint reste éteint ([`ecran-st7121.yaml`](Tab5/paquets/ecran-st7121.yaml)).
