@@ -518,8 +518,18 @@ template:
         # phrase dans sa langue et décompte les minutes elle-même.
         # `source` = la source effective (variables plus haut), pas la liste : « none »
         # pour « None » (« Aucune » avant le 24/10/2026).
+        # Mise à jour sans les actions : de HA 2026.8 à 2026.11 au moins, un déclencheur qui
+        # tombe pendant le passage précédent (« Already running », requête de pluie en cours)
+        # met quand même le capteur à jour, avec les seules variables du haut : ni `serie` ni
+        # `source_lue` (le journal disait « 'source_lue' is undefined », 29/11/2026), et la
+        # carte passait un instant à « pas de données ». Le passage en cours écrit la vraie
+        # valeur juste après : l'état, les barres et `source` gardent la leur. Un passage en
+        # erreur, lui, n'écrit rien (Script.async_run relève l'exception) : `serie` absente
+        # veut donc dire « déjà en cours ».
         state: >
-          {% if source == 'none' %}
+          {% if serie is not defined and this.state[:1] == '@' %}
+            {{ this.state }}
+          {% elif source == 'none' %}
             @-
           {% elif source in ['OpenWeatherMap', 'Buienradar', 'DWD', 'Met.no', 'Open-Meteo', 'Vigie'] %}
             {# Série commune (variables des actions). Seuils en mm/h : < 0,1 sec,
@@ -586,7 +596,10 @@ template:
           # source ou pas de données : 9 barres vides (le panneau Pluie ne tourne pas).
           barres: >
             {% set ns = namespace(r='') %}
-            {% if source == 'Météo-France' and state_attr(mf_pluie, '1_hour_forecast') is mapping %}
+            {% if serie is not defined and this.attributes.get('barres') %}
+              {# Mise à jour sans les actions (voir l'état) : les barres d'avant. #}
+              {% set ns.r = this.attributes.barres %}
+            {% elif source == 'Météo-France' and state_attr(mf_pluie, '1_hour_forecast') is mapping %}
               {% set fc = state_attr(mf_pluie, '1_hour_forecast') %}
               {% set cles = ['0 min', '5 min', '10 min', '15 min', '20 min', '25 min', '35 min', '45 min', '55 min'] %}
               {% for k in cles %}{% set ns.r = ns.r ~ loop.index0 ~ '|' ~ fc.get(k, 'Inconnu') ~ ';' %}{% endfor %}
@@ -609,8 +622,9 @@ template:
             {{ ns.r }}
           # Source vraiment lue : « Vigie » quand la liste, restée sur Météo-France,
           # n'a pas de capteur Météo-France à lire ; « Open-Meteo » quand Vigie a
-          # manqué et que son repli a répondu (ADR-0085).
-          source: "{{ source_lue }}"
+          # manqué et que son repli a répondu (ADR-0085). Mise à jour sans les actions (voir
+          # l'état) : la source d'avant.
+          source: "{{ source_lue if serie is defined else this.attributes.get('source', source) }}"
 
   # ──────────────────────────────────────────────────────────────────────────
   # Vigilances — capteur ordinaire : il se recalcule dès qu'une entité lue change.
