@@ -13,7 +13,7 @@ Everything the screen shows comes from these files: automations, « Tab5 · » l
 
 ## With HACS
 
-A small integration, « Tab5 », installed by [HACS](https://hacs.xyz), puts the files in place and keeps them up to date (from 3.7.0, [ADR-0035](../decisions/0035-hacs-integration-ha-files.md)). HACS must already be installed; on Home Assistant 2026.11 and later it is built in, as the *Marketplace*, where these steps have not been tried yet.
+A small integration, « Tab5 », installed by [HACS](https://hacs.xyz), puts the files in place and keeps them up to date (from 3.7.0, [ADR-0035](../decisions/0035-hacs-integration-ha-files.md)). HACS must already be installed; on Home Assistant 2026.11 and later it is built in, as the *Marketplace*: steps 2 and 3 change there, and need no restart (tried by the CI on a new Home Assistant 2026.11.3 with 3.10.0, [`marketplace-ha.yml`](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/actions/workflows/marketplace-ha.yml)).
 
 <div class="fil" markdown>
 
@@ -32,7 +32,9 @@ A small integration, « Tab5 », installed by [HACS](https://hacs.xyz), puts the
 
     My Home Assistant asks for your Home Assistant address the first time, then HACS offers to add the repository: *Add*. Without the button: *⋮ (top right of HACS) → Custom repositories*, repository `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, type **Integration**, *Add*, then search for **Tab5**.
 
-3. **Download, then restart.** *Download* on the Tab5 page of HACS, then *Settings → ⋮ → Restart Home Assistant*.
+    **Home Assistant 2026.11 and later (Marketplace)**: *Settings → Marketplace → Add from link* (upper-right corner), `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, *Add*. The first time, it asks you to connect GitHub: a code to type on github.com, once (Home Assistant never sees your password). The button above is not tried with the Marketplace.
+
+3. **Download, then restart.** *Download* on the Tab5 page of HACS, then *Settings → ⋮ → Restart Home Assistant*. **With the Marketplace**: open Tab5 in its list, *Install*, check the version, *Install*; no restart, go on to step 4.
 
 4. **Add the integration.** *Settings → Devices & services → Add integration → Tab5*. **Downloading is not enough**: until this step the integration does not run at all. Leave « Then update the tablet » ticked: the firmware of the same version then follows the files at each release ([updates](updates.md#home-assistant-files)).
 
@@ -143,7 +145,7 @@ Tout ce que l'écran affiche vient de ces fichiers : automatisations, listes « 
 
 ## Avec HACS
 
-Une petite intégration, « Tab5 », installée par [HACS](https://hacs.xyz), pose les fichiers et les tient à jour (depuis la 3.7.0, [ADR-0035](../decisions/0035-hacs-integration-ha-files.md)). HACS doit déjà être installé ; avec Home Assistant 2026.11 et plus récent, il est intégré sous le nom de *Marketplace*, où ces étapes n'ont pas encore été essayées.
+Une petite intégration, « Tab5 », installée par [HACS](https://hacs.xyz), pose les fichiers et les tient à jour (depuis la 3.7.0, [ADR-0035](../decisions/0035-hacs-integration-ha-files.md)). HACS doit déjà être installé ; avec Home Assistant 2026.11 et plus récent, il est intégré sous le nom de *Marketplace* : les étapes 2 et 3 y changent, sans redémarrage (essayé par la CI sur un Home Assistant 2026.11.3 neuf avec la 3.10.0, [`marketplace-ha.yml`](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/actions/workflows/marketplace-ha.yml)).
 
 <div class="fil" markdown>
 
@@ -162,7 +164,9 @@ Une petite intégration, « Tab5 », installée par [HACS](https://hacs.xyz), po
 
     My Home Assistant demande l'adresse de votre Home Assistant la première fois, puis HACS propose d'ajouter le dépôt : *Add* (ajouter). Sans le bouton : *⋮ (en haut à droite de HACS) → Custom repositories* (dépôts personnalisés), dépôt `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, type **Integration**, *Add*, puis cherchez **Tab5**.
 
-3. **Téléchargez, puis redémarrez.** *Download* (télécharger) sur la page de Tab5 dans HACS, puis *Paramètres → ⋮ → Redémarrer Home Assistant*.
+    **Home Assistant 2026.11 et plus récent (Marketplace)** : *Paramètres → Marketplace → Add from link* (ajouter depuis un lien, en haut à droite), `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, *Add*. La première fois, il demande de relier GitHub : un code à saisir sur github.com, une seule fois (Home Assistant ne voit jamais votre mot de passe). Le bouton ci-dessus n'est pas essayé avec le Marketplace.
+
+3. **Téléchargez, puis redémarrez.** *Download* (télécharger) sur la page de Tab5 dans HACS, puis *Paramètres → ⋮ → Redémarrer Home Assistant*. **Avec le Marketplace** : ouvrez Tab5 dans sa liste, *Install*, vérifiez la version, *Install* ; pas de redémarrage, passez à l'étape 4.
 
 4. **Ajoutez l'intégration.** *Paramètres → Appareils et services → Ajouter une intégration → Tab5*. **La télécharger ne suffit pas** : avant cette étape, l'intégration ne tourne pas du tout. Laissez « Mettre ensuite la tablette à jour » coché : le firmware de la même version suit alors les fichiers à chaque release ([mises à jour](updates.md#fichiers-home-assistant)).
 
