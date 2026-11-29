@@ -60,6 +60,10 @@ APPUIS_LONGS = {
 
 # Fenêtres du rendu que la notice ne montre pas, exprès.
 NON_MONTREES = {
+    # Page « Normale » du popup Météo (ADR-0087, 29/11/2026) : pas encore décrite dans weather.md ;
+    # à faire une fois le rendu validé par Axel (images à tirer du rendu de la PR), puis retirer ces lignes.
+    "meteo-normale": "page Normale du popup Météo ; à décrire, image à tirer du rendu",
+    "meteo-sans-normale": "meteo-aujourdhui sans la page Normale : le popup d'avant, à trois pages",
     # Pages du popup Maison d'une pièce de plus de cinq éléments (ADR-0066), décrites dans
     # house.md : images à tirer du rendu de la PR, puis citées.
     "maison-11-elements": "maison montre la même fenêtre ; les pages d'une pièce chargée sont décrites",
