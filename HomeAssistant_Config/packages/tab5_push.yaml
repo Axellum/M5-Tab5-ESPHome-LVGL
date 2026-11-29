@@ -594,6 +594,10 @@ automation:
       # relevés le 26/09/2026).
       - trigger: state
         entity_id: sensor.tab5_meteo
+      # Page « Normale » du popup Météo (ADR-0087) : verdict en état, payload en attribut ;
+      # état nu, même raison. La tablette ne repeint pas un payload qu'elle a déjà.
+      - trigger: state
+        entity_id: sensor.tab5_normale
     actions:
       - action: script.tab5_push_meteo
 
@@ -1034,9 +1038,10 @@ script:
   tab5_push_meteo:
     alias: "Tab5 — push the current weather and probabilities"
     description: >-
-      Carte météo (condition, température, humidité) et probabilités (UV, gel,
-      neige). Appelé au changement (tab5_ha_hmi_meteo_push) et à la (re)connexion
-      du Tab5 (tab5_ha_hmi_updater).
+      Carte météo (condition, température, humidité), probabilités (UV, gel,
+      neige) et normales du mois (page « Normale » du popup Météo, ADR-0087). Appelé au
+      changement (tab5_ha_hmi_meteo_push) et à la (re)connexion du Tab5
+      (tab5_ha_hmi_updater).
     mode: queued
     max: 10
     fields:
@@ -1048,6 +1053,21 @@ script:
       # complète, section 0).
       - condition: template
         value_template: *tab5_connectee
+      # Normales du mois (sensor.tab5_normale, packages/tab5_meteo_sources.yaml) : avant la
+      # garde de la source météo, qui ne les concerne pas. Vide sans Vigie ou hors de France :
+      # la tablette retire la page. Un firmware sans l'action : continue_on_error, le script
+      # continue.
+      - repeat:
+          for_each: >-
+            {%- from 'tab5_tablette.jinja' import tab5_destinataires -%}
+            {{ tab5_destinataires(appareil | default('')).split(',') | select | list }}
+          sequence:
+            - variables:
+                tablette: "{{ repeat.item }}"
+            - action: "esphome.{{ tablette }}_tab5_maj_normale"
+              continue_on_error: true
+              data:
+                payload: "{{ state_attr('sensor.tab5_normale', 'payload') or '' }}"
       # Une source météo existe mais aucune ne répond (choisie indisponible, pas de
       # repli) : rien ne part, la tablette garde le dernier affichage (08/10/2026 :
       # elle recevait « unavailable » à 0 °C).
