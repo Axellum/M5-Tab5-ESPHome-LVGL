@@ -1,0 +1,76 @@
+name: Marketplace de Home Assistant
+
+# Première installation de Tab5 par le Marketplace de Home Assistant 2026.11 (HACS intégré à HA),
+# dans un HA neuf en conteneur, avec la DERNIÈRE RELEASE PUBLIÉE (tools/installation_ha/
+# verifier_marketplace.py). Lot 3 de l'audit des mises à jour du 09/11/2026. Non requis.
+# Ce n'est pas le code de la branche qui est éprouvé (integration-hacs.yml s'en charge) mais ce
+# qu'un utilisateur installe aujourd'hui : d'où la semaine, la fin de chaque publication (l'asset
+# tab5_hacs.zip n'est joint qu'à ce moment, pas à l'événement « release ») et le lancement à la
+# main, et la PR seulement quand le vérificateur ou ce fichier changent. Le Marketplace propose la
+# dernière release STABLE : après une pré-release, c'est encore la stable qui est éprouvée.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"   # lundi 06 h 17 UTC
+  workflow_run:
+    workflows: ["Publication (release, page de flashage)"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/marketplace-ha.yml'
+      - 'tools/installation_ha/verifier_marketplace.py'
+  pull_request:
+    paths:
+      - '.github/workflows/marketplace-ha.yml'
+      - 'tools/installation_ha/verifier_marketplace.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  marketplace:
+    # Les versions de HA qui ont le Marketplace (2026.11 et après) : le dernier correctif de chaque
+    # série, relevé à la main comme dans integration-hacs.yml. Relevé le 29/11/2026 (gh api
+    # repos/home-assistant/core/releases ; image ghcr.io vérifiée) : 2026.11.3 (23/11).
+    strategy:
+      fail-fast: false
+      matrix:
+        ha: ["2026.11.3"]
+    env:
+      HA_IMAGE: ghcr.io/home-assistant/home-assistant:${{ matrix.ha }}
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Image de Home Assistant (téléchargée pendant l'installation de Python)
+        run: nohup docker pull -q "$HA_IMAGE" > "$RUNNER_TEMP/pull.log" 2>&1 &
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+      - name: Outils du vérificateur
+        # Réessais : PyPI répond parfois « from versions: none » (tools/ci/pip_reessai.sh).
+        run: bash tools/ci/pip_reessai.sh aiohttp pyyaml
+      - name: Ajouter le dépôt par son lien, installer, sans redémarrage
+        env:
+          # Tient lieu du compte GitHub que l'utilisateur relie par un code (device flow) : le
+          # Marketplace n'ajoute un dépôt par son lien qu'avec un compte relié. Jamais affiché.
+          JETON_GITHUB: ${{ github.token }}
+        run: |
+          docker pull -q "$HA_IMAGE"
+          python tools/installation_ha/verifier_marketplace.py --dossier "$RUNNER_TEMP/ha" \
+            --image "$HA_IMAGE" --journal captures/home-assistant.log
+      - name: Journal de Home Assistant
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: marketplace-${{ matrix.ha }}
+          path: captures/
+          if-no-files-found: warn
+          retention-days: 14
