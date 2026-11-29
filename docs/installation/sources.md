@@ -6,15 +6,37 @@
 
 What applies to the whole home — weather, calendars, phone, presence, TV, voice — is picked in Home Assistant, in the « Tab5 · » lists that step 1 added. No YAML: each list offers what your Home Assistant has ([ADR-0024](../decisions/0024-packages-without-placeholders.md)).
 
-## Open the lists
+<div class="fil" markdown>
 
-*Settings → Devices & services → Entities*, search **select.tab5_** for the lists alone (**« Tab5 · »** also shows the texts and sensors of the packages), open a list and choose.
+<div class="etapes" markdown>
+
+1. **Open the lists.** *Settings → Devices & services → Entities*, search **select.tab5_** for the lists alone (**« Tab5 · »** also shows the texts and sensors of the packages).
+
+2. **Choose each source.** Open a list and choose. Set only what you have: **left on « Not set », a feature simply stays off**, without errors.
+
+</div>
+
+<div class="animation" markdown>
 
 ![The « Tab5 · » lists in the entity table of Home Assistant, searched with select.tab5_: calendars, presence sensor, chat pipeline, weather sources, phone and TV](../images/installation/ha_listes_en.png)
 
-Each list has an English name (« Tab5 · work calendar »; « Tab5 · agenda de travail · work calendar » before 2026-10-24) and keeps its entity id. **Left on « Not set », a feature simply stays off**, without errors: set only what you have.
+The lists, searched with `select.tab5_`.
+
+</div>
+
+</div>
+
+Each list has an English name (« Tab5 · work calendar »; « Tab5 · agenda de travail · work calendar » before 2026-10-24) and keeps its entity id.
+
+<div class="reussi" markdown>
+
+**It worked if** the search lists the « Tab5 · » lists and each one you set shows your choice. The ones left on « Not set » just keep their feature off.
+
+</div>
 
 ## What each list drives
+
+What each list does, and what it picks by itself when you touch nothing:
 
 | List | What it drives | Chosen by default |
 |---|---|---|
@@ -55,15 +77,37 @@ Any calendar of yours. In France, the ministry publishes one ICS file per zone: 
 
 Ce qui vaut pour toute la maison — météo, agendas, téléphone, présence, TV, voix — se choisit dans Home Assistant, dans les listes « Tab5 · » que l'étape 1 a ajoutées. Pas de YAML : chaque liste propose ce que votre Home Assistant possède ([ADR-0024](../decisions/0024-packages-without-placeholders.md)).
 
-## Ouvrir les listes
+<div class="fil" markdown>
 
-*Paramètres → Appareils et services → Entités*, cherchez **select.tab5_** pour les listes seules (**« Tab5 · »** montre aussi les textes et les capteurs des packages), ouvrez une liste et choisissez.
+<div class="etapes" markdown>
+
+1. **Ouvrez les listes.** *Paramètres → Appareils et services → Entités*, cherchez **select.tab5_** pour les listes seules (**« Tab5 · »** montre aussi les textes et les capteurs des packages).
+
+2. **Choisissez chaque source.** Ouvrez une liste et choisissez. Réglez seulement ce que vous avez : **laissée sur « Not set » (aucun), une fonction reste simplement éteinte**, sans erreur.
+
+</div>
+
+<div class="animation" markdown>
 
 ![Les listes « Tab5 · » dans la table des entités de Home Assistant, cherchées avec select.tab5_ : agendas, capteur de présence, pipeline de discussion, sources météo, téléphone et TV](../images/installation/ha_listes_fr.png)
 
-Chaque liste porte un nom anglais (« Tab5 · work calendar » ; « Tab5 · agenda de travail · work calendar » avant le 24/10/2026) et garde son identifiant d'entité. **Laissée sur « Not set » (aucun), une fonction reste simplement éteinte**, sans erreur : réglez seulement ce que vous avez.
+Les listes, cherchées avec `select.tab5_`.
+
+</div>
+
+</div>
+
+Chaque liste porte un nom anglais (« Tab5 · work calendar » ; « Tab5 · agenda de travail · work calendar » avant le 24/10/2026) et garde son identifiant d'entité.
+
+<div class="reussi" markdown>
+
+**C'est bon si** la recherche liste les listes « Tab5 · » et que chacune que vous avez réglée montre votre choix. Celles laissées sur « Not set » gardent simplement leur fonction éteinte.
+
+</div>
 
 ## Ce que règle chaque liste
+
+Ce que fait chaque liste, et ce qu'elle choisit seule quand vous ne touchez à rien :
 
 | Liste | Ce qu'elle règle | Choix par défaut |
 |---|---|---|

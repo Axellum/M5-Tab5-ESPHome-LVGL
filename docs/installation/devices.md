@@ -4,27 +4,53 @@
 
 ---
 
-Your devices — lights, shutters, climate, plants, TV, sensors — are picked in **one automation**, made from the blueprint « Tab5 — emplacements de l'écran · screen slots » that step 1 added ([ADR-0019](../decisions/0019-logical-slots-blueprint.md)). The tablet itself names no device: changing one is an edit in Home Assistant, no flash, no restart.
+Your devices (lights, shutters, climate, plants, TV, sensors) are picked in **one automation**, made from the blueprint « Tab5 — emplacements de l'écran · screen slots » that step 1 added ([ADR-0019](../decisions/0019-logical-slots-blueprint.md)). **One automation per tablet**: as soon as it is saved, the tablet receives your devices. The tablet itself names no device: changing one is an edit in Home Assistant, no flash, no restart. Pick how to create it:
 
-## Create the automation
+<div class="deux-chemins">
+<p><a class="chemin recommande" href="#with-the-setup-assistant"><strong>With the setup assistant</strong> <em>recommended</em><br>HACS integration: it fills the automation in from your Home Assistant areas.</a></p>
+<p><a class="chemin" href="#by-hand"><strong>By hand</strong><br>Create the automation from the blueprint and fill in the sections yourself.</a></p>
+</div>
 
-With the HACS integration, its setup assistant can create it for you from your Home Assistant areas, then you fill in the rest here ([step 1, setup assistant](home-assistant-files.md#with-hacs)). By hand:
+## With the setup assistant
 
-1. *Settings → Automations & scenes → Blueprints*, « Tab5 — emplacements de l'écran · screen slots ».
-   Not in the list? *Import blueprint*, with
-   `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/blob/main/HomeAssistant_Config/blueprints/automation/tab5/tab5_emplacements.yaml`
-2. *Create automation*.
-3. Fill the sections you need (every field is optional; the labels are in French and English), then *Save*.
+With the HACS integration of [step 1](home-assistant-files.md#with-hacs), from 3.8, an assistant creates the automation from your Home Assistant areas. It needs your devices assigned to areas.
 
-![The screen slots automation in the Home Assistant editor: the blueprint, its description and its sections, Room 1 open, Rooms 2 to 5 and Customise tiles folded](../images/installation/ha_blueprint_en.png)
+1. **Start it.** *Settings → System → Repairs*, « Tab5: set up the tablet from your rooms ». Or any time: *Settings → Devices & services → Tab5 → Configure*, box « Start the setup assistant ».
+2. **Check each page.** Up to five rooms with their lights, covers, sensors and climate, then the *Home* and *Calendars and people* pages. Every page comes filled in: change what you like, *Submit*. How it writes the automation, and what it protects: [step 1, the setup assistant](home-assistant-files.md#then-the-setup-assistant).
+3. **Fill in the rest.** The assistant does not ask for everything: the other sections of the automation (list [below](#the-sections)) are filled in by hand, in *Settings → Automations & scenes*.
 
-**One automation per tablet.** As soon as it is saved, the tablet receives your devices.
+## By hand
+
+<div class="fil" markdown>
+
+<div class="etapes" markdown>
+
+1. **Find the blueprint.** *Settings → Automations & scenes → Blueprints*, « Tab5 — emplacements de l'écran · screen slots ». Not in the list? *Import blueprint*, with
+    `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/blob/main/HomeAssistant_Config/blueprints/automation/tab5/tab5_emplacements.yaml`
+
+2. **Create the automation.** *Create automation*.
+
+3. **Fill in the sections, then save.** Fill the sections you need (every field is optional; the labels are in French and English), then *Save*. The tablet receives your devices as soon as it is saved.
+
+</div>
+
+<div class="animation" markdown>
 
 ![Home Assistant on the left, the screen on the right: the number of rooms set to 4 in the automation, and the House window of the screen following it](../images/installation/pieces_en_direct.webp)
 
 **1** a field of the automation (here « Number of rooms », from 10 to 4), then *Save*; **2** the screen follows at once, without a restart.
 
+</div>
+
+</div>
+
+![The screen slots automation in the Home Assistant editor: the blueprint, its description and its sections, Room 1 open, Rooms 2 to 5 and Customise tiles folded](../images/installation/ha_blueprint_en.png)
+
+<div class="reussi" markdown>
+
 **It worked if** the tiles at the bottom of the screen show your devices. The tablet's diagnostic sensor « Hidden zones » lists what is hidden: a slot you left empty, or an entity that does not exist.
+
+</div>
 
 ## The sections
 
@@ -66,27 +92,53 @@ How to use the tiles on the screen (tap, long press, swipe): [user manual, botto
 
 ---
 
-Vos appareils — lumières, volets, clim, plantes, TV, capteurs — se choisissent dans **une automatisation**, créée depuis le blueprint « Tab5 — emplacements de l'écran · screen slots » que l'étape 1 a ajouté ([ADR-0019](../decisions/0019-logical-slots-blueprint.md)). La tablette ne nomme aucun appareil : en changer se fait dans Home Assistant, ni flash ni redémarrage.
+Vos appareils (lumières, volets, clim, plantes, TV, capteurs) se choisissent dans **une automatisation**, créée depuis le blueprint « Tab5 — emplacements de l'écran · screen slots » que l'étape 1 a ajouté ([ADR-0019](../decisions/0019-logical-slots-blueprint.md)). **Une automatisation par tablette** : dès qu'elle est enregistrée, la tablette reçoit vos appareils. La tablette ne nomme aucun appareil : en changer se fait dans Home Assistant, ni flash ni redémarrage. Choisissez comment la créer :
 
-## Créer l'automatisation
+<div class="deux-chemins">
+<p><a class="chemin recommande" href="#avec-lassistant-de-configuration"><strong>Avec l'assistant de configuration</strong> <em>recommandé</em><br>Intégration HACS : il remplit l'automatisation depuis vos pièces de Home Assistant.</a></p>
+<p><a class="chemin" href="#à-la-main"><strong>À la main</strong><br>Créer l'automatisation depuis le blueprint et remplir les sections vous-même.</a></p>
+</div>
 
-Avec l'intégration HACS, son assistant de configuration peut la créer pour vous à partir de vos pièces de Home Assistant ; vous complétez ensuite ici le reste ([étape 1, assistant de configuration](home-assistant-files.md#avec-hacs)). À la main :
+## Avec l'assistant de configuration
 
-1. *Paramètres → Automatisations et scènes → Blueprints*, « Tab5 — emplacements de l'écran · screen slots ».
-   Absent de la liste ? *Importer un blueprint*, avec
-   `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/blob/main/HomeAssistant_Config/blueprints/automation/tab5/tab5_emplacements.yaml`
-2. *Créer une automatisation*.
-3. Remplissez les sections utiles (tous les champs sont facultatifs ; les libellés sont en français et en anglais), puis *Enregistrer*.
+Avec l'intégration HACS de l'[étape 1](home-assistant-files.md#avec-hacs), depuis la 3.8, un assistant crée l'automatisation à partir de vos pièces de Home Assistant. Il faut vos appareils rattachés à des pièces.
 
-![L'automatisation des emplacements dans l'éditeur de Home Assistant : le blueprint, sa description et ses sections, Pièce 1 ouverte, Pièces 2 à 5 et Personnaliser des tuiles repliées](../images/installation/ha_blueprint_fr.png)
+1. **Lancez-le.** *Paramètres → Système → Corrections*, « Tab5 : configurer la tablette depuis vos pièces ». Ou quand vous voulez : *Paramètres → Appareils et services → Tab5 → Configurer*, case « Lancer l'assistant de configuration ».
+2. **Vérifiez chaque page.** Jusqu'à cinq pièces avec leurs lumières, volets, capteurs et climatisation, puis les pages *Maison* et *Agendas et personnes*. Chaque page arrive remplie : changez ce que vous voulez, *Valider*. Comment il écrit l'automatisation, et ce qu'il protège : [étape 1, l'assistant de configuration](home-assistant-files.md#ensuite--lassistant-de-configuration).
+3. **Complétez le reste.** L'assistant ne demande pas tout : les autres sections de l'automatisation (liste [ci-dessous](#les-sections)) se remplissent à la main, dans *Paramètres → Automatisations et scènes*.
 
-**Une automatisation par tablette.** Dès qu'elle est enregistrée, la tablette reçoit vos appareils.
+## À la main
+
+<div class="fil" markdown>
+
+<div class="etapes" markdown>
+
+1. **Trouvez le blueprint.** *Paramètres → Automatisations et scènes → Blueprints*, « Tab5 — emplacements de l'écran · screen slots ». Absent de la liste ? *Importer un blueprint*, avec
+    `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/blob/main/HomeAssistant_Config/blueprints/automation/tab5/tab5_emplacements.yaml`
+
+2. **Créez l'automatisation.** *Créer une automatisation*.
+
+3. **Remplissez les sections, puis enregistrez.** Remplissez les sections utiles (tous les champs sont facultatifs ; les libellés sont en français et en anglais), puis *Enregistrer*. La tablette reçoit vos appareils dès l'enregistrement.
+
+</div>
+
+<div class="animation" markdown>
 
 ![Home Assistant à gauche, l'écran à droite : le nombre de pièces passé à 4 dans l'automatisation, et la fenêtre Maison de l'écran qui suit](../images/installation/pieces_en_direct.webp)
 
 **1** un champ de l'automatisation (ici « Nombre de pièces », de 10 à 4), puis *Enregistrer* ; **2** l'écran suit aussitôt, sans redémarrer.
 
+</div>
+
+</div>
+
+![L'automatisation des emplacements dans l'éditeur de Home Assistant : le blueprint, sa description et ses sections, Pièce 1 ouverte, Pièces 2 à 5 et Personnaliser des tuiles repliées](../images/installation/ha_blueprint_fr.png)
+
+<div class="reussi" markdown>
+
 **C'est bon si** les tuiles du bas de l'écran montrent vos appareils. Le capteur de diagnostic « Hidden zones » de la tablette liste ce qui est masqué : un emplacement laissé vide, ou une entité qui n'existe pas.
+
+</div>
 
 ## Les sections
 
