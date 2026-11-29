@@ -28,6 +28,28 @@ display:
     platform: mipi_dsi
     model: M5STACK-TAB5-ST7121
 
+# [AI-WARNING] Rétroéclairage (29/11/2026, issue #647) : sur cette révision, il ne bouge pas
+# sous ~25 % de rapport cyclique (PWM 1 kHz, GPIO 22). Mesuré sur la tablette de l'auteur,
+# filmée au Pixel, luminance de la dalle rapportée à celle du mur : rapport cyclique 0,02 à
+# 0,24 → même lumière (0,72-0,73) ; 0,30 → 0,74 ; 0,50 → 0,79 ; 1,00 → 0,90. Avec le gamma
+# 2.8 par défaut de la lumière, tout le curseur sous ~60 % tombait dans cette zone morte.
+# Même constat ailleurs : MaxGramser/homeassistant_espscreen#442 (le firmware d'usine M5Stack
+# ne descend guère plus : 0,31 A à 100 %, 0,23 A à 20 %). D'où, pour le ST7121 seulement :
+#   - min_power 0.25 : le bas du curseur tombe sur le seuil, au plus sombre possible ;
+#   - zero_means_zero : lumière éteinte = 0, pas 0,25 (FloatOutput::set_level) ;
+#   - gamma 1.0 : la plage utile est étroite, une courbe 2.8 y tasserait la moitié basse du
+#     curseur sur 0,25-0,29. tab5-economie.yaml et le démarrage (tab5-ha-hmi.yaml) passent
+#     par gamma_correct_lut() de la même lumière : ils suivent.
+# Ne pas « remettre » le gamma par défaut ni retirer min_power sans une nouvelle mesure.
+output:
+  - id: !extend backlight_pwm
+    min_power: 0.25
+    zero_means_zero: true
+
+light:
+  - id: !extend backlight
+    gamma_correct: 1.0
+
 touchscreen:
   - id: !extend touch
     platform: st7123
