@@ -6,6 +6,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates 
 
 **Contrat HA ↔ firmware** : le firmware d'abord (depuis v3.9.1).
 
+### Ajouté
+
+- **Démo web : l'écran dans le navigateur** ([ADR-0086](docs/decisions/0086-web-demo-webassembly.md)) : le firmware de la tablette virtuelle compilé en WebAssembly, à côté d'un Home Assistant simulé en JavaScript avec la maison de la démo, dans les deux sens (toucher une lampe à l'écran la change dans le panneau, et l'inverse). La maison vit à l'heure des captures du rendu (16 juin 2026, 7 h 45, heure de Paris) ; les réglages de l'écran, sa langue comprise, survivent à son redémarrage. Construite et essayée dans Chromium par `.github/workflows/demo-web.yml` à chaque release, jointe à la release (`tab5-demo-web.zip`), posée sous `demo/` du site pour la stable par `tools/publication/pages.py`, sans rien compiler sur le site. Page : `web/demo/index.html` (français et anglais) ; outils : `tools/web/`.
+
+### Modifié
+
+- **Page d'installation et démo aux couleurs du site** : la [page d'installation](web/install/index.html), la [démo dans le navigateur](web/demo/index.html) et la page d'accueil du site prennent la palette de auxfilsdesidees.fr, déjà celle de la documentation (fond crème ou bleu nuit, accent orange) ; l'ambre des lampes allumées de la démo ne change pas.
+- **Guide d'installation, étapes 2 à 7** : même présentation que l'étape 1 ; les deux chemins en tête quand il y en a deux (page d'installation ou compilation, USB ou téléphone, assistant de configuration ou à la main), puis les gestes numérotés à côté de leur animation, un encadré « C'est bon si » et un dépliant « Ça ne marche pas ? » ; les ancres existantes sont gardées ([docs/installation/](docs/installation/flash.md)).
+- **Installation, étape 1 plus simple** : la page [Fichiers Home Assistant](docs/installation/home-assistant-files.md) propose d'abord deux chemins (avec HACS, recommandé, ou à la main), puis les quatre étapes de HACS en un fil numéroté à côté de l'animation, un encadré « C'est bon si » et les pannes connues repliées dans « Ça ne marche pas ? ». Le site de documentation prend les couleurs de auxfilsdesidees.fr (fond chaud, accent terre cuite).
+
+### Corrigé
+
+- **Luminosité de l'écran sur un Tab5 ST7121** : le rétroéclairage de cette révision ne bouge pas sous environ 25 % de rapport cyclique, si bien que le curseur des Réglages et la lumière « Display Backlight » de Home Assistant ne changeaient rien sous ~60 % ([#647](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/issues/647), mesuré sur la tablette de l'auteur). Sur le ST7121 seulement, le bas du curseur tombe maintenant sur ce seuil et la courbe est linéaire : tout le curseur agit, de la plus faible lumière que la dalle sait faire jusqu'au maximum. La dalle ne descend pas plus bas qu'avant, c'est une limite du matériel ; l'écran éteint reste éteint ([`ecran-st7121.yaml`](Tab5/paquets/ecran-st7121.yaml)).
+
 ## [3.10.0] — 2026-11-26
 
 De `v3.9.1` à aujourd'hui : trente-trois pull requests (#608 → #641, sans #610, fermée), dont une de
