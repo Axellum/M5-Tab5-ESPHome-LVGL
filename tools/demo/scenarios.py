@@ -1015,6 +1015,45 @@ def build_serveur_ia_payload(valeurs: dict | None) -> str:
         assert v == "" or float(v).is_integer(), f"{champ} : entier attendu"
     return "|".join(champs)
 
+# Page « Normale » du popup Météo (ADR-0087) : tab5_maj_normale, les 17 champs de
+# l'attribut `payload` de sensor.tab5_normale (packages/tab5_meteo_sources.yaml), tirés du
+# capteur « Écart à la normale » de l'intégration Vigie.
+NORMALE_CHAMPS = ("verdict", "mois", "ecart_jour", "ecart_nuit", "maxi", "mini", "normale_max", "normale_min",
+                  "record_chaud", "date_chaud", "record_froid", "date_froid", "pluie", "record_pluie",
+                  "date_pluie", "station", "distance_km")
+NORMALE_VERDICTS = ("", "heat_record", "cold_record", "above_normal", "below_normal", "near_normal")
+# Chiffres réels de Biarritz le 22/11/2026 (capteur de Vigie, station Météo-France
+# BIARRITZ-PAYS-BASQUE à 2,4 km, normales 1991-2020) : la démo est en juin, mais la page
+# nomme son mois (« de novembre ») et ne montre que des valeurs vraies, jamais inventées
+# sous le nom de Météo-France.
+NORMALE_BIARRITZ = {
+    "verdict": "above_normal", "mois": "11", "ecart_jour": "2.7", "ecart_nuit": "5.4", "maxi": "18.1",
+    "mini": "13.3", "normale_max": "15.4", "normale_min": "7.9", "record_chaud": "27.8",
+    "date_chaud": "2020-11-01", "record_froid": "-5.7", "date_froid": "1988-11-23", "pluie": "14.7",
+    "record_pluie": "74.6", "date_pluie": "1967-11-05", "station": "Biarritz-Pays-Basque", "distance_km": "2.4",
+}
+_DATE_NORMALE = re.compile(r"\d{4}(-\d{2}-\d{2})?")
+
+
+def build_normale_payload(valeurs: dict | None) -> str:
+    """tab5_maj_normale : les 17 champs dans l'ordre du contrat, séparés par « | » ; None :
+    pas de normales (hors de France, sans Vigie : payload vide, la page disparaît)."""
+    if valeurs is None:
+        return ""
+    assert set(valeurs) <= set(NORMALE_CHAMPS), f"champ inconnu : {set(valeurs) - set(NORMALE_CHAMPS)}"
+    champs = [str(valeurs.get(c, "")) for c in NORMALE_CHAMPS]
+    for champ, v in zip(NORMALE_CHAMPS, champs):
+        assert "|" not in v, f"{champ} : séparateur dans {v!r}"
+        if champ.startswith("date_"):
+            assert v == "" or _DATE_NORMALE.fullmatch(v), f"{champ} : {v!r} n'est pas AAAA-MM-JJ"
+        elif champ not in ("verdict", "station"):
+            _nombre_ou_vide(champ, v)
+    assert champs[0] in NORMALE_VERDICTS, f"verdict : {champs[0]!r}"
+    assert champs[1].isdigit() and 1 <= int(champs[1]) <= 12, "mois : 1 à 12"
+    assert champs[6] != "" and champs[7] != "", "les deux normales du mois"
+    assert len(champs[15].encode()) < 48, "station : 47 octets au plus (kNormaleStationMax)"
+    return "|".join(champs)
+
 
 def debut_energie(vue: str, aujourd_hui: _dt.date) -> _dt.date:
     """Premier créneau d'une vue : le jour même (heures), 29 jours avant (jours), le 1er du

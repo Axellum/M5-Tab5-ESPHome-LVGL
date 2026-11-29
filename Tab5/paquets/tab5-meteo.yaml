@@ -26,9 +26,11 @@ script:
             u.page[METEO_PAGE_JOUR] = id(meteo_page_jour);
             u.page[METEO_PAGE_JOURS] = id(meteo_page_jours);
             u.page[METEO_PAGE_DETAILS] = id(meteo_page_details);
+            u.page[METEO_PAGE_NORMALE] = id(meteo_page_normale);
             u.onglet[METEO_PAGE_JOUR] = id(meteo_onglet_jour);
             u.onglet[METEO_PAGE_JOURS] = id(meteo_onglet_jours);
             u.onglet[METEO_PAGE_DETAILS] = id(meteo_onglet_details);
+            u.onglet[METEO_PAGE_NORMALE] = id(meteo_onglet_normale);
             u.icone_l1 = id(meteo_maintenant_l1);
             u.icone_l2 = id(meteo_maintenant_l2);
             u.temperature = id(meteo_maintenant_temperature);
@@ -40,6 +42,7 @@ script:
             u.zone_jours = id(meteo_zone_jours);
             u.pluie_phrase = id(meteo_pluie_phrase);
             u.zone_pluie = id(meteo_zone_pluie);
+            u.zone_normale = id(meteo_zone_normale);
             u.carte_valeur[METEO_CARTE_HUMIDITE] = id(meteo_carte_valeur_0);
             u.carte_valeur[METEO_CARTE_UV] = id(meteo_carte_valeur_1);
             u.carte_valeur[METEO_CARTE_GEL] = id(meteo_carte_valeur_2);
@@ -50,6 +53,7 @@ script:
             u.carte_detail[METEO_CARTE_NEIGE] = id(meteo_carte_detail_3);
             u.police = id(roboto_22);
             u.police_grasse = id(roboto_32_b);
+            u.police_titre = id(roboto_45_b);
             u.icone = id(font_meteo_card);
             u.icone_petite = id(font_meteo_card_small);
             u.icone_m = id(font_meteo_48);

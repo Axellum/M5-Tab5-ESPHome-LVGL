@@ -17,7 +17,10 @@
  *           maximum ; la température du moment en point sur la ligne d'aujourd'hui ;
  *         - « Détails » : la pluie dans l'heure (les 9 barres de la carte centrale, à
  *           l'échelle du temps : 5 min puis 10 min, et sa phrase) ; humidité, indice UV,
- *           probabilités de gel et de neige.
+ *           probabilités de gel et de neige ;
+ *         - « Normale » (ADR-0087) : aujourd'hui face aux normales du mois, dessinée par
+ *           tab5_meteo_normale.cpp ; seulement avec des normales reçues (tab5_maj_normale) :
+ *           sans elles, ni page ni onglet, et le geste tourne sur les trois autres.
  *       Ouvert par « Aller à l'écran → Météo », un geste de l'accueil (code « meteo »,
  *       ADR-0039) ou un appui long sur une tuile de prévision, hors de son appareil
  *       (forecast_hour_card.yaml, forecast_day_body.yaml).
@@ -38,6 +41,8 @@
  *       page de plus : sa valeur dans MeteoPage (avant METEO_NB_PAGES), son conteneur et son
  *       nom (reglages_onglet.yaml, `prefixe: meteo`) dans meteo_popup.yaml,
  *       leurs lignes dans tab5_meteo_ouvrir (tab5-meteo.yaml) et son cas dans peindre().
+ *       Une page qui n'existe que si HA a poussé sa donnée (la Normale) : la dernière, et
+ *       nombre_pages() / meteo_afficher_page() la sautent sans elle.
  */
 #include "tab5_internal.h"
 #include "tab5_geometrie.h"
@@ -822,9 +827,11 @@ void construire() {
     construire_heures();
     construire_jours();
     construire_pluie();
+    normale_construire();
     couleurs_heures();
     couleurs_jours();
     couleurs_pluie();
+    normale_couleurs();
 }
 
 void peindre() {
@@ -842,6 +849,9 @@ void peindre() {
             peindre_pluie();
             peindre_cartes();
             break;
+        case METEO_PAGE_NORMALE:
+            normale_peindre();
+            break;
         default:
             break;
     }
@@ -849,8 +859,9 @@ void peindre() {
 
 // Pages du popup pour la brique commune (pages_brancher, tab5_pages.cpp, ADR-0046) :
 // gauche = page suivante, droite = précédente, en boucle. Les noms des pages restent aux
-// places fixes du YAML (reglages_onglet.yaml), comme ceux des Réglages.
-int nombre_pages() { return METEO_NB_PAGES; }
+// places fixes du YAML (reglages_onglet.yaml), comme ceux des Réglages. La Normale, la
+// dernière, n'existe qu'avec des normales reçues (ADR-0087).
+int nombre_pages() { return normale_recue() ? METEO_NB_PAGES : METEO_PAGE_NORMALE; }
 int page_courante() { return s_page; }
 PagesPopup s_pages{nullptr, nombre_pages, page_courante, meteo_afficher_page};
 
@@ -870,11 +881,23 @@ void meteo_ouvrir(int page) {
 void meteo_afficher_page(int page) {
     const MeteoUI& u = g_meteo_ui;
     if (u.popup == nullptr) return;
-    if (page < 0 || page >= METEO_NB_PAGES) page = METEO_PAGE_JOUR;
+    if (page < 0 || page >= nombre_pages()) page = METEO_PAGE_JOUR;
     s_page = page;
     for (int i = 0; i < METEO_NB_PAGES; i++) ui_hidden(u.page[i], i != page);
+    ui_hidden(u.onglet[METEO_PAGE_NORMALE], !normale_recue());
     choix_peindre(u.onglet, METEO_NB_PAGES, page);
     peindre();
+}
+
+void meteo_normale_changee() {
+    const MeteoUI& u = g_meteo_ui;
+    if (u.popup == nullptr) return;
+    ui_hidden(u.onglet[METEO_PAGE_NORMALE], !normale_recue());
+    if (!visible() || s_page != METEO_PAGE_NORMALE) return;
+    // Les normales ont disparu sous les yeux (lieu changé, intégration retirée) : retour à la
+    // première page plutôt qu'une page vide.
+    if (normale_recue()) normale_peindre();
+    else meteo_afficher_page(METEO_PAGE_JOUR);
 }
 
 void meteo_actuelle_recue(const std::string& condition, float temperature, float humidite) {
@@ -908,6 +931,7 @@ void meteo_rejouer_theme() {
     couleurs_heures();
     couleurs_jours();
     couleurs_pluie();
+    normale_couleurs();
     for (Icone& i : s_h.icone) i.cond[0] = '\0';
     for (Icone& i : s_j.icone) i.cond[0] = '\0';
     s_icone_maintenant[0] = '\0';

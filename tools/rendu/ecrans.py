@@ -36,7 +36,8 @@ from scenarios import (ENERGIE_INSTANTANE_VOITURES, ENERGIE_INSTANTANE_VOITURES_
                        build_pluie_1h_bulk_payload, build_serveur_ia_payload, build_tuiles_payload,
                        build_charges_payload, build_conso_jour, build_energie_soleil, build_trajets_payload,
                        build_voiture_payload, build_zones_absentes, code_pluie,
-                       CONSO_JOUR_RANGS, TRAJETS, VOITURE_BILAN, build_voiture_bilan)
+                       CONSO_JOUR_RANGS, TRAJETS, VOITURE_BILAN, build_voiture_bilan,
+                       NORMALE_BIARRITZ, build_normale_payload)
 
 
 @dataclass(frozen=True)
@@ -1218,7 +1219,11 @@ METEO_SCENE_3 = (
 # Noms des pages en haut (reglages_onglet.yaml, mêmes places que ceux des Réglages) et un
 # geste dans le popup, vers la gauche (page suivante), parti du verre de la carte des
 # heures, sous ses barres de pluie (y 645 à l'écran : zone 1166 × 404 à y 87 + 166 + 14).
-METEO_PAGES = {"jour": (433, 41), "jours": (643, 41), "details": (853, 41)}
+METEO_PAGES = {"jour": (433, 41), "jours": (643, 41), "details": (853, 41), "normale": (1063, 41)}
+# Page « Normale » (ADR-0087) : les vraies normales de Biarritz du 22/11/2026 (la démo les
+# pousse à chaque scène) ; sans normales (payload vide), ni page ni onglet.
+METEO_NORMALE = Service("tab5_maj_normale", (("payload", build_normale_payload(NORMALE_BIARRITZ)),))
+METEO_SANS_NORMALE = Service("tab5_maj_normale", (("payload", build_normale_payload(None)),))
 METEO_GLISSER = Glisser(1100, 675, 500, 675, dans_popup=True)
 
 # Popup Caméras (ADR-0049, ADR-0057, cameras_popup.yaml) : la liste que le blueprint
@@ -1723,6 +1728,11 @@ ECRANS: tuple[Ecran, ...] = (
     Ecran("meteo-aujourdhui", METEO_DONNEES + (Aller("Weather"),), METEO_SCENE_3),
     Ecran("meteo-jours", METEO_DONNEES + (Aller("Weather"), METEO_GLISSER), METEO_SCENE_3),
     Ecran("meteo-details", METEO_DONNEES + (Aller("Weather"), Toucher(*METEO_PAGES["details"])), METEO_SCENE_3),
+    # Page « Normale » (ADR-0087) par son nom en haut ; sans normales, le popup à trois pages.
+    Ecran("meteo-normale", METEO_DONNEES + (METEO_NORMALE, Aller("Weather"), Toucher(*METEO_PAGES["normale"])),
+          METEO_SCENE_3),
+    Ecran("meteo-sans-normale", METEO_DONNEES + (METEO_SANS_NORMALE, Aller("Weather")),
+          METEO_SCENE_3 + (METEO_NORMALE,)),
     # Popup Musique (ADR-0050) : vide (« En attente de Home Assistant »), en pause avec ses
     # trois lecteurs, éteint ; la barre « en lecture » de l'accueil, sur le cadre Ok Nabu.
     Ecran("musique-vide", (Aller("Music"),), (LECTEUR_VOILE,)),

@@ -492,6 +492,33 @@ void voiture_bilan(const std::string& p) {
     voiture_bilan_parts(b, parts);
 }
 
+// Normale du mois (tab5_maj_normale, page « Normale » du popup Météo) : le payload lu, puis ce que l'écran en
+// tire (échelle, textes, dates) et l'étalement des étiquettes au-dessus du thermomètre, sur des centres et des
+// largeurs tirés des nombres lus (négatifs et énormes compris).
+void normale(const std::string& p) {
+    NormaleLue n;
+    normale_lire(Champ{p.data(), p.size()}, n);
+    const NormaleEchelle e = normale_echelle(n);
+    (void) e;
+    char b[16];
+    for (float v : {n.ecart_jour, n.ecart_nuit, n.maxi, n.record_chaud, n.record_froid, n.pluie, n.distance_km}) {
+        normale_nombre(b, sizeof(b), v, true);
+        normale_nombre(b, 3, v, false);
+    }
+    (void) normale_date_texte(n.date_chaud);
+    (void) normale_date_texte(n.date_froid);
+    (void) normale_date_texte(n.date_pluie);
+    (void) normale_titre(n);
+    (void) normale_ecarts_texte(n);
+    const float vs[3] = {n.record_froid, n.maxi, n.record_chaud};
+    int32_t centre[3], largeur[3], gauche[3];
+    for (int i = 0; i < 3; i++) {
+        centre[i] = std::isfinite(vs[i]) ? static_cast<int32_t>(vs[i] * 1000.0f) : -2000000000;
+        largeur[i] = static_cast<int32_t>(p.size() * (i + 1)) - 50;
+    }
+    (void) etiquettes_etaler(centre, largeur, 3, static_cast<int32_t>(p.size()) * 7 - 300, n.mois - 3, gauche);
+}
+
 void info(const std::string& p) {
     // L'écran ne lit que le texte après « @ha| » (compose_info_code, tab5_central.cpp).
     InfoCodeLu lu;
@@ -526,6 +553,7 @@ constexpr Parseur kParseurs[] = {
     voiture_jour,     // 'F' tab5_maj_voiture_jour
     voiture_trajets,  // 'G' tab5_maj_voiture_trajets
     voiture_bilan,    // 'H' tab5_maj_voiture_bilan
+    normale,          // 'I' tab5_maj_normale
 };
 constexpr size_t kNbParseurs = sizeof(kParseurs) / sizeof(kParseurs[0]);
 

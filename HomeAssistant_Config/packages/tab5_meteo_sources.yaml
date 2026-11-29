@@ -239,6 +239,28 @@ template:
           {%- set ns.e = e -%}
         {%- endfor -%}
         {{ ns.e }}
+      # Vigie (29/11/2026, ADR-0087) : le capteur « Écart à la normale » du même lieu
+      # (normales 1991-2020 de la station Météo-France la plus proche, France seulement),
+      # reconnu à ses attributs `verdict` et `normal_max_c`, à défaut à sa classe
+      # temperature_delta (sans attribut hors de France), jamais à son identifiant (qui suit
+      # la langue de HA : `_ecart_a_la_normale` en français, `_gap_to_the_normal` en anglais).
+      vigie_normale: >-
+        {%- set v = integration_entities('vigie') -%}
+        {%- set lieu = device_entities(device_id(meteo)) if meteo and meteo in v else [] -%}
+        {%- set l = (lieu + v) | select('match', 'sensor[.]') | list -%}
+        {%- set l = l if l else (states.sensor | selectattr('attributes.verdict', 'defined')
+                                 | selectattr('attributes.normal_max_c', 'defined')
+                                 | map(attribute='entity_id') | list) -%}
+        {%- set ns = namespace(e='', classe='') -%}
+        {%- for e in l if not ns.e -%}
+          {%- set attrs = states[e].attributes if states[e] is not none else {} -%}
+          {%- if 'verdict' in attrs and 'normal_max_c' in attrs -%}
+            {%- set ns.e = e -%}
+          {%- elif not ns.classe and e in v and state_attr(e, 'device_class') == 'temperature_delta' -%}
+            {%- set ns.classe = e -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ ns.e or ns.classe }}
     sensor:
       - name: "Tab5 · weather sources"
         unique_id: tab5_sources_meteo
@@ -277,6 +299,7 @@ template:
           dwd: "{{ dwd }}"
           cap: "{{ cap }}"
           vigie: "{{ vigie }}"
+          vigie_normale: "{{ vigie_normale }}"
 
   # Relevé de la pluie Météo-France : change à chaque mise à jour du capteur
   # (état et `forecast_time_ref`, toutes les 5 min) et déclenche le capteur de pluie
@@ -754,3 +777,47 @@ template:
             {% set e = tab5_meteo_effective() %}
             {% set n = state_attr('sensor.tab5_sources_meteo', 'mf_neige') or '' %}
             {{ states(n) | int(0) if has_value(n) else (100 if states(e) in ['snowy', 'snowy-rainy'] else 0) }}
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # Page « Normale » du popup Météo (ADR-0087, 29/11/2026) : aujourd'hui face aux
+  # normales du mois, d'après le capteur « Écart à la normale » de Vigie trouvé par
+  # sensor.tab5_sources_meteo (attribut `vigie_normale`). État = son verdict
+  # (heat_record, cold_record, above_normal, below_normal, near_normal ; « none » sans
+  # normales : hors de France, sans Vigie, le jour où le mois change). Attribut
+  # `payload` = les 17 champs de tab5_maj_normale (Tab5/paquets/tab5-api-logic.yaml),
+  # « » sans normales (la tablette retire la page). Poussé par script.tab5_push_meteo
+  # (packages/tab5_push.yaml). Nombres avec un point, champ vide = inconnu (jamais 0).
+  # ──────────────────────────────────────────────────────────────────────────
+  - sensor:
+      - name: "Tab5 · normal"
+        unique_id: tab5_normale
+        default_entity_id: sensor.tab5_normale
+        icon: mdi:thermometer-lines
+        state: >-
+          {%- set e = state_attr('sensor.tab5_sources_meteo', 'vigie_normale') or '' -%}
+          {%- set v = state_attr(e, 'verdict') if e else none -%}
+          {{ v if v in ['heat_record', 'cold_record', 'above_normal', 'below_normal', 'near_normal']
+             and state_attr(e, 'normal_max_c') is number else 'none' }}
+        attributes:
+          payload: >-
+            {%- set e = state_attr('sensor.tab5_sources_meteo', 'vigie_normale') or '' -%}
+            {%- set a = states[e].attributes if e and states[e] is not none else {} -%}
+            {%- if a.get('month') is number and a.get('normal_max_c') is number
+                   and a.get('normal_min_c') is number -%}
+              {#- Un nombre au dixième, une date AAAA-MM-JJ ; autre chose (null, texte) = vide. -#}
+              {%- macro n(v) -%}{{ v | round(1) if v is number and v is not boolean else '' }}{%- endmacro -%}
+              {%- macro d(v) -%}{{ v[:10] if v is string else '' }}{%- endmacro -%}
+              {%- set verdict = a.get('verdict') if a.get('verdict') in ['heat_record', 'cold_record',
+                                'above_normal', 'below_normal', 'near_normal'] else '' -%}
+              {%- set l = [verdict, a.get('month') | int, n(states(e) | float(none)), n(a.get('min_gap_c')),
+                           n(a.get('forecast_max_c')), n(a.get('forecast_min_c')),
+                           n(a.get('normal_max_c')), n(a.get('normal_min_c')),
+                           n(a.get('heat_record_c')), d(a.get('heat_record_date')),
+                           n(a.get('cold_record_c')), d(a.get('cold_record_date')),
+                           n(a.get('forecast_rain_mm')), n(a.get('rain_record_mm')), d(a.get('rain_record_date'))] -%}
+              {#- « BIARRITZ-PAYS-BASQUE (64) » → « Biarritz-Pays-Basque » : sans le département,
+                  en casse de titre, sans « | » (le séparateur du payload). -#}
+              {%- set station = (a.get('station') or '') | string
+                                | regex_replace(' *[(][^)]*[)] *$', '') | replace('|', '/') | title -%}
+              {{ (l + [station[:47], n(a.get('station_distance_km'))]) | join('|') }}
+            {%- endif -%}

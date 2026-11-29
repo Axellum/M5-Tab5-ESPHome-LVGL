@@ -296,6 +296,20 @@ api:
             // Popup Météo (ADR-0043) : gardées, page affichée repeinte.
             meteo_actuelle_recue(condition, tab5_fini_ou_nan(atof(temperature.c_str())), id(global_humidite));
 
+    # Page « Normale » du popup Météo (ADR-0087, 29/11/2026) : aujourd'hui face aux normales du
+    # mois, d'après le capteur « Écart à la normale » de l'intégration Vigie (Météo-France,
+    # normales 1991-2020), par sensor.tab5_normale (packages/tab5_meteo_sources.yaml). Vide =
+    # pas de normales pour ce lieu : la page et son onglet disparaissent.
+    - service: tab5_maj_normale
+      description: "Popup Météo, page Normale : aujourd'hui face aux normales du mois (Vigie, Météo-France, normales 1991-2020) (ADR-0087), poussé à chaque changement et à la connexion."
+      variables:
+        payload:
+          type: string
+          description: "verdict|mois|ecart_jour|ecart_nuit|maxi|mini|normale_max|normale_min|record_chaud|date_chaud|record_froid|date_froid|pluie|record_pluie|date_pluie|station|distance_km ; verdict = heat_record, cold_record, above_normal, below_normal, near_normal ou vide ; °C, mm et km avec un point, dates AAAA-MM-JJ (ou l'année seule) ; champ vide = inconnu ; sans mois ou sans les deux normales, ou vide : pas de normales (la page disparaît). C'est l'attribut `payload` de sensor.tab5_normale. Toujours ajouter à la fin."
+          example: "above_normal|11|2.7|5.4|18.1|13.3|15.4|7.9|27.8|2020-11-01|-5.7|1988-11-23|14.7|74.6|1967-11-05|Biarritz-Pays-Basque|2.4"
+      then:
+        - lambda: 'meteo_normale_recue(payload);'
+
     # Les 9 barres en UN appel (ADR-0003, audit §4.1 point 3) : payload
     # « idx|intensité;idx|intensité;… », idx 0..8 = 0,5,10,15,20,25 puis 35,45,55 min,
     # intensité = libellé Météo-France (« Temps sec », « Pluie faible » … « Pluie très

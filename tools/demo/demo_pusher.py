@@ -71,6 +71,8 @@ from scenarios import (
     pieces_de,
     SERVEUR_IA_SCENES,
     build_serveur_ia_payload,
+    NORMALE_BIARRITZ,
+    build_normale_payload,
     ENERGIE_INSTANTANE_VOITURES,
     VOITURES_COMPLETES,
     build_voiture_payload,
@@ -147,6 +149,10 @@ SERVICE_HISTORIQUE = "tab5_maj_historique"
 # des capteurs choisis ; la démo pousse le serveur de chaque scène (un point de la courbe
 # des tokens/s par scène), sauf maison minimale.
 SERVICE_SERVEUR_IA = "tab5_maj_serveur_ia"
+# Page « Normale » du popup Météo (ADR-0087) : absente d'un firmware plus ancien. HA la pousse avec la
+# météo ; la démo pousse les vraies normales de Biarritz du 22/11/2026 à chaque scène (la maison minimale,
+# sans Vigie, un payload vide : le popup garde trois pages).
+SERVICE_NORMALE = "tab5_maj_normale"
 
 
 def lire_contrat(chemin: Path = API_LOGIC) -> dict[str, tuple[str, ...]]:
@@ -462,6 +468,10 @@ async def _pousser_scene(client, services_par_nom: dict, scene, absentes: frozen
 
     await appeler("tab5_maj_previsions_jours_bulk", payload=build_jours_bulk_payload(scene.jours))
     await attendre(DELAI_ENTRE_BLOCS)
+
+    if SERVICE_NORMALE in services_par_nom:
+        await appeler(SERVICE_NORMALE, payload=build_normale_payload(None if absentes else NORMALE_BIARRITZ))
+        await attendre(DELAI_ENTRE_BLOCS)
 
     if "clim" not in absentes:
         await appeler("tab5_maj_clim", **scene.clim)

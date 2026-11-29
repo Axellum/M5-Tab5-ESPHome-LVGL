@@ -23,7 +23,7 @@ class Font;
 // =============================================================================
 // Météo graphique (ADR-0043, 09/10/2026, demande d'Axel) — tab5_meteo.cpp
 // =============================================================================
-// Popup « Météo » (meteo_popup.yaml) en trois pages, comme les Réglages : leurs noms en
+// Popup « Météo » (meteo_popup.yaml) en trois pages (quatre avec la normale), comme les Réglages : leurs noms en
 // haut, à côté du titre, celle affichée en couleur d'accent ; un geste gauche / droite
 // dans le popup ou un tap sur un nom change de page, sans animation.
 //   - « Aujourd'hui » : le temps du moment (icône, température, condition, minimum et
@@ -34,9 +34,15 @@ class Font;
 //     commune (dégradé des couleurs de la température), icône ; la température du
 //     moment en point sur la ligne d'aujourd'hui ;
 //   - « Détails » : la pluie dans l'heure (9 barres, la phrase de la carte centrale),
-//     puis l'humidité, l'indice UV, et les probabilités de gel et de neige.
-// Rien de nouveau n'est demandé à Home Assistant : ce sont les prévisions, la pluie, la
-// météo actuelle et les probabilités qu'il pousse déjà (contrat inchangé).
+//     puis l'humidité, l'indice UV, et les probabilités de gel et de neige ;
+//   - « Normale » (ADR-0087, tab5_meteo_normale.cpp) : aujourd'hui face aux normales du
+//     mois de Météo-France (titre, écarts, thermomètre des normales, de la journée et des
+//     records, pluie du jour et record, station). Seulement quand HA en a poussé
+//     (tab5_maj_normale, capteur « Écart à la normale » de Vigie) : sans elles, ni page ni
+//     onglet, le popup garde ses trois pages.
+// Les trois premières pages ne demandent rien de nouveau à Home Assistant : ce sont les
+// prévisions, la pluie, la météo actuelle et les probabilités qu'il pousse déjà ; la
+// quatrième a son action, tab5_maj_normale (ADR-0087).
 //
 // Pages, dans l'ordre des noms en haut (reglages_onglet.yaml, `page` en nombre dans le
 // YAML) : ne pas les renuméroter.
@@ -44,7 +50,8 @@ enum MeteoPage : int {
     METEO_PAGE_JOUR = 0,
     METEO_PAGE_JOURS = 1,
     METEO_PAGE_DETAILS = 2,
-    METEO_NB_PAGES = 3,
+    METEO_PAGE_NORMALE = 3,   // seulement avec des normales reçues (meteo_normale_recue)
+    METEO_NB_PAGES = 4,
 };
 // Cartes du bas de la page Détails (meteo_carte.yaml, `n` en nombre).
 enum MeteoCarte : int {
@@ -60,8 +67,8 @@ enum MeteoCarte : int {
 // sont construits en C++ dans leurs zones, à la première ouverture.
 struct MeteoUI {
     lv_obj_t* popup = nullptr;                          // meteo_popup
-    lv_obj_t* page[METEO_NB_PAGES] = {};                // meteo_page_jour, _jours, _details
-    lv_obj_t* onglet[METEO_NB_PAGES] = {};              // meteo_onglet_jour, _jours, _details
+    lv_obj_t* page[METEO_NB_PAGES] = {};                // meteo_page_jour, _jours, _details, _normale
+    lv_obj_t* onglet[METEO_NB_PAGES] = {};              // meteo_onglet_jour, _jours, _details, _normale
     // Page Aujourd'hui, carte « Maintenant ».
     lv_obj_t* icone_l1 = nullptr;                       // meteo_maintenant_l1 (font_meteo_card)
     lv_obj_t* icone_l2 = nullptr;                       // meteo_maintenant_l2
@@ -78,9 +85,12 @@ struct MeteoUI {
     lv_obj_t* zone_pluie = nullptr;                     // meteo_zone_pluie (1166 × 290)
     lv_obj_t* carte_valeur[METEO_NB_CARTES] = {};       // meteo_carte_valeur_N
     lv_obj_t* carte_detail[METEO_NB_CARTES] = {};       // meteo_carte_detail_N
+    // Page Normale : tout est construit en C++ dans sa zone (tab5_meteo_normale.cpp).
+    lv_obj_t* zone_normale = nullptr;                   // meteo_zone_normale (1166 × 578)
     // Polices des tracés : libellés, valeurs, icônes des heures et des jours.
     esphome::font::Font* police = nullptr;              // roboto_22
     esphome::font::Font* police_grasse = nullptr;       // roboto_32_b
+    esphome::font::Font* police_titre = nullptr;        // roboto_45_b (titre de la page Normale)
     esphome::font::Font* icone = nullptr;               // font_meteo_card (120 px)
     esphome::font::Font* icone_petite = nullptr;        // font_meteo_card_small (80 px)
     esphome::font::Font* icone_m = nullptr;             // font_meteo_48
@@ -101,6 +111,11 @@ void meteo_actuelle_recue(const std::string& condition, float temperature, float
 // Action tab5_maj_probabilites : indice UV, probabilités de gel et de neige (%), NAN si
 // illisibles. Gardés ; le popup affiché se repeint.
 void meteo_probabilites_recues(float uv, float gel, float neige);
+// Action tab5_maj_normale (ADR-0087) : la normale du mois, « verdict|mois|…|station|distance_km »
+// (normale_lire, tab5_parse.h). Gardée ; vide ou sans normales = pas de page « Normale » (son
+// onglet disparaît, le popup affiché sur elle revient à « Aujourd'hui »). Identique à la
+// précédente : rien. tab5_meteo_normale.cpp.
+void meteo_normale_recue(const std::string& payload);
 // Appui long sur le corps d'une tuile de prévision (forecast_hour_card.yaml,
 // forecast_day_body.yaml) : vrai si la tuile n'a pas d'appareil (son bouton, masqué par
 // peindre_epaules, tab5_tuiles.cpp) ; le geste ouvre alors le popup Météo.

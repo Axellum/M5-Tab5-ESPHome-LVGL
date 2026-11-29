@@ -255,6 +255,7 @@ esphome:
     - Tab5/ecran/tab5_pages.cpp
     # Popup Météo : la météo en graphiques, heures, dix jours et détails (ADR-0043, 09/10/2026).
     - Tab5/ecran/tab5_meteo.cpp
+    - Tab5/ecran/tab5_meteo_normale.cpp
     # Zone à gauche de l'horloge au choix : le vocal ou les prévisions des heures qui
     # viennent en graphique (ADR-0051, 10/10/2026).
     - Tab5/ecran/tab5_zone_gauche.cpp

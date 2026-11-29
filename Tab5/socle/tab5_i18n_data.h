@@ -8,7 +8,7 @@
 static const uint8_t kI18nLangCount = 7;
 static const char* const kI18nLangNames[] = {"Français", "English", "Deutsch", "Nederlands", "Español", "Italiano", "Türkçe"};
 static const char* const kI18nLangCodes[] = {"fr", "en", "de", "nl", "es", "it", "tr"};
-static const uint16_t kI18nKeyCount = 1367;
+static const uint16_t kI18nKeyCount = 1402;
 
 static const char* const kI18nCtx[] = {
     "",
@@ -1346,8 +1346,43 @@ static const char* const kI18nCtx[] = {
     "",
     "",
     "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
     "clim",
     "coup",
+    "decimale",
     "echecs",
     "echecs",
     "echecs",
@@ -1770,6 +1805,7 @@ static const char* const kI18nKeys[] = {
     "Dames internationales — dames volantes",
     "Damier",
     "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs ».",
+    "Dans la normale {de_mois}",
     "De %s à %s%s",
     "Dehors, prévu",
     "Dem.",
@@ -2094,6 +2130,7 @@ static const char* const kI18nKeys[] = {
     "MÉMOIRE",
     "Mélodie",
     "Météo",
+    "Météo-France, normales 1991-2020",
     "Même mode, mêmes réglages",
     "Mêmes réglages",
     "NIVEAU TERMINÉ",
@@ -2124,6 +2161,7 @@ static const char* const kI18nKeys[] = {
     "Non montée",
     "Normal",
     "Normale",
+    "Normales {de_mois}",
     "Nouvelle",
     "Nouvelle partie",
     "Nouvelle partie, 3 billes",
@@ -2211,12 +2249,15 @@ static const char* const kI18nKeys[] = {
     "Playlists",
     "Pluie",
     "Pluie dans l'heure",
+    "Pluie du jour {mm} mm",
     "Pluie et neige",
     "Pluie faible",
     "Pluie modérée",
     "Pluie sur %d h",
     "Plume de suie",
     "Plus d'image depuis %02d:%02d:%02d",
+    "Plus doux que la normale {de_mois}",
+    "Plus frais que la normale {de_mois}",
     "Pneus corrects",
     "Podcasts",
     "Points neutres (dame) : %d",
@@ -2292,6 +2333,8 @@ static const char* const kI18nKeys[] = {
     "Record %lu",
     "Record %u",
     "Record : %s",
+    "Record de chaleur {de_mois} battu",
+    "Record de froid {de_mois} battu",
     "Reculer",
     "Redémarrage...",
     "Redémarrer",
@@ -2431,6 +2474,8 @@ static const char* const kI18nKeys[] = {
     "Sous la norme",
     "Sports",
     "Sports & Loisirs",
+    "Station {station}",
+    "Station {station}, à {km} km",
     "Statistiques",
     "Stop",
     "Suggestion d'après la prévision du soleil",
@@ -2608,11 +2653,23 @@ static const char* const kI18nKeys[] = {
     "cumul de l'année",
     "cumul du jour",
     "cumul du mois",
+    "d'août",
     "d'autonomie",
     "d'avance sur le réseau ce mois-ci",
+    "d'avril",
+    "d'octobre",
+    "de décembre",
+    "de février",
+    "de janvier",
+    "de juillet",
+    "de juin",
     "de la charge par le soleil",
     "de la maison",
+    "de mai",
+    "de mars",
+    "de novembre",
     "de retard sur le réseau ce mois-ci",
+    "de septembre",
     "de ta conso couverte par le soleil",
     "dimanche",
     "décembre",
@@ -2644,9 +2701,11 @@ static const char* const kI18nKeys[] = {
     "mai",
     "mardi",
     "mars",
+    "maxi prévu",
     "mercredi",
     "normal",
     "normale",
+    "normales du mois",
     "norme %s °C au plus",
     "norme %s à %s °C",
     "novembre",
@@ -2658,6 +2717,12 @@ static const char* const kI18nKeys[] = {
     "porte ouverte ?",
     "puis arrêt automatique",
     "rapide",
+    "record de chaleur",
+    "record de chaleur, {date}",
+    "record de froid",
+    "record de froid, {date}",
+    "record en un jour : {mm} mm",
+    "record en un jour : {mm} mm ({date})",
     "repos",
     "retournée",
     "samedi",
@@ -2678,8 +2743,12 @@ static const char* const kI18nKeys[] = {
     "{jour} : pas d'horaire",
     "{jour} : repos",
     "{jour} : {horaire}",
+    "{jour} le jour",
+    "{jour} le jour, {nuit} la nuit",
     "{jour} {quantieme} {mois}",
+    "{nuit} la nuit",
     "{n} titres",
+    "{quantieme} {mois} {annee}",
     "À %s de lancer le dé",
     "À arroser !",
     "À jour",
@@ -2718,6 +2787,7 @@ static const char* const kI18nKeys[] = {
     "Œil du dédale",
     "Chaud",
     "Annuler",
+    ",",
     "Cavalier",
     "Dame",
     "Fou",
@@ -3141,6 +3211,7 @@ static const char* const kI18n_en[] = {
     "International draughts — flying kings",  // "Dames internationales — dames volantes"
     "Checkerboard",  // "Damier"
     "In Home Assistant: Settings > Devices & services > Entities, search for “Tab5 · réfrigérateurs · fridges” or “Tab5 · congélateurs · freezers”.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "Normal for {de_mois}",  // "Dans la normale {de_mois}"
     "From %s to %s%s",  // "De %s à %s%s"
     "Outdoors, forecast",  // "Dehors, prévu"
     "Tmrw.",  // "Dem."
@@ -3465,6 +3536,7 @@ static const char* const kI18n_en[] = {
     "MEMORY",  // "MÉMOIRE"
     "Melody",  // "Mélodie"
     "Weather",  // "Météo"
+    "Météo-France, 1991-2020 normals",  // "Météo-France, normales 1991-2020"
     "Same mode, same settings",  // "Même mode, mêmes réglages"
     "Same settings",  // "Mêmes réglages"
     "LEVEL CLEARED",  // "NIVEAU TERMINÉ"
@@ -3495,6 +3567,7 @@ static const char* const kI18n_en[] = {
     "Not fitted",  // "Non montée"
     "Normal",  // "Normal"
     "Normal",  // "Normale"
+    "{de_mois} normals",  // "Normales {de_mois}"
     "New",  // "Nouvelle"
     "New game",  // "Nouvelle partie"
     "New game, 3 balls",  // "Nouvelle partie, 3 billes"
@@ -3582,12 +3655,15 @@ static const char* const kI18n_en[] = {
     "Playlists",  // "Playlists"
     "Rain",  // "Pluie"
     "Rain in the next hour",  // "Pluie dans l'heure"
+    "Rain today {mm} mm",  // "Pluie du jour {mm} mm"
     "Sleet",  // "Pluie et neige"
     "Light rain",  // "Pluie faible"
     "Moderate rain",  // "Pluie modérée"
     "Rain over %d h",  // "Pluie sur %d h"
     "Soot Feather",  // "Plume de suie"
     "No image since %02d:%02d:%02d",  // "Plus d'image depuis %02d:%02d:%02d"
+    "Milder than normal for {de_mois}",  // "Plus doux que la normale {de_mois}"
+    "Cooler than normal for {de_mois}",  // "Plus frais que la normale {de_mois}"
     "Tires OK",  // "Pneus corrects"
     "Podcasts",  // "Podcasts"
     "Neutral points (dame): %d",  // "Points neutres (dame) : %d"
@@ -3663,6 +3739,8 @@ static const char* const kI18n_en[] = {
     "Best %lu",  // "Record %lu"
     "Best %u",  // "Record %u"
     "Best: %s",  // "Record : %s"
+    "{de_mois} heat record broken",  // "Record de chaleur {de_mois} battu"
+    "{de_mois} cold record broken",  // "Record de froid {de_mois} battu"
     "Rewind",  // "Reculer"
     "Restarting...",  // "Redémarrage..."
     "Restart",  // "Redémarrer"
@@ -3802,6 +3880,8 @@ static const char* const kI18n_en[] = {
     "Below the norm",  // "Sous la norme"
     "Sports",  // "Sports"
     "Sports & Leisure",  // "Sports & Loisirs"
+    "Station {station}",  // "Station {station}"
+    "Station {station}, {km} km away",  // "Station {station}, à {km} km"
     "Statistics",  // "Statistiques"
     "Stop",  // "Stop"
     "Suggestion from the solar forecast",  // "Suggestion d'après la prévision du soleil"
@@ -3979,11 +4059,23 @@ static const char* const kI18n_en[] = {
     "year's total",  // "cumul de l'année"
     "today's total",  // "cumul du jour"
     "month's total",  // "cumul du mois"
+    "August",  // "d'août"
     "of range",  // "d'autonomie"
     "ahead of the grid this month",  // "d'avance sur le réseau ce mois-ci"
+    "April",  // "d'avril"
+    "October",  // "d'octobre"
+    "December",  // "de décembre"
+    "February",  // "de février"
+    "January",  // "de janvier"
+    "July",  // "de juillet"
+    "June",  // "de juin"
     "of charging from the sun",  // "de la charge par le soleil"
     "of the home",  // "de la maison"
+    "May",  // "de mai"
+    "March",  // "de mars"
+    "November",  // "de novembre"
     "behind the grid this month",  // "de retard sur le réseau ce mois-ci"
+    "September",  // "de septembre"
     "of your use covered by the sun",  // "de ta conso couverte par le soleil"
     "Sunday",  // "dimanche"
     "December",  // "décembre"
@@ -4015,9 +4107,11 @@ static const char* const kI18n_en[] = {
     "May",  // "mai"
     "Tuesday",  // "mardi"
     "March",  // "mars"
+    "forecast high",  // "maxi prévu"
     "Wednesday",  // "mercredi"
     "normal",  // "normal"
     "normal",  // "normale"
+    "monthly normals",  // "normales du mois"
     "norm %s °C at most",  // "norme %s °C au plus"
     "norm %s to %s °C",  // "norme %s à %s °C"
     "November",  // "novembre"
@@ -4029,6 +4123,12 @@ static const char* const kI18n_en[] = {
     "door open?",  // "porte ouverte ?"
     "then stops by itself",  // "puis arrêt automatique"
     "fast",  // "rapide"
+    "heat record",  // "record de chaleur"
+    "heat record, {date}",  // "record de chaleur, {date}"
+    "cold record",  // "record de froid"
+    "cold record, {date}",  // "record de froid, {date}"
+    "one-day record: {mm} mm",  // "record en un jour : {mm} mm"
+    "one-day record: {mm} mm ({date})",  // "record en un jour : {mm} mm ({date})"
     "day off",  // "repos"
     "flipped",  // "retournée"
     "Saturday",  // "samedi"
@@ -4049,8 +4149,12 @@ static const char* const kI18n_en[] = {
     "{jour}: no hours",  // "{jour} : pas d'horaire"
     "{jour}: day off",  // "{jour} : repos"
     "{jour}: {horaire}",  // "{jour} : {horaire}"
+    "{jour} by day",  // "{jour} le jour"
+    "{jour} by day, {nuit} at night",  // "{jour} le jour, {nuit} la nuit"
     "{jour}, {mois} {quantieme}",  // "{jour} {quantieme} {mois}"
+    "{nuit} at night",  // "{nuit} la nuit"
     "{n} tracks",  // "{n} titres"
+    "{mois} {quantieme}, {annee}",  // "{quantieme} {mois} {annee}"
     "%s, roll the die",  // "À %s de lancer le dé"
     "Needs water!",  // "À arroser !"
     "Up to date",  // "À jour"
@@ -4089,6 +4193,7 @@ static const char* const kI18n_en[] = {
     "Eye of the Maze",  // "Œil du dédale"
     "Heat",  // "clim|Chaud"
     "Undo",  // "coup|Annuler"
+    ".",  // "decimale|,"
     "Knight",  // "echecs|Cavalier"
     "Queen",  // "echecs|Dame"
     "Bishop",  // "echecs|Fou"
@@ -4512,6 +4617,7 @@ static const char* const kI18n_de[] = {
     "Internationale Dame — fliegende Damen",  // "Dames internationales — dames volantes"
     "Schachbrett",  // "Damier"
     "In Home Assistant: Einstellungen > Geräte & Dienste > Entitäten, nach „Tab5 · réfrigérateurs · fridges“ oder „Tab5 · congélateurs · freezers“ suchen.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "Normal für {de_mois}",  // "Dans la normale {de_mois}"
     "Von %s bis %s%s",  // "De %s à %s%s"
     "Draußen, Prognose",  // "Dehors, prévu"
     "Morg.",  // "Dem."
@@ -4836,6 +4942,7 @@ static const char* const kI18n_de[] = {
     "SPEICHER",  // "MÉMOIRE"
     "Melodie",  // "Mélodie"
     "Wetter",  // "Météo"
+    "Météo-France, Normalwerte 1991-2020",  // "Météo-France, normales 1991-2020"
     "Selber Modus, selbe Optionen",  // "Même mode, mêmes réglages"
     "Gleiches Setup",  // "Mêmes réglages"
     "LEVEL GESCHAFFT",  // "NIVEAU TERMINÉ"
@@ -4866,6 +4973,7 @@ static const char* const kI18n_de[] = {
     "Nicht eingebaut",  // "Non montée"
     "Normal",  // "Normal"
     "Normal",  // "Normale"
+    "Normalwerte im {de_mois}",  // "Normales {de_mois}"
     "Neu",  // "Nouvelle"
     "Neue Partie",  // "Nouvelle partie"
     "Neues Spiel, 3 Bälle",  // "Nouvelle partie, 3 billes"
@@ -4953,12 +5061,15 @@ static const char* const kI18n_de[] = {
     "Playlists",  // "Playlists"
     "Regen",  // "Pluie"
     "Regen in der nächsten Stunde",  // "Pluie dans l'heure"
+    "Regen heute {mm} mm",  // "Pluie du jour {mm} mm"
     "Schneeregen",  // "Pluie et neige"
     "Leichter Regen",  // "Pluie faible"
     "Mäßiger Regen",  // "Pluie modérée"
     "Regen in %d Std.",  // "Pluie sur %d h"
     "Rußfeder",  // "Plume de suie"
     "Kein Bild seit %02d:%02d:%02d",  // "Plus d'image depuis %02d:%02d:%02d"
+    "Milder als üblich im {de_mois}",  // "Plus doux que la normale {de_mois}"
+    "Kühler als üblich im {de_mois}",  // "Plus frais que la normale {de_mois}"
     "Reifen OK",  // "Pneus corrects"
     "Podcasts",  // "Podcasts"
     "Neutrale Punkte (Dame): %d",  // "Points neutres (dame) : %d"
@@ -5034,6 +5145,8 @@ static const char* const kI18n_de[] = {
     "Rekord %lu",  // "Record %lu"
     "Best %u",  // "Record %u"
     "Rekord: %s",  // "Record : %s"
+    "Wärmerekord im {de_mois} gebrochen",  // "Record de chaleur {de_mois} battu"
+    "Kälterekord im {de_mois} gebrochen",  // "Record de froid {de_mois} battu"
     "Rückwärts",  // "Reculer"
     "Neustart...",  // "Redémarrage..."
     "Neu starten",  // "Redémarrer"
@@ -5173,6 +5286,8 @@ static const char* const kI18n_de[] = {
     "Unter der Norm",  // "Sous la norme"
     "Sport",  // "Sports"
     "Sport & Freizeit",  // "Sports & Loisirs"
+    "Station {station}",  // "Station {station}"
+    "Station {station}, {km} km entfernt",  // "Station {station}, à {km} km"
     "Statistik",  // "Statistiques"
     "Stopp",  // "Stop"
     "Vorschlag laut Sonnenprognose",  // "Suggestion d'après la prévision du soleil"
@@ -5350,11 +5465,23 @@ static const char* const kI18n_de[] = {
     "Jahressumme",  // "cumul de l'année"
     "Tagessumme",  // "cumul du jour"
     "Monatssumme",  // "cumul du mois"
+    "August",  // "d'août"
     "Reichweite",  // "d'autonomie"
     "Vorsprung aufs Netz diesen Monat",  // "d'avance sur le réseau ce mois-ci"
+    "April",  // "d'avril"
+    "Oktober",  // "d'octobre"
+    "Dezember",  // "de décembre"
+    "Februar",  // "de février"
+    "Januar",  // "de janvier"
+    "Juli",  // "de juillet"
+    "Juni",  // "de juin"
     "der Ladung durch die Sonne",  // "de la charge par le soleil"
     "des Hauses",  // "de la maison"
+    "Mai",  // "de mai"
+    "März",  // "de mars"
+    "November",  // "de novembre"
     "Rückstand zum Netz diesen Monat",  // "de retard sur le réseau ce mois-ci"
+    "September",  // "de septembre"
     "deines Verbrauchs von der Sonne gedeckt",  // "de ta conso couverte par le soleil"
     "Sonntag",  // "dimanche"
     "Dezember",  // "décembre"
@@ -5386,9 +5513,11 @@ static const char* const kI18n_de[] = {
     "Mai",  // "mai"
     "Dienstag",  // "mardi"
     "März",  // "mars"
+    "erwartetes Maximum",  // "maxi prévu"
     "Mittwoch",  // "mercredi"
     "normal",  // "normal"
     "normal",  // "normale"
+    "Normalwerte des Monats",  // "normales du mois"
     "Norm max. %s °C",  // "norme %s °C au plus"
     "Norm %s bis %s °C",  // "norme %s à %s °C"
     "November",  // "novembre"
@@ -5400,6 +5529,12 @@ static const char* const kI18n_de[] = {
     "Tür offen?",  // "porte ouverte ?"
     "dann automatisch aus",  // "puis arrêt automatique"
     "schnell",  // "rapide"
+    "Wärmerekord",  // "record de chaleur"
+    "Wärmerekord, {date}",  // "record de chaleur, {date}"
+    "Kälterekord",  // "record de froid"
+    "Kälterekord, {date}",  // "record de froid, {date}"
+    "Tagesrekord: {mm} mm",  // "record en un jour : {mm} mm"
+    "Tagesrekord: {mm} mm ({date})",  // "record en un jour : {mm} mm ({date})"
     "frei",  // "repos"
     "gedreht",  // "retournée"
     "Samstag",  // "samedi"
@@ -5420,8 +5555,12 @@ static const char* const kI18n_de[] = {
     "{jour}: keine Zeiten",  // "{jour} : pas d'horaire"
     "{jour}: frei",  // "{jour} : repos"
     "{jour}: {horaire}",  // "{jour} : {horaire}"
+    "{jour} tagsüber",  // "{jour} le jour"
+    "{jour} tagsüber, {nuit} nachts",  // "{jour} le jour, {nuit} la nuit"
     "{jour}, {quantieme}. {mois}",  // "{jour} {quantieme} {mois}"
+    "{nuit} nachts",  // "{nuit} la nuit"
     "{n} Titel",  // "{n} titres"
+    "{quantieme}. {mois} {annee}",  // "{quantieme} {mois} {annee}"
     "%s ist dran: würfeln",  // "À %s de lancer le dé"
     "Gießen!",  // "À arroser !"
     "Aktuell",  // "À jour"
@@ -5460,6 +5599,7 @@ static const char* const kI18n_de[] = {
     "Labyrinthauge",  // "Œil du dédale"
     "Heizen",  // "clim|Chaud"
     "Zurück",  // "coup|Annuler"
+    ",",  // "decimale|,"
     "Springer",  // "echecs|Cavalier"
     "Dame",  // "echecs|Dame"
     "Läufer",  // "echecs|Fou"
@@ -5883,6 +6023,7 @@ static const char* const kI18n_nl[] = {
     "Internationaal dammen — vliegende dammen",  // "Dames internationales — dames volantes"
     "Dambord",  // "Damier"
     "In Home Assistant: Instellingen > Apparaten en diensten > Entiteiten, zoek „Tab5 · réfrigérateurs · fridges” of „Tab5 · congélateurs · freezers”.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "Normaal voor {de_mois}",  // "Dans la normale {de_mois}"
     "Van %s tot %s%s",  // "De %s à %s%s"
     "Buiten, verwacht",  // "Dehors, prévu"
     "Morg.",  // "Dem."
@@ -6207,6 +6348,7 @@ static const char* const kI18n_nl[] = {
     "GEHEUGEN",  // "MÉMOIRE"
     "Melodie",  // "Mélodie"
     "Weer",  // "Météo"
+    "Météo-France, normalen 1991-2020",  // "Météo-France, normales 1991-2020"
     "Zelfde modus, zelfde opties",  // "Même mode, mêmes réglages"
     "Zelfde opties",  // "Mêmes réglages"
     "LEVEL GEHAALD",  // "NIVEAU TERMINÉ"
@@ -6237,6 +6379,7 @@ static const char* const kI18n_nl[] = {
     "Niet geplaatst",  // "Non montée"
     "Normaal",  // "Normal"
     "Normaal",  // "Normale"
+    "Normaalwaarden van {de_mois}",  // "Normales {de_mois}"
     "Nieuw",  // "Nouvelle"
     "Nieuwe partij",  // "Nouvelle partie"
     "Nieuw spel, 3 ballen",  // "Nouvelle partie, 3 billes"
@@ -6324,12 +6467,15 @@ static const char* const kI18n_nl[] = {
     "Afspeellijsten",  // "Playlists"
     "Regen",  // "Pluie"
     "Regen het komende uur",  // "Pluie dans l'heure"
+    "Regen vandaag {mm} mm",  // "Pluie du jour {mm} mm"
     "Natte sneeuw",  // "Pluie et neige"
     "Lichte regen",  // "Pluie faible"
     "Matige regen",  // "Pluie modérée"
     "Regen in %d u",  // "Pluie sur %d h"
     "Roetveer",  // "Plume de suie"
     "Geen beeld sinds %02d:%02d:%02d",  // "Plus d'image depuis %02d:%02d:%02d"
+    "Zachter dan normaal voor {de_mois}",  // "Plus doux que la normale {de_mois}"
+    "Koeler dan normaal voor {de_mois}",  // "Plus frais que la normale {de_mois}"
     "Banden OK",  // "Pneus corrects"
     "Podcasts",  // "Podcasts"
     "Neutrale punten (dame): %d",  // "Points neutres (dame) : %d"
@@ -6405,6 +6551,8 @@ static const char* const kI18n_nl[] = {
     "Record %lu",  // "Record %lu"
     "Record %u",  // "Record %u"
     "Record: %s",  // "Record : %s"
+    "Warmterecord van {de_mois} gebroken",  // "Record de chaleur {de_mois} battu"
+    "Kouderecord van {de_mois} gebroken",  // "Record de froid {de_mois} battu"
     "Achteruit",  // "Reculer"
     "Herstarten...",  // "Redémarrage..."
     "Herstarten",  // "Redémarrer"
@@ -6544,6 +6692,8 @@ static const char* const kI18n_nl[] = {
     "Onder de norm",  // "Sous la norme"
     "Sport",  // "Sports"
     "Sport & Ontspanning",  // "Sports & Loisirs"
+    "Station {station}",  // "Station {station}"
+    "Station {station}, op {km} km",  // "Station {station}, à {km} km"
     "Statistieken",  // "Statistiques"
     "Stop",  // "Stop"
     "Suggestie o.b.v. zonneprognose",  // "Suggestion d'après la prévision du soleil"
@@ -6721,11 +6871,23 @@ static const char* const kI18n_nl[] = {
     "jaartotaal",  // "cumul de l'année"
     "dagtotaal",  // "cumul du jour"
     "maandtotaal",  // "cumul du mois"
+    "augustus",  // "d'août"
     "actieradius",  // "d'autonomie"
     "voorsprong op het net deze maand",  // "d'avance sur le réseau ce mois-ci"
+    "april",  // "d'avril"
+    "oktober",  // "d'octobre"
+    "december",  // "de décembre"
+    "februari",  // "de février"
+    "januari",  // "de janvier"
+    "juli",  // "de juillet"
+    "juni",  // "de juin"
     "van het laden door de zon",  // "de la charge par le soleil"
     "van het huis",  // "de la maison"
+    "mei",  // "de mai"
+    "maart",  // "de mars"
+    "november",  // "de novembre"
     "achterstand op het net deze maand",  // "de retard sur le réseau ce mois-ci"
+    "september",  // "de septembre"
     "van je verbruik gedekt door de zon",  // "de ta conso couverte par le soleil"
     "zondag",  // "dimanche"
     "december",  // "décembre"
@@ -6757,9 +6919,11 @@ static const char* const kI18n_nl[] = {
     "mei",  // "mai"
     "dinsdag",  // "mardi"
     "maart",  // "mars"
+    "verwacht maximum",  // "maxi prévu"
     "woensdag",  // "mercredi"
     "normaal",  // "normal"
     "normaal",  // "normale"
+    "maandnormalen",  // "normales du mois"
     "norm max. %s °C",  // "norme %s °C au plus"
     "norm %s tot %s °C",  // "norme %s à %s °C"
     "november",  // "novembre"
@@ -6771,6 +6935,12 @@ static const char* const kI18n_nl[] = {
     "deur open?",  // "porte ouverte ?"
     "daarna automatisch uit",  // "puis arrêt automatique"
     "snel",  // "rapide"
+    "warmterecord",  // "record de chaleur"
+    "warmterecord, {date}",  // "record de chaleur, {date}"
+    "kouderecord",  // "record de froid"
+    "kouderecord, {date}",  // "record de froid, {date}"
+    "dagrecord: {mm} mm",  // "record en un jour : {mm} mm"
+    "dagrecord: {mm} mm ({date})",  // "record en un jour : {mm} mm ({date})"
     "vrij",  // "repos"
     "omgedraaid",  // "retournée"
     "zaterdag",  // "samedi"
@@ -6791,8 +6961,12 @@ static const char* const kI18n_nl[] = {
     "{jour}: geen tijden",  // "{jour} : pas d'horaire"
     "{jour}: vrij",  // "{jour} : repos"
     "{jour}: {horaire}",  // "{jour} : {horaire}"
+    "{jour} overdag",  // "{jour} le jour"
+    "{jour} overdag, {nuit} 's nachts",  // "{jour} le jour, {nuit} la nuit"
     "{jour} {quantieme} {mois}",  // "{jour} {quantieme} {mois}"
+    "{nuit} 's nachts",  // "{nuit} la nuit"
     "{n} nummers",  // "{n} titres"
+    "{quantieme} {mois} {annee}",  // "{quantieme} {mois} {annee}"
     "%s mag dobbelen",  // "À %s de lancer le dé"
     "Water geven!",  // "À arroser !"
     "Actueel",  // "À jour"
@@ -6831,6 +7005,7 @@ static const char* const kI18n_nl[] = {
     "Doolhofoog",  // "Œil du dédale"
     "Warm",  // "clim|Chaud"
     "Zet terug",  // "coup|Annuler"
+    ",",  // "decimale|,"
     "Paard",  // "echecs|Cavalier"
     "Dame",  // "echecs|Dame"
     "Loper",  // "echecs|Fou"
@@ -7254,6 +7429,7 @@ static const char* const kI18n_es[] = {
     "Damas internacionales — damas voladoras",  // "Dames internationales — dames volantes"
     "Damero",  // "Damier"
     "En Home Assistant: Configuración > Dispositivos y servicios > Entidades, busca «Tab5 · réfrigérateurs · fridges» o «Tab5 · congélateurs · freezers».",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "Dentro de lo normal en {de_mois}",  // "Dans la normale {de_mois}"
     "De %s a %s%s",  // "De %s à %s%s"
     "Fuera, prevista",  // "Dehors, prévu"
     "Mañana",  // "Dem."
@@ -7578,6 +7754,7 @@ static const char* const kI18n_es[] = {
     "MEMORIA",  // "MÉMOIRE"
     "Melodía",  // "Mélodie"
     "Tiempo",  // "Météo"
+    "Météo-France, normales 1991-2020",  // "Météo-France, normales 1991-2020"
     "Mismo modo, mismos ajustes",  // "Même mode, mêmes réglages"
     "Mismos ajustes",  // "Mêmes réglages"
     "NIVEL COMPLETADO",  // "NIVEAU TERMINÉ"
@@ -7608,6 +7785,7 @@ static const char* const kI18n_es[] = {
     "No instalada",  // "Non montée"
     "Normal",  // "Normal"
     "Normal",  // "Normale"
+    "Normales de {de_mois}",  // "Normales {de_mois}"
     "Nueva",  // "Nouvelle"
     "Nueva partida",  // "Nouvelle partie"
     "Nueva partida, 3 bolas",  // "Nouvelle partie, 3 billes"
@@ -7695,12 +7873,15 @@ static const char* const kI18n_es[] = {
     "Playlists",  // "Playlists"
     "Lluvia",  // "Pluie"
     "Lluvia en la próxima hora",  // "Pluie dans l'heure"
+    "Lluvia de hoy {mm} mm",  // "Pluie du jour {mm} mm"
     "Aguanieve",  // "Pluie et neige"
     "Lluvia débil",  // "Pluie faible"
     "Lluvia moderada",  // "Pluie modérée"
     "Lluvia en %d h",  // "Pluie sur %d h"
     "Pluma de hollín",  // "Plume de suie"
     "Sin imagen desde las %02d:%02d:%02d",  // "Plus d'image depuis %02d:%02d:%02d"
+    "Más templado de lo normal en {de_mois}",  // "Plus doux que la normale {de_mois}"
+    "Más fresco de lo normal en {de_mois}",  // "Plus frais que la normale {de_mois}"
     "Neumáticos OK",  // "Pneus corrects"
     "Podcasts",  // "Podcasts"
     "Puntos neutrales (dame): %d",  // "Points neutres (dame) : %d"
@@ -7776,6 +7957,8 @@ static const char* const kI18n_es[] = {
     "Récord %lu",  // "Record %lu"
     "Récord %u",  // "Record %u"
     "Récord: %s",  // "Record : %s"
+    "Récord de calor de {de_mois} batido",  // "Record de chaleur {de_mois} battu"
+    "Récord de frío de {de_mois} batido",  // "Record de froid {de_mois} battu"
     "Retroceder",  // "Reculer"
     "Reiniciando...",  // "Redémarrage..."
     "Reiniciar",  // "Redémarrer"
@@ -7915,6 +8098,8 @@ static const char* const kI18n_es[] = {
     "Por debajo de la norma",  // "Sous la norme"
     "Deportes",  // "Sports"
     "Deportes y Ocio",  // "Sports & Loisirs"
+    "Estación {station}",  // "Station {station}"
+    "Estación {station}, a {km} km",  // "Station {station}, à {km} km"
     "Estadísticas",  // "Statistiques"
     "Parar",  // "Stop"
     "Sugerencia según la previsión solar",  // "Suggestion d'après la prévision du soleil"
@@ -8092,11 +8277,23 @@ static const char* const kI18n_es[] = {
     "acumulado año",  // "cumul de l'année"
     "acumulado día",  // "cumul du jour"
     "acumulado mes",  // "cumul du mois"
+    "agosto",  // "d'août"
     "de autonomía",  // "d'autonomie"
     "de ventaja sobre la red este mes",  // "d'avance sur le réseau ce mois-ci"
+    "abril",  // "d'avril"
+    "octubre",  // "d'octobre"
+    "diciembre",  // "de décembre"
+    "febrero",  // "de février"
+    "enero",  // "de janvier"
+    "julio",  // "de juillet"
+    "junio",  // "de juin"
     "de la carga por el sol",  // "de la charge par le soleil"
     "de la casa",  // "de la maison"
+    "mayo",  // "de mai"
+    "marzo",  // "de mars"
+    "noviembre",  // "de novembre"
     "de retraso con la red este mes",  // "de retard sur le réseau ce mois-ci"
+    "septiembre",  // "de septembre"
     "de tu consumo cubierto por el sol",  // "de ta conso couverte par le soleil"
     "domingo",  // "dimanche"
     "diciembre",  // "décembre"
@@ -8128,9 +8325,11 @@ static const char* const kI18n_es[] = {
     "mayo",  // "mai"
     "martes",  // "mardi"
     "marzo",  // "mars"
+    "máxima prevista",  // "maxi prévu"
     "miércoles",  // "mercredi"
     "normal",  // "normal"
     "normal",  // "normale"
+    "normales del mes",  // "normales du mois"
     "norma %s °C como máx.",  // "norme %s °C au plus"
     "norma %s a %s °C",  // "norme %s à %s °C"
     "noviembre",  // "novembre"
@@ -8142,6 +8341,12 @@ static const char* const kI18n_es[] = {
     "¿puerta abierta?",  // "porte ouverte ?"
     "luego se detiene sola",  // "puis arrêt automatique"
     "rápida",  // "rapide"
+    "récord de calor",  // "record de chaleur"
+    "récord de calor, {date}",  // "record de chaleur, {date}"
+    "récord de frío",  // "record de froid"
+    "récord de frío, {date}",  // "record de froid, {date}"
+    "récord en un día: {mm} mm",  // "record en un jour : {mm} mm"
+    "récord en un día: {mm} mm ({date})",  // "record en un jour : {mm} mm ({date})"
     "libre",  // "repos"
     "girada",  // "retournée"
     "sábado",  // "samedi"
@@ -8162,8 +8367,12 @@ static const char* const kI18n_es[] = {
     "{jour}: sin horario",  // "{jour} : pas d'horaire"
     "{jour}: libre",  // "{jour} : repos"
     "{jour}: {horaire}",  // "{jour} : {horaire}"
+    "{jour} de día",  // "{jour} le jour"
+    "{jour} de día, {nuit} de noche",  // "{jour} le jour, {nuit} la nuit"
     "{jour} {quantieme} de {mois}",  // "{jour} {quantieme} {mois}"
+    "{nuit} de noche",  // "{nuit} la nuit"
     "{n} temas",  // "{n} titres"
+    "{quantieme} de {mois} de {annee}",  // "{quantieme} {mois} {annee}"
     "%s, tira el dado",  // "À %s de lancer le dé"
     "¡Regar!",  // "À arroser !"
     "Al día",  // "À jour"
@@ -8202,6 +8411,7 @@ static const char* const kI18n_es[] = {
     "Ojo del Laberinto",  // "Œil du dédale"
     "Calor",  // "clim|Chaud"
     "Deshacer",  // "coup|Annuler"
+    ",",  // "decimale|,"
     "Caballo",  // "echecs|Cavalier"
     "Dama",  // "echecs|Dame"
     "Alfil",  // "echecs|Fou"
@@ -8625,6 +8835,7 @@ static const char* const kI18n_it[] = {
     "Dama internazionale — dame volanti",  // "Dames internationales — dames volantes"
     "Scacchiera",  // "Damier"
     "In Home Assistant: Impostazioni > Dispositivi e servizi > Entità, cerca «Tab5 · réfrigérateurs · fridges» o «Tab5 · congélateurs · freezers».",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "Nella norma di {de_mois}",  // "Dans la normale {de_mois}"
     "Dalle %s alle %s%s",  // "De %s à %s%s"
     "Fuori, prevista",  // "Dehors, prévu"
     "Domani",  // "Dem."
@@ -8949,6 +9160,7 @@ static const char* const kI18n_it[] = {
     "MEMORIA",  // "MÉMOIRE"
     "Melodia",  // "Mélodie"
     "Meteo",  // "Météo"
+    "Météo-France, normali 1991-2020",  // "Météo-France, normales 1991-2020"
     "Stessa modalità, stesse opzioni",  // "Même mode, mêmes réglages"
     "Stesse opzioni",  // "Mêmes réglages"
     "LIVELLO SUPERATO",  // "NIVEAU TERMINÉ"
@@ -8979,6 +9191,7 @@ static const char* const kI18n_it[] = {
     "Non montata",  // "Non montée"
     "Normale",  // "Normal"
     "Normale",  // "Normale"
+    "Normali di {de_mois}",  // "Normales {de_mois}"
     "Nuova",  // "Nouvelle"
     "Nuova partita",  // "Nouvelle partie"
     "Nuova partita, 3 palle",  // "Nouvelle partie, 3 billes"
@@ -9066,12 +9279,15 @@ static const char* const kI18n_it[] = {
     "Playlist",  // "Playlists"
     "Pioggia",  // "Pluie"
     "Pioggia nella prossima ora",  // "Pluie dans l'heure"
+    "Pioggia di oggi {mm} mm",  // "Pluie du jour {mm} mm"
     "Pioggia e neve",  // "Pluie et neige"
     "Pioggia debole",  // "Pluie faible"
     "Pioggia moderata",  // "Pluie modérée"
     "Pioggia in %d h",  // "Pluie sur %d h"
     "Piuma di fuliggine",  // "Plume de suie"
     "Nessuna immagine dalle %02d:%02d:%02d",  // "Plus d'image depuis %02d:%02d:%02d"
+    "Più mite del normale per {de_mois}",  // "Plus doux que la normale {de_mois}"
+    "Più fresco del normale per {de_mois}",  // "Plus frais que la normale {de_mois}"
     "Gomme OK",  // "Pneus corrects"
     "Podcast",  // "Podcasts"
     "Punti neutri (dame): %d",  // "Points neutres (dame) : %d"
@@ -9147,6 +9363,8 @@ static const char* const kI18n_it[] = {
     "Record %lu",  // "Record %lu"
     "Record %u",  // "Record %u"
     "Record: %s",  // "Record : %s"
+    "Record di caldo di {de_mois} battuto",  // "Record de chaleur {de_mois} battu"
+    "Record di freddo di {de_mois} battuto",  // "Record de froid {de_mois} battu"
     "Riavvolgi",  // "Reculer"
     "Riavvio...",  // "Redémarrage..."
     "Riavvia",  // "Redémarrer"
@@ -9286,6 +9504,8 @@ static const char* const kI18n_it[] = {
     "Sotto la norma",  // "Sous la norme"
     "Sport",  // "Sports"
     "Sport & Tempo libero",  // "Sports & Loisirs"
+    "Stazione {station}",  // "Station {station}"
+    "Stazione {station}, a {km} km",  // "Station {station}, à {km} km"
     "Statistiche",  // "Statistiques"
     "Stop",  // "Stop"
     "Suggerimento dalla previsione solare",  // "Suggestion d'après la prévision du soleil"
@@ -9463,11 +9683,23 @@ static const char* const kI18n_it[] = {
     "cumulato anno",  // "cumul de l'année"
     "cumulato giorno",  // "cumul du jour"
     "cumulato mese",  // "cumul du mois"
+    "agosto",  // "d'août"
     "di autonomia",  // "d'autonomie"
     "di vantaggio sulla rete questo mese",  // "d'avance sur le réseau ce mois-ci"
+    "aprile",  // "d'avril"
+    "ottobre",  // "d'octobre"
+    "dicembre",  // "de décembre"
+    "febbraio",  // "de février"
+    "gennaio",  // "de janvier"
+    "luglio",  // "de juillet"
+    "giugno",  // "de juin"
     "della ricarica dal sole",  // "de la charge par le soleil"
     "della casa",  // "de la maison"
+    "maggio",  // "de mai"
+    "marzo",  // "de mars"
+    "novembre",  // "de novembre"
     "di ritardo sulla rete questo mese",  // "de retard sur le réseau ce mois-ci"
+    "settembre",  // "de septembre"
     "dei tuoi consumi coperti dal sole",  // "de ta conso couverte par le soleil"
     "domenica",  // "dimanche"
     "dicembre",  // "décembre"
@@ -9499,9 +9731,11 @@ static const char* const kI18n_it[] = {
     "maggio",  // "mai"
     "martedì",  // "mardi"
     "marzo",  // "mars"
+    "massima prevista",  // "maxi prévu"
     "mercoledì",  // "mercredi"
     "normale",  // "normal"
     "normale",  // "normale"
+    "normali del mese",  // "normales du mois"
     "norma %s °C al massimo",  // "norme %s °C au plus"
     "norma da %s a %s °C",  // "norme %s à %s °C"
     "novembre",  // "novembre"
@@ -9513,6 +9747,12 @@ static const char* const kI18n_it[] = {
     "porta aperta?",  // "porte ouverte ?"
     "poi si ferma da sola",  // "puis arrêt automatique"
     "rapida",  // "rapide"
+    "record di caldo",  // "record de chaleur"
+    "record di caldo, {date}",  // "record de chaleur, {date}"
+    "record di freddo",  // "record de froid"
+    "record di freddo, {date}",  // "record de froid, {date}"
+    "record in un giorno: {mm} mm",  // "record en un jour : {mm} mm"
+    "record in un giorno: {mm} mm ({date})",  // "record en un jour : {mm} mm ({date})"
     "riposo",  // "repos"
     "capovolto",  // "retournée"
     "sabato",  // "samedi"
@@ -9533,8 +9773,12 @@ static const char* const kI18n_it[] = {
     "{jour}: nessun orario",  // "{jour} : pas d'horaire"
     "{jour}: riposo",  // "{jour} : repos"
     "{jour}: {horaire}",  // "{jour} : {horaire}"
+    "{jour} di giorno",  // "{jour} le jour"
+    "{jour} di giorno, {nuit} di notte",  // "{jour} le jour, {nuit} la nuit"
     "{jour} {quantieme} {mois}",  // "{jour} {quantieme} {mois}"
+    "{nuit} di notte",  // "{nuit} la nuit"
     "{n} brani",  // "{n} titres"
+    "{quantieme} {mois} {annee}",  // "{quantieme} {mois} {annee}"
     "%s, tira il dado",  // "À %s de lancer le dé"
     "Da annaffiare!",  // "À arroser !"
     "Aggiornato",  // "À jour"
@@ -9573,6 +9817,7 @@ static const char* const kI18n_it[] = {
     "Occhio del Labirinto",  // "Œil du dédale"
     "Caldo",  // "clim|Chaud"
     "Annulla",  // "coup|Annuler"
+    ",",  // "decimale|,"
     "Cavallo",  // "echecs|Cavalier"
     "Donna",  // "echecs|Dame"
     "Alfiere",  // "echecs|Fou"
@@ -9996,6 +10241,7 @@ static const char* const kI18n_tr[] = {
     "Uluslararası dama — uçan damalar",  // "Dames internationales — dames volantes"
     "Damalı",  // "Damier"
     "Home Assistant'ta: Ayarlar > Cihazlar ve hizmetler > Varlıklar, “Tab5 · réfrigérateurs · fridges” veya “Tab5 · congélateurs · freezers” arayın.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "{de_mois} normalinde",  // "Dans la normale {de_mois}"
     "%s – %s%s",  // "De %s à %s%s"
     "Dışarı, tahmin",  // "Dehors, prévu"
     "Yarın",  // "Dem."
@@ -10320,6 +10566,7 @@ static const char* const kI18n_tr[] = {
     "BELLEK",  // "MÉMOIRE"
     "Melodi",  // "Mélodie"
     "Hava durumu",  // "Météo"
+    "Météo-France, 1991-2020 normalleri",  // "Météo-France, normales 1991-2020"
     "Aynı mod, aynı ayarlar",  // "Même mode, mêmes réglages"
     "Aynı ayarlar",  // "Mêmes réglages"
     "SEVİYE BİTTİ",  // "NIVEAU TERMINÉ"
@@ -10350,6 +10597,7 @@ static const char* const kI18n_tr[] = {
     "Takılı değil",  // "Non montée"
     "Normal",  // "Normal"
     "Normal",  // "Normale"
+    "{de_mois} normalleri",  // "Normales {de_mois}"
     "Yeni",  // "Nouvelle"
     "Yeni oyun",  // "Nouvelle partie"
     "Yeni oyun, 3 bilye",  // "Nouvelle partie, 3 billes"
@@ -10437,12 +10685,15 @@ static const char* const kI18n_tr[] = {
     "Çalma listeleri",  // "Playlists"
     "Yağmur",  // "Pluie"
     "Önümüzdeki saatte yağmur",  // "Pluie dans l'heure"
+    "Bugünkü yağış {mm} mm",  // "Pluie du jour {mm} mm"
     "Karla karışık yağmur",  // "Pluie et neige"
     "Hafif yağmur",  // "Pluie faible"
     "Orta yağmur",  // "Pluie modérée"
     "%d saatte yağmur",  // "Pluie sur %d h"
     "Kurum Tüyü",  // "Plume de suie"
     "Son görsel: %02d:%02d:%02d",  // "Plus d'image depuis %02d:%02d:%02d"
+    "{de_mois} normalinden daha ılık",  // "Plus doux que la normale {de_mois}"
+    "{de_mois} normalinden daha serin",  // "Plus frais que la normale {de_mois}"
     "Lastikler normal",  // "Pneus corrects"
     "Podcast'ler",  // "Podcasts"
     "Nötr noktalar (dame): %d",  // "Points neutres (dame) : %d"
@@ -10518,6 +10769,8 @@ static const char* const kI18n_tr[] = {
     "Rekor %lu",  // "Record %lu"
     "Rekor %u",  // "Record %u"
     "Rekor: %s",  // "Record : %s"
+    "{de_mois} sıcaklık rekoru kırıldı",  // "Record de chaleur {de_mois} battu"
+    "{de_mois} soğuk rekoru kırıldı",  // "Record de froid {de_mois} battu"
     "Geri sar",  // "Reculer"
     "Yeniden başlıyor...",  // "Redémarrage..."
     "Yeniden başlat",  // "Redémarrer"
@@ -10657,6 +10910,8 @@ static const char* const kI18n_tr[] = {
     "Normun altında",  // "Sous la norme"
     "Spor",  // "Sports"
     "Spor & Hobi",  // "Sports & Loisirs"
+    "{station} istasyonu",  // "Station {station}"
+    "{station} istasyonu, {km} km uzakta",  // "Station {station}, à {km} km"
     "İstatistikler",  // "Statistiques"
     "Dur",  // "Stop"
     "Güneş tahminine göre öneri",  // "Suggestion d'après la prévision du soleil"
@@ -10834,11 +11089,23 @@ static const char* const kI18n_tr[] = {
     "yıllık toplam",  // "cumul de l'année"
     "günlük toplam",  // "cumul du jour"
     "aylık toplam",  // "cumul du mois"
+    "Ağustos",  // "d'août"
     "menzil",  // "d'autonomie"
     "bu ay şebekeye karşı fazla",  // "d'avance sur le réseau ce mois-ci"
+    "Nisan",  // "d'avril"
+    "Ekim",  // "d'octobre"
+    "Aralık",  // "de décembre"
+    "Şubat",  // "de février"
+    "Ocak",  // "de janvier"
+    "Temmuz",  // "de juillet"
+    "Haziran",  // "de juin"
     "şarj güneşten geldi",  // "de la charge par le soleil"
     "evin",  // "de la maison"
+    "Mayıs",  // "de mai"
+    "Mart",  // "de mars"
+    "Kasım",  // "de novembre"
     "bu ay şebekeye karşı eksik",  // "de retard sur le réseau ce mois-ci"
+    "Eylül",  // "de septembre"
     "tüketiminin güneşten karşılanan kısmı",  // "de ta conso couverte par le soleil"
     "Pazar",  // "dimanche"
     "Aralık",  // "décembre"
@@ -10870,9 +11137,11 @@ static const char* const kI18n_tr[] = {
     "Mayıs",  // "mai"
     "Salı",  // "mardi"
     "Mart",  // "mars"
+    "beklenen en yüksek",  // "maxi prévu"
     "Çarşamba",  // "mercredi"
     "normal",  // "normal"
     "normal",  // "normale"
+    "ayın normalleri",  // "normales du mois"
     "norm en çok %s °C",  // "norme %s °C au plus"
     "norm %s - %s °C",  // "norme %s à %s °C"
     "Kasım",  // "novembre"
@@ -10884,6 +11153,12 @@ static const char* const kI18n_tr[] = {
     "kapı açık mı?",  // "porte ouverte ?"
     "sonra kendiliğinden durur",  // "puis arrêt automatique"
     "hızlı",  // "rapide"
+    "sıcaklık rekoru",  // "record de chaleur"
+    "sıcaklık rekoru, {date}",  // "record de chaleur, {date}"
+    "soğuk rekoru",  // "record de froid"
+    "soğuk rekoru, {date}",  // "record de froid, {date}"
+    "günlük rekor: {mm} mm",  // "record en un jour : {mm} mm"
+    "günlük rekor: {mm} mm ({date})",  // "record en un jour : {mm} mm ({date})"
     "izin",  // "repos"
     "ters",  // "retournée"
     "Cumartesi",  // "samedi"
@@ -10904,8 +11179,12 @@ static const char* const kI18n_tr[] = {
     "{jour}: saat yok",  // "{jour} : pas d'horaire"
     "{jour}: izin",  // "{jour} : repos"
     "{jour}: {horaire}",  // "{jour} : {horaire}"
+    "gündüz {jour}",  // "{jour} le jour"
+    "gündüz {jour}, gece {nuit}",  // "{jour} le jour, {nuit} la nuit"
     "{quantieme} {mois} {jour}",  // "{jour} {quantieme} {mois}"
+    "gece {nuit}",  // "{nuit} la nuit"
     "{n} parça",  // "{n} titres"
+    "{quantieme} {mois} {annee}",  // "{quantieme} {mois} {annee}"
     "Zarı atma sırası: %s",  // "À %s de lancer le dé"
     "Sulanmalı!",  // "À arroser !"
     "Güncel",  // "À jour"
@@ -10944,6 +11223,7 @@ static const char* const kI18n_tr[] = {
     "Labirentin Gözü",  // "Œil du dédale"
     "Isıtma",  // "clim|Chaud"
     "Geri al",  // "coup|Annuler"
+    ",",  // "decimale|,"
     "At",  // "echecs|Cavalier"
     "Vezir",  // "echecs|Dame"
     "Fil",  // "echecs|Fou"

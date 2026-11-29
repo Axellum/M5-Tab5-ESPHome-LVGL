@@ -155,6 +155,7 @@ esphome:
     - Tab5/ecran/tab5_piece_climat.cpp
     - Tab5/ecran/tab5_pages.cpp
     - Tab5/ecran/tab5_meteo.cpp
+    - Tab5/ecran/tab5_meteo_normale.cpp
     - Tab5/ecran/tab5_zone_gauche.cpp
     - Tab5/ecran/tab5_lecteur.cpp
     - Tab5/ecran/tab5_musique.cpp
