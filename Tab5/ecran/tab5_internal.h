@@ -628,6 +628,16 @@ int tuiles_piece_montree();
 // le popup se repeint s'il est affiché (un test sinon). tab5_forecast.cpp,
 // tab5_services.cpp, tab5_central.cpp.
 void meteo_donnees_changees();
+// Page « Normale » du popup Météo (tab5_meteo_normale.cpp, ADR-0087), appelées par
+// tab5_meteo.cpp : vraie si des normales ont été reçues (la page et son onglet existent) ;
+// construction une fois dans meteo_zone_normale, peinture, couleurs fixes du thème.
+bool normale_recue();
+void normale_construire();
+void normale_peindre();
+void normale_couleurs();
+// tab5_meteo.cpp : la normale vient de changer (meteo_normale_recue) ; l'onglet suit, la
+// page affichée se repeint, ou revient à « Aujourd'hui » si les normales ont disparu.
+void meteo_normale_changee();
 // tab5_services.cpp : niveau (0 sec à 4 très forte) de la barre i (0 à 8) de la pluie dans
 // l'heure ; -1 tant que HA n'a rien poussé.
 int pluie_barre_niveau(int i);

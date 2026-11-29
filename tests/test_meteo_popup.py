@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """Popup Météo (ADR-0043) sur chaque carte (lot 4 du portage 1024×600, ADR-0061).
 
-Le YAML (meteo_popup.yaml, meteo_carte.yaml) pose les cartes et les trois zones des tracés,
+Le YAML (meteo_popup.yaml, meteo_carte.yaml) pose les cartes et les zones des tracés,
 ramenées au corps de la carte ; tab5_meteo.cpp dessine dans ces zones avec leurs hauteurs
-(kZoneHeuresH, kZoneJoursH, kZonePluieH) et place ses lignes et ses colonnes. Ce fichier
+(kZoneHeuresH, kZoneJoursH, kZonePluieH) et place ses lignes et ses colonnes, la page
+« Normale » (tab5_meteo_normale.cpp, ADR-0087) dans la sienne (kZoneNormaleH). Ce fichier
 vérifie, carte par carte, que les deux côtés donnent les mêmes nombres, que tout tient
 dans sa zone et dans le corps, et que le Tab5 garde ses valeurs au pixel."""
 import re
@@ -15,6 +16,7 @@ from tests.commun import CARTES, _jetons as jetons_resolus, constantes_cpp, lire
 POPUP = lire("Tab5", "ui_components", "meteo_popup.yaml")
 CARTE = lire("Tab5", "ui_components", "meteo_carte.yaml")
 CPP = lire(source("tab5_meteo.cpp"))
+CPP_NORMALE = lire(source("tab5_meteo_normale.cpp"))
 
 
 def _zone(ident: str, jetons: dict) -> tuple[int, int]:
@@ -35,7 +37,7 @@ def test_zones_des_traces_egales_au_cpp(carte):
     jetons = jetons_resolus(carte)
     k = constantes_cpp(CPP, carte)
     corps_h = int(jetons["corps_h"])
-    (m_y, m_h), (h_y, h_h), (j_y, j_h), (p_y, p_h) = _cartes(jetons)
+    (m_y, m_h), (h_y, h_h), (j_y, j_h), (p_y, p_h), _normale = _cartes(jetons)
     # Aujourd'hui : « Maintenant » puis les heures, 16 px d'écart, jusqu'au bas du corps.
     assert m_y == 0 and h_y == m_h + 16 and h_y + h_h == corps_h
     zy, zh = _zone("meteo_zone_heures", jetons)
@@ -62,6 +64,22 @@ def test_zones_des_traces_egales_au_cpp(carte):
         assert (k["kLigneH"], k["kLignesY0"], k["kZoneJoursH"]) == (58, 0, 580)
         assert (k["kMaxX"], k["kPisteL"], k["kTempsX1"], k["kPiedY"], k["kNiveauH"], k["kAxeY"]) == (
             1060, 580, 1150, 226, 48, 244)
+
+
+@pytest.mark.parametrize("carte", CARTES)
+def test_page_normale_dans_sa_zone(carte):
+    """Page « Normale » (ADR-0087) : une carte du corps entier, la zone de tab5_meteo_normale.cpp
+    dedans ; le thermomètre tient dans la largeur, la barre du jour dans la piste."""
+    jetons = jetons_resolus(carte)
+    k = constantes_cpp(CPP_NORMALE, carte)
+    corps_h = int(jetons["corps_h"])
+    assert _cartes(jetons)[4] == (0, corps_h)
+    zy, zh = _zone("meteo_zone_normale", jetons)
+    assert zh == k["kZoneNormaleH"] and zy >= 0 and zy + zh <= corps_h
+    assert k["kPisteX"] > 0 and k["kPisteX"] + k["kPisteL"] < k["kL"]
+    assert 0 < k["kJourH"] < k["kPisteH"] and k["kRepereY"] > 0
+    if carte == "tab5":
+        assert (zy, zh, k["kPisteX"], k["kPisteY"], k["kPisteH"]) == (10, 578, 56, 246, 30)
 
 
 @pytest.mark.parametrize("carte", CARTES)

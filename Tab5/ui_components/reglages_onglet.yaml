@@ -1,7 +1,7 @@
 # ═══════════════════════════════════════════════════════
 # [AI-CONTEXT] Nom d'une page d'un popup à pages, en haut à côté du titre : « Réglages »
 # (reglages_popup.yaml, 08/10/2026 : Écran, Apparence, Batterie, Système), « Météo »
-# (meteo_popup.yaml, ADR-0043 : Aujourd'hui, 10 jours, Détails) et « Réveil »
+# (meteo_popup.yaml, ADR-0043 : Aujourd'hui, 10 jours, Détails, Normale de l'ADR-0087) et « Réveil »
 # (alarm_popup.yaml, 09/10/2026 : Heure, Jours, Ouverture, Sonnerie, Annonces). Un tap
 # montre sa page (${prefixe}_afficher_page : reglages_afficher_page, tab5_reglages.cpp,
 # meteo_afficher_page, tab5_meteo.cpp, ou reveil_afficher_page, alarm_render.cpp), qui
