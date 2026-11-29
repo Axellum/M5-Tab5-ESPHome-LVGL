@@ -1,4 +1,5 @@
 **Contrat HA ↔ firmware** : le firmware d'abord (depuis v3.10.0).
+**Contrat HA ↔ firmware** : le firmware d'abord (depuis v3.10.1-rc.1).
 
 ### Ajouté
 
