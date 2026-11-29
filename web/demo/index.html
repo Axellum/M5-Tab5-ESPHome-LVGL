@@ -30,9 +30,10 @@
 <meta property="og:image:alt" content="M5Stack Tab5 showing a Home Assistant screen: clock, climate, work hours and 5-day forecast">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-  :root { --fond: #0f1115; --texte: #c9ced6; --doux: #8b93a1; --cadre: #2a2f38;
-          --carte: #171a21; --carte2: #1e222b; --accent: #4fa3ff; --allume: #f2b84b;
-          --vers-ecran: #4fa3ff; --vers-ha: #f2b84b; --bord-tablette: #000; }
+  /* Palette sombre de auxfilsdesidees.fr (tools/site/assets/site.css) ; l'ambre reste celui des lampes allumées */
+  :root { --fond: #0e1319; --texte: #d3d9e1; --doux: #9aa6b4; --cadre: #263240;
+          --carte: #161e28; --carte2: #1c2633; --accent: #8fc0ff; --orange: #f0a46f; --allume: #f2b84b;
+          --vers-ecran: #8fc0ff; --vers-ha: #f2b84b; --bord-tablette: #000; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--fond); color: var(--texte);
                font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -75,12 +76,12 @@
   @keyframes flash { from { background: rgba(242, 184, 75, .25); } to { background: transparent; } }
   button, select, input { font: inherit; color: var(--texte); }
   .panneau button { background: var(--cadre); border: 0; border-radius: 7px; padding: 3px 9px; cursor: pointer; }
-  .panneau button:hover { background: #363c48; }
+  .panneau button:hover { background: #304054; }
   select, input[type=number] { background: var(--fond); border: 1px solid var(--cadre); border-radius: 7px;
                                padding: 2px 6px; }
   input[type=number] { width: 76px; }
   input[type=color] { width: 30px; height: 24px; padding: 0; border: 0; background: none; }
-  input[type=range] { accent-color: var(--accent); }
+  input[type=range] { accent-color: var(--orange); }
   .bascule { appearance: none; width: 38px; height: 22px; border-radius: 11px; background: var(--cadre);
              position: relative; cursor: pointer; margin: 0; }
   .bascule::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
