@@ -30,7 +30,10 @@
 #       - répond à la demande des zones (esphome.tab5_zones → tab5_maj_zones) : un
 #         emplacement vide, ou dont l'entité n'existe pas, disparaît de l'écran (ADR-0018) ;
 #       - section « Météo » (discussion #278, 03/10/2026), facultative : la météo des
-#         prévisions, la source de la pluie et celle des vigilances. Remplie, elle est ÉCRITE
+#         prévisions, la source de la pluie et celle des vigilances ; depuis le 30/11/2026
+#         aussi le seuil des alertes de vigilance et les capteurs que le package trouve
+#         seul d'habitude (pluie Météo-France, lieu de la pluie, vigilances, UV, gel, neige,
+#         écart à la normale). Remplie, elle est ÉCRITE
 #         dans les listes de packages/tab5_meteo_sources.yaml (input_text et input_select),
 #         qui restent la seule source lue par les capteurs et les poussées ; une liste changée
 #         à la main y revient, avec une notification. Vide : rien n'est écrit, les listes font
@@ -2108,7 +2111,9 @@ blueprint:
               filter:
                 - domain: calendar
     # Météo (discussion #278, 03/10/2026) : les trois sources de packages/tab5_meteo_sources.yaml,
-    # choisies ici comme les appareils. Laissées vides, rien ne change : les listes « Tab5 · … »
+    # choisies ici comme les appareils ; depuis le 30/11/2026 aussi le seuil des alertes de
+    # vigilance (input_select de packages/tab5_alerts.yaml) et sept capteurs (input_text
+    # « Tab5 · chosen … » du package météo, lus avant sa détection automatique). Laissées vides, rien ne change : les listes « Tab5 · … »
     # de HA font foi. Remplies, le blueprint ÉCRIT son choix dans ces listes (variable
     # meteo_a_ecrire, branche « Météo choisie dans le blueprint ») et elles restent la seule
     # chose que lisent les capteurs et les poussées. Options des deux selects = celles des
@@ -2122,14 +2127,18 @@ blueprint:
         Assistant. Remplis, ils sont écrits dans ces listes et y priment (un changement fait
         à la main dans la liste revient au choix d'ici, avec une notification). Ces listes
         valent pour toute la maison : avec plusieurs tablettes, remplissez-les dans une
-        seule automatisation.
+        seule automatisation. Les capteurs laissés vides sont trouvés tout seuls ; un capteur
+        choisi puis retiré d'ici reste écrit dans sa liste « Tab5 · chosen … » : videz-la
+        aussi pour revenir au choix automatique.
 
 
         Optional. Left empty, these choices stay those of Home Assistant's « Tab5 · … »
         lists. Filled, they are written into these lists and take precedence (a change made
         by hand in the list goes back to the choice made here, with a notification). These
         lists apply to the whole home: with several tablets, fill them in one automation
-        only.
+        only. The sensors left empty are found automatically; a sensor picked then removed
+        from here stays written in its « Tab5 · chosen … » list: empty it too to go back to
+        the automatic choice.
       input:
         meteo_previsions:
           name: Météo des prévisions · Forecast weather
@@ -2180,6 +2189,37 @@ blueprint:
                   value: Open-Meteo
                 - label: Aucune (carte masquée) · None (card hidden)
                   value: Aucune
+        meteo_pluie_capteur:
+          name: Pluie Météo-France, capteur · Météo-France rain, sensor
+          description: >-
+            Avec plusieurs villes Météo-France, celle dont la pluie dans l'heure est lue (son
+            capteur « Next rain »). Vide : celui de la ville des prévisions, sinon le premier.
+
+
+            With several Météo-France cities, the one whose next-hour rain is read (its
+            « Next rain » sensor). Empty: the one of the forecast city, otherwise the first one.
+          default: []
+          selector:
+            entity:
+              filter:
+                - integration: meteo_france
+                  domain: sensor
+        meteo_pluie_zone:
+          name: Lieu de la pluie · Rain place
+          description: >-
+            Le lieu dont les coordonnées partent vers Vigie, Buienradar, DWD, Met.no et
+            Open-Meteo (les sources choisies par leur nom, sans entité) : une zone de Home
+            Assistant. Vide : le domicile.
+
+
+            The place whose coordinates are sent to Vigie, Buienradar, DWD, Met.no and
+            Open-Meteo (the sources picked by name, without an entity): a Home Assistant
+            zone. Empty: home.
+          default: []
+          selector:
+            entity:
+              filter:
+                - domain: zone
         meteo_vigilance:
           name: Vigilances · Weather warnings
           description: >-
@@ -2208,6 +2248,111 @@ blueprint:
                   value: CAP Alerts
                 - label: Aucune (aucune icône) · None (no icons)
                   value: Aucune
+        meteo_vigilance_capteur:
+          name: Vigilances, capteur · Weather warnings, sensor
+          description: >-
+            Le capteur de la source choisie juste au-dessus, quand il y en a plusieurs : le
+            département Météo-France (« Weather alert »), le lieu Vigie (« Niveau maximal »)
+            ou l'alerte MeteoAlarm. Vide : le premier trouvé. DWD et CAP Alerts lisent toute
+            leur intégration.
+
+
+            The sensor of the source picked just above, when there are several: the
+            Météo-France department (« Weather alert »), the Vigie place (« Maximum level »)
+            or the MeteoAlarm alert. Empty: the first one found. DWD and CAP Alerts read their
+            whole integration.
+          default: []
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                - domain: binary_sensor
+        meteo_vigilance_seuil:
+          name: Alerte de vigilance · Weather warning alert
+          description: >-
+            À partir de quelle couleur une vigilance devient une alerte de la carte centrale
+            (et de son historique). Les icônes du panneau des vigilances restent toutes
+            affichées.
+
+
+            From which colour a weather warning becomes an alert of the central card (and of
+            its history). The icons of the warnings panel all stay shown.
+          default: liste
+          selector:
+            select:
+              mode: dropdown
+              options:
+                - label: "Celle de la liste « Tab5 · alerts: weather warnings from » · The one of the HA list"
+                  value: liste
+                - label: Jaune et plus · Yellow and above
+                  value: Yellow
+                - label: Orange et plus · Orange and above
+                  value: Orange
+                - label: Rouge seulement · Red only
+                  value: Red
+                - label: Aucune (jamais d'alerte) · None (never an alert)
+                  value: Aucune
+        meteo_uv:
+          name: Indice UV, capteur · UV index, sensor
+          description: >-
+            La carte Indice UV du popup Météo. Vide : le capteur « UV » de la ville
+            Météo-France, sinon l'indice de l'entité des prévisions.
+
+
+            The UV index card of the Weather popup. Empty: the « UV » sensor of the
+            Météo-France city, otherwise the index of the forecast entity.
+          default: []
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+        meteo_gel:
+          name: Risque de gel, capteur · Freeze chance, sensor
+          description: >-
+            La carte Gel du popup Météo, en %. Vide : le capteur « Freeze chance » de la ville
+            Météo-France ; sans lui, 0.
+
+
+            The Freeze card of the Weather popup, in %. Empty: the « Freeze chance » sensor of
+            the Météo-France city; without it, 0.
+          default: []
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+        meteo_neige:
+          name: Risque de neige, capteur · Snow chance, sensor
+          description: >-
+            La carte Neige du popup Météo et le flocon de l'accueil (à partir de 5 %), en %.
+            Vide : le capteur « Snow chance » de la ville Météo-France ; sans lui, 100 quand il
+            neige, sinon 0.
+
+
+            The Snow card of the Weather popup and the snowflake of the home page (from 5 %),
+            in %. Empty: the « Snow chance » sensor of the Météo-France city; without it, 100
+            while it snows, otherwise 0.
+          default: []
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+        meteo_normale:
+          name: Écart à la normale, capteur · Gap to normal, sensor
+          description: >-
+            La page « Normale » du popup Météo : le capteur « Écart à la normale » d'un lieu
+            Vigie (France seulement). Vide : celui du lieu des prévisions, sinon du premier
+            lieu.
+
+
+            The « Normal » page of the Weather popup: the « Gap to normal » sensor of a Vigie
+            place (France only). Empty: the one of the forecast place, otherwise of the first
+            place.
+          default: []
+          selector:
+            entity:
+              filter:
+                - integration: vigie
+                  domain: sensor
     # Énergie (ADR-0028, 04/10/2026, discussion #278) : une installation solaire. Vide, rien
     # n'apparaît. Remplie, une tuile cap de l'un de ces capteurs ouvre le popup Énergie
     # (option e), dont script.tab5_energie (packages/tab5_energie.yaml) pousse les données.
@@ -4360,6 +4505,25 @@ variables:
     previsions: !input meteo_previsions
     pluie: !input meteo_pluie
     vigilance: !input meteo_vigilance
+    seuil: !input meteo_vigilance_seuil
+    pluie_mf: !input meteo_pluie_capteur
+    zone: !input meteo_pluie_zone
+    vigilance_capteur: !input meteo_vigilance_capteur
+    uv: !input meteo_uv
+    gel: !input meteo_gel
+    neige: !input meteo_neige
+    normale: !input meteo_normale
+  # Les champs « entité » de la section et l'input_text du package où chacun est écrit
+  # (« Tab5 · chosen … », lus en priorité par sensor.tab5_sources_meteo, 30/11/2026).
+  meteo_entites:
+    previsions: input_text.tab5_meteo_previsions
+    pluie_mf: input_text.tab5_meteo_pluie_mf
+    zone: input_text.tab5_meteo_zone
+    vigilance_capteur: input_text.tab5_meteo_vigilance
+    uv: input_text.tab5_meteo_uv
+    gel: input_text.tab5_meteo_gel
+    neige: input_text.tab5_meteo_neige
+    normale: input_text.tab5_meteo_normale
   # Déclencheurs de la météo (plus bas) : enregistrement, démarrage de HA, liste changée.
   meteo_declencheurs: [meteo_rechargement, meteo_demarrage, meteo_liste]
   # Ce que ces déclencheurs doivent écrire dans les listes du package
@@ -4380,13 +4544,15 @@ variables:
     {%- set par_une_personne = trigger.id != 'meteo_liste'
           or (trigger.to_state is not none and trigger.to_state.context.user_id is not none) -%}
     {%- if trigger.id in meteo_declencheurs and par_une_personne -%}
-      {%- set m = meteo_choisie.previsions -%}
-      {%- set m = m if m is string else (m | first if m else '') -%}
-      {%- set liste = 'input_text.tab5_meteo_previsions' -%}
-      {%- if m and states[m] is not none and states[liste] is not none and states(liste) != m -%}
-        {%- set ns.l = ns.l + [{'entite': liste, 'valeur': m}] -%}
-      {%- endif -%}
-      {%- for cle, liste in [('pluie', 'input_select.tab5_source_pluie'), ('vigilance', 'input_select.tab5_source_vigilance')] -%}
+      {%- for cle, liste in meteo_entites.items() -%}
+        {%- set m = meteo_choisie[cle] -%}
+        {%- set m = m if m is string else (m | first if m else '') -%}
+        {%- if m and states[m] is not none and states[liste] is not none and states(liste) != m -%}
+          {%- set ns.l = ns.l + [{'entite': liste, 'valeur': m}] -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- for cle, liste in [('pluie', 'input_select.tab5_source_pluie'), ('vigilance', 'input_select.tab5_source_vigilance'),
+                             ('seuil', 'input_select.tab5_alertes_vigilance')] -%}
         {%- set v = meteo_choisie[cle] if meteo_choisie[cle] is string else '' -%}
         {#- « Aucune » reste la valeur de l'entrée (automatisations déjà enregistrées) ; la
             liste du package dit « None » depuis le 24/10/2026, « Aucune » avant. -#}
@@ -5409,6 +5575,14 @@ triggers:
       - input_text.tab5_meteo_previsions
       - input_select.tab5_source_pluie
       - input_select.tab5_source_vigilance
+      - input_select.tab5_alertes_vigilance
+      - input_text.tab5_meteo_pluie_mf
+      - input_text.tab5_meteo_zone
+      - input_text.tab5_meteo_vigilance
+      - input_text.tab5_meteo_uv
+      - input_text.tab5_meteo_gel
+      - input_text.tab5_meteo_neige
+      - input_text.tab5_meteo_normale
     to: ~
     id: meteo_liste
 
@@ -5631,7 +5805,15 @@ actions:
                   message: |-
                     {%- set noms = {'input_text.tab5_meteo_previsions': 'Tab5 · forecast source',
                                     'input_select.tab5_source_pluie': 'Tab5 · next-hour rain source',
-                                    'input_select.tab5_source_vigilance': 'Tab5 · weather warnings source'} -%}
+                                    'input_select.tab5_source_vigilance': 'Tab5 · weather warnings source',
+                                    'input_select.tab5_alertes_vigilance': 'Tab5 · alerts: weather warnings from',
+                                    'input_text.tab5_meteo_pluie_mf': 'Tab5 · chosen Météo-France rain sensor',
+                                    'input_text.tab5_meteo_zone': 'Tab5 · chosen rain zone',
+                                    'input_text.tab5_meteo_vigilance': 'Tab5 · chosen weather warnings sensor',
+                                    'input_text.tab5_meteo_uv': 'Tab5 · chosen UV index sensor',
+                                    'input_text.tab5_meteo_gel': 'Tab5 · chosen freeze chance sensor',
+                                    'input_text.tab5_meteo_neige': 'Tab5 · chosen snow chance sensor',
+                                    'input_text.tab5_meteo_normale': 'Tab5 · chosen gap to normal sensor'} -%}
                     {%- set auto = this.attributes.friendly_name | default('Tab5 — emplacements', true) %}
                     {% for e in meteo_a_ecrire -%}
                     - « {{ noms.get(e.entite, e.entite) }} » → {{ e.valeur }}

@@ -1700,11 +1700,19 @@ async def verifier_meteo_du_blueprint(ha: HA, rapport: Rapport) -> None:
         rapport.echec(f"météo du blueprint : aucune autre entité météo que {ville} (intégration demo ?)")
         return
     autre = autres[0]
+    # Capteur d'indice UV choisi à la main (30/11/2026) : n'importe quel capteur du HA neuf
+    # qui n'est pas du Tab5 ; seuil des alertes de vigilance sur Orange.
+    liste_uv, liste_seuil = "input_text.tab5_meteo_uv", "input_select.tab5_alertes_vigilance"
+    etats = await ha.etats()
+    uv = next((e for e in sorted(etats) if e.startswith("sensor.") and "tab5" not in e), "")
+    uv_auto = ((etats.get("sensor.tab5_sources_meteo") or {}).get("attributes") or {}).get("mf_uv")
+    seuil_avant = (etats.get(liste_seuil) or {}).get("state")
 
     # 1. Remplie : écrite à l'enregistrement, suivie par sensor.tab5_meteo et la poussée.
     debut = time.time()
     await enregistrer_automatisation(ha, {**entrees_blueprint(), "meteo_previsions": autre,
-                                          "meteo_vigilance": "Aucune"})
+                                          "meteo_vigilance": "Aucune", "meteo_uv": uv,
+                                          "meteo_vigilance_seuil": "Orange"})
     valeur = await attendre_attribut(ha, liste_meteo, None, autre)
     rapport.verifier(valeur == autre, f"blueprint « Météo » rempli ({autre}) : écrit dans {liste_meteo}",
                      f"état {valeur!r} (trace de {ID_AUTOMATISATION}, déclencheur automation_reloaded)")
@@ -1714,6 +1722,14 @@ async def verifier_meteo_du_blueprint(ha: HA, rapport: Rapport) -> None:
     vigilance = await attendre_attribut(ha, LISTE_VIGILANCES, None, "None")
     rapport.verifier(vigilance == "None", f"blueprint « Vigilances » = Aucune : « None » écrit dans {LISTE_VIGILANCES}",
                      f"état {vigilance!r}")
+    seuil = await attendre_attribut(ha, liste_seuil, None, "Orange")
+    rapport.verifier(seuil == "Orange", f"blueprint « Alerte de vigilance » = Orange : écrit dans {liste_seuil}",
+                     f"état {seuil!r}")
+    ecrit = await attendre_attribut(ha, liste_uv, None, uv)
+    lu = await attendre_attribut(ha, "sensor.tab5_sources_meteo", "mf_uv", uv)
+    rapport.verifier(uv != "" and ecrit == uv and lu == uv,
+                     f"blueprint « Indice UV » = {uv} : écrit dans {liste_uv}, lu par sensor.tab5_sources_meteo",
+                     f"liste {ecrit!r}, attribut mf_uv {lu!r}")
     fin = time.monotonic() + 60
     meteo_poussee = None
     while time.monotonic() < fin and meteo_poussee != autre:
@@ -1755,6 +1771,14 @@ async def verifier_meteo_du_blueprint(ha: HA, rapport: Rapport) -> None:
     rapport.verifier(garde == (ville, "Météo-France") and entite == ville,
                      f"blueprint « Météo » vidé : les listes décident de nouveau ({ville}, Météo-France)",
                      f"listes {garde!r}, sensor.tab5_meteo entite {entite!r}")
+    # Un capteur retiré du blueprint reste dans sa liste (comme les autres choix) : la vider
+    # rend la détection automatique. Puis le seuil d'avant.
+    await ha.post("/api/services/input_text/set_value", {"entity_id": liste_uv, "value": ""})
+    lu = await attendre_attribut(ha, "sensor.tab5_sources_meteo", "mf_uv", uv_auto)
+    rapport.verifier(lu == uv_auto, f"{liste_uv} vidée : la détection automatique revient ({uv_auto!r})",
+                     f"attribut mf_uv {lu!r}")
+    if seuil_avant:
+        await ha.post("/api/services/input_select/select_option", {"entity_id": liste_seuil, "option": seuil_avant})
 
 
 async def rapporter_traces(ha: HA, item_id: str, depuis: float, rapport: Rapport) -> None:

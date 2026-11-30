@@ -160,7 +160,7 @@ Depuis le 26/09/2026, il n'y a plus de fichiers de production privés : le HA de
 | `test_i18n.py` | `tests/` | Contenu | Traduction de l'écran : chaque `tr()` a sa clé dans `Tab5/lang/*.yaml`, `%d` à leur place, glyphes présents dans les polices, fichier généré à jour. |
 | `test_jour_travaille.py` | `tests/` | Rendu | Jour travaillé des tuiles météo et du réveil (HA-3, 07/10/2026) : mêmes macros de `tab5_calendar.jinja` que le popup calendrier. |
 | `test_maison.py` | `tests/` | Contenu | Popup Maison (ADR-0037) : registre, select « Aller à l'écran », chrome partagé, rien de nouveau avec HA. |
-| `test_meteo_blueprint.py` | `tests/` | Contenu + rendu | Météo choisie dans le blueprint (section « Météo ») : elle écrit les listes « Tab5 · … » de `tab5_meteo_sources.yaml`. |
+| `test_meteo_blueprint.py` | `tests/` | Contenu + rendu | Météo choisie dans le blueprint (section « Météo ») : elle écrit les listes « Tab5 · … » de `tab5_meteo_sources.yaml` ; seuil des alertes de vigilance et capteurs choisis à la main (UV, gel, neige, normale, vigilances, pluie, zone), lus avant la détection automatique. |
 | `test_meteo_icones_nuit.py` | `tests/` | Rendu | Icônes de nuit des prévisions heure par heure (Met.no : `partlycloudy` de nuit) : modèle de HA (`is_daytime`, `sun.sun`) contre un calcul indépendant. |
 | `test_meteo_repli.py` | `tests/` | Rendu | Repli de la météo (08/10/2026) : source choisie indisponible, une autre prend le relais (connue, puis n'importe laquelle), retour tout seul, rien ne part sans aucune météo ; vrais modèles des packages et de `tab5_meteo.jinja`. |
 | `test_meteo_sans_meteo_france.py` | `tests/` | Rendu | Chaîne météo rendue sans Météo-France (Met.no seul), avec les vrais modèles des packages. |
