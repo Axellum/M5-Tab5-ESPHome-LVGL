@@ -57,6 +57,11 @@
 #       langue de HA : `_niveau_maximal` en français).
 #       Sans ces intégrations (données de test du CI), les mêmes formes sont
 #       reconnues à leurs attributs.
+#       Depuis le 30/11/2026, un capteur choisi à la main (input_text « Tab5 · chosen … »,
+#       écrit par la section « Météo » du blueprint ou tapé dans HA) passe AVANT cette
+#       détection : UV, gel, neige, écart à la normale, pluie Météo-France, capteur des
+#       vigilances (selon sa forme : MeteoAlarm, Vigie ou Météo-France) et zone de la pluie
+#       (attribut `zone`, lu par rest_command.tab5_pluie ; le domicile sinon).
 #       Une source choisie sans entité donne « pas de données » (pluie) ou aucune
 #       vigilance ; « None » masque la carte. Les sources de pluie sans clé n'ont
 #       rien à trouver : hors de leur zone, elles donnent « pas de données ».
@@ -112,6 +117,40 @@ input_text:
   tab5_meteo_previsions:
     name: "Tab5 · chosen weather entity"
     icon: mdi:weather-partly-cloudy
+    max: 255
+  # Capteurs choisis à la main (30/11/2026) : vides, sensor.tab5_sources_meteo les trouve
+  # seul, comme avant ; remplis d'une entité qui existe, ils priment sur cette détection
+  # (attributs mf_uv, mf_gel, mf_neige, vigie_normale, mf_pluie, la vigilance de la source
+  # choisie et la zone de la pluie). Écrits par la section « Météo » du blueprint
+  # tab5_emplacements quand elle est remplie, ou tapés ici. Entité disparue ou texte qui
+  # n'en est pas une : la détection reprend. Sans `initial` : HA garde le choix.
+  tab5_meteo_uv:
+    name: "Tab5 · chosen UV index sensor"
+    icon: mdi:sunglasses
+    max: 255
+  tab5_meteo_gel:
+    name: "Tab5 · chosen freeze chance sensor"
+    icon: mdi:snowflake-thermometer
+    max: 255
+  tab5_meteo_neige:
+    name: "Tab5 · chosen snow chance sensor"
+    icon: mdi:weather-snowy
+    max: 255
+  tab5_meteo_normale:
+    name: "Tab5 · chosen gap to normal sensor"
+    icon: mdi:thermometer-lines
+    max: 255
+  tab5_meteo_vigilance:
+    name: "Tab5 · chosen weather warnings sensor"
+    icon: mdi:alert-outline
+    max: 255
+  tab5_meteo_pluie_mf:
+    name: "Tab5 · chosen Météo-France rain sensor"
+    icon: mdi:weather-pouring
+    max: 255
+  tab5_meteo_zone:
+    name: "Tab5 · chosen rain zone"
+    icon: mdi:map-marker-radius
     max: 255
 
 # Pluie dans l'heure des sources radar sans clé (29/09/2026), appelée par « Tab5 Rain in the next hour » seulement quand l'une d'elles est choisie (Vigie aussi quand la
@@ -178,7 +217,15 @@ template:
       - trigger: event
         event_type: entity_registry_updated
       - trigger: state
-        entity_id: input_text.tab5_meteo_previsions
+        entity_id:
+          - input_text.tab5_meteo_previsions
+          - input_text.tab5_meteo_uv
+          - input_text.tab5_meteo_gel
+          - input_text.tab5_meteo_neige
+          - input_text.tab5_meteo_normale
+          - input_text.tab5_meteo_vigilance
+          - input_text.tab5_meteo_pluie_mf
+          - input_text.tab5_meteo_zone
     # Audit du 07/10/2026, HA-18 : pas pour une mise à jour du registre qui ne touche que
     # capabilities / supported_features / options / suggested_object_id (419 des 485
     # entity_registry_updated chez l'auteur du 01 au 08/10/2026), que la liste ne lit
@@ -192,6 +239,32 @@ template:
                 | reject('in', ['capabilities', 'supported_features', 'options', 'suggested_object_id'])
                 | list | count > 0 }}
     variables:
+      # Capteurs choisis à la main (input_text « Tab5 · chosen … sensor », 30/11/2026) :
+      # l'entité si elle existe, sinon « » (détection automatique plus bas). Un texte sans
+      # point n'est pas une entité (states['x'] rendrait un domaine entier).
+      force: >-
+        {%- set ns = namespace(d={}) -%}
+        {%- for cle, liste in [('uv', 'input_text.tab5_meteo_uv'), ('gel', 'input_text.tab5_meteo_gel'),
+                               ('neige', 'input_text.tab5_meteo_neige'), ('normale', 'input_text.tab5_meteo_normale'),
+                               ('vigilance', 'input_text.tab5_meteo_vigilance'),
+                               ('pluie_mf', 'input_text.tab5_meteo_pluie_mf'), ('zone', 'input_text.tab5_meteo_zone')] -%}
+          {%- set e = states(liste) | trim -%}
+          {%- set ok = e.count('.') == 1 and states[e] is not none -%}
+          {%- set ns.d = dict(ns.d, **{cle: e if ok else ''}) -%}
+        {%- endfor -%}
+        {{ ns.d }}
+      # Le capteur de vigilances choisi vaut pour la source qui lui ressemble : MeteoAlarm
+      # (binary_sensor), Vigie (options none / yellow / orange / red ou `by_phenomenon`),
+      # sinon Météo-France (`sensor.<dept>_weather_alert`). DWD et CAP Alerts lisent toute
+      # leur intégration : un capteur choisi ne les change pas.
+      force_vigilance: >-
+        {%- set e = force.vigilance -%}
+        {%- if not e -%}
+        {%- elif e.startswith('binary_sensor.') -%}meteoalarm
+        {%- elif (state_attr(e, 'options') or []) | list == ['none', 'yellow', 'orange', 'red']
+                 or state_attr(e, 'by_phenomenon') is mapping -%}vigie
+        {%- else -%}meteo_france
+        {%- endif -%}
       meteos: "{{ states.weather | map(attribute='entity_id') | list }}"
       choix: "{{ states('input_text.tab5_meteo_previsions') }}"
       mf_meteos: "{{ integration_entities('meteo_france') | select('match', 'weather[.]') | list }}"
@@ -203,7 +276,8 @@ template:
       # elle (weather.<ville>, sensor.<ville>_next_rain…) : ceux du test « HA neuf ».
       meme_nom: "{{ 'sensor.' ~ meteo.split('.', 1)[1] if meteo else '' }}"
       meteoalarm: >-
-        {{ states.binary_sensor | selectattr('attributes.attribution', 'defined')
+        {{ force.vigilance if force_vigilance == 'meteoalarm' else states.binary_sensor
+           | selectattr('attributes.attribution', 'defined')
            | selectattr('attributes.attribution', 'eq', 'Information provided by MeteoAlarm')
            | map(attribute='entity_id') | first | default('') }}
       # DWD : les deux capteurs de chaque région (alertes et préavis), dans l'ordre du
@@ -227,6 +301,7 @@ template:
       # none / yellow / orange / red (la préalerte expérimentale : none / watch / strong /
       # severe) ; les options restent dans ses attributs quand il est indisponible.
       vigie: >-
+        {%- if force_vigilance == 'vigie' -%}{{ force.vigilance }}{%- else -%}
         {%- set v = integration_entities('vigie') -%}
         {%- set lieu = device_entities(device_id(meteo)) if meteo and meteo in v else [] -%}
         {%- set l = (lieu + v) | select('match', 'sensor[.]') | list -%}
@@ -239,12 +314,14 @@ template:
           {%- set ns.e = e -%}
         {%- endfor -%}
         {{ ns.e }}
+        {%- endif -%}
       # Vigie (29/11/2026, ADR-0087) : le capteur « Écart à la normale » du même lieu
       # (normales 1991-2020 de la station Météo-France la plus proche, France seulement),
       # reconnu à ses attributs `verdict` et `normal_max_c`, à défaut à sa classe
       # temperature_delta (sans attribut hors de France), jamais à son identifiant (qui suit
       # la langue de HA : `_ecart_a_la_normale` en français, `_gap_to_the_normal` en anglais).
       vigie_normale: >-
+        {%- if force.normale -%}{{ force.normale }}{%- else -%}
         {%- set v = integration_entities('vigie') -%}
         {%- set lieu = device_entities(device_id(meteo)) if meteo and meteo in v else [] -%}
         {%- set l = (lieu + v) | select('match', 'sensor[.]') | list -%}
@@ -261,6 +338,7 @@ template:
           {%- endif -%}
         {%- endfor -%}
         {{ ns.e or ns.classe }}
+        {%- endif -%}
     sensor:
       - name: "Tab5 · weather sources"
         unique_id: tab5_sources_meteo
@@ -277,29 +355,47 @@ template:
           meteo: "{{ meteo }}"
           meteo_france: "{{ mf_ville }}"
           mf_pluie: >-
+            {%- if force.pluie_mf -%}{{ force.pluie_mf }}{%- else -%}
             {%- set l = mf_capteurs | select('match', '.*_next_rain$') | list -%}
             {%- set l = l if l else (integration_entities('meteo_france') | select('match', 'sensor[.].*_next_rain$') | list) -%}
             {{ l | first if l else (meme_nom ~ '_next_rain' if meme_nom and expand(meme_nom ~ '_next_rain') | count > 0 else '') }}
+            {%- endif -%}
           mf_vigilance: >-
+            {%- if force_vigilance == 'meteo_france' -%}{{ force.vigilance }}{%- else -%}
             {%- set l = mf_capteurs | select('match', '.*_weather_alert$') | list -%}
             {%- set l = l if l else (integration_entities('meteo_france') | select('match', 'sensor[.].*_weather_alert$') | list) -%}
             {%- set l = l if l else (states.sensor | map(attribute='entity_id') | select('match', 'sensor[.].*_weather_alert$') | list) -%}
             {{ l | first | default('') }}
+            {%- endif -%}
           mf_uv: >-
+            {%- if force.uv -%}{{ force.uv }}{%- else -%}
             {%- set l = mf_capteurs | select('match', '.*_uv$') | list -%}
             {{ l | first if l else (meme_nom ~ '_uv' if meme_nom and expand(meme_nom ~ '_uv') | count > 0 else '') }}
+            {%- endif -%}
           mf_gel: >-
+            {%- if force.gel -%}{{ force.gel }}{%- else -%}
             {%- set l = mf_capteurs | select('match', '.*_freeze_chance$') | list -%}
             {{ l | first if l else (meme_nom ~ '_freeze_chance' if meme_nom and expand(meme_nom ~ '_freeze_chance') | count > 0 else '') }}
+            {%- endif -%}
           mf_neige: >-
+            {%- if force.neige -%}{{ force.neige }}{%- else -%}
             {%- set l = mf_capteurs | select('match', '.*_snow_chance$') | list -%}
             {{ l | first if l else (meme_nom ~ '_snow_chance' if meme_nom and expand(meme_nom ~ '_snow_chance') | count > 0 else '') }}
+            {%- endif -%}
           owm: "{{ meteo if meteo in owm_meteos else (owm_meteos | first | default('')) }}"
           meteoalarm: "{{ meteoalarm }}"
           dwd: "{{ dwd }}"
           cap: "{{ cap }}"
           vigie: "{{ vigie }}"
           vigie_normale: "{{ vigie_normale }}"
+          # Zone dont les coordonnées partent vers les sources de pluie sans clé et Vigie
+          # (rest_command.tab5_pluie) : la zone choisie si elle a des coordonnées, sinon le
+          # domicile.
+          zone: >-
+            {{ force.zone if force.zone.startswith('zone.') and state_attr(force.zone, 'latitude') is number
+               else 'zone.home' }}
+          # Ce qui a été choisi à la main (vide = trouvé seul), pour le diagnostic.
+          choisis: "{{ force }}"
 
   # Relevé de la pluie Météo-France : change à chaque mise à jour du capteur
   # (état et `forecast_time_ref`, toutes les 5 min) et déclenche le capteur de pluie
@@ -353,8 +449,8 @@ template:
       source: >-
         {%- set choix = states('input_select.tab5_source_pluie') -%}
         {{ 'Vigie' if choix == 'Météo-France' and mf_pluie == '' else 'none' if choix in ['None', 'Aucune'] else choix }}
-      lat: "{{ state_attr('zone.home', 'latitude') }}"
-      lon: "{{ state_attr('zone.home', 'longitude') }}"
+      lat: "{{ state_attr(state_attr('sensor.tab5_sources_meteo', 'zone') or 'zone.home', 'latitude') }}"
+      lon: "{{ state_attr(state_attr('sensor.tab5_sources_meteo', 'zone') or 'zone.home', 'longitude') }}"
     actions:
       # Garde has_value() : sans l'intégration OpenWeatherMap, l'action n'existe pas
       # et HA lève « Action … not found », que continue_on_error ne rattrape PAS

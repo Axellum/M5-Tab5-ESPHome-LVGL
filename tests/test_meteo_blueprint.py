@@ -35,10 +35,22 @@ AUTRE = "weather.autre_test"
 LISTE_METEO = "input_text.tab5_meteo_previsions"
 LISTE_PLUIE = "input_select.tab5_source_pluie"
 LISTE_VIGILANCE = "input_select.tab5_source_vigilance"
+LISTE_SEUIL = "input_select.tab5_alertes_vigilance"
+# Capteurs choisis à la main (30/11/2026) : champ du blueprint → input_text du package.
+CAPTEURS = {
+    "meteo_pluie_capteur": "input_text.tab5_meteo_pluie_mf",
+    "meteo_pluie_zone": "input_text.tab5_meteo_zone",
+    "meteo_vigilance_capteur": "input_text.tab5_meteo_vigilance",
+    "meteo_uv": "input_text.tab5_meteo_uv",
+    "meteo_gel": "input_text.tab5_meteo_gel",
+    "meteo_neige": "input_text.tab5_meteo_neige",
+    "meteo_normale": "input_text.tab5_meteo_normale",
+}
 
 
 def _options(nom):
-    return _paquet("tab5_meteo_sources.yaml")["input_select"][nom]["options"]
+    fichier = "tab5_alerts.yaml" if nom == "tab5_alertes_vigilance" else "tab5_meteo_sources.yaml"
+    return _paquet(fichier)["input_select"][nom]["options"]
 
 
 class _Contexte:
@@ -65,7 +77,8 @@ def _maison_meteo(meteo=VILLE, pluie="Météo-France", vigilance="Météo-France
         _etat(LISTE_METEO, meteo),
         _etat(LISTE_PLUIE, pluie, options=_options("tab5_source_pluie")),
         _etat(LISTE_VIGILANCE, vigilance, options=_options("tab5_source_vigilance")),
-    ]
+        _etat(LISTE_SEUIL, "Yellow", options=_options("tab5_alertes_vigilance")),
+    ] + [_etat(liste, "") for liste in CAPTEURS.values()]
 
 
 def _liste_changee(entite, avant, apres, par_une_personne):
@@ -101,7 +114,8 @@ def _chaine(etats_bp):
     la source effective de la pluie et celle des vigilances, puis les variables de la
     poussée complète (packages/tab5_push.yaml)."""
     etats = EtatsPaquet([EtatPaquet(e.entity_id, e.state, **e.attributes) for e in etats_bp.d.values()
-                         if e.entity_id.split(".")[0] in ("weather", "input_text", "input_select")])
+                         if e.entity_id.split(".")[0] in ("weather", "input_text", "input_select",
+                                                          "sensor", "binary_sensor", "zone")])
     env = _env_paquet(etats)
     blocs = _paquet("tab5_meteo_sources.yaml")["template"]
 
@@ -122,13 +136,17 @@ def _chaine(etats_bp):
                            {"mf_pluie": etats.attr("sensor.tab5_sources_meteo", "mf_pluie") or ""})
     vigilance = next(c for c in bloc_de("tab5_vigilance")["sensor"] if c.get("unique_id") == "tab5_vigilance")
     vigilance = _rendre_paquet(env, vigilance["attributes"]["source"])
+    variables_pluie = bloc_de("tab5_pluie_dans_l_heure")["variables"]
+    lieu = (_rendre_paquet(env, variables_pluie["lat"]), _rendre_paquet(env, variables_pluie["lon"]))
     auto, contexte = _poussee(etats, env)
     cibles = [_rendre_paquet(env, n["target"]["entity_id"], contexte) for n in _parcourir(auto["actions"])
               if n.get("action") == "weather.get_forecasts"]
     actuelle = next(n for n in _parcourir(_paquet("tab5_push.yaml"))
                     if n.get("action") == "esphome.{{ tablette }}_tab5_maj_meteo_actuelle")
     return {"meteo": contexte["meteo"], "cibles": cibles, "actuelle": _rendre_paquet(env, actuelle["data"]),
-            "pluie": pluie, "vigilance": vigilance}
+            "pluie": pluie, "vigilance": vigilance, "lieu": lieu,
+            "sources": etats["sensor.tab5_sources_meteo"].attributes,
+            "probabilites": {k: etats.attr("sensor.tab5_meteo", k) for k in ("uv", "gel", "neige")}}
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -138,13 +156,15 @@ def _chaine(etats_bp):
 def test_section_meteo_et_options_egales_aux_listes_du_package():
     bp = _blueprint()
     section = bp["blueprint"]["input"]["meteo"]
-    assert set(section["input"]) == {"meteo_previsions", "meteo_pluie", "meteo_vigilance"}
+    assert set(section["input"]) == {"meteo_previsions", "meteo_pluie", "meteo_vigilance",
+                                     "meteo_vigilance_seuil"} | set(CAPTEURS)
     # « français · english », et la description en deux paragraphes, comme les autres.
     assert " · " in section["name"] and "\n\nOptional." in section["description"]
     previsions = section["input"]["meteo_previsions"]
     assert previsions["default"] == []
     assert previsions["selector"]["entity"]["filter"] == [{"domain": "weather"}]
-    for entree, liste in (("meteo_pluie", "tab5_source_pluie"), ("meteo_vigilance", "tab5_source_vigilance")):
+    for entree, liste in (("meteo_pluie", "tab5_source_pluie"), ("meteo_vigilance", "tab5_source_vigilance"),
+                          ("meteo_vigilance_seuil", "tab5_alertes_vigilance")):
         e = section["input"][entree]
         assert " · " in e["name"], entree
         options = e["selector"]["select"]["options"]
@@ -153,7 +173,22 @@ def test_section_meteo_et_options_egales_aux_listes_du_package():
         assert [{"Aucune": "None"}.get(o["value"], o["value"]) for o in options] == ["liste"] + _options(liste), entree
         assert e["default"] == "liste", entree
         # « Celle de la liste » nomme la liste du package qu'elle laisse décider.
-        assert _paquet("tab5_meteo_sources.yaml")["input_select"][liste]["name"].split(" · ")[1] in options[0]["label"]
+        fichier = "tab5_alerts.yaml" if liste == "tab5_alertes_vigilance" else "tab5_meteo_sources.yaml"
+        assert _paquet(fichier)["input_select"][liste]["name"].split(" · ")[1] in options[0]["label"]
+    # Les capteurs : un sélecteur d'entité vide par défaut, et l'input_text où il est écrit
+    # existe dans le package, sans `initial` (HA garde le choix au redémarrage).
+    textes = _paquet("tab5_meteo_sources.yaml")["input_text"]
+    cles = {"meteo_pluie_capteur": "pluie_mf", "meteo_pluie_zone": "zone", "meteo_vigilance_capteur": "vigilance_capteur"}
+    assert bp["variables"]["meteo_entites"] == {"previsions": LISTE_METEO, **{
+        cles.get(entree, entree.removeprefix("meteo_")): liste for entree, liste in CAPTEURS.items()}}
+    for entree, liste in CAPTEURS.items():
+        e = section["input"][entree]
+        assert " · " in e["name"] and "\n\n" in e["description"], entree
+        assert e["default"] == [] and "entity" in e["selector"], entree
+        cle = liste.split(".")[1]
+        assert cle in textes and "initial" not in textes[cle], cle
+        assert textes[cle]["name"].startswith("Tab5 · chosen "), cle
+    assert section["input"]["meteo_pluie_zone"]["selector"]["entity"]["filter"] == [{"domain": "zone"}]
     assert set(section["input"]) <= set(_entrees(bp))
 
 
@@ -167,8 +202,9 @@ def test_declencheurs_de_la_meteo():
     assert par_id["meteo_demarrage"] == {"trigger": "homeassistant", "event": "start", "id": "meteo_demarrage"}
     # L'état seulement (`to: ~`), des trois listes que lisent les capteurs du package.
     assert par_id["meteo_liste"]["to"] is None
-    assert par_id["meteo_liste"]["entity_id"] == [LISTE_METEO, LISTE_PLUIE, LISTE_VIGILANCE]
-    lues = yaml.safe_dump(_paquet("tab5_meteo_sources.yaml"))
+    assert par_id["meteo_liste"]["entity_id"] == [LISTE_METEO, LISTE_PLUIE, LISTE_VIGILANCE, LISTE_SEUIL,
+                                                  *CAPTEURS.values()]
+    lues = yaml.safe_dump(_paquet("tab5_meteo_sources.yaml")) + yaml.safe_dump(_paquet("tab5_alerts.yaml"))
     for liste in par_id["meteo_liste"]["entity_id"]:
         assert liste in lues, liste
 
@@ -339,3 +375,120 @@ def test_none_ecrit_par_select_last():
     assert [a["action"] for a in ecrire["then"]] == ["input_select.select_last"]
     assert ecrire["else"][0]["action"] == "input_select.select_option"
 
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Seuil des alertes et capteurs choisis à la main (30/11/2026)
+# ─────────────────────────────────────────────────────────────────────────────
+
+UV = "sensor.indice_uv_test"
+GEL = "sensor.gel_test"
+NEIGE = "sensor.neige_test"
+NORMALE = "sensor.lieu_test_ecart_normale"
+VIGIE_NIVEAU = "sensor.lieu_test_niveau"
+# Un second lieu Vigie : la détection prend le premier, le blueprint choisit celui-ci.
+NORMALE_AUTRE = "sensor.autre_lieu_ecart_normale"
+VIGIE_AUTRE = "sensor.autre_lieu_niveau"
+ZONE = "zone.chalet_test"
+
+
+def _maison_capteurs():
+    return _maison_meteo(vigilance="Vigie") + [
+        _etat(UV, "6"), _etat(GEL, "40"), _etat(NEIGE, "70"),
+        _etat(NORMALE, "2.5", verdict="above_normal", normal_max_c=9.0),
+        _etat(VIGIE_NIVEAU, "orange", options=["none", "yellow", "orange", "red"]),
+        _etat(NORMALE_AUTRE, "-1.0", verdict="below_normal", normal_max_c=4.0),
+        _etat(VIGIE_AUTRE, "yellow", options=["none", "yellow", "orange", "red"]),
+        _etat(ZONE, "0", latitude=45.92, longitude=6.87),
+        _etat("zone.home", "1", latitude=48.85, longitude=2.35),
+    ]
+
+
+CAPTEURS_REMPLIS = {"meteo_uv": UV, "meteo_gel": GEL, "meteo_neige": NEIGE, "meteo_normale": NORMALE_AUTRE,
+                    "meteo_vigilance_capteur": VIGIE_AUTRE, "meteo_pluie_zone": ZONE}
+
+
+def test_seuil_ecrit_dans_la_liste_des_alertes():
+    p = Passage({"meteo_vigilance_seuil": "Orange"}, _maison_meteo(), RECHARGEMENT)
+    assert p["meteo_a_ecrire"] == [{"entite": LISTE_SEUIL, "valeur": "Orange"}]
+    # « Aucune » (jamais d'alerte) : l'option « None » de la liste, écrite par select_last.
+    p = Passage({"meteo_vigilance_seuil": "Aucune"}, _maison_meteo(), RECHARGEMENT)
+    assert p["meteo_a_ecrire"] == [{"entite": LISTE_SEUIL, "valeur": "None"}]
+    assert _options("tab5_alertes_vigilance")[-1] == "None"
+    # Déjà réglé : rien.
+    p = Passage({"meteo_vigilance_seuil": "Yellow"}, _maison_meteo(), RECHARGEMENT)
+    assert p["meteo_a_ecrire"] == []
+
+
+def test_capteurs_ecrits_dans_leurs_listes():
+    p = Passage(CAPTEURS_REMPLIS, _maison_capteurs(), DEMARRAGE)
+    assert {e["entite"]: e["valeur"] for e in p["meteo_a_ecrire"]} == {
+        "input_text.tab5_meteo_uv": UV, "input_text.tab5_meteo_gel": GEL, "input_text.tab5_meteo_neige": NEIGE,
+        "input_text.tab5_meteo_normale": NORMALE_AUTRE, "input_text.tab5_meteo_vigilance": VIGIE_AUTRE,
+        "input_text.tab5_meteo_zone": ZONE}
+    assert p.conditions()
+    # Capteur choisi qui n'existe pas : rien d'écrit, la détection reste.
+    p = Passage({"meteo_uv": "sensor.disparu"}, _maison_capteurs(), DEMARRAGE)
+    assert p["meteo_a_ecrire"] == []
+    # Package plus ancien, sans ces listes : rien non plus.
+    sans = [e for e in _maison_capteurs() if e.entity_id not in CAPTEURS.values()]
+    assert Passage(CAPTEURS_REMPLIS, sans, DEMARRAGE)["meteo_a_ecrire"] == []
+
+
+def test_capteurs_vides_la_detection_reste():
+    chaine = _chaine(Passage({}, _maison_capteurs(), RECHARGEMENT).etats)
+    sources = chaine["sources"]
+    assert (sources["mf_uv"], sources["mf_gel"], sources["mf_neige"]) == ("", "", "")
+    # Le premier lieu Vigie, reconnu à ses attributs (sans l'intégration, le niveau
+    # maximal ne l'est qu'à by_phenomenon et by_family, absents ici : « »).
+    assert (sources["vigie_normale"], sources["vigie"]) == (NORMALE, "")
+    assert sources["zone"] == "zone.home"
+    assert chaine["lieu"] == (48.85, 2.35)
+    assert chaine["probabilites"] == {"uv": 0, "gel": 0, "neige": 0}
+
+
+def test_capteurs_choisis_la_chaine_les_lit():
+    p = Passage(CAPTEURS_REMPLIS, _maison_capteurs(), RECHARGEMENT)
+    chaine = _chaine(_ecrire(p))
+    sources = chaine["sources"]
+    assert (sources["mf_uv"], sources["mf_gel"], sources["mf_neige"]) == (UV, GEL, NEIGE)
+    assert sources["vigie_normale"] == NORMALE_AUTRE
+    # Un capteur « niveau maximal » de Vigie : il vaut pour la source Vigie seulement.
+    assert sources["vigie"] == VIGIE_AUTRE and sources["mf_vigilance"] == "" and sources["meteoalarm"] == ""
+    # La pluie part aux coordonnées de la zone choisie.
+    assert sources["zone"] == ZONE and chaine["lieu"] == (45.92, 6.87)
+    assert chaine["probabilites"] == {"uv": 6, "gel": 40, "neige": 70}
+
+
+def test_capteur_de_vigilance_selon_sa_forme():
+    """Le capteur choisi va à la source qui lui ressemble : binary_sensor → MeteoAlarm,
+    autre capteur → Météo-France (« Weather alert »)."""
+    alerte, dept = "binary_sensor.alerte_test", "sensor.dept_test_weather_alert"
+    etats = _maison_capteurs() + [_etat(alerte, "off"), _etat(dept, "Jaune", Orages="Jaune")]
+    for capteur, attendu in ((alerte, "meteoalarm"), (dept, "mf_vigilance")):
+        p = Passage({"meteo_vigilance_capteur": capteur}, list(etats), RECHARGEMENT)
+        sources = _chaine(_ecrire(p))["sources"]
+        assert sources[attendu] == capteur, capteur
+        assert [k for k in ("meteoalarm", "mf_vigilance", "vigie") if sources[k] == capteur] == [attendu]
+
+
+def test_liste_tapee_a_la_main_qui_n_est_pas_une_entite():
+    etats = _maison_capteurs()
+    for e in etats:
+        if e.entity_id == "input_text.tab5_meteo_uv":
+            e.state = "sensor"          # sans point : pas une entité
+        if e.entity_id == "input_text.tab5_meteo_zone":
+            e.state = "zone.inconnue"   # zone absente
+    sources = _chaine(Passage({}, etats, RECHARGEMENT).etats)["sources"]
+    assert sources["mf_uv"] == "" and sources["zone"] == "zone.home"
+
+
+def test_capteur_choisi_puis_liste_changee_a_la_main_y_revient():
+    etats = _maison_capteurs()
+    declencheur = _liste_changee("input_text.tab5_meteo_uv", UV, "sensor.autre", par_une_personne=True)
+    next(e for e in etats if e.entity_id == "input_text.tab5_meteo_uv").state = "sensor.autre"
+    p = Passage({"meteo_uv": UV}, etats, declencheur)
+    assert p["meteo_a_ecrire"] == [{"entite": "input_text.tab5_meteo_uv", "valeur": UV}]
+    branche = _chercher(p.corps["actions"], lambda d: (d.get("alias") or "").startswith("Météo choisie"))
+    notification = next(n for n in branche["sequence"] if "if" in n)
+    assert p.modele(notification["if"]) is True
