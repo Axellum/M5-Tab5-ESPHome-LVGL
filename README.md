@@ -33,7 +33,7 @@
 
 > *A personal project exploring what's possible when AI writes all the code. Built with Antigravity, DeepSeek, MiniMax, Z.ai, Claude, and Cursor — not a single line typed by hand. I am more the architect than the author.*
 
-> ℹ️ **Sister project, online:** [Vigie](https://vigie.auxfilsdesidees.fr) shows world natural hazards and official weather warnings on a public map, served by a public API ([Vigie API](https://github.com/Axellum/vigie-api), with a Home Assistant integration). A standalone screen that needs no HA server ([Vigie Display](https://github.com/Axellum/vigie-display)) is in progress. This screen does not use Vigie yet. See [Related Projects](docs/related_projects.md).
+> ℹ️ **Sister project, online:** [Vigie](https://vigie.auxfilsdesidees.fr) shows world natural hazards and official weather warnings on a public map, served by a public API ([Vigie API](https://github.com/Axellum/vigie-api), with a Home Assistant integration). This screen can take its weather, its rain and its warnings from Vigie (see below). Vigie's own screen, which needs no HA server, is [Meridien](https://github.com/Axellum/meridien) (early days); the first one, [Vigie Display](https://github.com/Axellum/vigie-display), is set aside. See [Related Projects](docs/related_projects.md).
 
 ## Why this one
 
@@ -266,7 +266,7 @@ If something in the code is weird, it might be an AI quirk. If something works s
 
 > *Un projet personnel pour voir ce que donne l'IA quand elle écrit tout le code. Construit avec Antigravity, DeepSeek, MiniMax, Z.ai, Claude et Cursor — pas une ligne tapée à la main. J'en suis plus l'architecte que l'auteur.*
 
-> ℹ️ **Projet voisin, en ligne :** [Vigie](https://vigie.auxfilsdesidees.fr) montre les aléas naturels du monde et les vigilances météo officielles sur une carte publique, servie par une API publique ([Vigie API](https://github.com/Axellum/vigie-api), avec une intégration Home Assistant). Un écran autonome sans serveur HA ([Vigie Display](https://github.com/Axellum/vigie-display)) est en cours. Cet écran-ci n'utilise pas encore Vigie. Voir [Projets associés](docs/related_projects.md#version-française).
+> ℹ️ **Projet voisin, en ligne :** [Vigie](https://vigie.auxfilsdesidees.fr) montre les aléas naturels du monde et les vigilances météo officielles sur une carte publique, servie par une API publique ([Vigie API](https://github.com/Axellum/vigie-api), avec une intégration Home Assistant). Cet écran peut prendre sa météo, sa pluie et ses vigilances chez Vigie (voir plus bas). L'écran de Vigie lui-même, sans serveur HA, est [Meridien](https://github.com/Axellum/meridien) (début de projet) ; le premier, [Vigie Display](https://github.com/Axellum/vigie-display), est mis de côté. Voir [Projets associés](docs/related_projects.md#version-française).
 
 ## Pourquoi celui-ci
 
