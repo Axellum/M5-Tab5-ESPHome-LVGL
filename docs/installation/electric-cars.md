@@ -21,11 +21,17 @@ Home Assistant has three ways to reach a Tesla. All three are added the same way
 |---|---|---|---|
 | [Teslemetry](https://www.home-assistant.io/integrations/teslemetry/) | an account at [teslemetry.com](https://teslemetry.com/) | paid subscription, per car ([prices](https://teslemetry.com/pricing)) | easy: sign in, follow the screen |
 | [Tessie](https://www.home-assistant.io/integrations/tessie/) | an account at [tessie.com](https://tessie.com/) and its access token | paid subscription ([prices](https://tessie.com/pricing)) | easy: paste the token |
-| [Tesla Fleet](https://www.home-assistant.io/integrations/tesla_fleet/) | a Tesla developer application, and a web domain that hosts its public key | free for personal use, within the monthly credit Tesla gives (its page says) | technical: several steps |
+| [Tesla Fleet](https://www.home-assistant.io/integrations/tesla_fleet/) | a Tesla developer application with a payment card, and a web domain that hosts its public key | a $10 discount each month for individual developers, which the integration is made to stay within | technical: several steps |
 
-**The simplest is Teslemetry or Tessie**: you create the account, add the integration, sign in, and pair the virtual key. **Tesla Fleet is free** but asks for a developer application at Tesla (a Client ID and a Client Secret) and a public key file put on a domain of yours; the [Home Assistant page](https://www.home-assistant.io/integrations/tesla_fleet/) goes through every step.
+**The simplest is Teslemetry or Tessie**: you create the account, add the integration, sign in, and pair the virtual key. **Tesla Fleet has no subscription** but asks for a developer application at Tesla (a Client ID and a Client Secret) and a public key file put on a web domain; the [Home Assistant page](https://www.home-assistant.io/integrations/tesla_fleet/) goes through every step.
 
 Several cars on the same Tesla account come in together: each car is a device of its own in Home Assistant.
+
+### Tesla Fleet without a domain of your own
+
+- **The domain**: [FleetKey](https://fleetkey.net/), made by Teslemetry for this integration, hosts the public key on an address of your own (`xxxxx.fleetkey.net`). You only give it the public key. Its page gives the steps: the application's « Allowed Origin URL » is `https://fleetkey.net`, its « Allowed Redirect URI » `https://my.home-assistant.io/redirect/oauth`; when Home Assistant shows the public key and asks for the domain, paste the key in FleetKey, *Create*, and give the address to Home Assistant.
+- **Home Assistant does not need to be on the internet**: the sign-in to Tesla goes through `my.home-assistant.io`, which sends your browser back to your Home Assistant (over Tailscale or a VPN too). Only the key file must be public, and FleetKey serves it.
+- **The card**: the Home Assistant page says billing is optional, but [Tesla's billing page](https://developer.tesla.com/docs/fleet-api/billing-and-limits) says an application without a payment method is disabled. Add one in the developer portal; Tesla then gives the $10 discount each month.
 
 ### What to pick in the blueprint
 
@@ -109,11 +115,17 @@ Home Assistant a trois façons de joindre une Tesla. Les trois s'ajoutent de la 
 |---|---|---|---|
 | [Teslemetry](https://www.home-assistant.io/integrations/teslemetry/) | un compte sur [teslemetry.com](https://teslemetry.com/) | abonnement payant, par voiture ([tarifs](https://teslemetry.com/pricing)) | facile : se connecter, suivre l'écran |
 | [Tessie](https://www.home-assistant.io/integrations/tessie/) | un compte sur [tessie.com](https://tessie.com/) et son jeton d'accès | abonnement payant ([tarifs](https://tessie.com/pricing)) | facile : coller le jeton |
-| [Tesla Fleet](https://www.home-assistant.io/integrations/tesla_fleet/) | une application de développeur Tesla, et un nom de domaine qui héberge sa clé publique | gratuit pour un usage personnel, dans le crédit mensuel que donne Tesla (d'après sa page) | technique : plusieurs étapes |
+| [Tesla Fleet](https://www.home-assistant.io/integrations/tesla_fleet/) | une application de développeur Tesla avec une carte de paiement, et un nom de domaine qui héberge sa clé publique | une remise de 10 $ chaque mois pour les développeurs individuels, dans laquelle l'intégration est faite pour rester | technique : plusieurs étapes |
 
-**Le plus simple est Teslemetry ou Tessie** : on crée le compte, on ajoute l'intégration, on se connecte et on appaire la clé virtuelle. **Tesla Fleet est gratuit**, mais demande une application de développeur chez Tesla (un Client ID et un Client Secret) et un fichier de clé publique posé sur un domaine à soi ; la [page de Home Assistant](https://www.home-assistant.io/integrations/tesla_fleet/) détaille chaque étape.
+**Le plus simple est Teslemetry ou Tessie** : on crée le compte, on ajoute l'intégration, on se connecte et on appaire la clé virtuelle. **Tesla Fleet n'a pas d'abonnement**, mais demande une application de développeur chez Tesla (un Client ID et un Client Secret) et un fichier de clé publique posé sur un nom de domaine ; la [page de Home Assistant](https://www.home-assistant.io/integrations/tesla_fleet/) détaille chaque étape.
 
 Plusieurs voitures du même compte Tesla arrivent ensemble : chaque voiture est un appareil à part dans Home Assistant.
+
+### Tesla Fleet sans domaine à soi
+
+- **Le domaine** : [FleetKey](https://fleetkey.net/), fait par Teslemetry pour cette intégration, héberge la clé publique sur une adresse à soi (`xxxxx.fleetkey.net`). On ne lui donne que la clé publique. Sa page donne les étapes : l'« Allowed Origin URL » de l'application est `https://fleetkey.net`, son « Allowed Redirect URI » `https://my.home-assistant.io/redirect/oauth` ; quand Home Assistant affiche la clé publique et demande le domaine, coller la clé dans FleetKey, *Create*, et donner l'adresse à Home Assistant.
+- **Home Assistant n'a pas besoin d'être sur Internet** : la connexion à Tesla passe par `my.home-assistant.io`, qui renvoie le navigateur vers son Home Assistant (par Tailscale ou un VPN aussi). Seul le fichier de clé doit être public, et FleetKey le sert.
+- **La carte** : la page de Home Assistant dit que la facturation est facultative, mais la [page de facturation de Tesla](https://developer.tesla.com/docs/fleet-api/billing-and-limits) dit qu'une application sans moyen de paiement est désactivée. En ajouter un dans le portail développeur ; Tesla accorde alors la remise de 10 $ chaque mois.
 
 ### Quoi choisir dans le blueprint
 
