@@ -2835,13 +2835,9 @@ blueprint:
           name: Voiture 1, autonomie · Car 1, range
           description: >-
             Les kilomètres (ou miles) restants ; l'unité du capteur est reprise telle quelle.
-            Chez Tesla (Teslemetry), ce capteur est désactivé par défaut : à activer dans
-            l'intégration (page de l'appareil, entités désactivées).
 
 
-            The remaining kilometres (or miles); the sensor's unit is used as it is. With
-            Tesla (Teslemetry) this sensor is disabled by default: enable it in the
-            integration (the device page, disabled entities).
+            The remaining kilometres (or miles); the sensor's unit is used as it is.
           default: []
           selector:
             entity:
@@ -3114,13 +3110,9 @@ blueprint:
           name: Voiture 2, autonomie · Car 2, range
           description: >-
             Les kilomètres (ou miles) restants ; l'unité du capteur est reprise telle quelle.
-            Chez Tesla (Teslemetry), ce capteur est désactivé par défaut : à activer dans
-            l'intégration (page de l'appareil, entités désactivées).
 
 
-            The remaining kilometres (or miles); the sensor's unit is used as it is. With
-            Tesla (Teslemetry) this sensor is disabled by default: enable it in the
-            integration (the device page, disabled entities).
+            The remaining kilometres (or miles); the sensor's unit is used as it is.
           default: []
           selector:
             entity:

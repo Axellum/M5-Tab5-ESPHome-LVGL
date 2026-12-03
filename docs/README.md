@@ -13,7 +13,7 @@ Firmware that turns the M5Stack Tab5 into a Home Assistant wall screen, built wi
 | get a quick answer | [Frequently asked questions](faq.md) |
 | choose between the M5Stack Tab5 and the Waveshare 7B | [Tab5 or 7B, side by side](tab5-vs-waveshare-7b.md), then [Hardware](hardware.md) and [Waveshare 7B board](waveshare-7b.md) |
 | install it without compiling | the [installation guide](installation/README.md): seven steps, with the [install page](https://axellum.github.io/M5-Tab5-ESPHome-LVGL/install/) |
-| set it up: theme, language, alarm clock, my rooms | [Tablet settings](installation/settings.md), [Adapt to your home](installation/adapt-to-your-home.md), [Weather providers](installation/weather.md) |
+| set it up: theme, language, alarm clock, my rooms | [Tablet settings](installation/settings.md), [Adapt to your home](installation/adapt-to-your-home.md), [Connect your electric car](installation/electric-cars.md), [Weather providers](installation/weather.md) |
 | update it | [Updates](installation/updates.md) |
 | see it running before installing Home Assistant files | [Demo mode](demo_mode.md) |
 | use it: every tap and long press | [User manual](notice/README.md) |
@@ -43,7 +43,7 @@ Un firmware qui fait de la M5Stack Tab5 un écran mural Home Assistant, construi
 | une réponse rapide | [Questions fréquentes](faq.md#version-française) |
 | choisir entre le M5Stack Tab5 et la Waveshare 7B | [Tab5 ou 7B, côte à côte](tab5-vs-waveshare-7b.md#version-française), puis [Matériel](hardware.md#version-française) et [Carte Waveshare 7B](waveshare-7b.md#version-française) |
 | l'installer sans compiler | le [guide d'installation](installation/README.md#version-française) : sept étapes, avec la [page d'installation](https://axellum.github.io/M5-Tab5-ESPHome-LVGL/install/) |
-| la régler : thème, langue, réveil, mes pièces | [Réglages de la tablette](installation/settings.md#version-française), [Adapter à sa maison](installation/adapt-to-your-home.md#version-française), [Fournisseurs météo](installation/weather.md#version-française) |
+| la régler : thème, langue, réveil, mes pièces | [Réglages de la tablette](installation/settings.md#version-française), [Adapter à sa maison](installation/adapt-to-your-home.md#version-française), [Relier sa voiture électrique](installation/electric-cars.md#version-française), [Fournisseurs météo](installation/weather.md#version-française) |
 | la mettre à jour | [Mises à jour](installation/updates.md#version-française) |
 | le voir tourner avant d'installer les fichiers de Home Assistant | [Mode démo](demo_mode.md#version-française) |
 | m'en servir : chaque tap et appui long | [Notice d'utilisation](notice/README.md#version-française) |

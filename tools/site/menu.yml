@@ -181,6 +181,16 @@
     - en: Adapt to your home
       fr: Adapter à sa maison
       page: docs/installation/adapt-to-your-home.md
+    - en: Connect your electric car
+      fr: Relier sa voiture électrique
+      page: docs/installation/electric-cars.md
+      h1_fr: Relier sa voiture électrique à Home Assistant
+      titre_onglet:
+        en: "Tesla and electric cars in Home Assistant for the Tab5"
+        fr: "Tesla et voitures électriques dans Home Assistant (Tab5)"
+      description:
+        en: "Get a Tesla (Teslemetry, Tessie, Tesla Fleet) or another electric car into Home Assistant, and which sensors to pick for the Tab5 Energy screen."
+        fr: "Faire entrer une Tesla (Teslemetry, Tessie, Tesla Fleet) ou une autre voiture électrique dans Home Assistant, et quels capteurs choisir pour le Tab5."
     - en: Weather providers
       fr: Fournisseurs météo
       page: docs/installation/weather.md
