@@ -233,7 +233,7 @@ jobs:
           printf 'max_size = 2G\ncompiler_check = content\n' > "$RUNNER_TEMP/ccache/ccache.conf"
       - name: Build ESPHome Firmware
         id: esphome-build
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667 # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e # v8.2.0
         with:
           yaml-file: tab5-ha-hmi.yaml
       - name: Statistiques ccache
@@ -308,7 +308,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ccache"
           printf 'max_size = 2G\ncompiler_check = content\n' > "$RUNNER_TEMP/ccache/ccache.conf"
       - name: Build ESPHome Firmware (version plancher)
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667 # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e # v8.2.0
         with:
           yaml-file: tab5-ha-hmi.yaml
           version: ${{ steps.plancher.outputs.version }}
@@ -350,7 +350,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ccache"
           printf 'max_size = 2G\ncompiler_check = content\n' > "$RUNNER_TEMP/ccache/ccache.conf"
       - name: Build ESPHome Firmware (révision ${{ matrix.ecran }})
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667 # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e # v8.2.0
         with:
           yaml-file: tab5-ha-hmi.yaml
 
@@ -382,6 +382,6 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ccache"
           printf 'max_size = 2G\ncompiler_check = content\n' > "$RUNNER_TEMP/ccache/ccache.conf"
       - name: Build ESPHome Firmware (carte waveshare-7b)
-        uses: esphome/build-action@ae5408cdbc4f70692bf8e345c4982bca05a93667 # v8.1.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e # v8.2.0
         with:
           yaml-file: tab5-ha-hmi.yaml
