@@ -160,6 +160,20 @@
         }
       }
     },
+    "redemarrage_mise_a_jour": {
+      "title": "Tab5: restart Home Assistant to install files {version}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Restart Home Assistant",
+            "description": "The Tab5 integration {version} has been downloaded. Home Assistant must restart to load this new version and update the Tab5 files. Submit to restart Home Assistant now."
+          }
+        },
+        "error": {
+          "configuration_invalide": "The configuration has an error: fix it first (Developer tools → YAML → Check configuration)."
+        }
+      }
+    },
     "fichiers_remplaces": {
       "title": "Tab5: files already there were replaced",
       "fix_flow": {

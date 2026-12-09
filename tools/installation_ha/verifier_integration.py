@@ -804,10 +804,32 @@ async def scenario(args, rapport: Rapport) -> None:
             # ── 2. Mise à jour 9.9.2 comme HACS ──
             dans_conteneur(f"open('/config/{MODIFIE}', 'a').write('\\n# ajout perso\\n')")
             remplacer_integration(dossier, zips["9.9.2"])
+            # Avant le redémarrage : l'ancienne intégration (9.9.1) détecte la 9.9.2 sur le
+            # disque et ouvre la réparation « redemarrage_mise_a_jour » + une notification.
+            presentes_maj = await attendre_reparations(ha, {"redemarrage_mise_a_jour"}, set(), 90)
+            rapport.verifier("redemarrage_mise_a_jour" in presentes_maj,
+                             "2. avant redémarrage : réparation « redemarrage_mise_a_jour » ouverte",
+                             str(sorted(presentes_maj)))
+            etape_maj = await ha.post("/api/repairs/issues/fix",
+                                      {"handler": "tab5", "issue_id": "redemarrage_mise_a_jour"})
+            rapport.verifier(etape_maj.get("type") == "form" and etape_maj.get("step_id") == "confirm"
+                             and (etape_maj.get("description_placeholders") or {}).get("version") == "9.9.2",
+                             "2. la réparation cite la version 9.9.2 dans son formulaire de redémarrage",
+                             str(etape_maj)[:300])
+            notes_maj = {n.get("notification_id"): (n.get("title") or "", n.get("message") or "")
+                         for n in await ha.ws.commande("persistent_notification/get")}
+            titre_maj, msg_maj = notes_maj.get(f"{NOTIFICATION}_redemarrage", ("", ""))
+            rapport.verifier("9.9.2" in titre_maj and "9.9.2" in msg_maj,
+                             "2. notification persistante de redémarrage pour la 9.9.2",
+                             f"{titre_maj!r} / {msg_maj[:200]!r}")
             await redemarrer(ha)
             texte = await notification(ha, "9.9.2")
             rapport.verifier(await attendre_etat(ha, CAPTEUR, "9.9.2") == "9.9.2",
                              "2. mise à jour : capteur à 9.9.2")
+            restes_maj = await attendre_reparations(ha, set(), {"redemarrage_mise_a_jour"}, 30)
+            rapport.verifier("redemarrage_mise_a_jour" not in restes_maj,
+                             "2. après redémarrage : réparation « redemarrage_mise_a_jour » retirée",
+                             str(sorted(restes_maj)))
             comparer(rapport, dossier, v2, "2. config/")
             rapport.verifier(not (dossier / RETIRE).exists(), f"2. {RETIRE} retiré (plus livré)")
             sauvegardes = sorted((dossier / "tab5_sauvegardes").glob("*_9.9.1"))

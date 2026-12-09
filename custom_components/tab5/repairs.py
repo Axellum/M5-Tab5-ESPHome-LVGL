@@ -34,12 +34,20 @@ from .const import (
     ISSUE_CONFIGURATION,
     ISSUE_MIGRATION,
     ISSUE_REDEMARRAGE,
+    ISSUE_REDEMARRAGE_MAJ,
     ISSUE_TABLEAU,
     SEPARATEUR_TABLEAU,
 )
 from .tableau import TableauRefuse
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _placeholders(hass: HomeAssistant, issue_id: str) -> dict[str, str]:
+    """Les paramètres d'une réparation (version, tableau…) : un formulaire qui les affiche
+    doit les redonner."""
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    return {k: str(v) for k, v in (issue.translation_placeholders or {}).items()} if issue else {}
 
 
 class RedemarrageFlow(ConfirmRepairFlow):
@@ -50,7 +58,8 @@ class RedemarrageFlow(ConfirmRepairFlow):
                 await self.hass.services.async_call("homeassistant", "restart", blocking=False)
                 return self.async_create_entry(data={})
             erreurs["base"] = ISSUE_CONFIGURATION
-        return self.async_show_form(step_id="confirm", data_schema=vol.Schema({}), errors=erreurs)
+        return self.async_show_form(step_id="confirm", data_schema=vol.Schema({}), errors=erreurs,
+                                    description_placeholders=_placeholders(self.hass, self.issue_id))
 
 
 class MigrationFlow(ConfirmRepairFlow):
@@ -89,13 +98,7 @@ class TableauFlow(RepairsFlow):
                 else:
                     return self.async_create_entry(data={})
         return self.async_show_form(step_id="confirm", data_schema=vol.Schema({}), errors=erreurs,
-                                    description_placeholders=self._placeholders())
-
-    def _placeholders(self) -> dict[str, str]:
-        """Les paramètres de la réparation (titre du tableau, versions) : un formulaire qui
-        les affiche doit les redonner."""
-        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
-        return {k: str(v) for k, v in (issue.translation_placeholders or {}).items()} if issue else {}
+                                    description_placeholders=_placeholders(self.hass, self.issue_id))
 
 
 class AssistantReparation(AssistantFlux, RepairsFlow):
@@ -108,7 +111,7 @@ class AssistantReparation(AssistantFlux, RepairsFlow):
 
 async def async_create_fix_flow(hass: HomeAssistant, issue_id: str,
                                 data: dict[str, Any] | None) -> RepairsFlow:
-    if issue_id == ISSUE_REDEMARRAGE:
+    if issue_id in (ISSUE_REDEMARRAGE, ISSUE_REDEMARRAGE_MAJ):
         return RedemarrageFlow()
     if issue_id == ISSUE_ASSISTANT:
         return AssistantReparation()

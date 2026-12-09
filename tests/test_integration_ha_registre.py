@@ -24,7 +24,13 @@ from pytest_homeassistant_custom_component.common import (  # noqa: E402
 )
 
 from custom_components.tab5 import Gestionnaire  # noqa: E402
-from custom_components.tab5.const import DOMAIN, ISSUE_MIGRATION, MODELE_TABLETTE  # noqa: E402
+from custom_components.tab5.const import (  # noqa: E402
+    DOMAIN,
+    ISSUE_MIGRATION,
+    ISSUE_REDEMARRAGE_MAJ,
+    MODELE_TABLETTE,
+)
+from custom_components.tab5.installation import MANIFESTE  # noqa: E402
 
 TAB5 = "E8:F6:0A:E2:F6:B6"
 SEPT_B = "AA:BB:CC:DD:EE:FF"
@@ -116,6 +122,31 @@ async def test_option_gardee_au_rechargement(hass: HomeAssistant, gestionnaire: 
     assert hass.states.get(eid).state == "Yes"
     await gestionnaire._options_gardees(choisies)
     assert hass.states.get(eid).state == "No"
+
+
+async def test_detection_mise_a_jour_sur_disque(hass: HomeAssistant, gestionnaire: Gestionnaire, tmp_path) -> None:
+    import json
+
+    dossier = tmp_path / "fichiers"
+    dossier.mkdir()
+    gestionnaire.dossier = dossier
+
+    # Même version que celle chargée (9.9.9) : aucune réparation.
+    (dossier / MANIFESTE).write_text(json.dumps({"version": "9.9.9", "fichiers": []}), encoding="utf-8")
+    await gestionnaire.async_verifier_mise_a_jour_disque()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_REDEMARRAGE_MAJ) is None
+
+    # Nouvelle version posée sur le disque (HACS / Marketplace) : réparation + notification.
+    (dossier / MANIFESTE).write_text(json.dumps({"version": "9.10.0", "fichiers": []}), encoding="utf-8")
+    await gestionnaire.async_verifier_mise_a_jour_disque()
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_REDEMARRAGE_MAJ)
+    assert issue is not None and issue.is_fixable
+    assert issue.translation_placeholders == {"version": "9.10.0"}
+
+    # Retour à la version chargée : réparation retirée.
+    (dossier / MANIFESTE).write_text(json.dumps({"version": "9.9.9", "fichiers": []}), encoding="utf-8")
+    await gestionnaire.async_verifier_mise_a_jour_disque()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_REDEMARRAGE_MAJ) is None
 
 
 async def test_option_gardee_au_demarrage(hass: HomeAssistant, gestionnaire: Gestionnaire) -> None:

@@ -58,6 +58,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -72,7 +73,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers import restore_state
-from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
@@ -94,6 +95,7 @@ from .const import (
     ISSUE_MIGRATION,
     ISSUE_PACKAGES,
     ISSUE_REDEMARRAGE,
+    ISSUE_REDEMARRAGE_MAJ,
     ISSUE_REMPLACES,
     ISSUE_TABLEAU,
     MODELE_TABLETTE,
@@ -103,6 +105,7 @@ from .const import (
     STOCKAGE_CLE,
     STOCKAGE_VERSION,
     URL_SIGNALER,
+    VERIF_DISQUE_S,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -119,6 +122,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: Tab5ConfigEntry) -> bool
         EVENT_STATE_CHANGED, gestionnaire.sur_changement, event_filter=_est_une_mise_a_jour))
     entry.async_on_unload(entry.add_update_listener(_options_changees))
     entry.async_on_unload(gestionnaire.arreter)
+
+    # Repli périodique : si HACS / le Marketplace décompresse une nouvelle version dans
+    # custom_components/tab5/ sans déclencher d'entité update.*, l'avis de redémarrage part
+    # quand même.
+    @callback
+    def _verifier_disque(_maintenant: Any) -> None:
+        hass.async_create_task(gestionnaire.async_verifier_mise_a_jour_disque())
+
+    entry.async_on_unload(async_track_time_interval(
+        hass, _verifier_disque, timedelta(seconds=VERIF_DISQUE_S)))
 
     async def _au_demarrage(_hass: HomeAssistant) -> None:
         await gestionnaire.async_options_au_demarrage()
@@ -155,7 +168,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     mémoire part, et une nouvelle installation repartira comme la première fois."""
     await Store(hass, STOCKAGE_VERSION, STOCKAGE_CLE).async_remove()
     for cle in (ISSUE_FICHIERS_ABSENTS, ISSUE_CONFIGURATION, ISSUE_PACKAGES, ISSUE_REDEMARRAGE,
-                ISSUE_REMPLACES, ISSUE_FIRMWARE, ISSUE_ASSISTANT, ISSUE_MIGRATION):
+                ISSUE_REDEMARRAGE_MAJ, ISSUE_REMPLACES, ISSUE_FIRMWARE, ISSUE_ASSISTANT, ISSUE_MIGRATION):
         ir.async_delete_issue(hass, DOMAIN, cle)
     # Une réparation par tableau de bord : identifiants construits (ISSUE_TABLEAU + adresse).
     for domaine, cle in list(ir.async_get(hass).issues):
@@ -191,6 +204,7 @@ class Gestionnaire:
         self._verrou = asyncio.Lock()
         self._minuterie: Callable[[], None] | None = None
         self._api_tableau_signalee = False
+        self._mise_a_jour_signalee: str | None = None
 
     async def async_charger(self) -> None:
         self.donnees = await self._store.async_load() or {}
@@ -215,7 +229,8 @@ class Gestionnaire:
                 # Déjà posés : un redémarrage (ligne `packages:` ajoutée, réparation
                 # « redémarrer ») les a rendus actifs, ou une version précédente refusée a
                 # laissé place à celle-ci : les réparations n'ont plus lieu d'être.
-                for cle in (ISSUE_PACKAGES, ISSUE_REDEMARRAGE, ISSUE_CONFIGURATION, ISSUE_FICHIERS_ABSENTS):
+                for cle in (ISSUE_PACKAGES, ISSUE_REDEMARRAGE, ISSUE_REDEMARRAGE_MAJ,
+                            ISSUE_CONFIGURATION, ISSUE_FICHIERS_ABSENTS):
                     ir.async_delete_issue(self.hass, DOMAIN, cle)
         try:
             await self._proposer_assistant()
@@ -246,6 +261,7 @@ class Gestionnaire:
             self._probleme(ISSUE_FICHIERS_ABSENTS, ir.IssueSeverity.ERROR, {"version": self.version})
             return
         ir.async_delete_issue(hass, DOMAIN, ISSUE_FICHIERS_ABSENTS)
+        ir.async_delete_issue(hass, DOMAIN, ISSUE_REDEMARRAGE_MAJ)
         empreinte = await executer(installation.empreinte_des_fichiers, embarques)
         if not forcer and installation.deja_refusee(self.donnees, self.version, empreinte):
             # Déjà refusés tels quels : un nouvel essai à chaque démarrage referait la même
@@ -563,8 +579,35 @@ class Gestionnaire:
 
     @callback
     def sur_changement(self, event: Event[EventStateChangedData]) -> None:
-        if self.donnees.get("firmware_attendu") and event.data["entity_id"] in self._entites_firmware():
+        eid = event.data["entity_id"]
+        entites_fw = self._entites_firmware()
+        if self.donnees.get("firmware_attendu") and eid in entites_fw:
             self.hass.async_create_task(self.async_verifier_firmware())
+        if eid not in entites_fw:
+            self.hass.async_create_task(self.async_verifier_mise_a_jour_disque())
+
+    async def async_verifier_mise_a_jour_disque(self) -> None:
+        """Détecte une nouvelle version de l'intégration posée sur le disque (HACS ou
+        Marketplace) pendant que l'ancienne tourne encore, et ouvre aussitôt la réparation
+        « redemarrage_mise_a_jour » + une notification (bouton « Redémarrer HA » en un clic)."""
+        if self.hass.is_stopping:
+            return
+        disque = await self.hass.async_add_executor_job(installation.version_embarquee, self.dossier)
+        if not disque or disque == self.version:
+            if self._mise_a_jour_signalee is not None:
+                self._mise_a_jour_signalee = None
+                ir.async_delete_issue(self.hass, DOMAIN, ISSUE_REDEMARRAGE_MAJ)
+                persistent_notification.async_dismiss(self.hass, f"{NOTIFICATION}_redemarrage")
+            return
+        if disque == self._mise_a_jour_signalee:
+            return
+        self._mise_a_jour_signalee = disque
+        _LOGGER.info("Tab5 : intégration %s détectée sur le disque (chargée : %s), redémarrage requis",
+                     disque, self.version)
+        self._probleme(ISSUE_REDEMARRAGE_MAJ, ir.IssueSeverity.WARNING, {"version": disque},
+                       reparable=True)
+        titre, texte = messages.redemarrage_mise_a_jour(self.hass.config.language, disque)
+        persistent_notification.async_create(self.hass, texte, titre, f"{NOTIFICATION}_redemarrage")
 
     async def async_verifier_firmware(self, rafraichir: bool = False) -> None:
         """Lance la mise à jour de la tablette quand son entité propose la version des

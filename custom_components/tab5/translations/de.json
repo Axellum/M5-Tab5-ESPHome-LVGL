@@ -160,6 +160,20 @@
         }
       }
     },
+    "redemarrage_mise_a_jour": {
+      "title": "Tab5: Home Assistant neu starten, um Dateien {version} zu installieren",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Home Assistant neu starten",
+            "description": "Die Tab5-Integration {version} wurde heruntergeladen. Home Assistant muss neu gestartet werden, um diese neue Version zu laden und die Tab5-Dateien zu aktualisieren. Bestätigen Sie, um Home Assistant jetzt neu zu starten."
+          }
+        },
+        "error": {
+          "configuration_invalide": "Die Konfiguration hat einen Fehler: Beheben Sie ihn zuerst (Entwicklerwerkzeuge → YAML → Konfiguration prüfen)."
+        }
+      }
+    },
     "fichiers_remplaces": {
       "title": "Tab5: Bereits vorhandene Dateien wurden ersetzt",
       "fix_flow": {
