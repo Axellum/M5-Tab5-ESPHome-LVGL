@@ -504,8 +504,8 @@ struct FetesCopeau {
 
 struct FetesBouleNeige {
     static constexpr int kMaxRebords = 18;
-    static constexpr int kMaxCopeaux = 60;
-    static constexpr int kNbPermanents = 32;
+    static constexpr int kMaxCopeaux = 48;
+    static constexpr int kNbPermanents = 24;
 
     FetesRebordNeige rebords[kMaxRebords] = {};
     int nb_rebords = 0;
@@ -883,9 +883,12 @@ struct FetesBouleNeige {
         impulsion_x *= 0.74f;
         impulsion_y *= 0.74f;
 
-        // 4. Accumulation progressive sans remise à zéro + écoulements réalistes en filets
-        //    depuis le cadre central et les autres tuiles + glissement fluide à l'inclinaison.
-        for (int r = 0; r < nb_rebords; r++) {
+        // 4. Accumulation progressive sans remise à zéro + écoulements équitables en filets
+        //    sur TOUS les rebords (tourniquet par pas pour éviter qu'un coin ne monopolise
+        //    les slots de flocons) + dégringolade bien visible à l'inclinaison.
+        const bool incline_fort = (tx > 0.08f || tx < -0.08f);
+        for (int ri = 0; ri < nb_rebords; ri++) {
+            const int r = (ri + static_cast<int>(tick * 5u)) % nb_rebords;
             FetesRebordNeige& rb = rebords[r];
 
             // Accumulation lente vers le plein quand la tablette est à l'endroit
@@ -900,49 +903,61 @@ struct FetesBouleNeige {
                 }
             }
 
-            // Petit écoulement réaliste depuis les tuiles bien chargées (cadre central, tuiles
-            // du haut et du bas) : un mince filet de 2-3 grains se détache du déport et tombe
-            // verticalement sur les tuiles du dessous puis jusqu'au bas de l'écran.
-            if (endroit && !rb.est_bord() && ((tick + static_cast<uint32_t>(r * 5)) % 7u) == 0u) {
+            // Petit écoulement réaliste depuis les tuiles bien chargées (cadre central, horloge,
+            // tuiles du haut et du bas) : 2 grains serrés qui tombent sur les étages du dessous.
+            if (endroit && !incline_fort && !rb.est_bord() && ((tick + static_cast<uint32_t>(r * 3)) % 9u) == 0u) {
                 const int c = static_cast<int>(fetes_rand(rng) & 15u);
-                if (rb.col[c] > 42000u) {
-                    const uint32_t pinch = 2200u;
-                    rb.col[c] = static_cast<uint16_t>(rb.col[c] - pinch);
+                if (rb.col[c] > 38000u) {
                     const float base_x = static_cast<float>(rb.x + (c * rb.w) / FetesRebordNeige::kCols +
                                                             fetes_rand_plage(rng, 2, rb.w > 32 ? rb.w / 16 : 4));
                     const float base_y = static_cast<float>(rb.y + 3);
                     const int16_t cible_y = static_cast<int16_t>(rb.y + 28);
-                    // Filet de 3 petits grains serrés (visuellement très naturel comme un écoulement)
-                    for (int g = 0; g < 3; g++) {
+                    int emis_g = 0;
+                    for (int g = 0; g < 2; g++) {
                         const float gx_ofs = static_cast<float>(fetes_rand_plage(rng, -3, 3));
-                        const float gy_ofs = static_cast<float>(g * 5);
-                        const uint8_t sz = static_cast<uint8_t>(g == 0 ? 4 : 3);
-                        emettre_copeau(base_x + gx_ofs, base_y + gy_ofs, sz, static_cast<uint16_t>(pinch / 3u),
-                                       static_cast<int8_t>(r), true, cible_y);
+                        const float gy_ofs = static_cast<float>(g * 6);
+                        const uint8_t sz = static_cast<uint8_t>(g == 0 ? 5 : 4);
+                        if (emettre_copeau(base_x + gx_ofs, base_y + gy_ofs, sz, 950u, static_cast<int8_t>(r), true,
+                                           cible_y)) {
+                            emis_g++;
+                        }
+                    }
+                    if (emis_g > 0) {
+                        const uint32_t pinch = static_cast<uint32_t>(emis_g) * 950u;
+                        rb.col[c] = rb.col[c] > pinch ? static_cast<uint16_t>(rb.col[c] - pinch) : 0u;
                     }
                 }
             }
 
-            // Glissement fluide le long du rebord selon l'inclinaison latérale `tx`
+            // Glissement fluide + dégringolade visible sur CHAQUE rebord quand on incline
             if (tx > 0.01f || tx < -0.01f) {
                 const float abs_t = tx > 0.0f ? tx : -tx;
-                const uint32_t flux_k = static_cast<uint32_t>(abs_t * 62.0f);  // 0..57 / 256
+                const uint32_t flux_k = static_cast<uint32_t>(abs_t * 78.0f);  // 0..71 / 256
                 if (tx > 0.0f) {
-                    // Glisse vers la droite : filet d'écoulement par le bord droit des tuiles
-                    if (!rb.est_bord() && rb.col[FetesRebordNeige::kCols - 1] > 12000u && abs_t > 0.10f) {
+                    // Glisse vers la droite : dégringolade visible au bord droit de chaque tuile
+                    if (!rb.est_bord() && rb.col[FetesRebordNeige::kCols - 1] > 7500u && abs_t > 0.08f) {
                         const uint32_t deb =
                             (static_cast<uint32_t>(rb.col[FetesRebordNeige::kCols - 1]) * flux_k) / 256u;
-                        rb.col[FetesRebordNeige::kCols - 1] =
-                            static_cast<uint16_t>(rb.col[FetesRebordNeige::kCols - 1] - deb);
-                        if (deb > 700u) {
+                        if (deb > 450u) {
                             const float bx = static_cast<float>(rb.x + rb.w + 2);
                             const float by = static_cast<float>(rb.y + 2);
-                            const int nb_g = deb > 2200u ? 2 : 1;
+                            const int nb_g = deb > 1800u ? 2 : 1;
+                            int emis_g = 0;
                             for (int g = 0; g < nb_g; g++) {
-                                emettre_copeau(bx, by + static_cast<float>(g * 4),
-                                               static_cast<uint8_t>(fetes_rand_plage(rng, 3, 5)),
-                                               static_cast<uint16_t>(deb / static_cast<uint32_t>(nb_g)),
-                                               static_cast<int8_t>(r), true, static_cast<int16_t>(rb.y + 24));
+                                if (emettre_copeau(bx + static_cast<float>(g * 2), by + static_cast<float>(g * 5),
+                                                   static_cast<uint8_t>(fetes_rand_plage(rng, 4, 6)),
+                                                   static_cast<uint16_t>(deb / static_cast<uint32_t>(nb_g)),
+                                                   static_cast<int8_t>(r), true, static_cast<int16_t>(rb.y + 24))) {
+                                    emis_g++;
+                                }
+                            }
+                            // Ne vide le bord que si la dégringolade a bien été affichée en flocons
+                            if (emis_g > 0) {
+                                const uint32_t eff = (deb * static_cast<uint32_t>(emis_g)) / static_cast<uint32_t>(nb_g);
+                                rb.col[FetesRebordNeige::kCols - 1] =
+                                    rb.col[FetesRebordNeige::kCols - 1] > eff
+                                        ? static_cast<uint16_t>(rb.col[FetesRebordNeige::kCols - 1] - eff)
+                                        : 0u;
                             }
                         }
                     }
@@ -955,19 +970,25 @@ struct FetesBouleNeige {
                         rb.col[c + 1] = static_cast<uint16_t>(rb.col[c + 1] + eff);
                     }
                 } else {
-                    // Glisse vers la gauche : filet d'écoulement par le bord gauche des tuiles
-                    if (!rb.est_bord() && rb.col[0] > 12000u && abs_t > 0.10f) {
+                    // Glisse vers la gauche : dégringolade visible au bord gauche de chaque tuile
+                    if (!rb.est_bord() && rb.col[0] > 7500u && abs_t > 0.08f) {
                         const uint32_t deb = (static_cast<uint32_t>(rb.col[0]) * flux_k) / 256u;
-                        rb.col[0] = static_cast<uint16_t>(rb.col[0] - deb);
-                        if (deb > 700u) {
+                        if (deb > 450u) {
                             const float bx = static_cast<float>(rb.x - 2);
                             const float by = static_cast<float>(rb.y + 2);
-                            const int nb_g = deb > 2200u ? 2 : 1;
+                            const int nb_g = deb > 1800u ? 2 : 1;
+                            int emis_g = 0;
                             for (int g = 0; g < nb_g; g++) {
-                                emettre_copeau(bx, by + static_cast<float>(g * 4),
-                                               static_cast<uint8_t>(fetes_rand_plage(rng, 3, 5)),
-                                               static_cast<uint16_t>(deb / static_cast<uint32_t>(nb_g)),
-                                               static_cast<int8_t>(r), true, static_cast<int16_t>(rb.y + 24));
+                                if (emettre_copeau(bx - static_cast<float>(g * 2), by + static_cast<float>(g * 5),
+                                                   static_cast<uint8_t>(fetes_rand_plage(rng, 4, 6)),
+                                                   static_cast<uint16_t>(deb / static_cast<uint32_t>(nb_g)),
+                                                   static_cast<int8_t>(r), true, static_cast<int16_t>(rb.y + 24))) {
+                                    emis_g++;
+                                }
+                            }
+                            if (emis_g > 0) {
+                                const uint32_t eff = (deb * static_cast<uint32_t>(emis_g)) / static_cast<uint32_t>(nb_g);
+                                rb.col[0] = rb.col[0] > eff ? static_cast<uint16_t>(rb.col[0] - eff) : 0u;
                             }
                         }
                     }
@@ -982,8 +1003,9 @@ struct FetesBouleNeige {
                 }
             }
 
-            // Relaxation d'angle de talus (congères douces et réalistes)
-            if (((tick + static_cast<uint32_t>(r)) & 1u) == 0u) {
+            // Relaxation d'angle de talus (plus douce en inclinaison pour laisser la pente visible)
+            const uint32_t masque_rel = incline_fort ? 3u : 1u;
+            if (((tick + static_cast<uint32_t>(r)) & masque_rel) == 0u) {
                 rb.relacher_pente();
             }
             rb.verifier_changement();

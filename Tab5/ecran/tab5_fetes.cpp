@@ -74,6 +74,8 @@ constexpr uint8_t kCoinRappelHaut = 1u << 2;
 // 12 tags statiques (2 coins cadre central + 10 coins bas des 5 tuiles).
 constexpr CoinTag kTagCentreG{kCoinRappelHaut};
 constexpr CoinTag kTagCentreD{kCoinDroite | kCoinRappelHaut};
+constexpr CoinTag kTagHorlogeG{0};
+constexpr CoinTag kTagHorlogeD{kCoinDroite};
 constexpr CoinTag kTagTuileG{kCoinTuile};
 constexpr CoinTag kTagTuileD{kCoinDroite | kCoinTuile};
 
@@ -133,6 +135,8 @@ lv_obj_t* s_congere_bas = nullptr;
 lv_obj_t* s_congere_tuiles = nullptr;
 lv_obj_t* s_givre_centre_g = nullptr;
 lv_obj_t* s_givre_centre_d = nullptr;
+lv_obj_t* s_givre_horloge_g = nullptr;
+lv_obj_t* s_givre_horloge_d = nullptr;
 lv_obj_t* s_givre_tuiles[kMaxCoinsTuiles] = {};
 
 // Calque unique pour le feu d'artifice (invalidé par lv_obj_invalidate_area serrée).
@@ -275,6 +279,8 @@ void reinitialiser_refs_noel() {
     s_congere_tuiles = nullptr;
     s_givre_centre_g = nullptr;
     s_givre_centre_d = nullptr;
+    s_givre_horloge_g = nullptr;
+    s_givre_horloge_d = nullptr;
     s_calque_artifice = nullptr;
     s_calque_rebords = nullptr;
     s_calque_copeaux = nullptr;
@@ -1366,8 +1372,11 @@ void dessiner_rebord_boule(lv_layer_t* layer, const FetesRebordNeige& rb) {
     const int32_t y_bas = rb.est_bas ? s_h : (rb.est_haut ? 0 : sy(rb.y));
     if (w <= 8) return;
 
-    const int32_t step_w = w / FetesRebordNeige::kCols;
-    const int32_t demi_bulle = step_w > 10 ? (step_w * 9) / 10 : 9;
+    // Sur les rebords étroits (< 260 px : boutons et 5 tuiles), 8 bulles (pas de 2) suffisent
+    // et divisent par 2 le nombre de tâches lv_draw_fill (garde loop_time bas sur ESP32-P4).
+    const int pas_col = rb.w < 260 ? 2 : 1;
+    const int32_t step_w = (w * pas_col) / FetesRebordNeige::kCols;
+    const int32_t demi_bulle = step_w > 10 ? (step_w * 95) / 100 : 10;
 
     lv_draw_fill_dsc_t dsc_ombre;
     lv_draw_fill_dsc_init(&dsc_ombre);
@@ -1380,7 +1389,7 @@ void dessiner_rebord_boule(lv_layer_t* layer, const FetesRebordNeige& rb) {
     dsc_neige.opa = LV_OPA_COVER;
 
     // Passe 1 : liseré / halo glacé de volume + petit déport sous le rebord
-    for (int c = 0; c < FetesRebordNeige::kCols; c++) {
+    for (int c = 0; c < FetesRebordNeige::kCols; c += pas_col) {
         const int32_t h = sy(rb.hauteur_px(c));
         if (h <= 0) continue;
         const int32_t px = x0 + (c * w) / (FetesRebordNeige::kCols - 1);
@@ -1401,7 +1410,7 @@ void dessiner_rebord_boule(lv_layer_t* layer, const FetesRebordNeige& rb) {
     }
 
     // Passe 2 : corps blanc neige bombé suivant l'écoulement réel de col[0..15]
-    for (int c = 0; c < FetesRebordNeige::kCols; c++) {
+    for (int c = 0; c < FetesRebordNeige::kCols; c += pas_col) {
         const int32_t h = sy(rb.hauteur_px(c));
         if (h <= 0) continue;
         const int32_t px = x0 + (c * w) / (FetesRebordNeige::kCols - 1);
@@ -1507,7 +1516,7 @@ void construire_boule_neige(lv_obj_t* parent) {
 
 void maj_etat_timer() {
     if (s_timer == nullptr) return;
-    lv_timer_set_period(s_timer, s_boule_active ? 50u : kPeriodeAnimMs);
+    lv_timer_set_period(s_timer, s_boule_active ? 60u : kPeriodeAnimMs);
     const bool animer = s_decor_actif != DecorFete::AUCUN && s_decors_actifs &&
                         (s_nb_part > 0 || s_nb_slots_art > 0 || s_boule_active) &&
                         s_animations == ChoixAnimations::COMPLETES && s_ecran_allume && s_page != nullptr &&
@@ -1546,11 +1555,15 @@ void invalider_givre_etape() {
             lv_obj_invalidate(s_givre_centre_g);
         } else if (idx == 1 && s_givre_centre_d != nullptr) {
             lv_obj_invalidate(s_givre_centre_d);
-        } else if (idx >= 2 && idx < 2 + kMaxCoinsTuiles && s_givre_tuiles[idx - 2] != nullptr) {
-            lv_obj_invalidate(s_givre_tuiles[idx - 2]);
+        } else if (idx == 2 && s_givre_horloge_g != nullptr) {
+            lv_obj_invalidate(s_givre_horloge_g);
+        } else if (idx == 3 && s_givre_horloge_d != nullptr) {
+            lv_obj_invalidate(s_givre_horloge_d);
+        } else if (idx >= 4 && idx < 4 + kMaxCoinsTuiles && s_givre_tuiles[idx - 4] != nullptr) {
+            lv_obj_invalidate(s_givre_tuiles[idx - 4]);
         }
     }
-    s_givre_etape = (s_givre_etape >= 23) ? 0 : static_cast<uint8_t>(s_givre_etape + 1);
+    s_givre_etape = (s_givre_etape >= 27) ? 0 : static_cast<uint8_t>(s_givre_etape + 1);
 }
 
 void tick_cb(lv_timer_t*) {
@@ -1569,8 +1582,10 @@ void tick_cb(lv_timer_t*) {
     int8_t vent = 0;
     if (s_boule_active && s_calque_rebords != nullptr && s_calque_copeaux != nullptr) {
         s_boule.avancer();
-        // Invalidation échelonnée des rebords modifiés : au plus 4 rebords par tick
-        int budget_reb = 4;
+        // Invalidation échelonnée des rebords modifiés : 2 au repos, 3 en inclinaison/retournement
+        const bool en_mouv = (s_boule.dir_x > 0.12f || s_boule.dir_x < -0.12f || s_boule.dir_y < 0.28f ||
+                              s_boule.energie_secousse > 0.10f);
+        int budget_reb = en_mouv ? 3 : 2;
         for (int r = 0; r < s_boule.nb_rebords && budget_reb > 0; r++) {
             const int idx = (r + static_cast<int>(s_tick)) % s_boule.nb_rebords;
             if (!s_boule.rebords[idx].sale) continue;
@@ -1579,9 +1594,9 @@ void tick_cb(lv_timer_t*) {
             lv_obj_invalidate_area(s_calque_rebords, &box);
             budget_reb--;
         }
-        // Invalidation serrée des 60 flocons en 3 vagues (<= 20 flocons/tick, plafond 22
-        // rectangles + 4 rebords = <= 26 zones sales < LV_INV_BUF_SIZE=32)
-        int inv_restant = 22;
+        // Invalidation serrée des 48 flocons en 3 vagues (<= 16 flocons/tick, plafond 18
+        // rectangles + 3 rebords = <= 21 zones sales << LV_INV_BUF_SIZE=32)
+        int inv_restant = 18;
         const uint32_t vague = s_tick % 3u;
         for (int i = 0; i < FetesBouleNeige::kMaxCopeaux && inv_restant > 0; i++) {
             if (static_cast<uint32_t>(i % 3) != vague) continue;
@@ -1787,11 +1802,16 @@ void construire_capsules(lv_obj_t* zone_vocal, bool actif) {
 }
 
 void construire_coins_noel(lv_obj_t* parent) {
-    // 1. Effets glace / thème dans les coins du cadre central (x 20..1260, y 333..417)
+    // 1. Effets glace / houx dans les coins du cadre central (x 20..1260, y 333..417)
     s_givre_centre_g = creer_zone_dessin(parent, sx(20), sy(333), sx(144), sy(84), draw_coin_noel_cb, &kTagCentreG);
     s_givre_centre_d = creer_zone_dessin(parent, sx(1116), sy(333), sx(144), sy(84), draw_coin_noel_cb, &kTagCentreD);
 
-    // 2. Effets glace / thème dans les 2 coins bas de chacune des 5 tuiles (zones libres
+    // 2. Effets houx / thème dans les 2 coins bas de la tuile Horloge + date (x 440..840, y 20..229),
+    //    de part et d'autre du jour centré en bas de la tuile.
+    s_givre_horloge_g = creer_zone_dessin(parent, sx(442), sy(164), sx(64), sy(64), draw_coin_noel_cb, &kTagHorlogeG);
+    s_givre_horloge_d = creer_zone_dessin(parent, sx(774), sy(164), sx(64), sy(64), draw_coin_noel_cb, &kTagHorlogeD);
+
+    // 3. Effets glace / thème dans les 2 coins bas de chacune des 5 tuiles (zones libres
     //    autour de l'onglet température centré : tx+2..tx+54 et tx+176..tx+228, y 654..710).
     for (int t = 0; t < 5; t++) {
         const int32_t tx = 25 + t * 250;
