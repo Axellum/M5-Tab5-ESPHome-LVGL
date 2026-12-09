@@ -1,0 +1,156 @@
+# Thème « Chalet d'hiver » (Noël 3) : fond pain d'épices cannelle et filet glaçage
+# royal blanc de 4 px le jour (capsules crème hors cartes), bois cheminée et halo
+# braise orangé la nuit. Polices IBM Plex Serif 700. Décors animés : guirlande ambrée.
+nom: Chalet d'hiver
+nom_ha: Winter chalet   # option lue par Home Assistant (ADR-0070)
+ordre: 24
+herite: ardoise
+zones_sombres: [bandeau]
+polices:
+  horloge: "IBM Plex Serif@700"
+  date: "IBM Plex Serif@700"
+  titre: "IBM Plex Serif@700"
+
+formes:
+  style_meteo_card_page:
+    radius: 18
+    border_width: 4
+    shadow_width: 1
+    shadow_ofs_y: 4
+    shadow_opa: 210
+    sombre: {border_opa: 220, shadow_width: 14, shadow_ofs_y: 0, shadow_opa: 85, shadow_color: 0xFB923C}
+    clair: {border_opa: 255, border_color: 0xFFFFFF, shadow_color: 0x4A2008}
+  style_bandeau_page:
+    clair: {bg_color: 0x4F240B, bg_grad_color: 0x381806, border_color: 0xFFFFFF, border_opa: 255}
+  style_onglet_jour_page:
+    radius: 16
+    bg_grad_dir: NONE
+    shadow_width: 0
+    sombre: {bg_color: 0x6B3314}
+    clair: {bg_color: 0xF2DEC2}
+  style_onglet_temp_page:
+    radius: 16
+    bg_grad_dir: NONE
+    shadow_width: 0
+    sombre: {bg_color: 0x6B3314}
+    clair: {bg_color: 0xF2DEC2}
+  style_meteo_card:
+    shadow_width: 0
+  style_clim_btn:
+    radius: 16
+    border_width: 3
+    shadow_width: 1
+    shadow_ofs_y: 3
+    shadow_opa: 180
+    sombre: {border_opa: 210, bg_color: 0x572B12, bg_grad_color: 0x3B1B0A, shadow_color: 0x170A03}
+    clair: {border_opa: 255, border_color: 0xFFFFFF, bg_color: 0xF5E3C8, bg_grad_color: 0xEBD2AE, shadow_color: 0x4A2008}
+  style_clim_btn_page:
+    sombre: {bg_color: 0x572B12, bg_grad_color: 0x3B1B0A}
+    clair: {bg_color: 0xF5E3C8, bg_grad_color: 0xEBD2AE}
+  style_modal_card:
+    radius: 24
+    border_width: 4
+    sombre: {border_opa: 215}
+    clair: {border_opa: 255}
+  style_glass_card:
+    radius: 16
+    border_width: 3
+    sombre: {border_opa: 200}
+    clair: {border_opa: 255}
+
+sombre:
+  BG: 0x291306
+  GLASS_HI: 0x522811
+  GLASS_LO: 0x361909
+  GLASS_HI_PAGE: 0x45220E
+  GLASS_LO_PAGE: 0x2E1508
+  GLASS_HI_MODAL: 0x42200D
+  GLASS_LO_MODAL: 0x291206
+  GLASS_RIM: 0xFDBA74
+  MODAL_SCRIM: 0x170A03
+  CONSOLE_BG: 0x1E0D04
+  ARC_TRACK: 0x6E3A1C
+  TEXT_SOFT: 0xFFF2E6
+  TEXT_PRIMARY: 0xFFFFFF
+  TEXT_DIM: 0xE6BFA3
+  TEXT_ON_ACCENT: 0x291306
+  SUCCESS: 0x6EE7B7
+  WARNING: 0xFDE047
+  ERROR: 0xFF949E
+  INFO: 0x93C5FD
+  GOLD: 0xFDE047
+  INACTIVE: 0x5E3118
+  BAR_INACTIVE: 0x5E3118
+  WARM_PINK: 0xF9A8D4
+  ACCENT: 0xFB923C
+  ACCENT_ALT: 0xFDE68A
+  POWER_GRID: 0xB894FF
+  EARLY: 0xFDBA74
+  PAST: 0xBA8E6E
+  TEMP_MAX: 0xFF949E
+  TEMP_MIN: 0x93C5FD
+  RAIN_VALUE: 0xFDBA74
+  CLIM_COOL_ACTIVE: 0x93C5FD
+  CLIM_HEAT_ACTIVE: 0xFF949E
+  CLIM_HEAT_INACTIVE: 0xBA8480
+  CLIM_OFF_ACTIVE: 0xFDE047
+  CLIM_ECO: 0x6EE7B7
+  METEO_CELESTIAL: 0xFDE047
+  METEO_CLOUD: 0xFFF2E6
+  METEO_PRECIP: 0x93C5FD
+  HUMIDITY_WET: 0x93C5FD
+  TEMP_GRAD_0_POS: 0x93C5FD
+  TEMP_GRAD_14: 0xFFF2E6
+  TEMP_GRAD_24: 0xFDBA74
+  TEMP_GRAD_35: 0xFF949E
+  HUM_GRAD_14: 0xFF949E
+  HUM_GRAD_22: 0xFDE047
+  HUM_GRAD_30: 0xFFF2E6
+
+clair:
+  BG: 0xA86432
+  GLASS_HI: 0xFFF9F0
+  GLASS_LO: 0xEBD6B7
+  GLASS_HI_PAGE: 0xFFF9F0
+  GLASS_LO_PAGE: 0xF7E9D4
+  GLASS_HI_MODAL: 0xFFF9F0
+  GLASS_LO_MODAL: 0xF5E4CA
+  GLASS_RIM: 0xFFFFFF
+  MODAL_SCRIM: 0x7A4822
+  ARC_TRACK: 0xDEC5A4
+  TEXT_SOFT: 0x331706
+  TEXT_PRIMARY: 0x1F0C02
+  TEXT_DIM: 0x6E4427
+  TEXT_ON_ACCENT: 0xFFF9F0
+  SUCCESS: 0x166934
+  WARNING: 0x944C00
+  ERROR: 0xBA1A22
+  INFO: 0x1654A8
+  GOLD: 0x875800
+  INACTIVE: 0x8C5125
+  BAR_INACTIVE: 0x8C5125
+  WARM_PINK: 0xB81862
+  ACCENT: 0xA82419
+  ACCENT_ALT: 0x0F766E
+  POWER_GRID: 0x7E22CE
+  EARLY: 0xB34206
+  PAST: 0x806049
+  TEMP_MAX: 0xBA1A22
+  TEMP_MIN: 0x1654A8
+  RAIN_VALUE: 0xB34206
+  CLIM_COOL_ACTIVE: 0x1D5BB0
+  CLIM_HEAT_ACTIVE: 0xBA1A22
+  CLIM_HEAT_INACTIVE: 0x996860
+  CLIM_OFF_ACTIVE: 0xAD4F06
+  CLIM_ECO: 0x166934
+  METEO_CELESTIAL: 0xC45F00
+  METEO_CLOUD: 0x786252
+  METEO_PRECIP: 0x1D5BB0
+  HUMIDITY_WET: 0x1D5BB0
+  TEMP_GRAD_0_POS: 0x1D5BB0
+  TEMP_GRAD_14: 0x331706
+  TEMP_GRAD_24: 0xB34206
+  TEMP_GRAD_35: 0xBA1A22
+  HUM_GRAD_14: 0xBA1A22
+  HUM_GRAD_22: 0x944C00
+  HUM_GRAD_30: 0x331706

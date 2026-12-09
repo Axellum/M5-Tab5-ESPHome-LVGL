@@ -117,6 +117,7 @@ script:
           }
           if (economie_periode(d.periode_ms)) id(tab5_lvgl)->set_refresh_interval(d.periode_ms);
           animations_niveau(d.animations);
+          fetes_etat_ecran(d.animations, in.ecran_allume);
 
 interval:
   - interval: 1s

@@ -262,7 +262,7 @@ def test_coupes_entre_chiffres_et_date_dans_chaque_theme():
     rangees = re.findall(r"^    \{(-?\d+(?:, -?\d+){8})\},  // (\w+)$", _lire(THEME_CPP), re.M)
     themes = {t.fichier: t for t in gen_themes.charger()}
     mesures = gen_themes.lire_polices()
-    assert len(rangees) == len(themes) == 21
+    assert len(rangees) == len(themes) == 32
     for valeurs, fichier in rangees:
         _, _, _, _, x_dp, _, _, cadre_y, _ = (int(v) for v in valeurs.split(", "))
         assert 1 + cadre_y + police_theme.CADRE_H <= coupe_y, f"{fichier} : chiffres sous la coupe"

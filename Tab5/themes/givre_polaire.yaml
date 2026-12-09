@@ -1,0 +1,150 @@
+# Thème « Givre » (Noël 4) : ciel bleu banquise lumineux et blocs de glace blancs
+# le jour, nuit polaire à dégradé horizontal aurore boréale (bleu arctique -> émeraude)
+# et arête cyan vif la nuit. Polices Quicksand 700. Décors animés : chute de neige.
+nom: Givre
+nom_ha: Frost   # option lue par Home Assistant (ADR-0070)
+ordre: 25
+herite: ardoise
+zones_sombres: [bandeau]
+polices:
+  horloge: "Quicksand@700"
+  date: "Quicksand@700"
+  titre: "Quicksand@700"
+
+formes:
+  style_meteo_card_page:
+    radius: 22
+    border_width: 2
+    sombre: {bg_grad_dir: HOR, border_opa: 230, shadow_width: 14, shadow_opa: 70, shadow_color: 0x5EEAD4}
+    clair: {border_opa: 255, border_color: 0xFFFFFF, shadow_width: 10, shadow_ofs_y: 5, shadow_opa: 75, shadow_color: 0x0A305C}
+  style_bandeau_page:
+    clair: {bg_color: 0x0A2E54, bg_grad_color: 0x061D38, border_color: 0xBAE6FD, border_opa: 255}
+  style_onglet_jour_page:
+    radius: 20
+    bg_grad_dir: NONE
+    shadow_width: 0
+    sombre: {bg_color: 0x154D6E}
+    clair: {bg_color: 0xDFF3FF}
+  style_onglet_temp_page:
+    radius: 20
+    bg_grad_dir: NONE
+    shadow_width: 0
+    sombre: {bg_color: 0x154D6E}
+    clair: {bg_color: 0xDFF3FF}
+  style_meteo_card:
+    shadow_width: 0
+  style_clim_btn:
+    radius: 20
+    border_width: 2
+    sombre: {bg_grad_dir: HOR, border_opa: 220, bg_color: 0x14476E, bg_grad_color: 0x104A45}
+    clair: {border_opa: 255, border_color: 0xFFFFFF, bg_color: 0xE6F6FF, bg_grad_color: 0xC9ECFF}
+  style_clim_btn_page:
+    sombre: {bg_grad_dir: HOR, bg_color: 0x14476E, bg_grad_color: 0x104A45}
+    clair: {bg_color: 0xE6F6FF, bg_grad_color: 0xC9ECFF}
+  style_modal_card:
+    radius: 28
+    border_width: 2
+    sombre: {bg_grad_dir: HOR, border_opa: 225}
+    clair: {border_opa: 255}
+  style_glass_card:
+    radius: 20
+    border_width: 2
+    sombre: {bg_grad_dir: HOR, border_opa: 215}
+    clair: {border_opa: 255}
+
+sombre:
+  BG: 0x061830
+  GLASS_HI: 0x154973
+  GLASS_LO: 0x0E4542
+  GLASS_HI_PAGE: 0x0F385C
+  GLASS_LO_PAGE: 0x0B3D3A
+  GLASS_HI_MODAL: 0x103A5E
+  GLASS_LO_MODAL: 0x0A3333
+  GLASS_RIM: 0x67E8F9
+  MODAL_SCRIM: 0x020B17
+  CONSOLE_BG: 0x071E38
+  ARC_TRACK: 0x1E5878
+  TEXT_SOFT: 0xF0FBFF
+  TEXT_PRIMARY: 0xFFFFFF
+  TEXT_DIM: 0xB2E3F5
+  TEXT_ON_ACCENT: 0x061830
+  SUCCESS: 0x5EEAD4
+  WARNING: 0xFDE047
+  ERROR: 0xFF91A2
+  INFO: 0x7DD3FC
+  GOLD: 0xFDE047
+  INACTIVE: 0x1C5270
+  BAR_INACTIVE: 0x1C5270
+  WARM_PINK: 0xF9A8D4
+  ACCENT: 0x5EEAD4
+  ACCENT_ALT: 0xFDE68A
+  POWER_GRID: 0xB894FF
+  EARLY: 0xFDBA74
+  PAST: 0x7FB5CF
+  TEMP_MAX: 0xFF91A2
+  TEMP_MIN: 0x7DD3FC
+  RAIN_VALUE: 0xFDBA74
+  CLIM_COOL_ACTIVE: 0x7DD3FC
+  CLIM_HEAT_ACTIVE: 0xFF91A2
+  CLIM_HEAT_INACTIVE: 0xB5828E
+  CLIM_OFF_ACTIVE: 0xFDE047
+  CLIM_ECO: 0x5EEAD4
+  METEO_CELESTIAL: 0xFDE047
+  METEO_CLOUD: 0xFFFFFF
+  METEO_PRECIP: 0x7DD3FC
+  HUMIDITY_WET: 0x7DD3FC
+  TEMP_GRAD_0_POS: 0x7DD3FC
+  TEMP_GRAD_14: 0xFFFFFF
+  TEMP_GRAD_24: 0xFDBA74
+  TEMP_GRAD_35: 0xFF91A2
+  HUM_GRAD_14: 0xFF91A2
+  HUM_GRAD_22: 0xFDE047
+  HUM_GRAD_30: 0xFFFFFF
+
+clair:
+  BG: 0xBFE4FF
+  GLASS_HI: 0xFFFFFF
+  GLASS_LO: 0xDCF0FC
+  GLASS_HI_PAGE: 0xFFFFFF
+  GLASS_LO_PAGE: 0xEBF7FF
+  GLASS_HI_MODAL: 0xFFFFFF
+  GLASS_LO_MODAL: 0xE8F5FE
+  GLASS_RIM: 0x0284C7
+  MODAL_SCRIM: 0x4A8DC9
+  ARC_TRACK: 0xB6DDF7
+  TEXT_SOFT: 0x082038
+  TEXT_PRIMARY: 0x041324
+  TEXT_DIM: 0x2B4E70
+  TEXT_ON_ACCENT: 0xFFFFFF
+  SUCCESS: 0x086E54
+  WARNING: 0x995400
+  ERROR: 0xC41838
+  INFO: 0x035EB5
+  GOLD: 0x8F6000
+  INACTIVE: 0x78AEDB
+  BAR_INACTIVE: 0x78AEDB
+  WARM_PINK: 0xB81466
+  ACCENT: 0x035EB5
+  ACCENT_ALT: 0x0F766E
+  POWER_GRID: 0x7E22CE
+  EARLY: 0xB84208
+  PAST: 0x4B6D8F
+  TEMP_MAX: 0xC41838
+  TEMP_MIN: 0x035EB5
+  RAIN_VALUE: 0xB84208
+  CLIM_COOL_ACTIVE: 0x035EB5
+  CLIM_HEAT_ACTIVE: 0xC41838
+  CLIM_HEAT_INACTIVE: 0x946A75
+  CLIM_OFF_ACTIVE: 0xB05406
+  CLIM_ECO: 0x086E54
+  METEO_CELESTIAL: 0xC96E00
+  METEO_CLOUD: 0x567799
+  METEO_PRECIP: 0x035EB5
+  HUMIDITY_WET: 0x035EB5
+  TEMP_GRAD_0_POS: 0x035EB5
+  TEMP_GRAD_14: 0x082038
+  TEMP_GRAD_24: 0xB84208
+  TEMP_GRAD_35: 0xC41838
+  HUM_GRAD_14: 0xC41838
+  HUM_GRAD_22: 0x995400
+  HUM_GRAD_30: 0x082038

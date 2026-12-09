@@ -1,0 +1,161 @@
+# Thème « Conte victorien » (Noël 5) : drap vert houx profond et cartes parchemin
+# crème à double filet or ancien le jour (capsules parchemin hors cartes), velours
+# bordeaux royal et laiton doré la nuit. Polices Gloock 400. Décors animés : coins or.
+nom: Conte victorien
+nom_ha: Victorian tale   # option lue par Home Assistant (ADR-0070)
+ordre: 26
+herite: ardoise
+zones_sombres: [bandeau]
+polices:
+  horloge: "Gloock@400"
+  date: "Gloock@400"
+  titre: "Gloock@400"
+
+formes:
+  style_meteo_card_page:
+    radius: 6
+    border_width: 2
+    outline_width: 1
+    outline_pad: 3
+    shadow_width: 1
+    shadow_ofs_y: 5
+    shadow_opa: 220
+    sombre: {border_opa: 240, outline_color: 0xF3CF68, outline_opa: 120, shadow_color: 0x080103}
+    clair: {border_opa: 255, border_color: 0xC99A2E, outline_color: 0xC99A2E, outline_opa: 220, shadow_color: 0x061A12}
+  style_bandeau_page:
+    clair: {bg_color: 0x6E0B19, bg_grad_color: 0x4A0610, border_color: 0xE6C15A, border_opa: 255}
+  style_onglet_jour_page:
+    radius: 4
+    bg_grad_dir: NONE
+    shadow_width: 0
+    outline_width: 0
+    sombre: {bg_color: 0x123D2B}
+    clair: {bg_color: 0xF5E5C2}
+  style_onglet_temp_page:
+    radius: 4
+    bg_grad_dir: NONE
+    shadow_width: 0
+    outline_width: 0
+    sombre: {bg_color: 0x123D2B}
+    clair: {bg_color: 0xF5E5C2}
+  style_meteo_card:
+    shadow_width: 0
+    outline_width: 0
+  style_clim_btn:
+    radius: 6
+    border_width: 2
+    shadow_width: 1
+    shadow_ofs_y: 4
+    shadow_opa: 190
+    sombre: {border_opa: 230, bg_color: 0x123D2B, bg_grad_color: 0x0B291C, shadow_color: 0x080103}
+    clair: {border_opa: 255, border_color: 0xC99A2E, bg_color: 0xF7EBD2, bg_grad_color: 0xEAD5AC, shadow_color: 0x061A12}
+  style_clim_btn_page:
+    sombre: {bg_color: 0x123D2B, bg_grad_color: 0x0B291C}
+    clair: {bg_color: 0xF7EBD2, bg_grad_color: 0xEAD5AC}
+  style_modal_card:
+    radius: 10
+    border_width: 3
+    sombre: {border_opa: 230}
+    clair: {border_opa: 255}
+  style_glass_card:
+    radius: 6
+    border_width: 2
+    sombre: {border_opa: 215}
+    clair: {border_opa: 255}
+
+sombre:
+  BG: 0x26050D
+  GLASS_HI: 0x571222
+  GLASS_LO: 0x380A15
+  GLASS_HI_PAGE: 0x4A0E1D
+  GLASS_LO_PAGE: 0x300812
+  GLASS_HI_MODAL: 0x450D1B
+  GLASS_LO_MODAL: 0x2B0710
+  GLASS_RIM: 0xF3CF68
+  MODAL_SCRIM: 0x120206
+  CONSOLE_BG: 0x1E040A
+  ARC_TRACK: 0x6E1D30
+  TEXT_SOFT: 0xFFF6E8
+  TEXT_PRIMARY: 0xFFFDF7
+  TEXT_DIM: 0xE6CCD1
+  TEXT_ON_ACCENT: 0x26050D
+  SUCCESS: 0x6EE7B7
+  WARNING: 0xFDE047
+  ERROR: 0xFF99A3
+  INFO: 0x93C5FD
+  GOLD: 0xFDE047
+  INACTIVE: 0x661B2D
+  BAR_INACTIVE: 0x661B2D
+  WARM_PINK: 0xF9A8D4
+  ACCENT: 0xF3CF68
+  ACCENT_ALT: 0xFDE68A
+  POWER_GRID: 0xB894FF
+  EARLY: 0xFDBA74
+  PAST: 0xBA8E97
+  TEMP_MAX: 0xFF99A3
+  TEMP_MIN: 0x93C5FD
+  RAIN_VALUE: 0xFDBA74
+  CLIM_COOL_ACTIVE: 0x93C5FD
+  CLIM_HEAT_ACTIVE: 0xFF99A3
+  CLIM_HEAT_INACTIVE: 0xBA8288
+  CLIM_OFF_ACTIVE: 0xFDE047
+  CLIM_ECO: 0x6EE7B7
+  METEO_CELESTIAL: 0xFDE047
+  METEO_CLOUD: 0xFFF6E8
+  METEO_PRECIP: 0x93C5FD
+  HUMIDITY_WET: 0x93C5FD
+  TEMP_GRAD_0_POS: 0x93C5FD
+  TEMP_GRAD_14: 0xFFF6E8
+  TEMP_GRAD_24: 0xFDBA74
+  TEMP_GRAD_35: 0xFF99A3
+  HUM_GRAD_14: 0xFF99A3
+  HUM_GRAD_22: 0xFDE047
+  HUM_GRAD_30: 0xFFF6E8
+
+clair:
+  BG: 0x144230
+  GLASS_HI: 0xFFF9EB
+  GLASS_LO: 0xE8D5B0
+  GLASS_HI_PAGE: 0xFFF9EB
+  GLASS_LO_PAGE: 0xF5E8CA
+  GLASS_HI_MODAL: 0xFFF9EB
+  GLASS_LO_MODAL: 0xF2E3C2
+  GLASS_RIM: 0xC99A2E
+  MODAL_SCRIM: 0x0B291D
+  ARC_TRACK: 0xD9C6A0
+  TEXT_SOFT: 0x12261C
+  TEXT_PRIMARY: 0x6E0B19
+  TEXT_DIM: 0x45584D
+  TEXT_ON_ACCENT: 0xFFF9EB
+  SUCCESS: 0x106640
+  WARNING: 0x8F4E00
+  ERROR: 0xB51428
+  INFO: 0x1652A3
+  GOLD: 0x825700
+  INACTIVE: 0x29664E
+  BAR_INACTIVE: 0x29664E
+  WARM_PINK: 0xB01860
+  ACCENT: 0x991224
+  ACCENT_ALT: 0x0F766E
+  POWER_GRID: 0x7E22CE
+  EARLY: 0xAD4206
+  PAST: 0x6A786F
+  TEMP_MAX: 0xB51428
+  TEMP_MIN: 0x1652A3
+  RAIN_VALUE: 0xAD4206
+  CLIM_COOL_ACTIVE: 0x1A57AB
+  CLIM_HEAT_ACTIVE: 0xB51428
+  CLIM_HEAT_INACTIVE: 0x94666B
+  CLIM_OFF_ACTIVE: 0xA64F06
+  CLIM_ECO: 0x106640
+  METEO_CELESTIAL: 0xB36200
+  METEO_CLOUD: 0x6A786F
+  METEO_PRECIP: 0x1A57AB
+  HUMIDITY_WET: 0x1A57AB
+  TEMP_GRAD_0_POS: 0x1A57AB
+  TEMP_GRAD_14: 0x12261C
+  TEMP_GRAD_24: 0xAD4206
+  TEMP_GRAD_35: 0xB51428
+  HUM_GRAD_14: 0xB51428
+  HUM_GRAD_22: 0x8F4E00
+  HUM_GRAD_30: 0x12261C

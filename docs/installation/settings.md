@@ -22,7 +22,7 @@ Every setting of the tablet is an entity of its device in Home Assistant, and th
 
 | Entity | Values | What it does |
 |---|---|---|
-| Theme | 21 themes, from « Slate » (Ardoise on the screen) to « Ultraviolet »; a new tablet starts in « Soft relief » (Relief doux) | colours, shapes (radius, borders, shadows) and the fonts of the clock, the date and the titles. The screen repaints at once, without a restart; the games keep their own dark colours |
+| Theme | 32 themes, from « Slate » (Ardoise on the screen) to « Birthday » (including 5 Christmas, 5 New Year and 1 Birthday festive themes); a new tablet starts in « Soft relief » (Relief doux) | colours, shapes (radius, borders, shadows) and the fonts of the clock, the date and the titles. The screen repaints at once, without a restart; the games keep their own dark colours |
 | Light or dark | Dark, Light, Auto | the mode of the theme. **Auto**: light by day, dark at night, following « Night (auto theme) » |
 | Night (auto theme) | on / off | read only in Auto mode. The automation « Tab5 — day/night theme » (`packages/tab5_push.yaml`) turns it on when the sun sets and off when it rises (`sun.sun`, so the location of Home Assistant). To decide yourself (a light sensor, bedtime…), turn that automation off and switch it from your own. Without Home Assistant, Auto keeps the last state received |
 
@@ -115,7 +115,7 @@ Chaque réglage de la tablette est une entité de son appareil dans Home Assista
 
 | Entité | Valeurs | Ce qu'elle fait |
 |---|---|---|
-| Theme | 21 thèmes, de « Slate » (Ardoise à l'écran) à « Ultraviolet » ; une tablette neuve démarre en « Soft relief » (Relief doux) | couleurs, formes (rayons, bordures, ombres) et polices de l'heure, de la date et des titres. L'écran se repeint aussitôt, sans redémarrer ; les jeux gardent leurs couleurs sombres |
+| Theme | 32 thèmes, de « Slate » (Ardoise à l'écran) à « Birthday » (dont 5 Noël, 5 Nouvel An et 1 Anniversaire) ; une tablette neuve démarre en « Soft relief » (Relief doux) | couleurs, formes (rayons, bordures, ombres) et polices de l'heure, de la date et des titres. L'écran se repeint aussitôt, sans redémarrer ; les jeux gardent leurs couleurs sombres |
 | Light or dark | Dark, Light, Auto | le mode du thème. **Auto** : clair le jour, sombre la nuit, d'après « Night (auto theme) » |
 | Night (auto theme) | allumé / éteint | lu seulement en mode Auto. L'automatisation « Tab5 — day/night theme » (`packages/tab5_push.yaml`) l'allume au coucher du soleil et l'éteint à son lever (`sun.sun`, donc le lieu de Home Assistant). Pour décider vous-même (capteur de luminosité, heure du coucher…), coupez cette automatisation et pilotez l'interrupteur depuis la vôtre. Sans Home Assistant, Auto garde le dernier état reçu |
 

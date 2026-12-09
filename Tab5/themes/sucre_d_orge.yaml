@@ -1,0 +1,156 @@
+# Thème « Sucre d'orge » (Noël 2) : menthe givrée et cartes confiserie ultra-rondes
+# (30 px) bordées de rouge cerise (4 px) à ombre dure le jour ; rouge griotte gourmand
+# bordé de blanc sucre la nuit. Polices Fredoka 700. Décors animés : guirlande bonbon.
+nom: Sucre d'orge
+nom_ha: Candy cane   # option lue par Home Assistant (ADR-0070)
+ordre: 23
+herite: ardoise
+zones_sombres: [bandeau]
+polices:
+  horloge: "Fredoka@700"
+  date: "Fredoka@700"
+  titre: "Fredoka@700"
+
+formes:
+  style_meteo_card_page:
+    radius: 30
+    border_width: 4
+    shadow_width: 1
+    shadow_ofs_y: 6
+    shadow_opa: 255
+    sombre: {border_opa: 240, shadow_color: 0x1F0208}
+    clair: {border_opa: 255, border_color: 0xE11D38, shadow_color: 0xE11D38}
+  style_bandeau_page:
+    clair: {bg_color: 0xB80F28, bg_grad_color: 0x8C091D, border_color: 0xFFFFFF, border_opa: 255}
+  style_onglet_jour_page:
+    radius: 24
+    bg_grad_dir: NONE
+    shadow_width: 0
+    sombre: {bg_color: 0x145334}
+    clair: {bg_color: 0xFFE4E8}
+  style_onglet_temp_page:
+    radius: 24
+    bg_grad_dir: NONE
+    shadow_width: 0
+    sombre: {bg_color: 0x145334}
+    clair: {bg_color: 0xFFE4E8}
+  style_meteo_card:
+    shadow_width: 0
+  style_clim_btn:
+    radius: 26
+    border_width: 3
+    shadow_width: 1
+    shadow_ofs_y: 5
+    shadow_opa: 255
+    sombre: {border_opa: 235, bg_color: 0x145334, bg_grad_color: 0x0D3B24, shadow_color: 0x1F0208}
+    clair: {border_opa: 255, border_color: 0xE11D38, bg_color: 0xFFE4E8, bg_grad_color: 0xFECDD6, shadow_color: 0xE11D38}
+  style_clim_btn_page:
+    sombre: {bg_color: 0x145334, bg_grad_color: 0x0D3B24}
+    clair: {bg_color: 0xFFE4E8, bg_grad_color: 0xFECDD6}
+  style_modal_card:
+    radius: 34
+    border_width: 4
+    sombre: {border_opa: 230}
+    clair: {border_opa: 255}
+  style_glass_card:
+    radius: 26
+    border_width: 3
+    sombre: {border_opa: 220}
+    clair: {border_opa: 255}
+
+sombre:
+  BG: 0x420813
+  GLASS_HI: 0x6E1324
+  GLASS_LO: 0x4F0C18
+  GLASS_HI_PAGE: 0x631020
+  GLASS_LO_PAGE: 0x4A0A16
+  GLASS_HI_MODAL: 0x5C0E1D
+  GLASS_LO_MODAL: 0x3D0812
+  GLASS_RIM: 0xFFFFFF
+  MODAL_SCRIM: 0x240309
+  CONSOLE_BG: 0x2B040C
+  ARC_TRACK: 0x8A2438
+  TEXT_SOFT: 0xFFF5F7
+  TEXT_PRIMARY: 0xFFFFFF
+  TEXT_DIM: 0xF7CCD5
+  TEXT_ON_ACCENT: 0x2B040C
+  SUCCESS: 0x6EE7B7
+  WARNING: 0xFDE047
+  ERROR: 0xFFB8C3
+  INFO: 0x93C5FD
+  GOLD: 0xFDE047
+  INACTIVE: 0x7D2033
+  BAR_INACTIVE: 0x7D2033
+  WARM_PINK: 0xF9A8D4
+  ACCENT: 0x6EE7B7
+  ACCENT_ALT: 0xFDE68A
+  POWER_GRID: 0xB894FF
+  EARLY: 0xFDBA74
+  PAST: 0xD99AA6
+  TEMP_MAX: 0xFFB8C3
+  TEMP_MIN: 0x93C5FD
+  RAIN_VALUE: 0xFDBA74
+  CLIM_COOL_ACTIVE: 0x93C5FD
+  CLIM_HEAT_ACTIVE: 0xFFB8C3
+  CLIM_HEAT_INACTIVE: 0xC98D96
+  CLIM_OFF_ACTIVE: 0xFDE047
+  CLIM_ECO: 0x6EE7B7
+  METEO_CELESTIAL: 0xFDE047
+  METEO_CLOUD: 0xFFFFFF
+  METEO_PRECIP: 0x93C5FD
+  HUMIDITY_WET: 0x93C5FD
+  TEMP_GRAD_0_POS: 0x93C5FD
+  TEMP_GRAD_14: 0xFFFFFF
+  TEMP_GRAD_24: 0xFDBA74
+  TEMP_GRAD_35: 0xFFB8C3
+  HUM_GRAD_14: 0xFFB8C3
+  HUM_GRAD_22: 0xFDE047
+  HUM_GRAD_30: 0xFFFFFF
+
+clair:
+  BG: 0xD8F7E8
+  GLASS_HI: 0xFFFFFF
+  GLASS_LO: 0xFCE8EC
+  GLASS_HI_PAGE: 0xFFFFFF
+  GLASS_LO_PAGE: 0xFFF5F7
+  GLASS_HI_MODAL: 0xFFFFFF
+  GLASS_LO_MODAL: 0xFFF2F4
+  GLASS_RIM: 0xE11D38
+  MODAL_SCRIM: 0x99D9BD
+  ARC_TRACK: 0xF5C6CE
+  TEXT_SOFT: 0x360711
+  TEXT_PRIMARY: 0x8F091E
+  TEXT_DIM: 0x75303F
+  TEXT_ON_ACCENT: 0xFFFFFF
+  SUCCESS: 0x066E44
+  WARNING: 0xA35200
+  ERROR: 0xC91430
+  INFO: 0x1557C2
+  GOLD: 0x996300
+  INACTIVE: 0x99D6BC
+  BAR_INACTIVE: 0x99D6BC
+  WARM_PINK: 0xC41668
+  ACCENT: 0xC91430
+  ACCENT_ALT: 0x0F766E
+  POWER_GRID: 0x7E22CE
+  EARLY: 0xBD4008
+  PAST: 0x85535E
+  TEMP_MAX: 0xC91430
+  TEMP_MIN: 0x1557C2
+  RAIN_VALUE: 0xBD4008
+  CLIM_COOL_ACTIVE: 0x1A5FD0
+  CLIM_HEAT_ACTIVE: 0xC91430
+  CLIM_HEAT_INACTIVE: 0xA66D76
+  CLIM_OFF_ACTIVE: 0xBD4008
+  CLIM_ECO: 0x066E44
+  METEO_CELESTIAL: 0xD45C00
+  METEO_CLOUD: 0x7A5C64
+  METEO_PRECIP: 0x1A5FD0
+  HUMIDITY_WET: 0x1A5FD0
+  TEMP_GRAD_0_POS: 0x1A5FD0
+  TEMP_GRAD_14: 0x360711
+  TEMP_GRAD_24: 0xC8102E
+  TEMP_GRAD_35: 0xA8071E
+  HUM_GRAD_14: 0xC8102E
+  HUM_GRAD_22: 0xA35200
+  HUM_GRAD_30: 0x360711
