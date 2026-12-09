@@ -77,3 +77,68 @@ def test_rotation_auto_fetes_ha():
     # Toutes les options citées existent dans le catalogue des thèmes
     connus = {t.nom_ha for t in gen_themes.charger()}
     assert set(vars0["tous_fetes"]) <= connus
+
+
+def test_logique_neige_cyclique_et_decors_noel():
+    """Vérifie le cycle d'intensité neigeuse, l'accumulation/fonte des congères, les
+    5 styles de coins de Noël et l'absence de couleur littérale dans tab5_fetes.cpp."""
+    logique = (REPO / "Tab5" / "socle" / "tab5_fetes_logique.h").read_text(encoding="utf-8")
+    cpp = (REPO / "Tab5" / "ecran" / "tab5_fetes.cpp").read_text(encoding="utf-8")
+
+    # 1. Les 5 thèmes de Noël ont chacun leur style de coin distinct
+    for style in ("GLACE", "HOUX_GIVRE", "SUCRE_GLACE", "VITRE_CHALET", "FILIGRANE_OR"):
+        assert f"StyleCoinNoel::{style}" in logique
+        assert f"StyleCoinNoel::{style}" in cpp
+
+    # 2. Aucune couleur codée en dur (règle 8), pas de lv_canvas (non compilé)
+    assert "lv_color_hex(0x" not in cpp
+    assert "lv_color_make(" not in cpp
+    assert "lv_canvas_" not in cpp
+
+    # 3. Miroir Python exact de FetesCycleNeige : les tas grossissent en phase intense
+    #    et diminuent en phase calme, de façon cyclique et bornée.
+    import re
+    cos_m = re.search(r"kFetesCos64\[64\]\s*=\s*\{([^}]+)\}", logique)
+    assert cos_m is not None
+    cos64 = [int(x) for x in re.findall(r"\d+", cos_m.group(1))]
+    assert len(cos64) == 64
+
+    periode = 720
+    seuil = 142
+    tas_min = 42 << 8
+    tas_max = 250 << 8
+    accum = 112 << 8
+    niveaux = []
+    intensites = []
+    paliers_tas = set()
+    paliers_givre = set()
+    for t in range(1, periode * 2 + 1):
+        ph1 = ((t % periode) * 64) // periode
+        ph3 = ((t % (periode // 3)) * 64) // (periode // 3)
+        base = cos64[(ph1 + 54) & 63]
+        mod = cos64[(ph3 + 34) & 63]
+        brute = (base * 210 + mod * 45) // 255
+        intensite = min(255, 28 + (brute * 227) // 255)
+        if intensite > seuil:
+            accum = min(tas_max, accum + (intensite - seuil) * 3)
+        elif intensite < seuil:
+            delta = (seuil - intensite) * 3
+            accum = accum - delta if accum > tas_min + delta else tas_min
+        niv = accum >> 8
+        niveaux.append(niv)
+        intensites.append(intensite)
+        paliers_tas.add((niv * 14 + 127) // 255)
+        paliers_givre.add((niv * 5 + 127) // 255)
+
+    assert min(intensites) < 50 and max(intensites) > 235
+    assert min(niveaux) <= 50 and max(niveaux) >= 240
+    # Vérifie que le tas grossit puis diminue puis regrossit sur 2 cycles
+    pic1 = niveaux.index(max(niveaux[:periode]))
+    creux1 = pic1 + niveaux[pic1:periode].index(min(niveaux[pic1:periode]))
+    assert niveaux[pic1] > niveaux[0] + 80
+    assert niveaux[creux1] < niveaux[pic1] - 120
+    assert max(niveaux[periode:]) >= 240
+    # Paliers fins et bornés (invalidations LVGL espacées)
+    assert len(paliers_tas) >= 10
+    assert len(paliers_givre) >= 4
+

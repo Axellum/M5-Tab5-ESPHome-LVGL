@@ -5,15 +5,22 @@
  *       et capsules de contraste automatiques pour les textes hors cartes sur fond de jour
  *       vif/saturé (Saint-Nicolas rouge, Chalet pain d'épices, Conte victorien vert houx,
  *       Art Déco bleu paon).
+ *       Sur les 5 thèmes de Noël : chute de neige cyclique (accalmie ↔ bourrasque),
+ *       congères blanches ondulées qui grossissent puis fondent doucement en bas d'écran,
+ *       sur le cadre central et sur le haut des 5 tuiles, et effets de glace/givre (ou
+ *       ornement propre au thème : houx, sucre d'orge, vitre chaude, filigrane or) dans
+ *       les coins du cadre central et des tuiles.
  * @architecture_constraint
  *   - Zéro couleur en dur (règle 8 de check_tab5_code_rules.py) : chaque ornement lit
  *     UIColor.* afin de s'adapter automatiquement au mode Jour et au mode Nuit.
  *   - Zéro fuite mémoire : deux conteneurs uniques (s_capsules à l'arrière-plan et s_decors
  *     juste sous reglables_liste, donc sous tous les popups), nettoyés par lv_obj_clean()
  *     au changement de thème, cachés sur les 21 thèmes classiques.
- *   - Coût CPU minimal : un seul timer LVGL (120 ms), mis en pause hors thème festif, si
- *     les décors sont coupés, si les animations ne sont pas « Complètes », si l'écran est
- *     éteint, si un jeu tourne ou si un popup est ouvert.
+ *   - Coût CPU / RAM minimal : un seul timer LVGL (120 ms), mis en pause hors thème festif,
+ *     si les décors sont coupés, si les animations ne sont pas « Complètes », si l'écran
+ *     est éteint, si un jeu tourne ou si un popup est ouvert. Les congères et les coins de
+ *     givre sont dessinés en LV_EVENT_DRAW_MAIN (zéro bitmap, zéro canvas, zéro allocation)
+ *     et ré-invalidés uniquement au changement de palier (~1 fois toutes les 3 à 8 s).
  *   - Coordonnées proportionnelles à la taille réelle de page_main (fonctionne sur Tab5
  *     1280×720 comme sur Waveshare 7B 1024×600).
  */
@@ -25,12 +32,14 @@
 
 namespace {
 
-constexpr int kMaxParticules = 24;
+constexpr int kMaxParticules = 36;
+constexpr int kMaxCoinsTuiles = 10;  // 2 coins bas × 5 tuiles
 constexpr uint32_t kPeriodeAnimMs = 120;
 
 enum class MouvParticule : uint8_t {
     AUCUN = 0,
-    TOMBE,       // neige / confettis descendants avec léger balancement
+    TOMBE,       // confettis / pétales descendants avec léger balancement
+    FLOCON,      // flocon de neige de Noël piloté par le cycle d'intensité et le vent
     MONTE,       // bulles de champagne / braises montantes
     SCINTILLE,   // ampoules de guirlande / étoiles / diamants (opacité)
     FLOTTE,      // ballons d'anniversaire (oscillation verticale lente + ficelle)
@@ -39,27 +48,102 @@ enum class MouvParticule : uint8_t {
 
 struct Particule {
     lv_obj_t* obj = nullptr;
-    lv_obj_t* aux = nullptr;   // ficelle de ballon ou barre croisée d'éclat
+    lv_obj_t* aux = nullptr;  // ficelle de ballon ou barre croisée d'éclat
     MouvParticule mouv = MouvParticule::AUCUN;
     int16_t base_x = 0;
     int16_t base_y = 0;
+    int16_t cur_x = 0;
     int16_t cur_y = 0;
     int8_t vx = 0;
     int8_t vy = 0;
     uint8_t phase = 0;
-    uint8_t rayon = 0;
+    uint8_t rayon = 0;   // rayon de gerbe ou rang de flocon (0..21)
+    uint8_t plan = 0;    // profondeur parallaxe (0 = loin, 1 = moyen, 2 = proche)
 };
+
+// Métadonnées compactes passées en user_data aux widgets de coins (zéro alloc dynamique).
+struct CoinTag {
+    uint8_t flags;  // bit 0 = droite, bit 1 = tuile (fond clair possible), bit 2 = rappel haut
+};
+
+constexpr uint8_t kCoinDroite = 1u << 0;
+constexpr uint8_t kCoinTuile = 1u << 1;
+constexpr uint8_t kCoinRappelHaut = 1u << 2;
+
+// 12 tags statiques (2 coins cadre central + 10 coins bas des 5 tuiles).
+constexpr CoinTag kTagCentreG{kCoinRappelHaut};
+constexpr CoinTag kTagCentreD{kCoinDroite | kCoinRappelHaut};
+constexpr CoinTag kTagTuileG{kCoinTuile};
+constexpr CoinTag kTagTuileD{kCoinDroite | kCoinTuile};
+
+// Géométrie normalisée (0..100 depuis l'angle) des fougères de givre (troncs + rameaux).
+struct SegmentGivre {
+    uint8_t u1, v1, u2, v2;
+    uint8_t opa_rel;  // 0..255
+};
+
+constexpr SegmentGivre kSegmentsGlace[] = {
+    // 5 troncs rayonnants depuis le coin arrondi (départ légèrement en retrait de l'arrondi)
+    {6, 12, 54, 18, 210},
+    {10, 10, 74, 38, 225},
+    {12, 10, 62, 62, 235},
+    {10, 12, 36, 78, 215},
+    {12, 6, 18, 56, 190},
+    // Rameaux secondaires en arêtes de fougère (~35 deg)
+    {26, 15, 42, 6, 165},
+    {38, 17, 52, 28, 155},
+    {34, 21, 56, 14, 175},
+    {52, 29, 72, 24, 150},
+    {48, 27, 64, 46, 150},
+    {34, 34, 54, 32, 170},
+    {44, 44, 42, 64, 150},
+    {24, 36, 40, 48, 165},
+    {26, 52, 16, 68, 150},
+    {28, 56, 44, 68, 140},
+    {15, 32, 8, 46, 145},
+};
+
+// Micro-cristaux poudrés concentrés vers l'angle (distribution organique r^2).
+struct CristalGivre {
+    uint8_t u, v;
+    uint8_t taille;  // 1 ou 2 px
+    uint8_t opa_rel;
+};
+
+// clang-format off
+constexpr CristalGivre kCristauxGivre[] = {
+    {8, 18, 2, 230},  {16, 8, 2, 225},  {14, 22, 1, 210}, {24, 12, 2, 220},
+    {20, 28, 1, 200}, {32, 16, 1, 195}, {12, 34, 2, 215}, {28, 26, 2, 190},
+    {40, 12, 1, 175}, {36, 30, 1, 170}, {18, 44, 1, 185}, {46, 22, 2, 165},
+    {26, 42, 1, 165}, {54, 16, 1, 145}, {42, 42, 2, 150}, {14, 56, 1, 165},
+    {32, 54, 1, 145}, {62, 26, 1, 130}, {50, 38, 1, 135}, {22, 66, 2, 145},
+    {68, 18, 1, 115}, {44, 58, 1, 125}, {76, 34, 1, 105}, {34, 74, 1, 115},
+};
+// clang-format on
 
 lv_obj_t* s_page = nullptr;
 lv_obj_t* s_capsules = nullptr;
 lv_obj_t* s_decors = nullptr;
 lv_timer_t* s_timer = nullptr;
 
+// Widgets dédiés aux effets de Noël (enfants de s_decors, nettoyés par lv_obj_clean).
+lv_obj_t* s_congere_centre = nullptr;
+lv_obj_t* s_congere_bas = nullptr;
+lv_obj_t* s_congere_tuiles = nullptr;
+lv_obj_t* s_givre_centre_g = nullptr;
+lv_obj_t* s_givre_centre_d = nullptr;
+lv_obj_t* s_givre_tuiles[kMaxCoinsTuiles] = {};
+
 Particule s_part[kMaxParticules];
 int s_nb_part = 0;
 uint32_t s_tick = 0;
 
 DecorFete s_decor_actif = DecorFete::AUCUN;
+FetesParamsNoel s_params_noel{StyleCoinNoel::AUCUN, 0, 0, 0, 0};
+FetesCycleNeige s_cycle_neige{};
+uint8_t s_palier_tas_rendu = 255;
+uint8_t s_palier_givre_rendu = 255;
+
 bool s_decors_actifs = true;
 ChoixAnimations s_animations = ChoixAnimations::COMPLETES;
 bool s_ecran_allume = true;
@@ -68,6 +152,28 @@ int32_t s_h = 720;
 
 inline int32_t sx(int32_t x1280) { return (x1280 * s_w) / 1280; }
 inline int32_t sy(int32_t y720) { return (y720 * s_h) / 720; }
+
+// Couleur neige toujours lumineuse (blanche/crème) en mode Jour comme en mode Nuit,
+// sans aucune couleur codée en dur (règle 8).
+inline uint32_t couleur_neige() { return theme_est_clair() ? UIColor.GLASS_HI : UIColor.TEXT_PRIMARY; }
+
+// Liseré / reflet glacé ou chaleureux de la neige selon le thème actif.
+inline uint32_t couleur_neige_ombre() {
+    if (theme_est_clair()) {
+        return (s_decor_actif == DecorFete::GIVRE) ? UIColor.GLASS_LO : UIColor.GLASS_LO_PAGE;
+    }
+    switch (s_decor_actif) {
+        case DecorFete::GIVRE:
+        case DecorFete::SAINT_NICOLAS: return UIColor.INFO;
+        case DecorFete::SUCRE_ORGE: return UIColor.TEXT_DIM;
+        default: return UIColor.GLASS_RIM;
+    }
+}
+
+inline lv_opa_t echelle_opa(lv_opa_t base, uint8_t facteur_255) {
+    const uint32_t v = (static_cast<uint32_t>(base) * static_cast<uint32_t>(facteur_255)) / 255u;
+    return v > LV_OPA_COVER ? LV_OPA_COVER : static_cast<lv_opa_t>(v);
+}
 
 lv_obj_t* creer_calque(lv_obj_t* parent) {
     lv_obj_t* o = lv_obj_create(parent);
@@ -81,8 +187,22 @@ lv_obj_t* creer_calque(lv_obj_t* parent) {
     return o;
 }
 
-lv_obj_t* creer_forme(lv_obj_t* parent, int32_t x, int32_t y, int32_t w, int32_t h,
-                      int32_t radius, uint32_t couleur, lv_opa_t opa = LV_OPA_COVER) {
+lv_obj_t* creer_zone_dessin(lv_obj_t* parent, int32_t x, int32_t y, int32_t w, int32_t h, lv_event_cb_t cb,
+                            const void* tag = nullptr) {
+    lv_obj_t* o = lv_obj_create(parent);
+    lv_obj_remove_style_all(o);
+    lv_obj_add_flag(o, LV_OBJ_FLAG_IGNORE_LAYOUT);
+    lv_obj_clear_flag(o, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_clear_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_pos(o, x, y);
+    lv_obj_set_size(o, w, h);
+    lv_obj_set_style_bg_opa(o, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_add_event_cb(o, cb, LV_EVENT_DRAW_MAIN, const_cast<void*>(tag));
+    return o;
+}
+
+lv_obj_t* creer_forme(lv_obj_t* parent, int32_t x, int32_t y, int32_t w, int32_t h, int32_t radius, uint32_t couleur,
+                      lv_opa_t opa = LV_OPA_COVER) {
     lv_obj_t* o = lv_obj_create(parent);
     lv_obj_remove_style_all(o);
     lv_obj_clear_flag(o, LV_OBJ_FLAG_CLICKABLE);
@@ -95,8 +215,8 @@ lv_obj_t* creer_forme(lv_obj_t* parent, int32_t x, int32_t y, int32_t w, int32_t
     return o;
 }
 
-void ajouter_particule(lv_obj_t* obj, MouvParticule mouv, int16_t x, int16_t y,
-                       int8_t vx, int8_t vy, uint8_t phase, lv_obj_t* aux = nullptr, uint8_t rayon = 0) {
+void ajouter_particule(lv_obj_t* obj, MouvParticule mouv, int16_t x, int16_t y, int8_t vx, int8_t vy, uint8_t phase,
+                       lv_obj_t* aux = nullptr, uint8_t rayon = 0, uint8_t plan = 1) {
     if (s_nb_part >= kMaxParticules) return;
     Particule& p = s_part[s_nb_part++];
     p.obj = obj;
@@ -104,11 +224,13 @@ void ajouter_particule(lv_obj_t* obj, MouvParticule mouv, int16_t x, int16_t y,
     p.mouv = mouv;
     p.base_x = x;
     p.base_y = y;
+    p.cur_x = x;
     p.cur_y = y;
     p.vx = vx;
     p.vy = vy;
     p.phase = phase;
     p.rayon = rayon;
+    p.plan = plan;
 }
 
 uint32_t couleur_fete(int i) {
@@ -121,13 +243,448 @@ uint32_t couleur_fete(int i) {
     }
 }
 
+void reinitialiser_refs_noel() {
+    s_congere_centre = nullptr;
+    s_congere_bas = nullptr;
+    s_congere_tuiles = nullptr;
+    s_givre_centre_g = nullptr;
+    s_givre_centre_d = nullptr;
+    for (int i = 0; i < kMaxCoinsTuiles; i++) s_givre_tuiles[i] = nullptr;
+}
+
+// ─── Rendu vectoriel des congères (LV_EVENT_DRAW_MAIN, zéro bitmap, zéro alloc) ─────
+
+void dessiner_congere_bande(lv_layer_t* layer, int32_t x0, int32_t y_bas, int32_t w, int32_t h_max, uint8_t niveau,
+                            uint8_t graine, uint32_t col_neige, uint32_t col_ombre, bool deborde_bas,
+                            bool profil_bas_ecran, bool creux_centre) {
+    if (w <= 8 || h_max <= 1 || niveau == 0) return;
+    const int32_t step = w > 500 ? 12 : 10;
+    const int nb = static_cast<int>((w + step - 1) / step) + 1;
+    const int32_t demi_bulle = step;  // fort recouvrement → crête courbe sans marches d'escalier
+
+    lv_draw_fill_dsc_t dsc_ombre;
+    lv_draw_fill_dsc_init(&dsc_ombre);
+    dsc_ombre.color = lv_color_hex(col_ombre);
+    dsc_ombre.opa = theme_est_clair() ? LV_OPA_70 : LV_OPA_60;
+
+    lv_draw_fill_dsc_t dsc_neige;
+    lv_draw_fill_dsc_init(&dsc_neige);
+    dsc_neige.color = lv_color_hex(col_neige);
+    dsc_neige.opa = LV_OPA_COVER;
+
+    auto hauteur_loc = [&](int i, int32_t px) -> int32_t {
+        uint32_t p = fetes_profil_congere(i, nb, graine, !profil_bas_ecran);
+        if (profil_bas_ecran) {
+            // Plus généreux dans les coins gauche/droite et les couloirs entre les 5 tuiles,
+            // plus bas sous l'onglet température de chaque tuile pour ne rien gêner.
+            const int32_t x1280 = (px * 1280) / (s_w > 0 ? s_w : 1280);
+            bool dans_couloir = (x1280 < 34 || x1280 > 1246);
+            if (!dans_couloir) {
+                for (int t = 0; t < 4; t++) {
+                    const int32_t cx = 265 + t * 250;
+                    if (x1280 >= cx - 20 && x1280 <= cx + 20) {
+                        dans_couloir = true;
+                        break;
+                    }
+                }
+            }
+            p = dans_couloir ? p : ((p * 42u) / 100u);
+        } else if (creux_centre) {
+            // Sur le haut des tuiles : légèrement affiné au centre au-dessus de l'onglet titre.
+            const int32_t rel = (i * 100) / (nb > 1 ? nb - 1 : 1);
+            if (rel > 24 && rel < 76) {
+                p = (p * 55u) / 100u;
+            }
+        }
+        const uint32_t h = (static_cast<uint32_t>(h_max) * static_cast<uint32_t>(niveau) * p) / (255u * 255u);
+        return static_cast<int32_t>(h);
+    };
+
+    // Passe 1 : liseré / halo glacé (1-2 px au-dessus de la crête pour un beau relief)
+    for (int i = 0; i < nb; i++) {
+        const int32_t px = x0 + (i * w) / (nb > 1 ? nb - 1 : 1);
+        const int32_t h = hauteur_loc(i, px);
+        if (h <= 0) continue;
+        lv_area_t a;
+        a.x1 = px - demi_bulle;
+        a.x2 = px + demi_bulle;
+        a.y1 = y_bas - h - 2;
+        a.y2 = y_bas + 1;
+        if (a.x1 < x0) a.x1 = x0;
+        if (a.x2 > x0 + w) a.x2 = x0 + w;
+        dsc_ombre.radius = h + 2;
+        lv_draw_fill(layer, &dsc_ombre, &a);
+    }
+
+    // Passe 2 : corps blanc neige pur, bombé et continu
+    for (int i = 0; i < nb; i++) {
+        const int32_t px = x0 + (i * w) / (nb > 1 ? nb - 1 : 1);
+        const int32_t h = hauteur_loc(i, px);
+        if (h <= 0) continue;
+        lv_area_t a;
+        a.x1 = px - demi_bulle;
+        a.x2 = px + demi_bulle;
+        a.y1 = y_bas - h;
+        a.y2 = y_bas;
+        if (a.x1 < x0) a.x1 = x0;
+        if (a.x2 > x0 + w) a.x2 = x0 + w;
+        dsc_neige.radius = h + 1;
+        lv_draw_fill(layer, &dsc_neige, &a);
+    }
+
+    // Socle fin anti-interstice au contact du rebord
+    const int32_t marge_socle = profil_bas_ecran ? 0 : sx(14);
+    if (w > 2 * marge_socle) {
+        lv_area_t base;
+        base.x1 = x0 + marge_socle;
+        base.x2 = x0 + w - marge_socle;
+        base.y1 = y_bas - 2;
+        base.y2 = y_bas;
+        dsc_neige.radius = 1;
+        lv_draw_fill(layer, &dsc_neige, &base);
+    }
+
+    // Passe 3 : petites retombées neigeuses arrondies par-dessus le rebord du cadre central
+    if (deborde_bas && niveau >= 100) {
+        const int32_t goutte_h = static_cast<int32_t>(1 + ((niveau - 100) * 3) / 155);
+        static constexpr uint8_t kPosPct[6] = {11, 26, 42, 59, 75, 89};
+        for (int g = 0; g < 6; g++) {
+            const int32_t gx = x0 + (w * kPosPct[g]) / 100;
+            const int32_t gw = 10 + (g % 3) * 4;
+            lv_area_t drop;
+            drop.x1 = gx - gw / 2;
+            drop.x2 = gx + gw / 2;
+            drop.y1 = y_bas - 2;
+            drop.y2 = y_bas + goutte_h + (g % 2);
+            dsc_neige.radius = LV_RADIUS_CIRCLE;
+            dsc_neige.opa = LV_OPA_90;
+            lv_draw_fill(layer, &dsc_neige, &drop);
+        }
+    }
+}
+
+void draw_congere_centre_cb(lv_event_t* e) {
+    lv_layer_t* layer = lv_event_get_layer(e);
+    lv_obj_t* obj = static_cast<lv_obj_t*>(lv_event_get_target(e));
+    if (layer == nullptr || obj == nullptr) return;
+    lv_area_t box;
+    lv_obj_get_coords(obj, &box);
+    const uint8_t niv = static_cast<uint8_t>(
+        (static_cast<uint32_t>(s_cycle_neige.niveau_tas()) * s_params_noel.amp_congere) / 255u);
+    dessiner_congere_bande(layer, box.x1, box.y1 + sy(18), box.x2 - box.x1, sy(15), niv, 7, couleur_neige(),
+                           couleur_neige_ombre(), true, false, false);
+}
+
+void draw_congere_bas_cb(lv_event_t* e) {
+    lv_layer_t* layer = lv_event_get_layer(e);
+    lv_obj_t* obj = static_cast<lv_obj_t*>(lv_event_get_target(e));
+    if (layer == nullptr || obj == nullptr) return;
+    lv_area_t box;
+    lv_obj_get_coords(obj, &box);
+    const uint8_t niv = static_cast<uint8_t>(
+        (static_cast<uint32_t>(s_cycle_neige.niveau_tas()) * s_params_noel.amp_congere) / 255u);
+    dessiner_congere_bande(layer, box.x1, box.y2, box.x2 - box.x1, sy(19), niv, 23, couleur_neige(),
+                           couleur_neige_ombre(), false, true, false);
+}
+
+void draw_congere_tuiles_cb(lv_event_t* e) {
+    lv_layer_t* layer = lv_event_get_layer(e);
+    lv_obj_t* obj = static_cast<lv_obj_t*>(lv_event_get_target(e));
+    if (layer == nullptr || obj == nullptr) return;
+    lv_area_t box;
+    lv_obj_get_coords(obj, &box);
+    const uint8_t niv = static_cast<uint8_t>(
+        (static_cast<uint32_t>(s_cycle_neige.niveau_tas()) * s_params_noel.amp_congere) / 255u);
+    const int32_t y_bas = box.y1 + sy(14);
+    const int32_t tw = sx(224);
+    for (int t = 0; t < 5; t++) {
+        const int32_t tx = sx(28 + t * 250);
+        dessiner_congere_bande(layer, tx, y_bas, tw, sy(11), niv, static_cast<uint8_t>(11 + t * 19), couleur_neige(),
+                               couleur_neige_ombre(), false, false, true);
+    }
+}
+
+// ─── Rendu vectoriel des effets glace / givre / thèmes dans les coins ───────────────
+
+void dessiner_coin_decor(lv_layer_t* layer, const lv_area_t& box, bool droite, bool haut, bool sur_tuile,
+                         uint8_t force_255) {
+    const int32_t w = box.x2 - box.x1;
+    const int32_t h = box.y2 - box.y1;
+    if (w <= 8 || h <= 8 || force_255 == 0) return;
+
+    const bool fond_clair = sur_tuile && theme_est_clair();
+    const StyleCoinNoel style = s_params_noel.style_coin;
+
+    // Coordonnées locales normalisées (u, v) ∈ [0..100] depuis l'angle actif.
+    auto map_x = [&](int32_t u) -> int32_t {
+        const int32_t dx = (u * w) / 100;
+        return droite ? (box.x2 - dx) : (box.x1 + dx);
+    };
+    auto map_y = [&](int32_t v) -> int32_t {
+        const int32_t dy = (v * h) / 100;
+        return haut ? (box.y1 + dy) : (box.y2 - dy);
+    };
+
+    // Couleurs 100 % issues de la palette active (UIColor.*) :
+    // - Sur bandeau sombre (central_card) et sur tuiles en nuit : glace blanche + cyan/or lumineux.
+    // - Sur tuiles claires en mode jour : teinte cristalline douce pour rester finement lisible.
+    const uint32_t col_glace = fond_clair ? UIColor.GLASS_RIM : couleur_neige();
+    const uint32_t col_glace2 = fond_clair ? UIColor.INFO : couleur_neige_ombre();
+    const uint8_t atten = fond_clair ? 175u : 255u;
+    const uint8_t f_eff = static_cast<uint8_t>((static_cast<uint32_t>(force_255) * atten) / 255u);
+
+    auto tracer_voile = [&](uint32_t col, lv_opa_t opa_max) {
+        lv_draw_fill_dsc_t fd;
+        lv_draw_fill_dsc_init(&fd);
+        fd.color = lv_color_hex(col);
+        static constexpr uint8_t kTailles[4][2] = {{92, 82}, {68, 62}, {46, 44}, {28, 28}};
+        static constexpr uint8_t kOpas[4] = {18, 24, 34, 48};
+        for (int s = 0; s < 4; s++) {
+            const int32_t x1 = map_x(kTailles[s][0]);
+            const int32_t x2 = map_x(3);
+            const int32_t y1 = map_y(kTailles[s][1]);
+            const int32_t y2 = map_y(3);
+            lv_area_t a;
+            a.x1 = x1 < x2 ? x1 : x2;
+            a.x2 = x1 < x2 ? x2 : x1;
+            a.y1 = y1 < y2 ? y1 : y2;
+            a.y2 = y1 < y2 ? y2 : y1;
+            fd.radius = (a.y2 - a.y1) / 3 + 4;
+            fd.opa = echelle_opa(static_cast<lv_opa_t>((kOpas[s] * opa_max) / 255u), f_eff);
+            lv_draw_fill(layer, &fd, &a);
+        }
+    };
+
+    auto tracer_fougeres = [&](int nb_seg, uint32_t col_a, uint32_t col_b, lv_opa_t opa_max) {
+        lv_draw_line_dsc_t ld;
+        lv_draw_line_dsc_init(&ld);
+        ld.width = 1;
+        ld.round_start = 1;
+        ld.round_end = 1;
+        const int lim = nb_seg < static_cast<int>(sizeof(kSegmentsGlace) / sizeof(kSegmentsGlace[0]))
+                            ? nb_seg
+                            : static_cast<int>(sizeof(kSegmentsGlace) / sizeof(kSegmentsGlace[0]));
+        for (int i = 0; i < lim; i++) {
+            const SegmentGivre& sg = kSegmentsGlace[i];
+            ld.p1.x = static_cast<lv_value_precise_t>(map_x(sg.u1));
+            ld.p1.y = static_cast<lv_value_precise_t>(map_y(sg.v1));
+            ld.p2.x = static_cast<lv_value_precise_t>(map_x(sg.u2));
+            ld.p2.y = static_cast<lv_value_precise_t>(map_y(sg.v2));
+            ld.color = lv_color_hex((i % 3 == 0) ? col_b : col_a);
+            const lv_opa_t base = static_cast<lv_opa_t>((static_cast<uint32_t>(sg.opa_rel) * opa_max) / 255u);
+            ld.opa = echelle_opa(base, f_eff);
+            lv_draw_line(layer, &ld);
+        }
+    };
+
+    auto tracer_poudrage = [&](int nb_pts, uint32_t col_a, uint32_t col_b, lv_opa_t opa_max) {
+        lv_draw_fill_dsc_t pd;
+        lv_draw_fill_dsc_init(&pd);
+        pd.radius = LV_RADIUS_CIRCLE;
+        const int lim = nb_pts < static_cast<int>(sizeof(kCristauxGivre) / sizeof(kCristauxGivre[0]))
+                            ? nb_pts
+                            : static_cast<int>(sizeof(kCristauxGivre) / sizeof(kCristauxGivre[0]));
+        for (int i = 0; i < lim; i++) {
+            const CristalGivre& c = kCristauxGivre[i];
+            const int32_t px = map_x(c.u);
+            const int32_t py = map_y(c.v);
+            const int32_t sz = (sur_tuile && c.taille > 1) ? 1 : c.taille;
+            lv_area_t pt{px, py, px + sz - 1, py + sz - 1};
+            pd.color = lv_color_hex((i % 3 == 0) ? col_b : col_a);
+            const lv_opa_t base = static_cast<lv_opa_t>((static_cast<uint32_t>(c.opa_rel) * opa_max) / 255u);
+            pd.opa = echelle_opa(base, f_eff);
+            lv_draw_fill(layer, &pd, &pt);
+        }
+    };
+
+    auto tracer_arete_coin = [&](uint32_t col, lv_opa_t opa) {
+        lv_draw_line_dsc_t ld;
+        lv_draw_line_dsc_init(&ld);
+        ld.width = 2;
+        ld.round_start = 1;
+        ld.round_end = 1;
+        ld.color = lv_color_hex(col);
+        ld.opa = echelle_opa(opa, f_eff);
+        ld.p1.x = static_cast<lv_value_precise_t>(map_x(10));
+        ld.p1.y = static_cast<lv_value_precise_t>(map_y(3));
+        ld.p2.x = static_cast<lv_value_precise_t>(map_x(62));
+        ld.p2.y = static_cast<lv_value_precise_t>(map_y(3));
+        lv_draw_line(layer, &ld);
+        ld.p1.x = static_cast<lv_value_precise_t>(map_x(3));
+        ld.p1.y = static_cast<lv_value_precise_t>(map_y(14));
+        ld.p2.x = static_cast<lv_value_precise_t>(map_x(3));
+        ld.p2.y = static_cast<lv_value_precise_t>(map_y(66));
+        lv_draw_line(layer, &ld);
+    };
+
+    switch (style) {
+        case StyleCoinNoel::GLACE:
+            // Givre polaire : voile laiteux + fougères de glace complètes + poudrage dense
+            tracer_voile(col_glace, sur_tuile ? 210 : 245);
+            tracer_fougeres(sur_tuile ? 10 : 16, col_glace, col_glace2, sur_tuile ? 165 : 195);
+            tracer_poudrage(sur_tuile ? 14 : 24, col_glace, col_glace2, sur_tuile ? 200 : 235);
+            tracer_arete_coin(col_glace, 180);
+            break;
+
+        case StyleCoinNoel::HOUX_GIVRE: {
+            // Saint-Nicolas : givre délicat + grappe de houx (2 feuilles vert sapin + 3 baies)
+            tracer_voile(col_glace, 160);
+            tracer_fougeres(sur_tuile ? 6 : 10, col_glace, UIColor.GOLD, 145);
+            tracer_poudrage(sur_tuile ? 8 : 14, col_glace, UIColor.GOLD, 175);
+            if (!haut) {
+                // 2 feuilles de houx stylisées en V depuis l'angle
+                lv_draw_line_dsc_t lf;
+                lv_draw_line_dsc_init(&lf);
+                lf.width = sur_tuile ? 4 : 6;
+                lf.round_start = 1;
+                lf.round_end = 1;
+                lf.color = lv_color_hex(UIColor.SUCCESS);
+                lf.opa = LV_OPA_90;
+                lf.p1.x = static_cast<lv_value_precise_t>(map_x(16));
+                lf.p1.y = static_cast<lv_value_precise_t>(map_y(18));
+                lf.p2.x = static_cast<lv_value_precise_t>(map_x(36));
+                lf.p2.y = static_cast<lv_value_precise_t>(map_y(14));
+                lv_draw_line(layer, &lf);
+                lf.p2.x = static_cast<lv_value_precise_t>(map_x(14));
+                lf.p2.y = static_cast<lv_value_precise_t>(map_y(44));
+                lv_draw_line(layer, &lf);
+                // 3 baies brillantes
+                lv_draw_fill_dsc_t bd;
+                lv_draw_fill_dsc_init(&bd);
+                bd.radius = LV_RADIUS_CIRCLE;
+                bd.color = lv_color_hex(UIColor.ERROR);
+                bd.opa = LV_OPA_COVER;
+                const int32_t br = sur_tuile ? 3 : 4;
+                static constexpr uint8_t kBaies[3][2] = {{14, 16}, {22, 18}, {16, 26}};
+                for (int b = 0; b < 3; b++) {
+                    const int32_t bx = map_x(kBaies[b][0]);
+                    const int32_t by = map_y(kBaies[b][1]);
+                    lv_area_t ba{bx - br, by - br, bx + br, by + br};
+                    lv_draw_fill(layer, &bd, &ba);
+                }
+            }
+            break;
+        }
+
+        case StyleCoinNoel::SUCRE_GLACE: {
+            // Sucre d'orge : glaçage sucré + 3 diagonales rouge/blanc dans le coin + sucre glace
+            tracer_voile(col_glace, 165);
+            tracer_poudrage(sur_tuile ? 10 : 18, col_glace, UIColor.ERROR, 185);
+            if (!haut) {
+                lv_draw_line_dsc_t ld;
+                lv_draw_line_dsc_init(&ld);
+                ld.width = sur_tuile ? 3 : 4;
+                ld.round_start = 1;
+                ld.round_end = 1;
+                static constexpr uint8_t kBandes[3][4] = {{12, 26, 28, 8}, {10, 44, 42, 8}, {12, 60, 56, 10}};
+                for (int b = 0; b < 3; b++) {
+                    ld.p1.x = static_cast<lv_value_precise_t>(map_x(kBandes[b][0]));
+                    ld.p1.y = static_cast<lv_value_precise_t>(map_y(kBandes[b][1]));
+                    ld.p2.x = static_cast<lv_value_precise_t>(map_x(kBandes[b][2]));
+                    ld.p2.y = static_cast<lv_value_precise_t>(map_y(kBandes[b][3]));
+                    ld.color = lv_color_hex((b % 2 == 0) ? UIColor.ERROR : couleur_neige());
+                    ld.opa = echelle_opa(b == 2 ? 120 : 185, f_eff);
+                    lv_draw_line(layer, &ld);
+                }
+            }
+            break;
+        }
+
+        case StyleCoinNoel::VITRE_CHALET:
+            // Chalet d'hiver : vitre givrée réchauffée par la lueur ambrée de la cheminée
+            tracer_voile(fond_clair ? UIColor.GOLD : UIColor.EARLY, 145);
+            tracer_voile(col_glace, 140);
+            tracer_fougeres(sur_tuile ? 8 : 13, col_glace, UIColor.GOLD, 165);
+            tracer_poudrage(sur_tuile ? 10 : 18, col_glace, UIColor.GOLD, 195);
+            tracer_arete_coin(UIColor.GOLD, 150);
+            break;
+
+        case StyleCoinNoel::FILIGRANE_OR: {
+            // Conte victorien : double filet d'angle laiton doré + givre fin + poudre d'étoiles
+            tracer_voile(col_glace, 130);
+            tracer_fougeres(sur_tuile ? 6 : 10, UIColor.GOLD, col_glace, 150);
+            tracer_poudrage(sur_tuile ? 8 : 14, UIColor.GOLD, col_glace, 185);
+            tracer_arete_coin(UIColor.GOLD, 215);
+            // Second filet intérieur raffiné
+            lv_draw_line_dsc_t ld;
+            lv_draw_line_dsc_init(&ld);
+            ld.width = 1;
+            ld.color = lv_color_hex(UIColor.GOLD);
+            ld.opa = echelle_opa(175, f_eff);
+            ld.p1.x = static_cast<lv_value_precise_t>(map_x(12));
+            ld.p1.y = static_cast<lv_value_precise_t>(map_y(12));
+            ld.p2.x = static_cast<lv_value_precise_t>(map_x(46));
+            ld.p2.y = static_cast<lv_value_precise_t>(map_y(12));
+            lv_draw_line(layer, &ld);
+            ld.p2.x = static_cast<lv_value_precise_t>(map_x(12));
+            ld.p2.y = static_cast<lv_value_precise_t>(map_y(52));
+            lv_draw_line(layer, &ld);
+            break;
+        }
+
+        case StyleCoinNoel::AUCUN:
+            break;
+    }
+}
+
+void draw_coin_noel_cb(lv_event_t* e) {
+    lv_layer_t* layer = lv_event_get_layer(e);
+    lv_obj_t* obj = static_cast<lv_obj_t*>(lv_event_get_target(e));
+    const auto* tag = static_cast<const CoinTag*>(lv_event_get_user_data(e));
+    if (layer == nullptr || obj == nullptr || tag == nullptr) return;
+    lv_area_t box;
+    lv_obj_get_coords(obj, &box);
+
+    const bool droite = (tag->flags & kCoinDroite) != 0;
+    const bool sur_tuile = (tag->flags & kCoinTuile) != 0;
+    const bool rappel_haut = (tag->flags & kCoinRappelHaut) != 0;
+
+    // L'intensité du givre suit en douceur le cycle neigeux (entre 55 % et 100 % d'amp_givre).
+    const uint32_t modul = 140u + (static_cast<uint32_t>(s_cycle_neige.niveau_tas()) * 115u) / 255u;
+    const uint8_t force = static_cast<uint8_t>((modul * s_params_noel.amp_givre) / 255u);
+
+    // Coin bas principal (exactement l'effet phare de vitre givrée dans les angles bas)
+    dessiner_coin_decor(layer, box, droite, false, sur_tuile, force);
+
+    // Sur le cadre central, léger rappel cristallin dans l'angle supérieur aussi
+    if (rappel_haut) {
+        lv_area_t haut_box = box;
+        haut_box.y2 = box.y1 + ((box.y2 - box.y1) * 55) / 100;
+        if (droite) {
+            haut_box.x1 = box.x2 - ((box.x2 - box.x1) * 65) / 100;
+        } else {
+            haut_box.x2 = box.x1 + ((box.x2 - box.x1) * 65) / 100;
+        }
+        dessiner_coin_decor(layer, haut_box, droite, true, false, static_cast<uint8_t>((force * 58u) / 100u));
+    }
+}
+
+// ─── Timer & boucle d'animation ─────────────────────────────────────────────────────
+
 void maj_etat_timer() {
     if (s_timer == nullptr) return;
-    const bool animer = s_decor_actif != DecorFete::AUCUN && s_decors_actifs && s_nb_part > 0 && s_animations == ChoixAnimations::COMPLETES && s_ecran_allume && s_page != nullptr && lv_screen_active() == s_page && !GameRegistry::any_open() && ModalRegistry::visible_name() == nullptr;
+    const bool animer = s_decor_actif != DecorFete::AUCUN && s_decors_actifs && s_nb_part > 0 &&
+                        s_animations == ChoixAnimations::COMPLETES && s_ecran_allume && s_page != nullptr &&
+                        lv_screen_active() == s_page && !GameRegistry::any_open() &&
+                        ModalRegistry::visible_name() == nullptr;
     if (animer) {
         lv_timer_resume(s_timer);
     } else {
         lv_timer_pause(s_timer);
+    }
+}
+
+void invalider_congeres() {
+    if (s_congere_centre != nullptr) lv_obj_invalidate(s_congere_centre);
+    if (s_congere_bas != nullptr) lv_obj_invalidate(s_congere_bas);
+    if (s_congere_tuiles != nullptr) lv_obj_invalidate(s_congere_tuiles);
+}
+
+void invalider_givre_coins() {
+    if (s_givre_centre_g != nullptr) lv_obj_invalidate(s_givre_centre_g);
+    if (s_givre_centre_d != nullptr) lv_obj_invalidate(s_givre_centre_d);
+    for (int i = 0; i < kMaxCoinsTuiles; i++) {
+        if (s_givre_tuiles[i] != nullptr) lv_obj_invalidate(s_givre_tuiles[i]);
     }
 }
 
@@ -136,11 +693,32 @@ void tick_cb(lv_timer_t*) {
         maj_etat_timer();
         return;
     }
-    if (!s_ecran_allume || s_animations != ChoixAnimations::COMPLETES || lv_screen_active() != s_page || GameRegistry::any_open() || ModalRegistry::visible_name() != nullptr) {
+    if (!s_ecran_allume || s_animations != ChoixAnimations::COMPLETES || lv_screen_active() != s_page ||
+        GameRegistry::any_open() || ModalRegistry::visible_name() != nullptr) {
         lv_timer_pause(s_timer);
         return;
     }
     s_tick++;
+
+    uint8_t flocons_cible = 0;
+    int8_t vent = 0;
+    if (fetes_est_noel(s_decor_actif)) {
+        s_cycle_neige.avancer();
+        flocons_cible = s_cycle_neige.flocons_actifs(s_params_noel.flocons_min, s_params_noel.flocons_max);
+        vent = s_cycle_neige.vent_x();
+
+        const uint8_t pt = s_cycle_neige.palier_tas();
+        if (pt != s_palier_tas_rendu) {
+            s_palier_tas_rendu = pt;
+            invalider_congeres();
+        }
+        const uint8_t pg = s_cycle_neige.palier_givre();
+        if (pg != s_palier_givre_rendu) {
+            s_palier_givre_rendu = pg;
+            invalider_givre_coins();
+        }
+    }
+
     for (int i = 0; i < s_nb_part; i++) {
         Particule& p = s_part[i];
         if (p.obj == nullptr) continue;
@@ -151,6 +729,38 @@ void tick_cb(lv_timer_t*) {
                 const float angle = static_cast<float>(s_tick + p.phase * 3) * 0.16f;
                 const int32_t dx = static_cast<int32_t>(std::sin(angle) * static_cast<float>(p.vx));
                 lv_obj_set_pos(p.obj, p.base_x + dx, p.cur_y);
+                break;
+            }
+            case MouvParticule::FLOCON: {
+                const bool actif = p.rayon < flocons_cible;
+                const bool cache = lv_obj_has_flag(p.obj, LV_OBJ_FLAG_HIDDEN);
+                if (cache) {
+                    if (actif) {
+                        // Réapparition naturelle en haut de l'écran quand la chute reprend
+                        p.cur_y = -8 - static_cast<int16_t>((s_tick + p.phase * 7) % 24);
+                        p.cur_x = p.base_x;
+                        lv_obj_set_pos(p.obj, p.cur_x, p.cur_y);
+                        ui_hidden(p.obj, false);
+                    }
+                    break;
+                }
+                // Vitesse verticale modulée par la profondeur et légèrement renforcée en bourrasque
+                const int16_t boost_y = (s_cycle_neige.intensite > 170 && p.plan >= 1) ? 1 : 0;
+                p.cur_y = static_cast<int16_t>(p.cur_y + p.vy + boost_y);
+                p.cur_x = static_cast<int16_t>(p.cur_x + (vent * (p.plan + 1)) / 2);
+                if (p.cur_x > s_w + 10) p.cur_x = static_cast<int16_t>(p.cur_x - s_w - 16);
+                if (p.cur_y > s_h) {
+                    if (!actif) {
+                        // Fin de chute douce en accalmie : se cache une fois arrivé en bas
+                        ui_hidden(p.obj, true);
+                        break;
+                    }
+                    p.cur_y = -10;
+                    p.cur_x = p.base_x;
+                }
+                const uint32_t idx_osc = (s_tick + p.phase * 3u) & 63u;
+                const int32_t osc = (static_cast<int32_t>(kFetesCos64[idx_osc]) - 128) * p.vx / 128;
+                lv_obj_set_pos(p.obj, p.cur_x + osc, p.cur_y);
                 break;
             }
             case MouvParticule::MONTE: {
@@ -194,6 +804,8 @@ void tick_cb(lv_timer_t*) {
     }
 }
 
+// ─── Constructeurs de décors ────────────────────────────────────────────────────────
+
 void construire_capsules(lv_obj_t* zone_vocal, bool actif) {
     if (s_capsules == nullptr) return;
     lv_obj_clean(s_capsules);
@@ -222,11 +834,51 @@ void construire_capsules(lv_obj_t* zone_vocal, bool actif) {
     ui_hidden(s_capsules, false);
 }
 
-void construire_chapeaux_neige(lv_obj_t* parent) {
-    // Fines touches de neige posées sur le bord supérieur des 5 cartes météo (y=495)
-    static constexpr int16_t kCartesX[5] = {28, 278, 528, 778, 1028};
-    for (int i = 0; i < 5; i++) {
-        creer_forme(parent, sx(kCartesX[i]), sy(492), sx(214), sy(7), 4, UIColor.TEXT_PRIMARY, LV_OPA_90);
+void construire_socle_noel(lv_obj_t* parent) {
+    // 1. Effets glace / thème dans les coins du cadre central (x 20..1260, y 333..417)
+    s_givre_centre_g = creer_zone_dessin(parent, sx(20), sy(333), sx(144), sy(84), draw_coin_noel_cb, &kTagCentreG);
+    s_givre_centre_d = creer_zone_dessin(parent, sx(1116), sy(333), sx(144), sy(84), draw_coin_noel_cb, &kTagCentreD);
+
+    // 2. Effets glace / thème dans les 2 coins bas de chacune des 5 tuiles (zones libres
+    //    autour de l'onglet température centré : tx+2..tx+54 et tx+176..tx+228, y 654..710).
+    for (int t = 0; t < 5; t++) {
+        const int32_t tx = 25 + t * 250;
+        s_givre_tuiles[t * 2] =
+            creer_zone_dessin(parent, sx(tx + 2), sy(654), sx(52), sy(56), draw_coin_noel_cb, &kTagTuileG);
+        s_givre_tuiles[t * 2 + 1] =
+            creer_zone_dessin(parent, sx(tx + 176), sy(654), sx(52), sy(56), draw_coin_noel_cb, &kTagTuileD);
+    }
+
+    // 3. Congères blanches ondulées et cycliques :
+    //    - sur le haut du cadre central (y 333, s'élève dans la bande libre 315..333)
+    s_congere_centre = creer_zone_dessin(parent, sx(22), sy(315), sx(1236), sy(26), draw_congere_centre_cb);
+    //    - sur le haut des 5 tuiles de Noël (y 435, bande unique légère 421..439)
+    s_congere_tuiles = creer_zone_dessin(parent, sx(22), sy(421), sx(1236), sy(18), draw_congere_tuiles_cb);
+    //    - tout en bas de l'écran (y 698..720, congères plus hautes entre les tuiles)
+    s_congere_bas = creer_zone_dessin(parent, 0, sy(698), s_w, s_h - sy(698), draw_congere_bas_cb);
+}
+
+void construire_flocons_noel(lv_obj_t* parent, uint8_t nb_max) {
+    // 22 couloirs répartis sur toute la largeur, 3 plans de profondeur (parallaxe)
+    static constexpr int16_t kX[22] = {18, 92, 164, 248, 326, 412, 456, 512, 598, 668, 748,
+                                       838, 892, 956, 1016, 1088, 1154, 1218, 1264, 128, 628, 1118};
+    static constexpr int16_t kY[22] = {24, 156, 78, 290, 198, 52, 360, 120, 480, 242, 410,
+                                       88, 530, 174, 322, 62, 450, 214, 134, 590, 624, 560};
+    const uint8_t init_actifs = s_cycle_neige.flocons_actifs(s_params_noel.flocons_min, nb_max);
+    const uint32_t col_clair = couleur_neige();
+    const uint32_t col_reflet = couleur_neige_ombre();
+
+    for (uint8_t i = 0; i < nb_max && i < 22; i++) {
+        const uint8_t plan = static_cast<uint8_t>(i % 3);  // 0 = loin, 1 = moyen, 2 = proche
+        const int32_t sz = plan == 0 ? 3 : (plan == 1 ? 5 : 7);
+        const lv_opa_t opa = plan == 0 ? LV_OPA_50 : (plan == 1 ? LV_OPA_80 : LV_OPA_COVER);
+        const uint32_t col = (i % 5 == 0) ? col_reflet : col_clair;
+        const int16_t px = static_cast<int16_t>(sx(kX[i]));
+        const int16_t py = static_cast<int16_t>(sy(kY[i]));
+        lv_obj_t* f = creer_forme(parent, px, py, sz, sz, LV_RADIUS_CIRCLE, col, opa);
+        if (i >= init_actifs) ui_hidden(f, true);
+        ajouter_particule(f, MouvParticule::FLOCON, px, py, static_cast<int8_t>(4 + plan * 3),
+                          static_cast<int8_t>(1 + plan), static_cast<uint8_t>(i * 3), nullptr, i, plan);
     }
 }
 
@@ -235,26 +887,14 @@ void construire_guirlande(lv_obj_t* parent, bool chaude) {
     creer_forme(parent, sx(10), sy(3), sx(1260), 2, 1, UIColor.GLASS_RIM, LV_OPA_60);
     static constexpr int16_t kAmpX[12] = {30, 110, 195, 280, 365, 425, 855, 925, 1005, 1085, 1165, 1245};
     for (int i = 0; i < 12; i++) {
-        const uint32_t col = chaude
-                                 ? ((i % 3 == 0) ? UIColor.GOLD : (i % 3 == 1 ? UIColor.EARLY : UIColor.TEXT_PRIMARY))
-                                 : ((i % 4 == 0) ? UIColor.GOLD : (i % 4 == 1 ? UIColor.ERROR : (i % 4 == 2 ? UIColor.SUCCESS : UIColor.TEXT_PRIMARY)));
+        const uint32_t col =
+            chaude ? ((i % 3 == 0) ? UIColor.GOLD : (i % 3 == 1 ? UIColor.EARLY : couleur_neige()))
+                   : ((i % 4 == 0) ? UIColor.GOLD
+                                   : (i % 4 == 1 ? UIColor.ERROR
+                                                 : (i % 4 == 2 ? UIColor.SUCCESS : couleur_neige())));
         lv_obj_t* amp = creer_forme(parent, sx(kAmpX[i]), sy(5 + (i % 2) * 3), 10, 10, 5, col, LV_OPA_COVER);
         ajouter_particule(amp, MouvParticule::SCINTILLE, sx(kAmpX[i]), sy(5 + (i % 2) * 3), 0, 0,
                           static_cast<uint8_t>(i * 2));
-    }
-}
-
-void construire_flocons(lv_obj_t* parent, int nb) {
-    // Couloirs dégagés : marges gauche/droite, entre colonnes et bas
-    static constexpr int16_t kX[14] = {14, 145, 315, 418, 434, 845, 862, 1015, 1140, 1262, 252, 505, 758, 1008};
-    static constexpr int16_t kY[14] = {40, 180, 90, 260, 140, 60, 220, 110, 300, 170, 460, 540, 490, 610};
-    for (int i = 0; i < nb && i < 14; i++) {
-        const int32_t sz = (i % 3 == 0) ? 9 : ((i % 3 == 1) ? 7 : 5);
-        const uint32_t col = (i % 4 == 0) ? UIColor.INFO : UIColor.TEXT_PRIMARY;
-        lv_obj_t* f = creer_forme(parent, sx(kX[i]), sy(kY[i]), sz, sz, sz / 2, col, LV_OPA_90);
-        ajouter_particule(f, MouvParticule::TOMBE, sx(kX[i]), sy(kY[i]),
-                          static_cast<int8_t>(5 + (i % 4) * 2), static_cast<int8_t>(2 + (i % 3)),
-                          static_cast<uint8_t>(i * 3));
     }
 }
 
@@ -309,10 +949,10 @@ void construire_anniversaire(lv_obj_t* parent) {
         const int32_t by = sy(kBY[i]);
         lv_obj_t* ballon = creer_forme(parent, bx, by, sx(24), sy(30), 14, col, LV_OPA_COVER);
         lv_obj_set_style_border_width(ballon, 2, LV_PART_MAIN);
-        lv_obj_set_style_border_color(ballon, lv_color_hex(UIColor.TEXT_PRIMARY), LV_PART_MAIN);
+        lv_obj_set_style_border_color(ballon, lv_color_hex(couleur_neige()), LV_PART_MAIN);
         lv_obj_set_style_border_opa(ballon, LV_OPA_70, LV_PART_MAIN);
         // Petit reflet brillant sur le ballon
-        creer_forme(ballon, 5, 6, 5, 7, 3, UIColor.TEXT_PRIMARY, LV_OPA_80);
+        creer_forme(ballon, 5, 6, 5, 7, 3, couleur_neige(), LV_OPA_80);
         // Ficelle sous le ballon
         lv_obj_t* ficelle = creer_forme(parent, bx + sx(11), by + sy(30), 2, sy(24), 1, UIColor.GOLD, LV_OPA_80);
         ajouter_particule(ballon, MouvParticule::FLOTTE, bx, by, 0, static_cast<int8_t>(6 + (i % 2) * 3),
@@ -326,9 +966,8 @@ void construire_anniversaire(lv_obj_t* parent) {
         const int32_t w = (i % 2 == 0) ? 10 : 7;
         const int32_t h = (i % 2 == 0) ? 6 : 10;
         lv_obj_t* conf = creer_forme(parent, sx(kCX[i]), sy(kCY[i]), w, h, 2, col, LV_OPA_COVER);
-        ajouter_particule(conf, MouvParticule::TOMBE, sx(kCX[i]), sy(kCY[i]),
-                          static_cast<int8_t>(6 + (i % 3) * 3), static_cast<int8_t>(3 + (i % 3)),
-                          static_cast<uint8_t>(i * 2));
+        ajouter_particule(conf, MouvParticule::TOMBE, sx(kCX[i]), sy(kCY[i]), static_cast<int8_t>(6 + (i % 3) * 3),
+                          static_cast<int8_t>(3 + (i % 3)), static_cast<uint8_t>(i * 2));
     }
     // 4. 4 étoiles scintillantes encadrant l'horloge
     static constexpr int16_t kSX[4] = {448, 824, 448, 824};
@@ -345,50 +984,65 @@ void construire_anniversaire(lv_obj_t* parent) {
 void construire_decors(DecorFete decor) {
     if (s_decors == nullptr) return;
     lv_obj_clean(s_decors);
+    reinitialiser_refs_noel();
     s_nb_part = 0;
     s_tick = 0;
+    s_params_noel = fetes_params_noel(decor);
+    if (fetes_est_noel(decor)) {
+        s_cycle_neige.reinitialiser();
+        s_palier_tas_rendu = s_cycle_neige.palier_tas();
+        s_palier_givre_rendu = s_cycle_neige.palier_givre();
+    }
     if (decor == DecorFete::AUCUN || !s_decors_actifs) {
         ui_hidden(s_decors, true);
         return;
     }
     switch (decor) {
         case DecorFete::SAINT_NICOLAS:
+            construire_socle_noel(s_decors);
             construire_guirlande(s_decors, false);
-            construire_flocons(s_decors, 10);
-            construire_chapeaux_neige(s_decors);
+            construire_flocons_noel(s_decors, s_params_noel.flocons_max);
             break;
         case DecorFete::SUCRE_ORGE: {
+            construire_socle_noel(s_decors);
             // Ruban sucre d'orge alterné rouge/blanc en haut
             for (int i = 0; i < 24; i++) {
-                const uint32_t col = (i % 2 == 0) ? UIColor.ERROR : UIColor.TEXT_PRIMARY;
+                const uint32_t col = (i % 2 == 0) ? UIColor.ERROR : couleur_neige();
                 creer_forme(s_decors, sx(8 + i * 53), sy(3), sx(40), sy(7), 3, col, LV_OPA_COVER);
             }
-            construire_eclats(s_decors, 10, UIColor.ACCENT, UIColor.TEXT_PRIMARY);
+            construire_eclats(s_decors, 6, UIColor.ACCENT, couleur_neige());
+            construire_flocons_noel(s_decors, s_params_noel.flocons_max);
             break;
         }
         case DecorFete::CHALET:
+            construire_socle_noel(s_decors);
             construire_guirlande(s_decors, true);
-            // Braises dorées qui montent doucement
-            for (int i = 0; i < 8; i++) {
-                static constexpr int16_t kEX[8] = {16, 260, 424, 520, 760, 854, 1040, 1258};
-                static constexpr int16_t kEY[8] = {640, 520, 440, 680, 600, 480, 660, 540};
+            // 6 braises dorées qui montent doucement + neige cyclique dehors
+            for (int i = 0; i < 6; i++) {
+                static constexpr int16_t kEX[6] = {16, 260, 424, 760, 1040, 1258};
+                static constexpr int16_t kEY[6] = {640, 520, 440, 600, 660, 540};
                 lv_obj_t* b = creer_forme(s_decors, sx(kEX[i]), sy(kEY[i]), 6, 6, 3,
                                           (i % 2 == 0) ? UIColor.GOLD : UIColor.EARLY, LV_OPA_90);
-                ajouter_particule(b, MouvParticule::MONTE, sx(kEX[i]), sy(kEY[i]),
-                                  4, static_cast<int8_t>(2 + (i % 2)), static_cast<uint8_t>(i * 3));
+                ajouter_particule(b, MouvParticule::MONTE, sx(kEX[i]), sy(kEY[i]), 4, static_cast<int8_t>(2 + (i % 2)),
+                                  static_cast<uint8_t>(i * 3));
             }
+            construire_flocons_noel(s_decors, s_params_noel.flocons_max);
             break;
         case DecorFete::GIVRE:
-            construire_flocons(s_decors, 14);
-            construire_chapeaux_neige(s_decors);
+            construire_socle_noel(s_decors);
+            construire_flocons_noel(s_decors, s_params_noel.flocons_max);
             break;
         case DecorFete::VICTORIEN:
+            construire_socle_noel(s_decors);
             construire_coins_cadre(s_decors, true);
-            construire_eclats(s_decors, 8, UIColor.GOLD, UIColor.GLASS_RIM);
+            construire_eclats(s_decors, 6, UIColor.GOLD, UIColor.GLASS_RIM);
+            construire_flocons_noel(s_decors, s_params_noel.flocons_max);
             break;
         case DecorFete::CHAMPAGNE: {
-            static constexpr int16_t kBX[14] = {16, 48, 250, 418, 434, 505, 760, 846, 862, 1012, 1244, 1262, 145, 1140};
-            static constexpr int16_t kBY[14] = {650, 480, 590, 320, 190, 670, 540, 290, 140, 610, 520, 340, 410, 660};
+            static constexpr int16_t kBX[14] = {16, 48, 250, 418, 434, 505, 760,
+                                                846, 862, 1012, 1244, 1262, 145, 1140};
+            static constexpr int16_t kBY[14] = {650, 480, 590, 320, 190, 670, 540,
+                                                290, 140, 610, 520, 340, 410, 660};
             for (int i = 0; i < 14; i++) {
                 const int32_t d = 6 + (i % 3) * 3;
                 lv_obj_t* b = creer_forme(s_decors, sx(kBX[i]), sy(kBY[i]), d, d, d / 2, UIColor.GOLD, LV_OPA_20);
@@ -396,8 +1050,8 @@ void construire_decors(DecorFete decor) {
                 lv_obj_set_style_border_color(b, lv_color_hex((i % 3 == 0) ? UIColor.TEXT_PRIMARY : UIColor.GOLD),
                                               LV_PART_MAIN);
                 lv_obj_set_style_border_opa(b, LV_OPA_90, LV_PART_MAIN);
-                ajouter_particule(b, MouvParticule::MONTE, sx(kBX[i]), sy(kBY[i]),
-                                  3, static_cast<int8_t>(2 + (i % 3)), static_cast<uint8_t>(i * 3));
+                ajouter_particule(b, MouvParticule::MONTE, sx(kBX[i]), sy(kBY[i]), 3, static_cast<int8_t>(2 + (i % 3)),
+                                  static_cast<uint8_t>(i * 3));
             }
             break;
         }
@@ -428,15 +1082,16 @@ void construire_decors(DecorFete decor) {
             construire_eclats(s_decors, 12, UIColor.TEXT_PRIMARY, UIColor.ACCENT);
             break;
         case DecorFete::CUVEE_ROSEE: {
-            static constexpr int16_t kRX[14] = {18, 125, 255, 418, 434, 515, 765, 846, 862, 1015, 1150, 1254, 340, 940};
-            static constexpr int16_t kRY[14] = {45, 160, 520, 80, 270, 460, 580, 120, 310, 490, 210, 390, 620, 660};
+            static constexpr int16_t kRX[14] = {18, 125, 255, 418, 434, 515, 765,
+                                                846, 862, 1015, 1150, 1254, 340, 940};
+            static constexpr int16_t kRY[14] = {45, 160, 520, 80, 270, 460, 580,
+                                                120, 310, 490, 210, 390, 620, 660};
             for (int i = 0; i < 14; i++) {
-                const uint32_t col = (i % 3 == 0) ? UIColor.GOLD
-                                                  : ((i % 3 == 1) ? UIColor.WARM_PINK : UIColor.ACCENT);
+                const uint32_t col =
+                    (i % 3 == 0) ? UIColor.GOLD : ((i % 3 == 1) ? UIColor.WARM_PINK : UIColor.ACCENT);
                 lv_obj_t* c = creer_forme(s_decors, sx(kRX[i]), sy(kRY[i]), 10, 5, 2, col, LV_OPA_90);
-                ajouter_particule(c, MouvParticule::TOMBE, sx(kRX[i]), sy(kRY[i]),
-                                  static_cast<int8_t>(5 + (i % 3) * 2), static_cast<int8_t>(2 + (i % 2)),
-                                  static_cast<uint8_t>(i * 3));
+                ajouter_particule(c, MouvParticule::TOMBE, sx(kRX[i]), sy(kRY[i]), static_cast<int8_t>(5 + (i % 3) * 2),
+                                  static_cast<int8_t>(2 + (i % 2)), static_cast<uint8_t>(i * 3));
             }
             break;
         }
@@ -483,8 +1138,8 @@ void fetes_appliquer(lv_obj_t* page_main, lv_obj_t* ancre_popups, lv_obj_t* zone
     s_decor_actif = fetes_decor_du_theme(theme_index_actif());
     construire_decors(s_decor_actif);
     maj_etat_timer();
-    ESP_LOGD("tab5.fetes", "Decor=%d capsules=%d anim=%d",
-             static_cast<int>(s_decor_actif), besoin_capsules ? 1 : 0, s_nb_part);
+    ESP_LOGD("tab5.fetes", "Decor=%d capsules=%d anim=%d", static_cast<int>(s_decor_actif), besoin_capsules ? 1 : 0,
+             s_nb_part);
 }
 
 void fetes_etat_ecran(ChoixAnimations animations, bool ecran_allume) {
