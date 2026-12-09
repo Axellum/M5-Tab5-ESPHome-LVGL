@@ -68,6 +68,19 @@ def chemin_sur(chemin: str) -> bool:
             and len(p.parts) >= 2 and p.parts[0] in RACINES)
 
 
+def version_embarquee(dossier: Path) -> str | None:
+    """Version écrite dans fichiers/MANIFESTE.json sur le disque, ou None si absent / illisible."""
+    manifeste = dossier / MANIFESTE
+    if not manifeste.is_file():
+        return None
+    try:
+        donnees = json.loads(manifeste.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    version = donnees.get("version") if isinstance(donnees, dict) else None
+    return version.strip() if isinstance(version, str) and version.strip() else None
+
+
 def lire_embarques(dossier: Path) -> dict[str, bytes]:
     """{chemin dans l'archive : contenu} d'après fichiers/MANIFESTE.json ; {} sans manifeste
     (intégration copiée depuis le dépôt, sans les fichiers d'une release)."""

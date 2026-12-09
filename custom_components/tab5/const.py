@@ -24,6 +24,9 @@ MODELE_TABLETTE = "tab5-ha-hmi"
 CAPTEUR_VERSION = "sensor.tab5_version_des_fichiers_ha"
 PACKAGE_TEMOIN = "tab5_health"
 ATTENTE_CAPTEUR_S = 20
+# Vérification périodique de fichiers/MANIFESTE.json sur le disque (repli si HACS / le
+# Marketplace met à jour custom_components/tab5/ sans changer une entité update.*).
+VERIF_DISQUE_S = 60
 
 STOCKAGE_CLE = "tab5.fichiers"
 STOCKAGE_VERSION = 1
@@ -35,6 +38,9 @@ ISSUE_FICHIERS_ABSENTS = "fichiers_absents"
 ISSUE_CONFIGURATION = "configuration_invalide"
 ISSUE_PACKAGES = "packages_absents"
 ISSUE_REDEMARRAGE = "redemarrage_requis"
+# Une nouvelle version de l'intégration est arrivée sur le disque (HACS / Marketplace)
+# pendant que l'ancienne tourne encore : redémarrage requis avant de poser ses fichiers.
+ISSUE_REDEMARRAGE_MAJ = "redemarrage_mise_a_jour"
 # Fichiers du Tab5 déjà là (copiés à la main) et différents, remplacés : persistante, elle
 # reste après un redémarrage jusqu'à ce que l'utilisateur la valide.
 ISSUE_REMPLACES = "fichiers_remplaces"

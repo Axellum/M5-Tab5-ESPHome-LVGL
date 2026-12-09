@@ -129,6 +129,7 @@ def test_traductions_completes():
     issues = {v for k, v in vars(const).items() if k.startswith("ISSUE_")}
     assert set(en["issues"]) == issues, "une réparation par constante ISSUE_*"
     assert set(en["issues"][const.ISSUE_REDEMARRAGE]["fix_flow"]["error"]) == {const.ISSUE_CONFIGURATION}
+    assert set(en["issues"][const.ISSUE_REDEMARRAGE_MAJ]["fix_flow"]["error"]) == {const.ISSUE_CONFIGURATION}
     parametres = {const.ISSUE_PACKAGES: set(), const.ISSUE_CONFIGURATION: {"version", "signaler"},
                   const.ISSUE_REMPLACES: {"fichiers", "sauvegarde"},
                   const.ISSUE_FIRMWARE: {"version", "essais"},
@@ -473,6 +474,14 @@ def test_archive_hacs(tmp_path):
         z.extractall(tmp_path / "custom_components" / "tab5")
     lus = installation.lire_embarques(tmp_path / "custom_components" / "tab5" / "fichiers")
     assert lus == _embarques("9.9.9")
+    assert installation.version_embarquee(tmp_path / "custom_components" / "tab5" / "fichiers") == "9.9.9"
+    assert installation.version_embarquee(tmp_path / "absent") is None
+    mauvais = tmp_path / "mauvais"
+    mauvais.mkdir()
+    (mauvais / installation.MANIFESTE).write_text("{pas du json", encoding="utf-8")
+    assert installation.version_embarquee(mauvais) is None
+    (mauvais / installation.MANIFESTE).write_text(json.dumps({"version": "  "}), encoding="utf-8")
+    assert installation.version_embarquee(mauvais) is None
     assert archive_hacs.construire("9.9.9", tmp_path / "bis").read_bytes() == archive.read_bytes(), \
         "archive reproductible"
 
@@ -498,6 +507,8 @@ def test_messages(langue, mot):
     assert "tab5_reveil" in texte
     titre, texte = messages.firmware_lance(langue, "3.8.0")
     assert "3.8.0" in texte
+    titre, texte = messages.redemarrage_mise_a_jour(langue, "3.12.0")
+    assert "3.12.0" in titre and "3.12.0" in texte
 
 
 def test_yaml_des_packages_lisible_par_le_plan():

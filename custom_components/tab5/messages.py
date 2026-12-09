@@ -73,6 +73,9 @@ TEXTES: dict[str, dict[str, str]] = {
         "fw_titre": "Tab5 : mise à jour de la tablette",
         "fw_texte": "Les fichiers Home Assistant sont en place : la tablette passe en {version}. "
                     "Elle redémarre toute seule dans quelques minutes.",
+        "maj_redemarrer_titre": "Tab5 : redémarrage requis ({version})",
+        "maj_redemarrer_texte": "L'intégration Tab5 {version} est téléchargée. Redémarrez Home Assistant "
+                                "(Paramètres → Système → Corrections) pour mettre à jour les fichiers du Tab5.",
     },
     "en": {
         "inst_titre": "Tab5: Home Assistant files {version}",
@@ -119,6 +122,9 @@ TEXTES: dict[str, dict[str, str]] = {
         "fw_titre": "Tab5: tablet update",
         "fw_texte": "The Home Assistant files are in place: the tablet is updating to {version}. "
                     "It restarts by itself in a few minutes.",
+        "maj_redemarrer_titre": "Tab5: restart required ({version})",
+        "maj_redemarrer_texte": "The Tab5 integration {version} has been downloaded. Restart Home Assistant "
+                                "(Settings → System → Repairs) to update the Tab5 files.",
     },
     "de": {
         "inst_titre": "Tab5: Home-Assistant-Dateien {version}",
@@ -166,6 +172,9 @@ TEXTES: dict[str, dict[str, str]] = {
         "fw_titre": "Tab5: Aktualisierung des Tablets",
         "fw_texte": "Die Home-Assistant-Dateien sind installiert: Das Tablet wechselt auf {version}. "
                     "Es startet in einigen Minuten von selbst neu.",
+        "maj_redemarrer_titre": "Tab5: Neustart erforderlich ({version})",
+        "maj_redemarrer_texte": "Die Tab5-Integration {version} wurde heruntergeladen. Starten Sie Home Assistant "
+                                "neu (Einstellungen → System → Reparaturen), um die Tab5-Dateien zu aktualisieren.",
     },
     "nl": {
         "inst_titre": "Tab5: Home Assistant-bestanden {version}",
@@ -212,6 +221,9 @@ TEXTES: dict[str, dict[str, str]] = {
         "fw_titre": "Tab5: update van de tablet",
         "fw_texte": "De Home Assistant-bestanden staan op hun plaats: de tablet gaat naar {version}. "
                     "Hij herstart vanzelf over enkele minuten.",
+        "maj_redemarrer_titre": "Tab5: herstart vereist ({version})",
+        "maj_redemarrer_texte": "De Tab5-integratie {version} is gedownload. Herstart Home Assistant "
+                                "(Instellingen → Systeem → Reparaties) om de Tab5-bestanden bij te werken.",
     },
     "es": {
         "inst_titre": "Tab5: archivos de Home Assistant {version}",
@@ -258,6 +270,9 @@ TEXTES: dict[str, dict[str, str]] = {
         "fw_titre": "Tab5: actualización de la tableta",
         "fw_texte": "Los archivos de Home Assistant están instalados: la tableta pasa a {version}. "
                     "Se reinicia sola en unos minutos.",
+        "maj_redemarrer_titre": "Tab5: reinicio necesario ({version})",
+        "maj_redemarrer_texte": "Se ha descargado la integración Tab5 {version}. Reinicie Home Assistant "
+                                "(Ajustes → Sistema → Reparaciones) para actualizar los archivos del Tab5.",
     },
     "it": {
         "inst_titre": "Tab5: file di Home Assistant {version}",
@@ -304,6 +319,9 @@ TEXTES: dict[str, dict[str, str]] = {
         "fw_titre": "Tab5: aggiornamento del tablet",
         "fw_texte": "I file di Home Assistant sono installati: il tablet passa alla {version}. "
                     "Si riavvia da solo tra qualche minuto.",
+        "maj_redemarrer_titre": "Tab5: riavvio richiesto ({version})",
+        "maj_redemarrer_texte": "L'integrazione Tab5 {version} è stata scaricata. Riavvia Home Assistant "
+                                "(Impostazioni → Sistema → Riparazioni) per aggiornare i file del Tab5.",
     },
     "tr": {
         "inst_titre": "Tab5: Home Assistant dosyaları {version}",
@@ -349,6 +367,9 @@ TEXTES: dict[str, dict[str, str]] = {
         "fw_titre": "Tab5: tablet güncellemesi",
         "fw_texte": "Home Assistant dosyaları yerinde: tablet {version} sürümüne geçiyor. "
                     "Birkaç dakika içinde kendiliğinden yeniden başlar.",
+        "maj_redemarrer_titre": "Tab5: yeniden başlatma gerekli ({version})",
+        "maj_redemarrer_texte": "Tab5 {version} entegrasyonu indirildi. Tab5 dosyalarını güncellemek için "
+                                "Home Assistant'ı yeniden başlatın (Ayarlar → Sistem → Onarımlar).",
     },
 }
 
@@ -420,3 +441,9 @@ def firmware_lance(langue: str | None, version: str) -> tuple[str, str]:
     """(titre, message) quand la mise à jour de la tablette est lancée."""
     t = _t(langue)
     return t["fw_titre"], t["fw_texte"].format(version=version)
+
+
+def redemarrage_mise_a_jour(langue: str | None, version: str) -> tuple[str, str]:
+    """(titre, message) quand une nouvelle version de l'intégration attend un redémarrage."""
+    t = _t(langue)
+    return t["maj_redemarrer_titre"].format(version=version), t["maj_redemarrer_texte"].format(version=version)
