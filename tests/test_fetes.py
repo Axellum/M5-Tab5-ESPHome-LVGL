@@ -142,9 +142,12 @@ def test_logique_neige_cyclique_et_decors_noel():
     assert len(paliers_tas) >= 10
     assert len(paliers_givre) >= 4
 
-    # 4. Feux d'artifice vectoriels sur Anniversaire et les 5 thèmes Nouvel An
-    assert "fetes_nb_gerbes" in logique and "kFetesDir12" in logique
-    assert "draw_gerbe_cb" in cpp and "construire_gerbes_artifice" in cpp
+    # 4. Feux d'artifice pyrotechniques aléatoires sur Anniversaire et les 5 thèmes Nouvel An
+    assert "fetes_nb_gerbes" in logique and "kFetesDir16" in logique and "fetes_tirer_slot" in logique
+    assert "draw_artifice_cb" in cpp and "lv_obj_invalidate_area" in cpp
+    for t_art in ("CHRYSANTHEME", "SAULE_PLEUREUR", "ANNEAU_DOUBLE", "CRACKLING", "FONTAINE_SOL"):
+        assert f"TypeArtifice::{t_art}" in logique
+        assert f"TypeArtifice::{t_art}" in cpp
     for theme_art in ("ARTIFICE", "ANNIVERSAIRE", "CHAMPAGNE", "ART_DECO", "MIROIR", "CUVEE_ROSEE"):
         assert f"DecorFete::{theme_art}" in logique
 

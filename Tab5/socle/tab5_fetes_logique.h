@@ -71,27 +71,133 @@ inline bool fetes_est_noel(DecorFete decor) {
            decor == DecorFete::GIVRE || decor == DecorFete::VICTORIEN;
 }
 
-// Nombre de gerbes de feu d'artifice vectorielles (Anniversaire + les 5 thèmes Nouvel An).
+// Types d'effets pyrotechniques tirés aléatoirement sur Anniversaire et Nouvel An.
+enum class TypeArtifice : uint8_t {
+    CHRYSANTHEME = 0,   // 16 rayons en double couronne avec traînées longues
+    SAULE_PLEUREUR,     // 14 longues mèches retombantes et scintillantes
+    ANNEAU_DOUBLE,      // double anneau concentrique bicolore (16 + 10 perles)
+    CRACKLING,          // 10 rayons puissants terminés en micro-éclats crépitants
+    FONTAINE_SOL,       // gerbe volcanique au sol (14 jets paraboliques en éventail)
+};
+
+// Nombre de slots pyrotechniques simultanés (Anniversaire + les 5 thèmes Nouvel An).
 inline uint8_t fetes_nb_gerbes(DecorFete decor) {
     switch (decor) {
-        case DecorFete::ARTIFICE: return 4;
-        case DecorFete::ANNIVERSAIRE:
+        case DecorFete::ARTIFICE: return 7;      // 5 fusées du sol + 2 fontaines au sol
+        case DecorFete::ANNIVERSAIRE: return 5;  // 4 fusées du sol + 1 fontaine au sol
         case DecorFete::CHAMPAGNE:
         case DecorFete::ART_DECO:
         case DecorFete::MIROIR:
-        case DecorFete::CUVEE_ROSEE: return 2;
+        case DecorFete::CUVEE_ROSEE: return 4;   // 3 fusées du sol + 1 fontaine au sol
         default: return 0;
     }
 }
 
-// 12 directions radiales espacées de 30 deg (cos*100, sin*100) en Flash : zéro trigonométrie
-// flottante lors du dessin LV_EVENT_DRAW_MAIN des gerbes de feu d'artifice.
+// Nombre de slots dédiés aux fontaines au sol dans les N slots ci-dessus.
+inline uint8_t fetes_nb_fontaines_sol(DecorFete decor) {
+    switch (decor) {
+        case DecorFete::ARTIFICE: return 2;
+        case DecorFete::ANNIVERSAIRE:
+        case DecorFete::CHAMPAGNE:
+        case DecorFete::ART_DECO:
+        case DecorFete::MIROIR:
+        case DecorFete::CUVEE_ROSEE: return 1;
+        default: return 0;
+    }
+}
+
+// 16 directions radiales espacées de 22,5 deg (cos*100, sin*100) en Flash : zéro trigonométrie
+// flottante lors du dessin LV_EVENT_DRAW_MAIN des feux d'artifice.
 // clang-format off
-inline constexpr int8_t kFetesDir12[12][2] = {
-    {100, 0}, {87, 50}, {50, 87}, {0, 100}, {-50, 87}, {-87, 50},
-    {-100, 0}, {-87, -50}, {-50, -87}, {0, -100}, {50, -87}, {87, -50},
+inline constexpr int8_t kFetesDir16[16][2] = {
+    {100, 0},   {92, 38},   {71, 71},   {38, 92},
+    {0, 100},   {-38, 92},  {-71, 71},  {-92, 38},
+    {-100, 0},  {-92, -38}, {-71, -71}, {-38, -92},
+    {0, -100},  {38, -92},  {71, -71},  {92, -38},
 };
 // clang-format on
+
+// Générateur pseudo-aléatoire rapide xorshift32 (zéro dépendance, déterministe pour tests).
+inline uint32_t fetes_rand(uint32_t& etat) {
+    uint32_t x = etat != 0u ? etat : 0x6D2B79F5u;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    etat = x;
+    return x;
+}
+
+inline int32_t fetes_rand_plage(uint32_t& etat, int32_t lo, int32_t hi) {
+    if (hi <= lo) return lo;
+    const uint32_t span = static_cast<uint32_t>(hi - lo + 1);
+    return lo + static_cast<int32_t>(fetes_rand(etat) % span);
+}
+
+// État d'un tir pyrotechnique aléatoire en coordonnées logiques 1280×720.
+struct FetesSlotArtifice {
+    TypeArtifice type = TypeArtifice::CHRYSANTHEME;
+    int16_t x_sol = 640;       // point de départ au sol (y = 720)
+    int16_t x_cible = 640;     // point d'explosion en X (trajectoire oblique)
+    int16_t y_cible = 180;     // hauteur d'explosion (75..370) ou hauteur panache fontaine
+    uint8_t rayon = 84;        // volume de l'explosion (62..112 px)
+    uint8_t duree_montee = 8;  // pas de montée depuis le sol (0 pour fontaine)
+    uint8_t duree_eclat = 18;  // pas d'explosion ou de durée de fontaine
+    uint8_t duree_pause = 6;   // pas de repos aléatoire avant le tir suivant
+    uint8_t age = 0;           // compteur dans [0 .. montee + eclat + pause)
+    uint8_t pal_idx = 0;       // index de combinaison de couleurs
+    uint8_t angle_ofs = 0;     // décalage d'orientation aléatoire (0..15)
+    bool dedie_fontaine = false;
+
+    uint16_t duree_totale() const {
+        return static_cast<uint16_t>(duree_montee) + static_cast<uint16_t>(duree_eclat) +
+               static_cast<uint16_t>(duree_pause);
+    }
+
+    bool est_actif() const { return age < static_cast<uint16_t>(duree_montee) + static_cast<uint16_t>(duree_eclat); }
+};
+
+inline void fetes_tirer_slot(FetesSlotArtifice& s, uint32_t& rng, bool dedie_fontaine) {
+    s.dedie_fontaine = dedie_fontaine;
+    s.age = 0;
+    s.pal_idx = static_cast<uint8_t>(fetes_rand(rng) & 0xFFu);
+    s.angle_ofs = static_cast<uint8_t>(fetes_rand(rng) & 15u);
+
+    // 100 % fontaine sur les slots dédiés + 15 % de chance sur un slot libre pour varier encore
+    const bool fontaine = dedie_fontaine || ((fetes_rand(rng) % 20u) < 3u);
+    if (fontaine) {
+        s.type = TypeArtifice::FONTAINE_SOL;
+        s.x_sol = static_cast<int16_t>(fetes_rand_plage(rng, 84, 1196));
+        s.x_cible = s.x_sol;
+        s.y_cible = static_cast<int16_t>(fetes_rand_plage(rng, 110, 178));  // hauteur du panache au sol
+        s.rayon = static_cast<uint8_t>(fetes_rand_plage(rng, 48, 72));      // demi-largeur du panache
+        s.duree_montee = 0;
+        s.duree_eclat = static_cast<uint8_t>(fetes_rand_plage(rng, 18, 28));
+        s.duree_pause = static_cast<uint8_t>(fetes_rand_plage(rng, 6, 18));
+        return;
+    }
+
+    // Fusée partant du sol avec trajectoire oblique, hauteur et volume variés
+    static constexpr TypeArtifice kTypesFusee[4] = {
+        TypeArtifice::CHRYSANTHEME,
+        TypeArtifice::SAULE_PLEUREUR,
+        TypeArtifice::ANNEAU_DOUBLE,
+        TypeArtifice::CRACKLING,
+    };
+    s.type = kTypesFusee[fetes_rand(rng) & 3u];
+    s.x_sol = static_cast<int16_t>(fetes_rand_plage(rng, 90, 1190));
+    const int32_t derive = fetes_rand_plage(rng, -190, 190);
+    int32_t xc = static_cast<int32_t>(s.x_sol) + derive;
+    if (xc < 110) xc = 110;
+    if (xc > 1170) xc = 1170;
+    s.x_cible = static_cast<int16_t>(xc);
+    s.y_cible = static_cast<int16_t>(fetes_rand_plage(rng, 78, 365));
+    s.rayon = static_cast<uint8_t>(fetes_rand_plage(rng, 64, 112));
+    // Montée proportionnelle à la hauteur parcourue (6..10 pas → ~0,8..1,3 s)
+    const int32_t dist_y = 720 - static_cast<int32_t>(s.y_cible);
+    s.duree_montee = static_cast<uint8_t>(5 + (dist_y * 5) / 650);
+    s.duree_eclat = static_cast<uint8_t>(fetes_rand_plage(rng, 15, 22));
+    s.duree_pause = static_cast<uint8_t>(fetes_rand_plage(rng, 3, 13));
+}
 
 inline FetesParamsNoel fetes_params_noel(DecorFete decor) {
     // Plafond <= 12 flocons actifs : 12 * 2 = 24 zones sales < LV_INV_BUF_SIZE (32),
