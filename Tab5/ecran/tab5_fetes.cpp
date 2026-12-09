@@ -172,7 +172,7 @@ inline uint32_t couleur_neige_ombre() {
 
 inline lv_opa_t echelle_opa(lv_opa_t base, uint8_t facteur_255) {
     const uint32_t v = (static_cast<uint32_t>(base) * static_cast<uint32_t>(facteur_255)) / 255u;
-    return v > LV_OPA_COVER ? LV_OPA_COVER : static_cast<lv_opa_t>(v);
+    return v > LV_OPA_COVER ? static_cast<lv_opa_t>(LV_OPA_COVER) : static_cast<lv_opa_t>(v);
 }
 
 lv_obj_t* creer_calque(lv_obj_t* parent) {
@@ -794,7 +794,8 @@ void tick_cb(lv_timer_t*) {
                 const int32_t nx = p.base_x + static_cast<int32_t>(std::cos(rad) * static_cast<float>(r));
                 const int32_t ny = p.base_y + static_cast<int32_t>(std::sin(rad) * static_cast<float>(r));
                 lv_obj_set_pos(p.obj, nx, ny);
-                const lv_opa_t opa = etape < 12 ? LV_OPA_COVER : static_cast<lv_opa_t>(255 - (etape - 12) * 38);
+                const lv_opa_t opa =
+                    etape < 12 ? static_cast<lv_opa_t>(LV_OPA_COVER) : static_cast<lv_opa_t>(255 - (etape - 12) * 38);
                 lv_obj_set_style_bg_opa(p.obj, opa, LV_PART_MAIN);
                 break;
             }
