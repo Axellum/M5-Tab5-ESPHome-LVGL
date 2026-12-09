@@ -72,12 +72,14 @@ inline bool fetes_est_noel(DecorFete decor) {
 }
 
 inline FetesParamsNoel fetes_params_noel(DecorFete decor) {
+    // Plafond <= 12 flocons actifs : 12 * 2 = 24 zones sales < LV_INV_BUF_SIZE (32),
+    // évitant toute fusion plein écran 1280x720 par LVGL sur ESP32-P4.
     switch (decor) {
-        case DecorFete::GIVRE: return {StyleCoinNoel::GLACE, 255, 255, 8, 22};
-        case DecorFete::SAINT_NICOLAS: return {StyleCoinNoel::HOUX_GIVRE, 225, 215, 6, 18};
-        case DecorFete::SUCRE_ORGE: return {StyleCoinNoel::SUCRE_GLACE, 195, 205, 5, 16};
-        case DecorFete::CHALET: return {StyleCoinNoel::VITRE_CHALET, 210, 220, 5, 15};
-        case DecorFete::VICTORIEN: return {StyleCoinNoel::FILIGRANE_OR, 180, 195, 5, 14};
+        case DecorFete::GIVRE: return {StyleCoinNoel::GLACE, 255, 255, 4, 12};
+        case DecorFete::SAINT_NICOLAS: return {StyleCoinNoel::HOUX_GIVRE, 230, 220, 4, 11};
+        case DecorFete::SUCRE_ORGE: return {StyleCoinNoel::SUCRE_GLACE, 200, 210, 3, 10};
+        case DecorFete::CHALET: return {StyleCoinNoel::VITRE_CHALET, 215, 225, 3, 10};
+        case DecorFete::VICTORIEN: return {StyleCoinNoel::FILIGRANE_OR, 185, 200, 3, 9};
         default: return {StyleCoinNoel::AUCUN, 0, 0, 0, 0};
     }
 }
@@ -135,11 +137,11 @@ inline uint8_t fetes_profil_congere(int idx, int total, uint8_t graine, bool amo
 }
 
 // Simulateur cyclique de chute de neige et d'accumulation/fonte des tas de neige.
-// Période complète : 720 ticks (~86 s à 120 ms/tick).
-// - Phase intense (intensite > 122) : davantage de flocons, légère brise, les tas grossissent.
-// - Phase calme   (intensite < 122) : flocons raréfiés, les tas diminuent doucement.
+// Période complète : 1200 ticks (~78 s à 65 ms/tick).
+// - Phase intense (intensite > 142) : davantage de flocons, légère brise, les tas grossissent.
+// - Phase calme   (intensite < 142) : flocons raréfiés, les tas diminuent doucement.
 struct FetesCycleNeige {
-    static constexpr uint32_t kPeriodeTicks = 720;
+    static constexpr uint32_t kPeriodeTicks = 1200;
     static constexpr uint8_t kSeuilNeutre = 142;
     static constexpr uint16_t kTasMinQ8 = 42u << 8;   // ~16 % : fin ruban neigeux conservé
     static constexpr uint16_t kTasMaxQ8 = 250u << 8;  // ~98 % : congère bien formée
@@ -171,11 +173,11 @@ struct FetesCycleNeige {
         tick++;
         intensite = calculer_intensite(tick);
         if (intensite > kSeuilNeutre) {
-            const uint32_t gain = static_cast<uint32_t>(intensite - kSeuilNeutre) * 3u;
+            const uint32_t gain = static_cast<uint32_t>(intensite - kSeuilNeutre) * 2u;
             const uint32_t nxt = static_cast<uint32_t>(accum_q8) + gain;
             accum_q8 = nxt > kTasMaxQ8 ? kTasMaxQ8 : static_cast<uint16_t>(nxt);
         } else if (intensite < kSeuilNeutre) {
-            const uint32_t fonte = static_cast<uint32_t>(kSeuilNeutre - intensite) * 3u;
+            const uint32_t fonte = static_cast<uint32_t>(kSeuilNeutre - intensite) * 2u;
             accum_q8 = (accum_q8 > kTasMinQ8 + fonte) ? static_cast<uint16_t>(accum_q8 - fonte) : kTasMinQ8;
         }
     }

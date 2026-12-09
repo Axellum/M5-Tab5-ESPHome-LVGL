@@ -103,7 +103,7 @@ def test_logique_neige_cyclique_et_decors_noel():
     cos64 = [int(x) for x in re.findall(r"\d+", cos_m.group(1))]
     assert len(cos64) == 64
 
-    periode = 720
+    periode = 1200
     seuil = 142
     tas_min = 42 << 8
     tas_max = 250 << 8
@@ -120,9 +120,9 @@ def test_logique_neige_cyclique_et_decors_noel():
         brute = (base * 210 + mod * 45) // 255
         intensite = min(255, 28 + (brute * 227) // 255)
         if intensite > seuil:
-            accum = min(tas_max, accum + (intensite - seuil) * 3)
+            accum = min(tas_max, accum + (intensite - seuil) * 2)
         elif intensite < seuil:
-            delta = (seuil - intensite) * 3
+            delta = (seuil - intensite) * 2
             accum = accum - delta if accum > tas_min + delta else tas_min
         niv = accum >> 8
         niveaux.append(niv)
