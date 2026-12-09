@@ -41,7 +41,6 @@ constexpr uint32_t kPeriodeAnimMs = 65;  // ~15,4 FPS fluide, < 24 zones sales p
 enum class MouvParticule : uint8_t {
     AUCUN = 0,
     TOMBE,      // confettis / pétales descendants avec léger balancement
-    FLOCON,     // flocon de neige de Noël piloté par le cycle d'intensité et le vent
     MONTE,      // bulles de champagne / braises montantes
     SCINTILLE,  // ampoules de guirlande / étoiles / diamants (opacité)
     FLOTTE,     // ballons d'anniversaire (oscillation verticale lente + ficelle)
@@ -129,10 +128,7 @@ lv_obj_t* s_capsules = nullptr;
 lv_obj_t* s_decors = nullptr;
 lv_timer_t* s_timer = nullptr;
 
-// Widgets dédiés aux effets de Noël et aux gerbes de feu d'artifice (enfants de s_decors).
-lv_obj_t* s_congere_centre = nullptr;
-lv_obj_t* s_congere_bas = nullptr;
-lv_obj_t* s_congere_tuiles = nullptr;
+// Widgets dédiés aux effets de Noël (coins givre/houx/thème, enfants de s_decors).
 lv_obj_t* s_givre_centre_g = nullptr;
 lv_obj_t* s_givre_centre_d = nullptr;
 lv_obj_t* s_givre_horloge_g = nullptr;
@@ -169,10 +165,8 @@ uint32_t s_tick = 0;
 DecorFete s_decor_actif = DecorFete::AUCUN;
 FetesParamsNoel s_params_noel{StyleCoinNoel::AUCUN, 0, 0, 0, 0};
 FetesCycleNeige s_cycle_neige{};
-uint8_t s_palier_tas_rendu = 255;
 uint8_t s_palier_givre_rendu = 255;
-uint8_t s_congere_etape = 0;  // échelonne les 3 bandes congères sur 3 ticks distincts
-uint8_t s_givre_etape = 0;    // échelonne les 12 coins sur 12 ticks distincts
+uint8_t s_givre_etape = 0;    // échelonne les 14 coins sur 14 ticks distincts
 
 bool s_decors_actifs = true;
 ChoixAnimations s_animations = ChoixAnimations::COMPLETES;
@@ -274,9 +268,6 @@ uint32_t couleur_fete(int i) {
 }
 
 void reinitialiser_refs_noel() {
-    s_congere_centre = nullptr;
-    s_congere_bas = nullptr;
-    s_congere_tuiles = nullptr;
     s_givre_centre_g = nullptr;
     s_givre_centre_d = nullptr;
     s_givre_horloge_g = nullptr;
@@ -289,160 +280,6 @@ void reinitialiser_refs_noel() {
     for (int i = 0; i < kMaxSlotsArtifice; i++) s_slots_art[i] = {};
     for (int i = 0; i < FetesBouleNeige::kMaxCopeaux; i++) s_copeaux_has_prev[i] = false;
     s_nb_slots_art = 0;
-}
-
-// ─── Rendu vectoriel des congères (LV_EVENT_DRAW_MAIN, zéro bitmap, zéro alloc) ─────
-
-void dessiner_congere_bande(lv_layer_t* layer, int32_t x0, int32_t y_bas, int32_t w, int32_t h_max, uint8_t niveau,
-                            uint8_t graine, uint32_t col_neige, uint32_t col_ombre, bool deborde_bas,
-                            bool profil_bas_ecran, bool creux_centre) {
-    if (w <= 8 || h_max <= 1 || niveau == 0) return;
-    // Larges dômes arrondis qui se chevauchent : courbe organique plus moelleuse et
-    // 3× moins de tâches lv_draw_fill (prévient tout pic de loop_time sur ESP32-P4).
-    const int32_t step = w > 500 ? 32 : 24;
-    const int nb = static_cast<int>((w + step - 1) / step) + 1;
-    const int32_t demi_bulle = step - 2;
-
-    lv_draw_fill_dsc_t dsc_ombre;
-    lv_draw_fill_dsc_init(&dsc_ombre);
-    dsc_ombre.color = lv_color_hex(col_ombre);
-    dsc_ombre.opa = theme_est_clair() ? LV_OPA_70 : LV_OPA_60;
-
-    lv_draw_fill_dsc_t dsc_neige;
-    lv_draw_fill_dsc_init(&dsc_neige);
-    dsc_neige.color = lv_color_hex(col_neige);
-    dsc_neige.opa = LV_OPA_COVER;
-
-    auto hauteur_loc = [&](int i, int32_t px) -> int32_t {
-        uint32_t p = fetes_profil_congere(i, nb, graine, !profil_bas_ecran);
-        if (profil_bas_ecran) {
-            // Plus généreux dans les coins gauche/droite et les couloirs entre les 5 tuiles,
-            // plus bas sous l'onglet température de chaque tuile pour ne rien gêner.
-            const int32_t x1280 = (px * 1280) / (s_w > 0 ? s_w : 1280);
-            bool dans_couloir = (x1280 < 34 || x1280 > 1246);
-            if (!dans_couloir) {
-                for (int t = 0; t < 4; t++) {
-                    const int32_t cx = 265 + t * 250;
-                    if (x1280 >= cx - 20 && x1280 <= cx + 20) {
-                        dans_couloir = true;
-                        break;
-                    }
-                }
-            }
-            p = dans_couloir ? p : ((p * 42u) / 100u);
-        } else if (creux_centre) {
-            // Sur le haut des tuiles : légèrement affiné au centre au-dessus de l'onglet titre.
-            const int32_t rel = (i * 100) / (nb > 1 ? nb - 1 : 1);
-            if (rel > 24 && rel < 76) {
-                p = (p * 55u) / 100u;
-            }
-        }
-        const uint32_t h = (static_cast<uint32_t>(h_max) * static_cast<uint32_t>(niveau) * p) / (255u * 255u);
-        return static_cast<int32_t>(h);
-    };
-
-    // Passe 1 : liseré / halo glacé (1-2 px au-dessus de la crête pour un beau relief)
-    for (int i = 0; i < nb; i++) {
-        const int32_t px = x0 + (i * w) / (nb > 1 ? nb - 1 : 1);
-        const int32_t h = hauteur_loc(i, px);
-        if (h <= 0) continue;
-        lv_area_t a;
-        a.x1 = px - demi_bulle;
-        a.x2 = px + demi_bulle;
-        a.y1 = y_bas - h - 2;
-        a.y2 = y_bas + 1;
-        if (a.x1 < x0) a.x1 = x0;
-        if (a.x2 > x0 + w) a.x2 = x0 + w;
-        dsc_ombre.radius = h + 2;
-        lv_draw_fill(layer, &dsc_ombre, &a);
-    }
-
-    // Passe 2 : corps blanc neige pur, bombé et continu
-    for (int i = 0; i < nb; i++) {
-        const int32_t px = x0 + (i * w) / (nb > 1 ? nb - 1 : 1);
-        const int32_t h = hauteur_loc(i, px);
-        if (h <= 0) continue;
-        lv_area_t a;
-        a.x1 = px - demi_bulle;
-        a.x2 = px + demi_bulle;
-        a.y1 = y_bas - h;
-        a.y2 = y_bas;
-        if (a.x1 < x0) a.x1 = x0;
-        if (a.x2 > x0 + w) a.x2 = x0 + w;
-        dsc_neige.radius = h + 1;
-        lv_draw_fill(layer, &dsc_neige, &a);
-    }
-
-    // Socle fin anti-interstice au contact du rebord
-    const int32_t marge_socle = profil_bas_ecran ? 0 : sx(14);
-    if (w > 2 * marge_socle) {
-        lv_area_t base;
-        base.x1 = x0 + marge_socle;
-        base.x2 = x0 + w - marge_socle;
-        base.y1 = y_bas - 2;
-        base.y2 = y_bas;
-        dsc_neige.radius = 1;
-        lv_draw_fill(layer, &dsc_neige, &base);
-    }
-
-    // Passe 3 : petites retombées neigeuses arrondies par-dessus le rebord du cadre central
-    if (deborde_bas && niveau >= 100) {
-        const int32_t goutte_h = static_cast<int32_t>(1 + ((niveau - 100) * 3) / 155);
-        static constexpr uint8_t kPosPct[6] = {11, 26, 42, 59, 75, 89};
-        for (int g = 0; g < 6; g++) {
-            const int32_t gx = x0 + (w * kPosPct[g]) / 100;
-            const int32_t gw = 10 + (g % 3) * 4;
-            lv_area_t drop;
-            drop.x1 = gx - gw / 2;
-            drop.x2 = gx + gw / 2;
-            drop.y1 = y_bas - 2;
-            drop.y2 = y_bas + goutte_h + (g % 2);
-            dsc_neige.radius = LV_RADIUS_CIRCLE;
-            dsc_neige.opa = LV_OPA_90;
-            lv_draw_fill(layer, &dsc_neige, &drop);
-        }
-    }
-}
-
-void draw_congere_centre_cb(lv_event_t* e) {
-    lv_layer_t* layer = lv_event_get_layer(e);
-    lv_obj_t* obj = static_cast<lv_obj_t*>(lv_event_get_target(e));
-    if (layer == nullptr || obj == nullptr) return;
-    lv_area_t box;
-    lv_obj_get_coords(obj, &box);
-    const uint8_t niv = static_cast<uint8_t>(
-        (static_cast<uint32_t>(s_cycle_neige.niveau_tas()) * s_params_noel.amp_congere) / 255u);
-    dessiner_congere_bande(layer, box.x1, box.y1 + sy(21), box.x2 - box.x1, sy(18), niv, 7, couleur_neige(),
-                           couleur_neige_ombre(), true, false, false);
-}
-
-void draw_congere_bas_cb(lv_event_t* e) {
-    lv_layer_t* layer = lv_event_get_layer(e);
-    lv_obj_t* obj = static_cast<lv_obj_t*>(lv_event_get_target(e));
-    if (layer == nullptr || obj == nullptr) return;
-    lv_area_t box;
-    lv_obj_get_coords(obj, &box);
-    const uint8_t niv = static_cast<uint8_t>(
-        (static_cast<uint32_t>(s_cycle_neige.niveau_tas()) * s_params_noel.amp_congere) / 255u);
-    dessiner_congere_bande(layer, box.x1, box.y2, box.x2 - box.x1, sy(22), niv, 23, couleur_neige(),
-                           couleur_neige_ombre(), false, true, false);
-}
-
-void draw_congere_tuiles_cb(lv_event_t* e) {
-    lv_layer_t* layer = lv_event_get_layer(e);
-    lv_obj_t* obj = static_cast<lv_obj_t*>(lv_event_get_target(e));
-    if (layer == nullptr || obj == nullptr) return;
-    lv_area_t box;
-    lv_obj_get_coords(obj, &box);
-    const uint8_t niv = static_cast<uint8_t>(
-        (static_cast<uint32_t>(s_cycle_neige.niveau_tas()) * s_params_noel.amp_congere) / 255u);
-    const int32_t y_bas = box.y1 + sy(14);
-    const int32_t tw = sx(214);
-    for (int t = 0; t < 5; t++) {
-        const int32_t tx = sx(33 + t * 250);
-        dessiner_congere_bande(layer, tx, y_bas, tw, sy(12), niv, static_cast<uint8_t>(11 + t * 19), couleur_neige(),
-                               couleur_neige_ombre(), false, false, true);
-    }
 }
 
 // ─── Rendu vectoriel des effets glace / givre / thèmes dans les coins ───────────────
@@ -1529,24 +1366,6 @@ void maj_etat_timer() {
     }
 }
 
-void invalider_congere_etape() {
-    if (s_congere_etape == 0) return;
-    switch (s_congere_etape) {
-        case 1:
-            if (s_congere_centre != nullptr) lv_obj_invalidate(s_congere_centre);
-            break;
-        case 3:
-            if (s_congere_bas != nullptr) lv_obj_invalidate(s_congere_bas);
-            break;
-        case 5:
-            if (s_congere_tuiles != nullptr) lv_obj_invalidate(s_congere_tuiles);
-            break;
-        default:
-            break;
-    }
-    s_congere_etape = (s_congere_etape >= 5) ? 0 : static_cast<uint8_t>(s_congere_etape + 1);
-}
-
 void invalider_givre_etape() {
     if (s_givre_etape == 0) return;
     if ((s_givre_etape & 1u) == 1u) {
@@ -1578,10 +1397,16 @@ void tick_cb(lv_timer_t*) {
     }
     s_tick++;
 
-    uint8_t flocons_cible = 0;
-    int8_t vent = 0;
     if (s_boule_active && s_calque_rebords != nullptr && s_calque_copeaux != nullptr) {
         s_boule.avancer();
+        // Respiration très douce du givre des coins (1 palier toutes les ~8-10 s, 1 coin/2 ticks)
+        s_cycle_neige.avancer();
+        const uint8_t pg = s_cycle_neige.palier_givre();
+        if (pg != s_palier_givre_rendu && s_givre_etape == 0) {
+            s_palier_givre_rendu = pg;
+            s_givre_etape = 1;
+        }
+        invalider_givre_etape();
         // Invalidation échelonnée des rebords modifiés : 2 au repos, 3 en inclinaison/retournement
         const bool en_mouv = (s_boule.dir_x > 0.12f || s_boule.dir_x < -0.12f || s_boule.dir_y < 0.28f ||
                               s_boule.energie_secousse > 0.10f);
@@ -1629,23 +1454,6 @@ void tick_cb(lv_timer_t*) {
             s_copeaux_prev[i] = cur_box;
             s_copeaux_has_prev[i] = has_cur;
         }
-    } else if (fetes_est_noel(s_decor_actif)) {
-        s_cycle_neige.avancer();
-        flocons_cible = s_cycle_neige.flocons_actifs(s_params_noel.flocons_min, s_params_noel.flocons_max);
-        vent = s_cycle_neige.vent_x();
-
-        const uint8_t pt = s_cycle_neige.palier_tas();
-        if (pt != s_palier_tas_rendu && s_congere_etape == 0) {
-            s_palier_tas_rendu = pt;
-            s_congere_etape = 1;
-        }
-        const uint8_t pg = s_cycle_neige.palier_givre();
-        if (pg != s_palier_givre_rendu && s_givre_etape == 0) {
-            s_palier_givre_rendu = pg;
-            s_givre_etape = 1;
-        }
-        invalider_congere_etape();
-        invalider_givre_etape();
     }
 
     // Feu d'artifice pyrotechnique aléatoire :
@@ -1708,40 +1516,6 @@ void tick_cb(lv_timer_t*) {
                 const uint32_t idx_osc = ((s_tick / 2u) + p.phase * 3u) & 63u;
                 const int32_t dx = (static_cast<int32_t>(kFetesCos64[idx_osc]) - 128) * p.vx / 128;
                 lv_obj_set_pos(p.obj, p.base_x + dx, p.cur_y);
-                break;
-            }
-            case MouvParticule::FLOCON: {
-                const bool actif = p.rayon < flocons_cible;
-                const bool cache = lv_obj_has_flag(p.obj, LV_OBJ_FLAG_HIDDEN);
-                if (cache) {
-                    if (actif) {
-                        // Réapparition naturelle en haut de l'écran quand la chute reprend
-                        p.cur_y = -8 - static_cast<int16_t>((s_tick + p.phase * 7) % 24);
-                        p.cur_x = p.base_x;
-                        lv_obj_set_pos(p.obj, p.cur_x, p.cur_y);
-                        ui_hidden(p.obj, false);
-                    }
-                    break;
-                }
-                // Chute fluide à ~15,4 FPS (31..75 px/s selon la profondeur et le vent)
-                const int16_t boost_y = (s_cycle_neige.intensite > 175 && p.plan >= 1) ? 1 : 0;
-                p.cur_y = static_cast<int16_t>(p.cur_y + p.vy + boost_y);
-                if ((s_tick & 1u) == 0u) {
-                    p.cur_x = static_cast<int16_t>(p.cur_x + (vent * (p.plan + 1)) / 2);
-                }
-                if (p.cur_x > s_w + 10) p.cur_x = static_cast<int16_t>(p.cur_x - s_w - 16);
-                if (p.cur_y > s_h) {
-                    if (!actif) {
-                        // Fin de chute douce en accalmie : se cache une fois arrivé en bas
-                        ui_hidden(p.obj, true);
-                        break;
-                    }
-                    p.cur_y = -10;
-                    p.cur_x = p.base_x;
-                }
-                const uint32_t idx_osc = ((s_tick / 2u) + p.phase * 3u) & 63u;
-                const int32_t osc = (static_cast<int32_t>(kFetesCos64[idx_osc]) - 128) * p.vx / 128;
-                lv_obj_set_pos(p.obj, p.cur_x + osc, p.cur_y);
                 break;
             }
             case MouvParticule::MONTE: {
@@ -1819,39 +1593,6 @@ void construire_coins_noel(lv_obj_t* parent) {
             creer_zone_dessin(parent, sx(tx + 2), sy(654), sx(52), sy(56), draw_coin_noel_cb, &kTagTuileG);
         s_givre_tuiles[t * 2 + 1] =
             creer_zone_dessin(parent, sx(tx + 176), sy(654), sx(52), sy(56), draw_coin_noel_cb, &kTagTuileD);
-    }
-}
-
-void construire_socle_noel(lv_obj_t* parent) {
-    construire_coins_noel(parent);
-    // 3. Congères blanches ondulées et cycliques :
-    //    - sur le haut du cadre central (y 333, s'élève dans la bande libre 312..333)
-    s_congere_centre = creer_zone_dessin(parent, sx(22), sy(312), sx(1236), sy(28), draw_congere_centre_cb);
-    //    - sur le haut des 5 tuiles de Noël (y 435, bande unique légère 421..439)
-    s_congere_tuiles = creer_zone_dessin(parent, sx(22), sy(421), sx(1236), sy(18), draw_congere_tuiles_cb);
-    //    - tout en bas de l'écran (y 695..720, congères plus hautes entre les tuiles)
-    s_congere_bas = creer_zone_dessin(parent, 0, sy(695), s_w, s_h - sy(695), draw_congere_bas_cb);
-}
-
-void construire_flocons_noel(lv_obj_t* parent, uint8_t nb_max) {
-    // 12 couloirs bien répartis sur toute la largeur (<= 24 zones sales/tick < LV_INV_BUF_SIZE)
-    static constexpr int16_t kX[12] = {24, 138, 254, 386, 496, 616, 738, 856, 976, 1094, 1188, 1258};
-    static constexpr int16_t kY[12] = {28, 210, 96, 360, 148, 490, 62, 290, 420, 174, 540, 260};
-    const uint8_t init_actifs = s_cycle_neige.flocons_actifs(s_params_noel.flocons_min, nb_max);
-    const uint32_t col_clair = couleur_neige();
-    const uint32_t col_reflet = couleur_neige_ombre();
-
-    for (uint8_t i = 0; i < nb_max && i < 12; i++) {
-        const uint8_t plan = static_cast<uint8_t>(i % 3);  // 0 = loin, 1 = moyen, 2 = proche
-        const int32_t sz = plan == 0 ? 4 : (plan == 1 ? 6 : 8);
-        const lv_opa_t opa = plan == 0 ? LV_OPA_60 : (plan == 1 ? LV_OPA_80 : LV_OPA_COVER);
-        const uint32_t col = (i % 4 == 0) ? col_reflet : col_clair;
-        const int16_t px = static_cast<int16_t>(sx(kX[i]));
-        const int16_t py = static_cast<int16_t>(sy(kY[i]));
-        lv_obj_t* f = creer_forme(parent, px, py, sz, sz, LV_RADIUS_CIRCLE, col, opa);
-        if (i >= init_actifs) ui_hidden(f, true);
-        ajouter_particule(f, MouvParticule::FLOCON, px, py, static_cast<int8_t>(5 + plan * 3),
-                          static_cast<int8_t>(2 + plan), static_cast<uint8_t>(i * 5), nullptr, i, plan);
     }
 }
 
@@ -1960,12 +1701,10 @@ void construire_decors(DecorFete decor) {
     reinitialiser_refs_noel();
     s_nb_part = 0;
     s_tick = 0;
-    s_congere_etape = 0;
     s_givre_etape = 0;
     s_params_noel = fetes_params_noel(decor);
     if (fetes_est_noel(decor)) {
         s_cycle_neige.reinitialiser();
-        s_palier_tas_rendu = s_cycle_neige.palier_tas();
         s_palier_givre_rendu = s_cycle_neige.palier_givre();
     }
     if (decor == DecorFete::AUCUN || !s_decors_actifs) {
@@ -1975,26 +1714,26 @@ void construire_decors(DecorFete decor) {
     switch (decor) {
         case DecorFete::SAINT_NICOLAS:
             // Boule à neige interactive (IMU) : neige sur tous les cadres et boutons,
-            // accumulation progressive sans reset + glissement à l'inclinaison + secousse.
+            // accumulation progressive sans reset + glissement à l'inclinaison + retournement.
             construire_coins_noel(s_decors);
             construire_guirlande(s_decors, false);
             construire_boule_neige(s_decors);
             break;
         case DecorFete::SUCRE_ORGE: {
-            construire_socle_noel(s_decors);
+            construire_coins_noel(s_decors);
             // Ruban sucre d'orge alterné rouge/blanc en haut
             for (int i = 0; i < 24; i++) {
                 const uint32_t col = (i % 2 == 0) ? UIColor.ERROR : couleur_neige();
                 creer_forme(s_decors, sx(8 + i * 53), sy(3), sx(40), sy(7), 3, col, LV_OPA_COVER);
             }
             construire_eclats(s_decors, 6, UIColor.ACCENT, couleur_neige());
-            construire_flocons_noel(s_decors, s_params_noel.flocons_max);
+            construire_boule_neige(s_decors);
             break;
         }
         case DecorFete::CHALET:
-            construire_socle_noel(s_decors);
+            construire_coins_noel(s_decors);
             construire_guirlande(s_decors, true);
-            // 6 braises dorées qui montent doucement + neige cyclique dehors
+            // 6 braises dorées qui montent doucement + boule à neige interactive dehors
             for (int i = 0; i < 6; i++) {
                 static constexpr int16_t kEX[6] = {16, 260, 424, 760, 1040, 1258};
                 static constexpr int16_t kEY[6] = {640, 520, 440, 600, 660, 540};
@@ -2003,17 +1742,17 @@ void construire_decors(DecorFete decor) {
                 ajouter_particule(b, MouvParticule::MONTE, sx(kEX[i]), sy(kEY[i]), 4, static_cast<int8_t>(2 + (i % 2)),
                                   static_cast<uint8_t>(i * 3));
             }
-            construire_flocons_noel(s_decors, s_params_noel.flocons_max);
+            construire_boule_neige(s_decors);
             break;
         case DecorFete::GIVRE:
-            construire_socle_noel(s_decors);
-            construire_flocons_noel(s_decors, s_params_noel.flocons_max);
+            construire_coins_noel(s_decors);
+            construire_boule_neige(s_decors);
             break;
         case DecorFete::VICTORIEN:
-            construire_socle_noel(s_decors);
+            construire_coins_noel(s_decors);
             construire_coins_cadre(s_decors, true);
             construire_eclats(s_decors, 6, UIColor.GOLD, UIColor.GLASS_RIM);
-            construire_flocons_noel(s_decors, s_params_noel.flocons_max);
+            construire_boule_neige(s_decors);
             break;
         case DecorFete::CHAMPAGNE: {
             static constexpr int16_t kBX[12] = {16, 48, 250, 418, 434, 505, 760, 846, 862, 1012, 1244, 1262};
