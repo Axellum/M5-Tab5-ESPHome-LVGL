@@ -164,7 +164,7 @@ def test_logique_neige_cyclique_et_decors_noel():
     assert "kMaxCopeaux = 48" in logique and "kNbPermanents = 24" in logique
     assert "fetes_imu_echantillon" in imu_yaml and "fetes_besoin_imu" in reg_cpp
     assert "draw_rebords_boule_cb" in cpp and "draw_copeaux_boule_cb" in cpp
-    assert "construire_boule_neige" in cpp and "rb.est_haut" in cpp
+    assert cpp.count("construire_boule_neige(s_decors);") == 5 and "rb.est_haut" in cpp
     assert "s_givre_horloge_g" in cpp and "s_givre_horloge_d" in cpp
 
 
