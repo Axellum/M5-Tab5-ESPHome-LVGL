@@ -6,7 +6,9 @@
 #       normal après la période ou le lendemain d'un anniversaire.
 # @rotation
 #   - Priorité 1 (toute l'année) : un événement aujourd'hui dans l'agenda des anniversaires
-#     choisi (« select.tab5_agenda_des_anniversaires ») → thème « Birthday » (Anniversaire).
+#     choisi (« select.tab5_agenda_des_anniversaires ») OU une date renseignée dans
+#     « input_text.tab5_dates_anniversaire » (ex. « 22/12 » ou « 22/12, 05/04 »)
+#     → thème « Birthday » (Anniversaire), prioritaire même pendant la période de Noël.
 #   - Priorité 2 (15 au 25 décembre) : rotation quotidienne sur les 5 thèmes de Noël
 #     (Saint Nicholas, Frost, Candy cane, Winter chalet, Victorian tale ; 25 déc. = Saint Nicholas).
 #   - Priorité 3 (26 décembre au 2 janvier) : rotation quotidienne sur les 5 thèmes du Nouvel An
@@ -30,6 +32,12 @@ input_text:
     name: "Tab5 · memory · normal theme before holidays"
     icon: mdi:content-save-outline
     max: 64
+  # Dates d'anniversaire supplémentaires (JJ/MM ou MM-JJ, séparées par des virgules),
+  # en plus de l'agenda « Tab5 · birthdays calendar ».
+  tab5_dates_anniversaire:
+    name: "Tab5 · extra birthday dates (DD/MM)"
+    icon: mdi:cake-variant
+    max: 120
 
 automation:
   - id: tab5_themes_fetes_auto
@@ -52,6 +60,8 @@ automation:
       - trigger: state
         entity_id: input_boolean.tab5_theme_fetes_auto
         to: "on"
+      - trigger: state
+        entity_id: input_text.tab5_dates_anniversaire
     conditions:
       - alias: "tab5_connected : seulement depuis une tablette (modele tab5-ha-hmi)"
         condition: template
@@ -106,7 +116,12 @@ automation:
           a_anniv: >-
             {%- set d = anniv_ev if anniv_ev is defined and anniv_ev is mapping else {} -%}
             {%- set evs = (d.get(ag_anniv) or {}).get('events') if ag_anniv != '' else [] -%}
-            {{ (evs | default([]) | count) > 0 }}
+            {%- set brut = states('input_text.tab5_dates_anniversaire') -%}
+            {%- set dates = [] if brut in ['unknown', 'unavailable', ''] else brut.split(',') | map('trim') | reject('eq', '') | list -%}
+            {%- set auj_fr = now().strftime('%d/%m') -%}
+            {%- set auj_fr_s = now().day ~ '/' ~ now().month -%}
+            {%- set auj_iso = now().strftime('%m-%d') -%}
+            {{ (evs | default([]) | count) > 0 or auj_fr in dates or auj_fr_s in dates or auj_iso in dates }}
           cible: >-
             {%- set m = now().month -%}
             {%- set j = now().day -%}

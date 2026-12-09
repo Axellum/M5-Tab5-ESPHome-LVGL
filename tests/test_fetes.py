@@ -62,6 +62,8 @@ def test_rotation_auto_fetes_ha():
     paquet = yaml.safe_load((REPO / "HomeAssistant_Config" / "packages" / "tab5_themes_fetes.yaml").read_text(encoding="utf-8"))
     assert "tab5_theme_fetes_auto" in paquet["input_boolean"]
     assert "tab5_theme_hors_fetes" in paquet["input_text"]
+    assert "tab5_dates_anniversaire" in paquet["input_text"]
+    assert "initial" not in paquet["input_text"]["tab5_dates_anniversaire"]
     auto = paquet["automation"][0]
     assert auto["id"] == "tab5_themes_fetes_auto"
     vars0 = auto["actions"][0]["variables"]
