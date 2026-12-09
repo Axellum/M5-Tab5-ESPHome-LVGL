@@ -74,6 +74,8 @@ constexpr uint8_t kCoinRappelHaut = 1u << 2;
 // 12 tags statiques (2 coins cadre central + 10 coins bas des 5 tuiles).
 constexpr CoinTag kTagCentreG{kCoinRappelHaut};
 constexpr CoinTag kTagCentreD{kCoinDroite | kCoinRappelHaut};
+constexpr CoinTag kTagHorlogeG{0};
+constexpr CoinTag kTagHorlogeD{kCoinDroite};
 constexpr CoinTag kTagTuileG{kCoinTuile};
 constexpr CoinTag kTagTuileD{kCoinDroite | kCoinTuile};
 
@@ -133,10 +135,21 @@ lv_obj_t* s_congere_bas = nullptr;
 lv_obj_t* s_congere_tuiles = nullptr;
 lv_obj_t* s_givre_centre_g = nullptr;
 lv_obj_t* s_givre_centre_d = nullptr;
+lv_obj_t* s_givre_horloge_g = nullptr;
+lv_obj_t* s_givre_horloge_d = nullptr;
 lv_obj_t* s_givre_tuiles[kMaxCoinsTuiles] = {};
 
 // Calque unique pour le feu d'artifice (invalidé par lv_obj_invalidate_area serrée).
 lv_obj_t* s_calque_artifice = nullptr;
+
+// Calques de la boule à neige interactive (Saint-Nicolas, pilotée par le BMI270).
+lv_obj_t* s_calque_rebords = nullptr;
+lv_obj_t* s_calque_copeaux = nullptr;
+FetesBouleNeige s_boule{};
+lv_area_t s_copeaux_prev[FetesBouleNeige::kMaxCopeaux] = {};
+bool s_copeaux_has_prev[FetesBouleNeige::kMaxCopeaux] = {};
+bool s_boule_active = false;
+bool s_vocal_visible = false;
 
 struct SlotRenduArtifice {
     FetesSlotArtifice etat{};
@@ -266,9 +279,15 @@ void reinitialiser_refs_noel() {
     s_congere_tuiles = nullptr;
     s_givre_centre_g = nullptr;
     s_givre_centre_d = nullptr;
+    s_givre_horloge_g = nullptr;
+    s_givre_horloge_d = nullptr;
     s_calque_artifice = nullptr;
+    s_calque_rebords = nullptr;
+    s_calque_copeaux = nullptr;
+    s_boule_active = false;
     for (int i = 0; i < kMaxCoinsTuiles; i++) s_givre_tuiles[i] = nullptr;
     for (int i = 0; i < kMaxSlotsArtifice; i++) s_slots_art[i] = {};
+    for (int i = 0; i < FetesBouleNeige::kMaxCopeaux; i++) s_copeaux_has_prev[i] = false;
     s_nb_slots_art = 0;
 }
 
@@ -1324,14 +1343,185 @@ void construire_gerbes_artifice(lv_obj_t* parent, DecorFete decor) {
     }
 }
 
+// ─── Rendu vectoriel « Boule à neige » Saint-Nicolas (rebords + copeaux devant tuiles) ─
+
+lv_area_t boite_rebord_ecran(const FetesRebordNeige& rb) {
+    lv_area_t a;
+    a.x1 = sx(rb.x) - 6;
+    a.x2 = sx(rb.x + rb.w) + 6;
+    if (rb.est_haut) {
+        a.y1 = 0;
+        a.y2 = sy(rb.h_max) + 6;
+    } else if (rb.est_bas) {
+        a.y1 = s_h - sy(rb.h_max) - 4;
+        a.y2 = s_h - 1;
+    } else {
+        a.y1 = sy(rb.y) - sy(rb.h_max) - 4;
+        a.y2 = sy(rb.y) + 8;
+    }
+    if (a.x1 < 0) a.x1 = 0;
+    if (a.y1 < 0) a.y1 = 0;
+    if (a.x2 >= s_w) a.x2 = s_w - 1;
+    if (a.y2 >= s_h) a.y2 = s_h - 1;
+    return a;
+}
+
+void dessiner_rebord_boule(lv_layer_t* layer, const FetesRebordNeige& rb) {
+    const int32_t x0 = sx(rb.x);
+    const int32_t w = sx(rb.w);
+    const int32_t y_bas = rb.est_bas ? s_h : (rb.est_haut ? 0 : sy(rb.y));
+    if (w <= 8) return;
+
+    // Sur les rebords étroits (< 260 px : boutons et 5 tuiles), 8 bulles (pas de 2) suffisent
+    // et divisent par 2 le nombre de tâches lv_draw_fill (garde loop_time bas sur ESP32-P4).
+    const int pas_col = rb.w < 260 ? 2 : 1;
+    const int32_t step_w = (w * pas_col) / FetesRebordNeige::kCols;
+    const int32_t demi_bulle = step_w > 10 ? (step_w * 95) / 100 : 10;
+
+    lv_draw_fill_dsc_t dsc_ombre;
+    lv_draw_fill_dsc_init(&dsc_ombre);
+    dsc_ombre.color = lv_color_hex(couleur_neige_ombre());
+    dsc_ombre.opa = theme_est_clair() ? LV_OPA_70 : LV_OPA_60;
+
+    lv_draw_fill_dsc_t dsc_neige;
+    lv_draw_fill_dsc_init(&dsc_neige);
+    dsc_neige.color = lv_color_hex(couleur_neige());
+    dsc_neige.opa = LV_OPA_COVER;
+
+    // Passe 1 : liseré / halo glacé de volume + petit déport sous le rebord
+    for (int c = 0; c < FetesRebordNeige::kCols; c += pas_col) {
+        const int32_t h = sy(rb.hauteur_px(c));
+        if (h <= 0) continue;
+        const int32_t px = x0 + (c * w) / (FetesRebordNeige::kCols - 1);
+        lv_area_t a;
+        a.x1 = px - demi_bulle;
+        a.x2 = px + demi_bulle;
+        if (rb.est_haut) {
+            a.y1 = 0;
+            a.y2 = h + 2;
+        } else {
+            a.y1 = y_bas - h - 2;
+            a.y2 = rb.est_bas ? s_h : (y_bas + 2);
+        }
+        if (a.x1 < x0) a.x1 = x0;
+        if (a.x2 > x0 + w) a.x2 = x0 + w;
+        dsc_ombre.radius = h + 2;
+        lv_draw_fill(layer, &dsc_ombre, &a);
+    }
+
+    // Passe 2 : corps blanc neige bombé suivant l'écoulement réel de col[0..15]
+    for (int c = 0; c < FetesRebordNeige::kCols; c += pas_col) {
+        const int32_t h = sy(rb.hauteur_px(c));
+        if (h <= 0) continue;
+        const int32_t px = x0 + (c * w) / (FetesRebordNeige::kCols - 1);
+        lv_area_t a;
+        a.x1 = px - demi_bulle;
+        a.x2 = px + demi_bulle;
+        if (rb.est_haut) {
+            a.y1 = 0;
+            a.y2 = h;
+        } else {
+            a.y1 = y_bas - h;
+            a.y2 = y_bas;
+        }
+        if (a.x1 < x0) a.x1 = x0;
+        if (a.x2 > x0 + w) a.x2 = x0 + w;
+        dsc_neige.radius = h + 1;
+        lv_draw_fill(layer, &dsc_neige, &a);
+
+        // Effet « petit déport » : petites retombées arrondies qui chevauchent l'arête supérieure
+        if (!rb.est_bord() && h >= 4 && ((c + rb.graine) % 3 == 0)) {
+            const int32_t gw = step_w > 14 ? 11 : 7;
+            const int32_t gh = h >= 12 ? 5 : (h >= 7 ? 3 : 2);
+            lv_area_t drop{px - gw / 2, y_bas - 1, px + gw / 2, y_bas + gh};
+            dsc_neige.radius = LV_RADIUS_CIRCLE;
+            dsc_neige.opa = LV_OPA_90;
+            lv_draw_fill(layer, &dsc_neige, &drop);
+            dsc_neige.opa = LV_OPA_COVER;
+        }
+    }
+}
+
+void draw_rebords_boule_cb(lv_event_t* e) {
+    lv_layer_t* layer = lv_event_get_layer(e);
+    if (layer == nullptr) return;
+    const lv_area_t& clip = layer->_clip_area;
+    for (int r = 0; r < s_boule.nb_rebords; r++) {
+        const lv_area_t b = boite_rebord_ecran(s_boule.rebords[r]);
+        if (b.x2 < clip.x1 || b.x1 > clip.x2 || b.y2 < clip.y1 || b.y1 > clip.y2) continue;
+        dessiner_rebord_boule(layer, s_boule.rebords[r]);
+    }
+}
+
+lv_area_t boite_copeau_ecran(const FetesCopeau& cp) {
+    const int32_t cx = sx(static_cast<int32_t>(cp.x));
+    const int32_t cy = sy(static_cast<int32_t>(cp.y));
+    const int32_t r = (cp.taille / 2) + 2;
+    lv_area_t a{cx - r, cy - r, cx + r, cy + r};
+    if (a.x1 < 0) a.x1 = 0;
+    if (a.y1 < 0) a.y1 = 0;
+    if (a.x2 >= s_w) a.x2 = s_w - 1;
+    if (a.y2 >= s_h) a.y2 = s_h - 1;
+    return a;
+}
+
+void draw_copeaux_boule_cb(lv_event_t* e) {
+    lv_layer_t* layer = lv_event_get_layer(e);
+    if (layer == nullptr) return;
+    const lv_area_t& clip = layer->_clip_area;
+    const uint32_t col_clair = couleur_neige();
+    const uint32_t col_glace = couleur_neige_ombre();
+
+    lv_draw_fill_dsc_t fd;
+    lv_draw_fill_dsc_init(&fd);
+    fd.radius = LV_RADIUS_CIRCLE;
+
+    for (int i = 0; i < FetesBouleNeige::kMaxCopeaux; i++) {
+        const FetesCopeau& cp = s_boule.copeaux[i];
+        if (!cp.actif) continue;
+        const int32_t cx = sx(static_cast<int32_t>(cp.x));
+        const int32_t cy = sy(static_cast<int32_t>(cp.y));
+        const int32_t rad = static_cast<int32_t>(cp.taille) / 2;
+        if (cx + rad + 2 < clip.x1 || cx - rad - 2 > clip.x2 || cy + rad + 2 < clip.y1 || cy - rad - 2 > clip.y2) {
+            continue;
+        }
+        // Gros copeaux de premier plan : léger halo doux + cœur blanc neige duveteux
+        if (cp.plan == 2) {
+            fd.color = lv_color_hex(col_glace);
+            fd.opa = LV_OPA_40;
+            lv_area_t halo{cx - rad - 1, cy - rad - 1, cx + rad + 1, cy + rad + 1};
+            lv_draw_fill(layer, &fd, &halo);
+        }
+        fd.color = lv_color_hex((i % 5 == 0) ? col_glace : col_clair);
+        fd.opa = cp.plan == 0 ? LV_OPA_70 : (cp.plan == 1 ? LV_OPA_90 : LV_OPA_COVER);
+        lv_area_t a{cx - rad, cy - rad, cx + rad, cy + rad};
+        lv_draw_fill(layer, &fd, &a);
+    }
+}
+
+void construire_boule_neige(lv_obj_t* parent) {
+    s_boule.reinitialiser(s_vocal_visible, theme_est_clair());
+    s_boule.rng ^= (lv_tick_get() * 2654435761u) ^ 0xA5A55A5Au;
+    if (s_boule.rng == 0u) s_boule.rng = 0x51A7C01Au;
+    s_boule_active = true;
+    for (int i = 0; i < FetesBouleNeige::kMaxCopeaux; i++) s_copeaux_has_prev[i] = false;
+
+    // 1. Rebords neigeux sur tous les cadres et boutons
+    s_calque_rebords = creer_zone_dessin(parent, 0, 0, s_w, s_h, draw_rebords_boule_cb);
+    // 2. Copeaux / flocons au-dessus pour passer devant les tuiles (effet boule à neige)
+    s_calque_copeaux = creer_zone_dessin(parent, 0, 0, s_w, s_h, draw_copeaux_boule_cb);
+}
+
 // ─── Timer & boucle d'animation ─────────────────────────────────────────────────────
 
 void maj_etat_timer() {
     if (s_timer == nullptr) return;
+    lv_timer_set_period(s_timer, s_boule_active ? 60u : kPeriodeAnimMs);
     const bool animer = s_decor_actif != DecorFete::AUCUN && s_decors_actifs &&
-                        (s_nb_part > 0 || s_nb_slots_art > 0) && s_animations == ChoixAnimations::COMPLETES &&
-                        s_ecran_allume && s_page != nullptr && lv_screen_active() == s_page &&
-                        !GameRegistry::any_open() && ModalRegistry::visible_name() == nullptr;
+                        (s_nb_part > 0 || s_nb_slots_art > 0 || s_boule_active) &&
+                        s_animations == ChoixAnimations::COMPLETES && s_ecran_allume && s_page != nullptr &&
+                        lv_screen_active() == s_page && !GameRegistry::any_open() &&
+                        ModalRegistry::visible_name() == nullptr;
     if (animer) {
         lv_timer_resume(s_timer);
     } else {
@@ -1365,11 +1555,15 @@ void invalider_givre_etape() {
             lv_obj_invalidate(s_givre_centre_g);
         } else if (idx == 1 && s_givre_centre_d != nullptr) {
             lv_obj_invalidate(s_givre_centre_d);
-        } else if (idx >= 2 && idx < 2 + kMaxCoinsTuiles && s_givre_tuiles[idx - 2] != nullptr) {
-            lv_obj_invalidate(s_givre_tuiles[idx - 2]);
+        } else if (idx == 2 && s_givre_horloge_g != nullptr) {
+            lv_obj_invalidate(s_givre_horloge_g);
+        } else if (idx == 3 && s_givre_horloge_d != nullptr) {
+            lv_obj_invalidate(s_givre_horloge_d);
+        } else if (idx >= 4 && idx < 4 + kMaxCoinsTuiles && s_givre_tuiles[idx - 4] != nullptr) {
+            lv_obj_invalidate(s_givre_tuiles[idx - 4]);
         }
     }
-    s_givre_etape = (s_givre_etape >= 23) ? 0 : static_cast<uint8_t>(s_givre_etape + 1);
+    s_givre_etape = (s_givre_etape >= 27) ? 0 : static_cast<uint8_t>(s_givre_etape + 1);
 }
 
 void tick_cb(lv_timer_t*) {
@@ -1386,7 +1580,56 @@ void tick_cb(lv_timer_t*) {
 
     uint8_t flocons_cible = 0;
     int8_t vent = 0;
-    if (fetes_est_noel(s_decor_actif)) {
+    if (s_boule_active && s_calque_rebords != nullptr && s_calque_copeaux != nullptr) {
+        s_boule.avancer();
+        // Invalidation échelonnée des rebords modifiés : 2 au repos, 3 en inclinaison/retournement
+        const bool en_mouv = (s_boule.dir_x > 0.12f || s_boule.dir_x < -0.12f || s_boule.dir_y < 0.28f ||
+                              s_boule.energie_secousse > 0.10f);
+        int budget_reb = en_mouv ? 3 : 2;
+        for (int r = 0; r < s_boule.nb_rebords && budget_reb > 0; r++) {
+            const int idx = (r + static_cast<int>(s_tick)) % s_boule.nb_rebords;
+            if (!s_boule.rebords[idx].sale) continue;
+            s_boule.rebords[idx].sale = false;
+            const lv_area_t box = boite_rebord_ecran(s_boule.rebords[idx]);
+            lv_obj_invalidate_area(s_calque_rebords, &box);
+            budget_reb--;
+        }
+        // Invalidation serrée des 48 flocons en 3 vagues (<= 16 flocons/tick, plafond 18
+        // rectangles + 3 rebords = <= 21 zones sales << LV_INV_BUF_SIZE=32)
+        int inv_restant = 18;
+        const uint32_t vague = s_tick % 3u;
+        for (int i = 0; i < FetesBouleNeige::kMaxCopeaux && inv_restant > 0; i++) {
+            if (static_cast<uint32_t>(i % 3) != vague) continue;
+            const FetesCopeau& cp = s_boule.copeaux[i];
+            const bool has_cur = cp.actif;
+            lv_area_t cur_box = has_cur ? boite_copeau_ecran(cp) : lv_area_t{0, 0, -1, -1};
+            if (s_copeaux_has_prev[i] && has_cur) {
+                const int32_t ux1 = s_copeaux_prev[i].x1 < cur_box.x1 ? s_copeaux_prev[i].x1 : cur_box.x1;
+                const int32_t uy1 = s_copeaux_prev[i].y1 < cur_box.y1 ? s_copeaux_prev[i].y1 : cur_box.y1;
+                const int32_t ux2 = s_copeaux_prev[i].x2 > cur_box.x2 ? s_copeaux_prev[i].x2 : cur_box.x2;
+                const int32_t uy2 = s_copeaux_prev[i].y2 > cur_box.y2 ? s_copeaux_prev[i].y2 : cur_box.y2;
+                if ((ux2 - ux1) <= 56 && (uy2 - uy1) <= 56) {
+                    lv_area_t uni{ux1, uy1, ux2, uy2};
+                    lv_obj_invalidate_area(s_calque_copeaux, &uni);
+                    inv_restant--;
+                } else if (inv_restant >= 2) {
+                    lv_obj_invalidate_area(s_calque_copeaux, &s_copeaux_prev[i]);
+                    lv_obj_invalidate_area(s_calque_copeaux, &cur_box);
+                    inv_restant -= 2;
+                } else {
+                    continue;
+                }
+            } else if (s_copeaux_has_prev[i]) {
+                lv_obj_invalidate_area(s_calque_copeaux, &s_copeaux_prev[i]);
+                inv_restant--;
+            } else if (has_cur) {
+                lv_obj_invalidate_area(s_calque_copeaux, &cur_box);
+                inv_restant--;
+            }
+            s_copeaux_prev[i] = cur_box;
+            s_copeaux_has_prev[i] = has_cur;
+        }
+    } else if (fetes_est_noel(s_decor_actif)) {
         s_cycle_neige.avancer();
         flocons_cible = s_cycle_neige.flocons_actifs(s_params_noel.flocons_min, s_params_noel.flocons_max);
         vent = s_cycle_neige.vent_x();
@@ -1558,12 +1801,17 @@ void construire_capsules(lv_obj_t* zone_vocal, bool actif) {
     ui_hidden(s_capsules, false);
 }
 
-void construire_socle_noel(lv_obj_t* parent) {
-    // 1. Effets glace / thème dans les coins du cadre central (x 20..1260, y 333..417)
+void construire_coins_noel(lv_obj_t* parent) {
+    // 1. Effets glace / houx dans les coins du cadre central (x 20..1260, y 333..417)
     s_givre_centre_g = creer_zone_dessin(parent, sx(20), sy(333), sx(144), sy(84), draw_coin_noel_cb, &kTagCentreG);
     s_givre_centre_d = creer_zone_dessin(parent, sx(1116), sy(333), sx(144), sy(84), draw_coin_noel_cb, &kTagCentreD);
 
-    // 2. Effets glace / thème dans les 2 coins bas de chacune des 5 tuiles (zones libres
+    // 2. Effets houx / thème dans les 2 coins bas de la tuile Horloge + date (x 440..840, y 20..229),
+    //    de part et d'autre du jour centré en bas de la tuile.
+    s_givre_horloge_g = creer_zone_dessin(parent, sx(442), sy(164), sx(64), sy(64), draw_coin_noel_cb, &kTagHorlogeG);
+    s_givre_horloge_d = creer_zone_dessin(parent, sx(774), sy(164), sx(64), sy(64), draw_coin_noel_cb, &kTagHorlogeD);
+
+    // 3. Effets glace / thème dans les 2 coins bas de chacune des 5 tuiles (zones libres
     //    autour de l'onglet température centré : tx+2..tx+54 et tx+176..tx+228, y 654..710).
     for (int t = 0; t < 5; t++) {
         const int32_t tx = 25 + t * 250;
@@ -1572,7 +1820,10 @@ void construire_socle_noel(lv_obj_t* parent) {
         s_givre_tuiles[t * 2 + 1] =
             creer_zone_dessin(parent, sx(tx + 176), sy(654), sx(52), sy(56), draw_coin_noel_cb, &kTagTuileD);
     }
+}
 
+void construire_socle_noel(lv_obj_t* parent) {
+    construire_coins_noel(parent);
     // 3. Congères blanches ondulées et cycliques :
     //    - sur le haut du cadre central (y 333, s'élève dans la bande libre 312..333)
     s_congere_centre = creer_zone_dessin(parent, sx(22), sy(312), sx(1236), sy(28), draw_congere_centre_cb);
@@ -1723,9 +1974,11 @@ void construire_decors(DecorFete decor) {
     }
     switch (decor) {
         case DecorFete::SAINT_NICOLAS:
-            construire_socle_noel(s_decors);
+            // Boule à neige interactive (IMU) : neige sur tous les cadres et boutons,
+            // accumulation progressive sans reset + glissement à l'inclinaison + secousse.
+            construire_coins_noel(s_decors);
             construire_guirlande(s_decors, false);
-            construire_flocons_noel(s_decors, s_params_noel.flocons_max);
+            construire_boule_neige(s_decors);
             break;
         case DecorFete::SUCRE_ORGE: {
             construire_socle_noel(s_decors);
@@ -1845,18 +2098,34 @@ void fetes_appliquer(lv_obj_t* page_main, lv_obj_t* ancre_popups, lv_obj_t* zone
     }
 
     const bool clair = theme_est_clair();
+    s_vocal_visible = (zone_vocal == nullptr || !lv_obj_has_flag(zone_vocal, LV_OBJ_FLAG_HIDDEN));
     const bool besoin_capsules = clair && fetes_contraste_faible(UIColor.TEXT_SOFT, UIColor.BG);
     construire_capsules(zone_vocal, besoin_capsules);
 
     s_decor_actif = fetes_decor_du_theme(theme_index_actif());
     construire_decors(s_decor_actif);
     maj_etat_timer();
-    ESP_LOGD("tab5.fetes", "Decor=%d capsules=%d anim=%d", static_cast<int>(s_decor_actif), besoin_capsules ? 1 : 0,
-             s_nb_part);
+    ESP_LOGD("tab5.fetes", "Decor=%d capsules=%d anim=%d boule=%d", static_cast<int>(s_decor_actif),
+             besoin_capsules ? 1 : 0, s_nb_part, s_boule_active ? 1 : 0);
 }
 
 void fetes_etat_ecran(ChoixAnimations animations, bool ecran_allume) {
     s_animations = animations;
     s_ecran_allume = ecran_allume;
     maj_etat_timer();
+}
+
+void fetes_imu_echantillon(float ax, float ay, float az) {
+    if (!s_boule_active || !s_ecran_allume || !s_decors_actifs) return;
+    if (s_animations != ChoixAnimations::COMPLETES || GameRegistry::any_open() ||
+        ModalRegistry::visible_name() != nullptr) {
+        return;
+    }
+    s_boule.recevoir_imu(ax, ay, az);
+}
+
+bool fetes_besoin_imu() {
+    return s_boule_active && s_decors_actifs && s_ecran_allume && s_animations == ChoixAnimations::COMPLETES &&
+           s_page != nullptr && lv_screen_active() == s_page && !GameRegistry::any_open() &&
+           ModalRegistry::visible_name() == nullptr;
 }

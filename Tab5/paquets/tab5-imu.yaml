@@ -68,6 +68,7 @@ sensor:
             //    constante ; trois abus de suite = TILT), mapping des axes en
             //    portrait démontré dans pinball_game.cpp.
             GameRegistry::dispatch_imu(ax, ay, az);
+            fetes_imu_echantillon(ax, ay, az);
 
             // 2) Tap-to-wake : une tape franche sur la dalle (> 2,5 g, anti-rebond de
             // 500 ms : imu_tape_franche(), tab5_registry.cpp) rallume l'écran.

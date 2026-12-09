@@ -20,3 +20,11 @@ void fetes_appliquer(lv_obj_t* page_main, lv_obj_t* ancre_popups, lv_obj_t* zone
 // Synchronise la mise en pause du timer d'animation avec le niveau d'animations (Full /
 // Essential / None) et l'état du rétroéclairage (appelé par tab5_economie_appliquer).
 void fetes_etat_ecran(ChoixAnimations animations, bool ecran_allume);
+
+// Alimente la boule à neige interactive (Saint-Nicolas) avec les 3 axes bruts du BMI270
+// en g (appelé localement par tab5-imu.yaml, zéro trafic Home Assistant).
+void fetes_imu_echantillon(float ax, float ay, float az);
+
+// Vrai quand le décor actif sur l'accueil utilise l'IMU (boule à neige Saint-Nicolas) :
+// lu par imu_cadence_a_changer() (tab5_registry.cpp) pour passer le BMI270 à 20 Hz.
+bool fetes_besoin_imu();

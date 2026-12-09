@@ -155,4 +155,17 @@ def test_logique_neige_cyclique_et_decors_noel():
     for theme_art in ("ARTIFICE", "ANNIVERSAIRE", "CHAMPAGNE", "ART_DECO", "MIROIR", "CUVEE_ROSEE"):
         assert f"DecorFete::{theme_art}" in logique
 
+    # 5. Boule à neige interactive Saint-Nicolas pilotée par l'IMU BMI270
+    imu_yaml = (REPO / "Tab5" / "paquets" / "tab5-imu.yaml").read_text(encoding="utf-8")
+    reg_cpp = (REPO / "Tab5" / "ecran" / "tab5_registry.cpp").read_text(encoding="utf-8")
+    assert "struct FetesBouleNeige" in logique and "struct FetesRebordNeige" in logique
+    assert "calculer_verticale" in logique and "relacher_pente" in logique
+    assert "est_haut" in logique and "idx_haut" in logique and "reserve_haut" in logique
+    assert "kMaxCopeaux = 48" in logique and "kNbPermanents = 24" in logique
+    assert "fetes_imu_echantillon" in imu_yaml and "fetes_besoin_imu" in reg_cpp
+    assert "draw_rebords_boule_cb" in cpp and "draw_copeaux_boule_cb" in cpp
+    assert "construire_boule_neige" in cpp and "rb.est_haut" in cpp
+    assert "s_givre_horloge_g" in cpp and "s_givre_horloge_d" in cpp
+
+
 
