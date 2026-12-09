@@ -29,12 +29,13 @@
 #include "tab5_registry.h"
 
 #include <cmath>
+#include <ctime>
 
 namespace {
 
 constexpr int kMaxParticules = 36;
 constexpr int kMaxCoinsTuiles = 10;  // 2 coins bas × 5 tuiles
-constexpr int kMaxSlotsArtifice = 7; // jusqu'à 7 effets pyrotechniques aléatoires simultanés
+constexpr int kMaxSlotsArtifice = 8; // jusqu'à 8 effets pyrotechniques en bouquet final :59
 constexpr uint32_t kPeriodeAnimMs = 65;  // ~15,4 FPS fluide, < 24 zones sales par tick
 
 enum class MouvParticule : uint8_t {
@@ -145,6 +146,7 @@ struct SlotRenduArtifice {
 
 SlotRenduArtifice s_slots_art[kMaxSlotsArtifice] = {};
 uint8_t s_nb_slots_art = 0;
+uint8_t s_niveau_final = 0;
 uint32_t s_rng_art = 0xA531C97Du;
 
 Particule s_part[kMaxParticules];
@@ -692,34 +694,74 @@ void draw_coin_noel_cb(lv_event_t* e) {
 
 // ─── Moteur pyrotechnique vectoriel (LV_EVENT_DRAW_MAIN + lv_obj_invalidate_area) ──
 
-void couleurs_artifice(uint8_t pal_idx, uint32_t& col1, uint32_t& col2, uint32_t& col3) {
-    switch (s_decor_actif) {
-        case DecorFete::CHAMPAGNE:
-            col1 = UIColor.GOLD;
-            col2 = couleur_neige();
-            col3 = UIColor.EARLY;
-            return;
-        case DecorFete::ART_DECO:
-            col1 = UIColor.GOLD;
-            col2 = UIColor.ACCENT;
-            col3 = couleur_neige();
-            return;
-        case DecorFete::MIROIR:
-            col1 = couleur_neige();
-            col2 = (pal_idx % 2 == 0) ? UIColor.ACCENT : UIColor.INFO;
-            col3 = UIColor.GOLD;
-            return;
-        case DecorFete::CUVEE_ROSEE:
-            col1 = UIColor.WARM_PINK;
-            col2 = UIColor.GOLD;
-            col3 = couleur_neige();
-            return;
-        default:  // ANNIVERSAIRE et ARTIFICE : palettes multicolores variées
-            col1 = couleur_fete(pal_idx);
-            col2 = couleur_fete(pal_idx + 2);
-            col3 = couleur_fete(pal_idx + 4);
-            return;
+// 10 couleurs vives issues de la palette active (zéro couleur en dur, règle 8).
+uint32_t couleur_pyro(uint8_t idx) {
+    switch (idx % 10u) {
+        case 0: return UIColor.GOLD;
+        case 1: return UIColor.ACCENT;
+        case 2: return UIColor.WARM_PINK;
+        case 3: return UIColor.INFO;
+        case 4: return UIColor.SUCCESS;
+        case 5: return UIColor.ERROR;
+        case 6: return UIColor.EARLY;
+        case 7: return UIColor.POWER_GRID;
+        case 8: return UIColor.ACCENT_ALT;
+        default: return couleur_neige();
     }
+}
+
+void couleurs_artifice(uint8_t pal_idx, uint32_t& col1, uint32_t& col2, uint32_t& col3) {
+    // 1 tir sur 2 sur les thèmes Nouvel An chics garde leur teinte signature + touche aléatoire ;
+    // l'autre moitié (et 100 % en bouquet final / Anniversaire / Feu d'artifice) explose en
+    // combinaisons multicolores aléatoires riches.
+    const bool signature_theme = (s_niveau_final < 2) && ((pal_idx & 1u) == 0u);
+    if (signature_theme) {
+        switch (s_decor_actif) {
+            case DecorFete::CHAMPAGNE:
+                col1 = UIColor.GOLD;
+                col2 = couleur_neige();
+                col3 = couleur_pyro(static_cast<uint8_t>(pal_idx + 3u));
+                return;
+            case DecorFete::ART_DECO:
+                col1 = UIColor.GOLD;
+                col2 = UIColor.ACCENT;
+                col3 = couleur_pyro(static_cast<uint8_t>(pal_idx + 5u));
+                return;
+            case DecorFete::MIROIR:
+                col1 = couleur_neige();
+                col2 = UIColor.INFO;
+                col3 = couleur_pyro(static_cast<uint8_t>(pal_idx + 2u));
+                return;
+            case DecorFete::CUVEE_ROSEE:
+                col1 = UIColor.WARM_PINK;
+                col2 = UIColor.GOLD;
+                col3 = couleur_pyro(static_cast<uint8_t>(pal_idx + 7u));
+                return;
+            default:
+                break;
+        }
+    }
+    col1 = couleur_pyro(pal_idx);
+    col2 = couleur_pyro(static_cast<uint8_t>(pal_idx + 3u));
+    col3 = couleur_pyro(static_cast<uint8_t>(pal_idx + 7u));
+}
+
+// Direction unitaire interpolée continûment sur 0..255 (1 tour complet = 256) via kFetesDir16.
+// Permet des tourbillons rotatifs parfaitement fluides sans aucune trigonométrie flottante.
+void dir_continue(uint8_t ang256, int32_t& dx, int32_t& dy) {
+    const uint8_t i0 = static_cast<uint8_t>(ang256 >> 4);
+    const uint8_t i1 = static_cast<uint8_t>((i0 + 1u) & 15u);
+    const int32_t f = static_cast<int32_t>(ang256 & 15u);  // 0..15
+    dx = (kFetesDir16[i0][0] * (16 - f) + kFetesDir16[i1][0] * f) / 16;
+    dy = (kFetesDir16[i0][1] * (16 - f) + kFetesDir16[i1][1] * f) / 16;
+}
+
+uint8_t lire_niveau_final_horloge() {
+    const std::time_t now = std::time(nullptr);
+    if (now < 1577836800) return 0;  // horloge non synchronisée
+    struct tm lt{};
+    if (localtime_r(&now, &lt) == nullptr) return 0;
+    return fetes_niveau_final(lt.tm_min, lt.tm_sec);
 }
 
 // Position balistique courbée de la fusée pendant sa montée depuis le sol (y = s_h).
@@ -765,8 +807,9 @@ bool calculer_boite_slot(const FetesSlotArtifice& s, lv_area_t& out) {
         const int32_t p = (dt * 100) / de;
         const int32_t inv = 100 - p;
         const int32_t frac = 100 - (inv * inv) / 100;
-        const int32_t r = sx(s.rayon) * frac / 100 + 20;
-        const int32_t grav_max = (s.type == TypeArtifice::SAULE_PLEUREUR) ? sy(46) : sy(24);
+        const int32_t r_extra = (s.type == TypeArtifice::DOUBLE_ECLAT) ? sx(38) : 22;
+        const int32_t r = sx(s.rayon) * frac / 100 + r_extra;
+        const int32_t grav_max = (s.type == TypeArtifice::SAULE_PLEUREUR) ? sy(46) : sy(28);
         out.x1 = cx - r;
         out.x2 = cx + r;
         out.y1 = cy - r;
@@ -961,7 +1004,9 @@ void dessiner_slot_artifice(lv_layer_t* layer, const FetesSlotArtifice& s) {
                 const int32_t y2 = cy + (kFetesDir16[d][1] * rt) / 100 + grav;
                 const int32_t x1 = cx + (kFetesDir16[d][0] * rq) / 100;
                 const int32_t y1 = cy + (kFetesDir16[d][1] * rq) / 100 + (grav * 2) / 3;
-                const uint32_t col = (i % 4 == 0) ? UIColor.GOLD : ((i % 2 == 0) ? col1 : col2);
+                const uint32_t col = s.arc_en_ciel
+                                         ? couleur_pyro(static_cast<uint8_t>(s.pal_idx + i))
+                                         : ((i % 4 == 0) ? UIColor.GOLD : ((i % 2 == 0) ? col1 : col2));
                 if (p < 78) {
                     ld.color = lv_color_hex(col);
                     ld.opa = static_cast<lv_opa_t>((static_cast<uint32_t>(opa_base) * 185u) / 255u);
@@ -1021,7 +1066,8 @@ void dessiner_slot_artifice(lv_layer_t* layer, const FetesSlotArtifice& s) {
                 const int32_t x = cx + (kFetesDir16[d][0] * r_ext) / 100;
                 const int32_t y = cy + (kFetesDir16[d][1] * r_ext) / 100 + grav;
                 const int32_t pr = p < 55 ? 3 : 2;
-                pd.color = lv_color_hex(i % 2 == 0 ? col1 : col3);
+                pd.color = lv_color_hex(
+                    s.arc_en_ciel ? couleur_pyro(static_cast<uint8_t>(s.pal_idx + i)) : (i % 2 == 0 ? col1 : col3));
                 pd.opa = opa_base;
                 lv_area_t sp{x - pr, y - pr, x + pr, y + pr};
                 lv_draw_fill(layer, &pd, &sp);
@@ -1086,6 +1132,149 @@ void dessiner_slot_artifice(lv_layer_t* layer, const FetesSlotArtifice& s) {
             break;
         }
 
+        case TypeArtifice::DOUBLE_ECLAT: {
+            // Vague 1 (p 0..56 %) : premier bouquet qui s'ouvre jusqu'à 68 % du rayon
+            const int32_t p1 = p < 56 ? (p * 100) / 56 : 100;
+            const int32_t inv1 = 100 - p1;
+            const int32_t f1 = 100 - (inv1 * inv1) / 100;
+            const int32_t r1 = (r_max * 68 * f1) / 10000;
+            const int32_t r1_q = r1 > 20 ? r1 - 18 : 4;
+            const int32_t g1 = (sy(16) * p1 * p1) / 10000;
+
+            if (p < 62) {
+                const lv_opa_t opa1 =
+                    p < 42 ? static_cast<lv_opa_t>(LV_OPA_COVER) : static_cast<lv_opa_t>(255 - ((p - 42) * 240) / 20);
+                ld.width = 2;
+                for (int i = 0; i < 10; i++) {
+                    const int d = ((i * 3) + s.angle_ofs) & 15;
+                    const int32_t x2 = cx + (kFetesDir16[d][0] * r1) / 100;
+                    const int32_t y2 = cy + (kFetesDir16[d][1] * r1) / 100 + g1;
+                    const int32_t x1 = cx + (kFetesDir16[d][0] * r1_q) / 100;
+                    const int32_t y1 = cy + (kFetesDir16[d][1] * r1_q) / 100 + g1 / 2;
+                    const uint32_t c = s.arc_en_ciel ? couleur_pyro(static_cast<uint8_t>(s.pal_idx + i))
+                                                     : ((i % 2 == 0) ? col1 : UIColor.GOLD);
+                    ld.color = lv_color_hex(c);
+                    ld.opa = opa1;
+                    ld.p1.x = static_cast<lv_value_precise_t>(x1);
+                    ld.p1.y = static_cast<lv_value_precise_t>(y1);
+                    ld.p2.x = static_cast<lv_value_precise_t>(x2);
+                    ld.p2.y = static_cast<lv_value_precise_t>(y2);
+                    lv_draw_line(layer, &ld);
+                    pd.color = lv_color_hex(p < 22 ? couleur_neige() : c);
+                    pd.opa = opa1;
+                    lv_area_t sp{x2 - 2, y2 - 2, x2 + 2, y2 + 2};
+                    lv_draw_fill(layer, &pd, &sp);
+                }
+            }
+
+            // Vague 2 (p 44..100 %) : 5 des branches primaires explosent en mini-bouquets !
+            if (p >= 44) {
+                const int32_t p2 = ((p - 44) * 100) / 56;  // 0..100
+                const int32_t inv2 = 100 - p2;
+                const int32_t f2 = 100 - (inv2 * inv2) / 100;
+                const int32_t r2 = 4 + (sx(34) * f2) / 100;
+                const int32_t r2_q = r2 > 12 ? r2 - 10 : 2;
+                const int32_t g2 = (sy(16) * p2 * p2) / 10000;
+                const lv_opa_t opa2 = p2 < 55 ? static_cast<lv_opa_t>(LV_OPA_COVER)
+                                              : static_cast<lv_opa_t>(255 - ((p2 - 55) * 235) / 45);
+                ld.width = 1;
+                for (int b = 0; b < 5; b++) {
+                    const int db = ((b * 3) + s.angle_ofs) & 15;
+                    const int32_t bx = cx + (kFetesDir16[db][0] * r1) / 100;
+                    const int32_t by = cy + (kFetesDir16[db][1] * r1) / 100 + g1;
+                    // Flash secondaire bref au démarrage de la 2e explosion
+                    if (p2 < 18) {
+                        pd.color = lv_color_hex(couleur_neige());
+                        pd.opa = static_cast<lv_opa_t>(240 - p2 * 10);
+                        lv_area_t fl2{bx - 5, by - 5, bx + 5, by + 5};
+                        lv_draw_fill(layer, &pd, &fl2);
+                    }
+                    const uint32_t c_sub =
+                        s.arc_en_ciel ? couleur_pyro(static_cast<uint8_t>(s.pal_idx + b * 2 + 1))
+                                      : ((b % 2 == 0) ? col2 : col3);
+                    for (int k = 0; k < 6; k++) {
+                        if (p2 > 68 && ((dt + b + k) % 3 == 0)) continue;
+                        const int dk = ((k * 3) + b + s.angle_ofs) & 15;
+                        const int32_t sx2 = bx + (kFetesDir16[dk][0] * r2) / 100;
+                        const int32_t sy2 = by + (kFetesDir16[dk][1] * r2) / 100 + g2;
+                        const int32_t sx1 = bx + (kFetesDir16[dk][0] * r2_q) / 100;
+                        const int32_t sy1 = by + (kFetesDir16[dk][1] * r2_q) / 100 + g2 / 2;
+                        if (p2 < 75) {
+                            ld.color = lv_color_hex(c_sub);
+                            ld.opa = static_cast<lv_opa_t>((static_cast<uint32_t>(opa2) * 190u) / 255u);
+                            ld.p1.x = static_cast<lv_value_precise_t>(sx1);
+                            ld.p1.y = static_cast<lv_value_precise_t>(sy1);
+                            ld.p2.x = static_cast<lv_value_precise_t>(sx2);
+                            ld.p2.y = static_cast<lv_value_precise_t>(sy2);
+                            lv_draw_line(layer, &ld);
+                        }
+                        pd.color = lv_color_hex(p2 < 25 ? couleur_neige() : c_sub);
+                        pd.opa = opa2;
+                        lv_area_t sp2{sx2 - 2, sy2 - 2, sx2 + 2, sy2 + 2};
+                        lv_draw_fill(layer, &pd, &sp2);
+                    }
+                }
+            }
+            break;
+        }
+
+        case TypeArtifice::TOURBILLON: {
+            // 12 spirales rotatives (girandoles) qui s'enroulent en tournoyant dans le ciel
+            const int32_t r_tete = 8 + (r_max * frac) / 100;
+            const int32_t r_mid = r_tete > 16 ? r_tete - 14 : 4;
+            const int32_t r_queue = r_tete > 30 ? r_tete - 28 : 2;
+            const int32_t grav = (sy(18) * p * p) / 10000;
+            // Rotation cumulée (~165 deg sur toute la durée de l'éclat)
+            const int32_t twist = (p * 118) / 100;
+            const int32_t twist_m = (twist * 72) / 100;
+            const int32_t twist_q = (twist * 44) / 100;
+            ld.width = 2;
+            for (int i = 0; i < 12; i++) {
+                if (p > 70 && ((dt + i) % 3 == 0)) continue;
+                const int32_t base_a = (i * 256) / 12 + static_cast<int32_t>(s.angle_ofs) * 16;
+                const uint8_t a_t = static_cast<uint8_t>((base_a + s.sens_rot * twist) & 255);
+                const uint8_t a_m = static_cast<uint8_t>((base_a + s.sens_rot * twist_m) & 255);
+                const uint8_t a_q = static_cast<uint8_t>((base_a + s.sens_rot * twist_q) & 255);
+                int32_t dxt = 0, dyt = 0, dxm = 0, dym = 0, dxq = 0, dyq = 0;
+                dir_continue(a_t, dxt, dyt);
+                dir_continue(a_m, dxm, dym);
+                dir_continue(a_q, dxq, dyq);
+
+                const int32_t xt = cx + (dxt * r_tete) / 100;
+                const int32_t yt = cy + (dyt * r_tete) / 100 + grav;
+                const int32_t xm = cx + (dxm * r_mid) / 100;
+                const int32_t ym = cy + (dym * r_mid) / 100 + (grav * 2) / 3;
+                const int32_t xq = cx + (dxq * r_queue) / 100;
+                const int32_t yq = cy + (dyq * r_queue) / 100 + grav / 3;
+
+                const uint32_t col = s.arc_en_ciel
+                                         ? couleur_pyro(static_cast<uint8_t>(s.pal_idx + i))
+                                         : ((i % 3 == 0) ? UIColor.GOLD : ((i % 2 == 0) ? col1 : col2));
+                // Traînée en 2 segments pour dessiner la vraie courbure en spirale
+                ld.color = lv_color_hex(col);
+                ld.opa = static_cast<lv_opa_t>((static_cast<uint32_t>(opa_base) * 145u) / 255u);
+                ld.p1.x = static_cast<lv_value_precise_t>(xq);
+                ld.p1.y = static_cast<lv_value_precise_t>(yq);
+                ld.p2.x = static_cast<lv_value_precise_t>(xm);
+                ld.p2.y = static_cast<lv_value_precise_t>(ym);
+                lv_draw_line(layer, &ld);
+
+                ld.opa = static_cast<lv_opa_t>((static_cast<uint32_t>(opa_base) * 220u) / 255u);
+                ld.p1.x = static_cast<lv_value_precise_t>(xm);
+                ld.p1.y = static_cast<lv_value_precise_t>(ym);
+                ld.p2.x = static_cast<lv_value_precise_t>(xt);
+                ld.p2.y = static_cast<lv_value_precise_t>(yt);
+                lv_draw_line(layer, &ld);
+
+                const int32_t pr = (i % 2 == 0) ? 3 : 2;
+                pd.color = lv_color_hex(p < 25 ? couleur_neige() : col);
+                pd.opa = opa_base;
+                lv_area_t sp{xt - pr, yt - pr, xt + pr, yt + pr};
+                lv_draw_fill(layer, &pd, &sp);
+            }
+            break;
+        }
+
         case TypeArtifice::FONTAINE_SOL:
             break;
     }
@@ -1108,22 +1297,29 @@ void draw_artifice_cb(lv_event_t* e) {
 
 void construire_gerbes_artifice(lv_obj_t* parent, DecorFete decor) {
     const uint8_t n_total = fetes_nb_gerbes(decor);
-    const uint8_t n_font = fetes_nb_fontaines_sol(decor);
     if (n_total == 0) return;
     s_nb_slots_art = n_total > kMaxSlotsArtifice ? kMaxSlotsArtifice : n_total;
+    s_niveau_final = lire_niveau_final_horloge();
+    const uint8_t n_actifs = fetes_slots_actifs(decor, s_niveau_final);
+    const uint8_t n_font = fetes_nb_fontaines_sol(decor, s_niveau_final);
+
     // Mélange la graine avec le compteur de ticks LVGL pour un spectacle toujours renouvelé
     s_rng_art ^= (lv_tick_get() * 2654435761u) ^ 0x9E3779B9u;
     if (s_rng_art == 0u) s_rng_art = 0x6D2B79F5u;
 
     s_calque_artifice = creer_zone_dessin(parent, 0, 0, s_w, s_h, draw_artifice_cb);
     for (uint8_t i = 0; i < s_nb_slots_art; i++) {
-        const bool dedie_font = i >= (s_nb_slots_art - n_font);
+        // Les 2 derniers slots sont dédiés aux fontaines au sol (slot 7 en normal, 6 & 7 en final)
+        const bool dedie_font = (i >= s_nb_slots_art - 2);
         s_slots_art[i] = {};
-        fetes_tirer_slot(s_slots_art[i].etat, s_rng_art, dedie_font);
-        // Déphasage initial : certains tirs sont déjà en montée/explosion dès l'ouverture
+        fetes_tirer_slot(s_slots_art[i].etat, s_rng_art, dedie_font, s_niveau_final);
+        const bool slot_ouvert = (i < n_actifs - n_font) || (i >= s_nb_slots_art - n_font);
         const uint16_t tot = s_slots_art[i].etat.duree_totale();
-        if (tot > 2u) {
+        if (slot_ouvert && tot > 2u) {
             s_slots_art[i].etat.age = static_cast<uint8_t>((static_cast<uint32_t>(i) * tot) / s_nb_slots_art);
+        } else {
+            // Slot en réserve (se réveillera automatiquement pendant la dernière minute :59)
+            s_slots_art[i].etat.age = static_cast<uint8_t>(tot > 1u ? tot - 1u : 0u);
         }
     }
 }
@@ -1209,25 +1405,38 @@ void tick_cb(lv_timer_t*) {
         invalider_givre_etape();
     }
 
-    // Feu d'artifice pyrotechnique aléatoire : alternance pair/impair + invalidation serrée
-    // (<= 3..4 petites zones lv_obj_invalidate_area par tick, zéro redessin plein écran).
+    // Feu d'artifice pyrotechnique aléatoire :
+    // - Régime normal (00..58) : 3..4 slots légers et respirants « de temps en temps »
+    // - Dernière minute avant l'heure (:59:00..:59:59 + :00:00..09) : crescendo jusqu'à 8 slots !
+    // Toujours alternance pair/impair + invalidation serrée (<= 4 zones/tick).
     if (s_calque_artifice != nullptr && s_nb_slots_art > 0) {
+        if ((s_tick & 15u) == 0u) {
+            s_niveau_final = lire_niveau_final_horloge();
+        }
+        const uint8_t n_actifs = fetes_slots_actifs(s_decor_actif, s_niveau_final);
+        const uint8_t n_font = fetes_nb_fontaines_sol(s_decor_actif, s_niveau_final);
         for (uint8_t i = 0; i < s_nb_slots_art; i++) {
             if ((s_tick & 1u) != (i & 1u)) continue;
             SlotRenduArtifice& sr = s_slots_art[i];
+            const bool slot_ouvert = (i < n_actifs - n_font) || (i >= s_nb_slots_art - n_font);
+            if (!slot_ouvert && !sr.etat.est_actif() && !sr.has_prev) continue;
+
             sr.etat.age++;
             if (sr.etat.age >= sr.etat.duree_totale()) {
-                fetes_tirer_slot(sr.etat, s_rng_art, sr.etat.dedie_fontaine);
+                if (slot_ouvert) {
+                    fetes_tirer_slot(sr.etat, s_rng_art, sr.etat.dedie_fontaine, s_niveau_final);
+                } else {
+                    sr.etat.age = static_cast<uint8_t>(sr.etat.duree_totale());
+                }
             }
             lv_area_t cur_box;
-            const bool has_cur = calculer_boite_slot(sr.etat, cur_box);
+            const bool has_cur = sr.etat.est_actif() && calculer_boite_slot(sr.etat, cur_box);
             if (sr.has_prev && has_cur) {
-                // Fusion en une seule zone si les deux boîtes sont proches (évite 2 dirty areas)
                 const int32_t ux1 = sr.prev_box.x1 < cur_box.x1 ? sr.prev_box.x1 : cur_box.x1;
                 const int32_t uy1 = sr.prev_box.y1 < cur_box.y1 ? sr.prev_box.y1 : cur_box.y1;
                 const int32_t ux2 = sr.prev_box.x2 > cur_box.x2 ? sr.prev_box.x2 : cur_box.x2;
                 const int32_t uy2 = sr.prev_box.y2 > cur_box.y2 ? sr.prev_box.y2 : cur_box.y2;
-                if ((ux2 - ux1) <= 320 && (uy2 - uy1) <= 320) {
+                if ((ux2 - ux1) <= 340 && (uy2 - uy1) <= 340) {
                     lv_area_t uni{ux1, uy1, ux2, uy2};
                     lv_obj_invalidate_area(s_calque_artifice, &uni);
                 } else {

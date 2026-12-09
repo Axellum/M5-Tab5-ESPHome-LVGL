@@ -144,8 +144,12 @@ def test_logique_neige_cyclique_et_decors_noel():
 
     # 4. Feux d'artifice pyrotechniques aléatoires sur Anniversaire et les 5 thèmes Nouvel An
     assert "fetes_nb_gerbes" in logique and "kFetesDir16" in logique and "fetes_tirer_slot" in logique
-    assert "draw_artifice_cb" in cpp and "lv_obj_invalidate_area" in cpp
-    for t_art in ("CHRYSANTHEME", "SAULE_PLEUREUR", "ANNEAU_DOUBLE", "CRACKLING", "FONTAINE_SOL"):
+    assert "fetes_niveau_final" in logique and "fetes_slots_actifs" in logique
+    assert "draw_artifice_cb" in cpp and "lv_obj_invalidate_area" in cpp and "couleur_pyro" in cpp
+    for t_art in (
+        "CHRYSANTHEME", "SAULE_PLEUREUR", "ANNEAU_DOUBLE", "CRACKLING",
+        "DOUBLE_ECLAT", "TOURBILLON", "FONTAINE_SOL",
+    ):
         assert f"TypeArtifice::{t_art}" in logique
         assert f"TypeArtifice::{t_art}" in cpp
     for theme_art in ("ARTIFICE", "ANNIVERSAIRE", "CHAMPAGNE", "ART_DECO", "MIROIR", "CUVEE_ROSEE"):
