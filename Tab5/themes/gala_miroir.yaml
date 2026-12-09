@@ -1,0 +1,156 @@
+# Thème « Gala miroir » (Nouvel An 4) : acier glacé bleuté, biseaux blancs et
+# boutons cobalt le jour ; titane brossé et éclats diamant blanc pur la nuit.
+# Polices Overpass 800 + Overpass 700. Décors animés : facettes diamant scintillantes.
+nom: Gala miroir
+nom_ha: Mirror gala   # option lue par Home Assistant (ADR-0070)
+ordre: 30
+herite: ardoise
+zones_sombres: [bandeau]
+polices:
+  horloge: "Overpass@800"
+  date: "Overpass@700"
+  titre: "Overpass@700"
+
+formes:
+  style_meteo_card_page:
+    radius: 8
+    border_width: 3
+    shadow_width: 1
+    shadow_ofs_y: 4
+    shadow_opa: 220
+    sombre: {border_opa: 230, shadow_color: 0x020406}
+    clair: {border_opa: 255, border_color: 0xFFFFFF, shadow_color: 0x5C718F}
+  style_bandeau_page:
+    clair: {bg_color: 0x0F1D33, bg_grad_color: 0x08101F, border_color: 0xE2E8F0, border_opa: 255}
+  style_onglet_jour_page:
+    radius: 6
+    bg_grad_dir: NONE
+    shadow_width: 0
+    sombre: {bg_color: 0x33445E}
+    clair: {bg_color: 0xDCEAFE}
+  style_onglet_temp_page:
+    radius: 6
+    bg_grad_dir: NONE
+    shadow_width: 0
+    sombre: {bg_color: 0x33445E}
+    clair: {bg_color: 0xDCEAFE}
+  style_meteo_card:
+    shadow_width: 0
+  style_clim_btn:
+    radius: 8
+    border_width: 3
+    shadow_width: 1
+    shadow_ofs_y: 3
+    shadow_opa: 190
+    sombre: {border_opa: 215, bg_color: 0x303E54, bg_grad_color: 0x1B2433, shadow_color: 0x020406}
+    clair: {border_opa: 255, border_color: 0xFFFFFF, bg_color: 0xDBEAFE, bg_grad_color: 0xBFDBFE, shadow_color: 0x5C718F}
+  style_clim_btn_page:
+    sombre: {bg_color: 0x303E54, bg_grad_color: 0x1B2433}
+    clair: {bg_color: 0xDBEAFE, bg_grad_color: 0xBFDBFE}
+  style_modal_card:
+    radius: 12
+    border_width: 3
+    sombre: {border_opa: 225}
+    clair: {border_opa: 255}
+  style_glass_card:
+    radius: 8
+    border_width: 2
+    sombre: {border_opa: 210}
+    clair: {border_opa: 255}
+
+sombre:
+  BG: 0x0A0E14
+  GLASS_HI: 0x303D52
+  GLASS_LO: 0x1A2230
+  GLASS_HI_PAGE: 0x263142
+  GLASS_LO_PAGE: 0x141B26
+  GLASS_HI_MODAL: 0x253040
+  GLASS_LO_MODAL: 0x121822
+  GLASS_RIM: 0xFFFFFF
+  MODAL_SCRIM: 0x04060A
+  CONSOLE_BG: 0x0E131B
+  ARC_TRACK: 0x3D4D66
+  TEXT_SOFT: 0xF8FAFC
+  TEXT_PRIMARY: 0xFFFFFF
+  TEXT_DIM: 0xBDCCE0
+  TEXT_ON_ACCENT: 0x0A0E14
+  SUCCESS: 0x4ADE80
+  WARNING: 0xFDE047
+  ERROR: 0xFB7185
+  INFO: 0x7DD3FC
+  GOLD: 0xFDE047
+  INACTIVE: 0x3B4A61
+  BAR_INACTIVE: 0x3B4A61
+  WARM_PINK: 0xF9A8D4
+  ACCENT: 0x7DD3FC
+  ACCENT_ALT: 0xFDE68A
+  POWER_GRID: 0xB894FF
+  EARLY: 0xFB923C
+  PAST: 0x8A9BB2
+  TEMP_MAX: 0xFB7185
+  TEMP_MIN: 0x7DD3FC
+  RAIN_VALUE: 0xFB923C
+  CLIM_COOL_ACTIVE: 0x7DD3FC
+  CLIM_HEAT_ACTIVE: 0xFB7185
+  CLIM_HEAT_INACTIVE: 0xA67680
+  CLIM_OFF_ACTIVE: 0xFDE047
+  CLIM_ECO: 0x4ADE80
+  METEO_CELESTIAL: 0xFDE047
+  METEO_CLOUD: 0xFFFFFF
+  METEO_PRECIP: 0x7DD3FC
+  HUMIDITY_WET: 0x7DD3FC
+  TEMP_GRAD_0_POS: 0x7DD3FC
+  TEMP_GRAD_14: 0xFFFFFF
+  TEMP_GRAD_24: 0xFB923C
+  TEMP_GRAD_35: 0xFB7185
+  HUM_GRAD_14: 0xFB7185
+  HUM_GRAD_22: 0xFDE047
+  HUM_GRAD_30: 0xFFFFFF
+
+clair:
+  BG: 0xCEDCF0
+  GLASS_HI: 0xFFFFFF
+  GLASS_LO: 0xDCE6F4
+  GLASS_HI_PAGE: 0xFFFFFF
+  GLASS_LO_PAGE: 0xE6EEF8
+  GLASS_HI_MODAL: 0xFFFFFF
+  GLASS_LO_MODAL: 0xE4ECF7
+  GLASS_RIM: 0x475569
+  MODAL_SCRIM: 0x5B6E8A
+  ARC_TRACK: 0xB8C7DC
+  TEXT_SOFT: 0x0B1320
+  TEXT_PRIMARY: 0x040810
+  TEXT_DIM: 0x39485E
+  TEXT_ON_ACCENT: 0xFFFFFF
+  SUCCESS: 0x086E52
+  WARNING: 0x995200
+  ERROR: 0xC21830
+  INFO: 0x1D4ED8
+  GOLD: 0x8A5F00
+  INACTIVE: 0x8CA0BC
+  BAR_INACTIVE: 0x8CA0BC
+  WARM_PINK: 0xB81862
+  ACCENT: 0x1D4ED8
+  ACCENT_ALT: 0xD97706
+  POWER_GRID: 0x7E22CE
+  EARLY: 0xB84608
+  PAST: 0x516278
+  TEMP_MAX: 0xC21830
+  TEMP_MIN: 0x1D4ED8
+  RAIN_VALUE: 0xB84608
+  CLIM_COOL_ACTIVE: 0x1D4ED8
+  CLIM_HEAT_ACTIVE: 0xC21830
+  CLIM_HEAT_INACTIVE: 0x946A72
+  CLIM_OFF_ACTIVE: 0xAD5406
+  CLIM_ECO: 0x086E52
+  METEO_CELESTIAL: 0xC26C00
+  METEO_CLOUD: 0x5A6B82
+  METEO_PRECIP: 0x1D4ED8
+  HUMIDITY_WET: 0x1D4ED8
+  TEMP_GRAD_0_POS: 0x1D4ED8
+  TEMP_GRAD_14: 0x0B1320
+  TEMP_GRAD_24: 0xB84608
+  TEMP_GRAD_35: 0xC21830
+  HUM_GRAD_14: 0xC21830
+  HUM_GRAD_22: 0x995200
+  HUM_GRAD_30: 0x0B1320

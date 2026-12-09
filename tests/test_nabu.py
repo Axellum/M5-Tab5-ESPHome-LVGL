@@ -186,7 +186,7 @@ def _formes_du_cadre(style="style_clim_btn_page", index=8):
         for mode in ("sombre", "clair"):
             f = {**base, **par_theme.get((t.fichier, mode), {})}
             formes[(t.fichier, mode)] = (f["RADIUS"], f["BORDER_WIDTH"])
-    assert len(formes) == 42
+    assert len(formes) == 64
     return formes
 
 

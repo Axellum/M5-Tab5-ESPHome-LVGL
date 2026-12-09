@@ -1,0 +1,150 @@
+# Thème « Cuvée rosée » (Nouvel An 5) : champagne rosé lumineux, cartes nacrées
+# et bandeau prune le jour ; velours améthyste riche et liserés or rose la nuit.
+# Polices Fraunces 700 + Figtree 700. Décors animés : confettis or rose.
+nom: Cuvée rosée
+nom_ha: Rose vintage   # option lue par Home Assistant (ADR-0070)
+ordre: 31
+herite: ardoise
+zones_sombres: [bandeau]
+polices:
+  horloge: "Fraunces@700"
+  date: "Fraunces@700"
+  titre: "Figtree@700"
+
+formes:
+  style_meteo_card_page:
+    radius: 24
+    border_width: 2
+    sombre: {border_opa: 230, shadow_width: 12, shadow_ofs_y: 4, shadow_opa: 130, shadow_color: 0x0A0212}
+    clair: {border_opa: 255, border_color: 0xFFFFFF, shadow_width: 10, shadow_ofs_y: 4, shadow_opa: 65, shadow_color: 0x4A1230}
+  style_bandeau_page:
+    clair: {bg_color: 0x421036, bg_grad_color: 0x290821, border_color: 0xFDBA74, border_opa: 255}
+  style_onglet_jour_page:
+    radius: 22
+    bg_grad_dir: NONE
+    shadow_width: 0
+    sombre: {bg_color: 0x571E78}
+    clair: {bg_color: 0xFCE0DA}
+  style_onglet_temp_page:
+    radius: 22
+    bg_grad_dir: NONE
+    shadow_width: 0
+    sombre: {bg_color: 0x571E78}
+    clair: {bg_color: 0xFCE0DA}
+  style_meteo_card:
+    shadow_width: 0
+  style_clim_btn:
+    radius: 22
+    border_width: 2
+    sombre: {border_opa: 215, bg_color: 0x521D70, bg_grad_color: 0x36114D}
+    clair: {border_opa: 255, border_color: 0xFFFFFF, bg_color: 0xFDE4DE, bg_grad_color: 0xF7CEC6}
+  style_clim_btn_page:
+    sombre: {bg_color: 0x521D70, bg_grad_color: 0x36114D}
+    clair: {bg_color: 0xFDE4DE, bg_grad_color: 0xF7CEC6}
+  style_modal_card:
+    radius: 30
+    border_width: 2
+    sombre: {border_opa: 225}
+    clair: {border_opa: 255}
+  style_glass_card:
+    radius: 22
+    border_width: 2
+    sombre: {border_opa: 210}
+    clair: {border_opa: 255}
+
+sombre:
+  BG: 0x240A33
+  GLASS_HI: 0x4F1B6E
+  GLASS_LO: 0x34104A
+  GLASS_HI_PAGE: 0x42165C
+  GLASS_LO_PAGE: 0x2B0D3D
+  GLASS_HI_MODAL: 0x3F1457
+  GLASS_LO_MODAL: 0x260B36
+  GLASS_RIM: 0xFDBA74
+  MODAL_SCRIM: 0x11031A
+  CONSOLE_BG: 0x1A0626
+  ARC_TRACK: 0x632B85
+  TEXT_SOFT: 0xFFF5FA
+  TEXT_PRIMARY: 0xFFFFFF
+  TEXT_DIM: 0xE6CAF5
+  TEXT_ON_ACCENT: 0x240A33
+  SUCCESS: 0x6EE7B7
+  WARNING: 0xFDE047
+  ERROR: 0xFF94AD
+  INFO: 0x93C5FD
+  GOLD: 0xFDE047
+  INACTIVE: 0x5C267D
+  BAR_INACTIVE: 0x5C267D
+  WARM_PINK: 0xF9A8D4
+  ACCENT: 0xFDBA74
+  ACCENT_ALT: 0xF9A8D4
+  POWER_GRID: 0xB894FF
+  EARLY: 0xFDBA74
+  PAST: 0xBA8FD4
+  TEMP_MAX: 0xFF94AD
+  TEMP_MIN: 0x93C5FD
+  RAIN_VALUE: 0xFDBA74
+  CLIM_COOL_ACTIVE: 0x93C5FD
+  CLIM_HEAT_ACTIVE: 0xFF94AD
+  CLIM_HEAT_INACTIVE: 0xBA7E94
+  CLIM_OFF_ACTIVE: 0xFDE047
+  CLIM_ECO: 0x6EE7B7
+  METEO_CELESTIAL: 0xFDE047
+  METEO_CLOUD: 0xFFF5FA
+  METEO_PRECIP: 0x93C5FD
+  HUMIDITY_WET: 0x93C5FD
+  TEMP_GRAD_0_POS: 0x93C5FD
+  TEMP_GRAD_14: 0xFFF5FA
+  TEMP_GRAD_24: 0xFDBA74
+  TEMP_GRAD_35: 0xFF94AD
+  HUM_GRAD_14: 0xFF94AD
+  HUM_GRAD_22: 0xFDE047
+  HUM_GRAD_30: 0xFFF5FA
+
+clair:
+  BG: 0xF2D2CE
+  GLASS_HI: 0xFFFFFF
+  GLASS_LO: 0xF5DFD9
+  GLASS_HI_PAGE: 0xFFFCFA
+  GLASS_LO_PAGE: 0xFCECE8
+  GLASS_HI_MODAL: 0xFFFFFF
+  GLASS_LO_MODAL: 0xFAE8E3
+  GLASS_RIM: 0xC25B72
+  MODAL_SCRIM: 0x9E5E59
+  ARC_TRACK: 0xEBC6BF
+  TEXT_SOFT: 0x2E0D22
+  TEXT_PRIMARY: 0x1A0512
+  TEXT_DIM: 0x663651
+  TEXT_ON_ACCENT: 0xFFF5F2
+  SUCCESS: 0x0B6E4A
+  WARNING: 0x994F00
+  ERROR: 0xC21633
+  INFO: 0x1657B5
+  GOLD: 0x8A5C00
+  INACTIVE: 0xC79893
+  BAR_INACTIVE: 0xC79893
+  WARM_PINK: 0xA81D58
+  ACCENT: 0xA81D58
+  ACCENT_ALT: 0xD97706
+  POWER_GRID: 0x5B21B6
+  EARLY: 0xB84208
+  PAST: 0x7A4F65
+  TEMP_MAX: 0xC21633
+  TEMP_MIN: 0x1657B5
+  RAIN_VALUE: 0xB84208
+  CLIM_COOL_ACTIVE: 0x1B5EC0
+  CLIM_HEAT_ACTIVE: 0xC21633
+  CLIM_HEAT_INACTIVE: 0x9E6A78
+  CLIM_OFF_ACTIVE: 0xB05006
+  CLIM_ECO: 0x0B6E4A
+  METEO_CELESTIAL: 0xC46000
+  METEO_CLOUD: 0x855A70
+  METEO_PRECIP: 0x1B5EC0
+  HUMIDITY_WET: 0x1B5EC0
+  TEMP_GRAD_0_POS: 0x1B5EC0
+  TEMP_GRAD_14: 0x2E0D22
+  TEMP_GRAD_24: 0xB84208
+  TEMP_GRAD_35: 0xC21633
+  HUM_GRAD_14: 0xC21633
+  HUM_GRAD_22: 0x994F00
+  HUM_GRAD_30: 0x2E0D22

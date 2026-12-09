@@ -1,0 +1,153 @@
+# Thème « Minuit champagne » (Nouvel An 1) : robe champagne doré lumineux avec
+# horloge et bandeau smoking noir à filet or le jour, noir laqué et lueur dorée
+# la nuit. Polices Bodoni Moda 700 + Manrope 700. Décors animés : bulles dorées.
+nom: Minuit champagne
+nom_ha: Midnight champagne   # option lue par Home Assistant (ADR-0070)
+ordre: 27
+herite: ardoise
+zones_sombres: [bandeau, horloge]
+polices:
+  horloge: "Bodoni Moda@700"
+  date: "Manrope@700"
+  titre: "Manrope@700"
+
+formes:
+  style_meteo_card_page:
+    radius: 16
+    border_width: 2
+    sombre: {border_opa: 230, shadow_width: 16, shadow_opa: 65, shadow_color: 0xFACC15}
+    clair: {border_opa: 255, border_color: 0xFFFFFF, shadow_width: 10, shadow_ofs_y: 4, shadow_opa: 70, shadow_color: 0x402E0A}
+  style_horloge_page:
+    sombre: {bg_color: 0x2E2514, bg_grad_color: 0x141008, border_color: 0xFDE047, border_opa: 255}
+    clair: {bg_color: 0x1F1B15, bg_grad_color: 0x0F0D0A, border_color: 0xF5D06F, border_opa: 255}
+  style_bandeau_page:
+    clair: {bg_color: 0x1F1B15, bg_grad_color: 0x0F0D0A, border_color: 0xF5D06F, border_opa: 255}
+  style_onglet_jour_page:
+    radius: 14
+    bg_grad_dir: NONE
+    shadow_width: 0
+    sombre: {bg_color: 0x382D19}
+    clair: {bg_color: 0xF5E5B8}
+  style_onglet_temp_page:
+    radius: 14
+    bg_grad_dir: NONE
+    shadow_width: 0
+    sombre: {bg_color: 0x382D19}
+    clair: {bg_color: 0xF5E5B8}
+  style_meteo_card:
+    shadow_width: 0
+  style_clim_btn:
+    radius: 14
+    border_width: 2
+    sombre: {border_opa: 215, bg_color: 0x332918, bg_grad_color: 0x1C160D}
+    clair: {border_opa: 255, border_color: 0xB88A1E, bg_color: 0xFFFBF0, bg_grad_color: 0xF5E6BE}
+  style_clim_btn_page:
+    sombre: {bg_color: 0x332918, bg_grad_color: 0x1C160D}
+    clair: {bg_color: 0xFFFBF0, bg_grad_color: 0xF5E6BE}
+  style_modal_card:
+    radius: 22
+    border_width: 2
+    sombre: {border_opa: 220}
+    clair: {border_opa: 255, border_color: 0xB88A1E}
+  style_glass_card:
+    radius: 16
+    border_width: 2
+    sombre: {border_opa: 200}
+    clair: {border_opa: 255}
+
+sombre:
+  BG: 0x050504
+  GLASS_HI: 0x2B2418
+  GLASS_LO: 0x17130D
+  GLASS_HI_PAGE: 0x1F1A12
+  GLASS_LO_PAGE: 0x0F0D09
+  GLASS_HI_MODAL: 0x211C13
+  GLASS_LO_MODAL: 0x0D0B07
+  GLASS_RIM: 0xFACC15
+  MODAL_SCRIM: 0x000000
+  CONSOLE_BG: 0x120F0A
+  ARC_TRACK: 0x423723
+  TEXT_SOFT: 0xFAF3E3
+  TEXT_PRIMARY: 0xFFFFFF
+  TEXT_DIM: 0xC7B89B
+  TEXT_ON_ACCENT: 0x0D0B08
+  SUCCESS: 0x4ADE80
+  WARNING: 0xFB923C
+  ERROR: 0xFB7185
+  INFO: 0x60A5FA
+  GOLD: 0xFDE047
+  INACTIVE: 0x3D3320
+  BAR_INACTIVE: 0x3D3320
+  WARM_PINK: 0xF9A8D4
+  ACCENT: 0xFACC15
+  ACCENT_ALT: 0xFDE68A
+  POWER_GRID: 0xA78BFA
+  EARLY: 0xFB923C
+  PAST: 0x96886D
+  TEMP_MAX: 0xFB7185
+  TEMP_MIN: 0x60A5FA
+  RAIN_VALUE: 0xFB923C
+  CLIM_COOL_ACTIVE: 0x60A5FA
+  CLIM_HEAT_ACTIVE: 0xFB7185
+  CLIM_HEAT_INACTIVE: 0xA6727A
+  CLIM_OFF_ACTIVE: 0xFACC15
+  CLIM_ECO: 0x4ADE80
+  METEO_CELESTIAL: 0xFDE047
+  METEO_CLOUD: 0xFAF3E3
+  METEO_PRECIP: 0x7DD3FC
+  HUMIDITY_WET: 0x60A5FA
+  TEMP_GRAD_0_POS: 0x60A5FA
+  TEMP_GRAD_14: 0xFAF3E3
+  TEMP_GRAD_24: 0xFACC15
+  TEMP_GRAD_35: 0xFB7185
+  HUM_GRAD_14: 0xFB7185
+  HUM_GRAD_22: 0xFB923C
+  HUM_GRAD_30: 0xFAF3E3
+
+clair:
+  BG: 0xEFE0B8
+  GLASS_HI: 0xFFFDF8
+  GLASS_LO: 0xEFE2C6
+  GLASS_HI_PAGE: 0xFFFDF8
+  GLASS_LO_PAGE: 0xFAF1DE
+  GLASS_HI_MODAL: 0xFFFDF8
+  GLASS_LO_MODAL: 0xF7ECD4
+  GLASS_RIM: 0xB88A1E
+  MODAL_SCRIM: 0x9E844E
+  ARC_TRACK: 0xDFCEA8
+  TEXT_SOFT: 0x1C1812
+  TEXT_PRIMARY: 0x0D0B08
+  TEXT_DIM: 0x574C3A
+  TEXT_ON_ACCENT: 0xFFFDF8
+  SUCCESS: 0x0B6E4B
+  WARNING: 0x995000
+  ERROR: 0xBF1932
+  INFO: 0x1455B0
+  GOLD: 0x855900
+  INACTIVE: 0xC4AE76
+  BAR_INACTIVE: 0xC4AE76
+  WARM_PINK: 0xB81862
+  ACCENT: 0x855900
+  ACCENT_ALT: 0x0F766E
+  POWER_GRID: 0x7E22CE
+  EARLY: 0xB54508
+  PAST: 0x6E624E
+  TEMP_MAX: 0xBF1932
+  TEMP_MIN: 0x1455B0
+  RAIN_VALUE: 0xB54508
+  CLIM_COOL_ACTIVE: 0x1A5CB8
+  CLIM_HEAT_ACTIVE: 0xBF1932
+  CLIM_HEAT_INACTIVE: 0x996B72
+  CLIM_OFF_ACTIVE: 0xAD5406
+  CLIM_ECO: 0x0B6E4B
+  METEO_CELESTIAL: 0xBD6A00
+  METEO_CLOUD: 0x786B56
+  METEO_PRECIP: 0x1A5CB8
+  HUMIDITY_WET: 0x1A5CB8
+  TEMP_GRAD_0_POS: 0x1A5CB8
+  TEMP_GRAD_14: 0x1C1812
+  TEMP_GRAD_24: 0xB54508
+  TEMP_GRAD_35: 0xBF1932
+  HUM_GRAD_14: 0xBF1932
+  HUM_GRAD_22: 0x995000
+  HUM_GRAD_30: 0x1C1812

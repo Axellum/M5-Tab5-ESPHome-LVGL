@@ -1,0 +1,196 @@
+# ============================================================================
+# [AI-CONTEXT]
+# @file packages/tab5_themes_fetes.yaml
+# @role Changement automatique de thème pour les fêtes de fin d'année (15 déc. → 2 janv.)
+#       et les anniversaires (agenda « Tab5 · birthdays calendar »), avec retour au thème
+#       normal après la période ou le lendemain d'un anniversaire.
+# @rotation
+#   - Priorité 1 (toute l'année) : un événement aujourd'hui dans l'agenda des anniversaires
+#     choisi (« select.tab5_agenda_des_anniversaires ») OU une date renseignée dans
+#     « input_text.tab5_dates_anniversaire » (ex. « 22/12 » ou « 22/12, 05/04 »)
+#     → thème « Birthday » (Anniversaire), prioritaire même pendant la période de Noël.
+#   - Priorité 2 (15 au 25 décembre) : rotation quotidienne sur les 5 thèmes de Noël
+#     (Saint Nicholas, Frost, Candy cane, Winter chalet, Victorian tale ; 25 déc. = Saint Nicholas).
+#   - Priorité 3 (26 décembre au 2 janvier) : rotation quotidienne sur les 5 thèmes du Nouvel An
+#     (Fireworks le 31 déc., Midnight champagne le 1er janv., Rose vintage, Art Deco, Mirror gala).
+#   - Hors période (dès le 3 janvier) : restaure le thème mémorisé avant l'entrée en fête
+#     (« input_text.tab5_theme_hors_fetes »), si un thème normal y a été sauvegardé.
+# @install Avec les autres packages (`homeassistant: packages: !include_dir_named packages`).
+#       Dépend de custom_templates/tab5_tablette.jinja (rôle `theme` de tab5_entite).
+# ============================================================================
+
+input_boolean:
+  # Activer / couper la rotation automatique des thèmes de fêtes et d'anniversaire.
+  tab5_theme_fetes_auto:
+    name: "Tab5 · seasonal & birthday auto theme"
+    icon: mdi:sparkles
+
+input_text:
+  # Thème habituel mémorisé juste avant une période de fêtes ou un anniversaire, pour le
+  # restaurer automatiquement à la fin de la période.
+  tab5_theme_hors_fetes:
+    name: "Tab5 · memory · normal theme before holidays"
+    icon: mdi:content-save-outline
+    max: 64
+  # Dates d'anniversaire supplémentaires (JJ/MM ou MM-JJ, séparées par des virgules),
+  # en plus de l'agenda « Tab5 · birthdays calendar ».
+  tab5_dates_anniversaire:
+    name: "Tab5 · extra birthday dates (DD/MM)"
+    icon: mdi:cake-variant
+    max: 120
+
+automation:
+  - id: tab5_themes_fetes_auto
+    alias: "Tab5 — seasonal & birthday auto theme"
+    description: >-
+      Fait tourner automatiquement les 5 thèmes de Noël (15-25 déc.) puis les 5 thèmes du
+      Nouvel An (26 déc.-2 janv.), bascule sur « Birthday » les jours d'anniversaire de
+      l'agenda choisi, et restaure le thème habituel dès la fin de la période.
+    mode: queued
+    max: 3
+    max_exceeded: silent
+    triggers:
+      - trigger: time
+        at: "00:05:00"
+      - trigger: event
+        event_type: esphome.tab5_connected
+        id: tab5_connected
+      - trigger: homeassistant
+        event: start
+      - trigger: state
+        entity_id: input_boolean.tab5_theme_fetes_auto
+        to: "on"
+      - trigger: state
+        entity_id: input_text.tab5_dates_anniversaire
+    conditions:
+      - alias: "tab5_connected : seulement depuis une tablette (modele tab5-ha-hmi)"
+        condition: template
+        value_template: >-
+          {%- from 'tab5_tablette.jinja' import tab5_origine -%}
+          {{ tab5_origine(trigger) == 'oui' }}
+      - condition: state
+        entity_id: input_boolean.tab5_theme_fetes_auto
+        state: "on"
+    actions:
+      - variables:
+          ag_anniv: >-
+            {%- set a = states('select.tab5_agenda_des_anniversaires') -%}
+            {{ a if a.startswith('calendar.') and expand(a) | count > 0 else '' }}
+          themes_noel:
+            - "Saint Nicholas"
+            - "Frost"
+            - "Candy cane"
+            - "Winter chalet"
+            - "Victorian tale"
+          themes_an:
+            - "Fireworks"
+            - "Midnight champagne"
+            - "Rose vintage"
+            - "Art Deco"
+            - "Mirror gala"
+          tous_fetes:
+            - "Saint Nicholas"
+            - "Frost"
+            - "Candy cane"
+            - "Winter chalet"
+            - "Victorian tale"
+            - "Fireworks"
+            - "Midnight champagne"
+            - "Rose vintage"
+            - "Art Deco"
+            - "Mirror gala"
+            - "Birthday"
+      - if:
+          - condition: template
+            value_template: "{{ ag_anniv != '' }}"
+        then:
+          - action: calendar.get_events
+            continue_on_error: true
+            target:
+              entity_id: "{{ ag_anniv }}"
+            data:
+              start_date_time: "{{ now().strftime('%Y-%m-%d 00:00:00') }}"
+              end_date_time: "{{ now().strftime('%Y-%m-%d 23:59:59') }}"
+            response_variable: anniv_ev
+      - variables:
+          a_anniv: >-
+            {%- set d = anniv_ev if anniv_ev is defined and anniv_ev is mapping else {} -%}
+            {%- set evs = (d.get(ag_anniv) or {}).get('events') if ag_anniv != '' else [] -%}
+            {%- set brut = states('input_text.tab5_dates_anniversaire') -%}
+            {%- set dates = [] if brut in ['unknown', 'unavailable', ''] else brut.split(',') | map('trim') | reject('eq', '') | list -%}
+            {%- set auj_fr = now().strftime('%d/%m') -%}
+            {%- set auj_fr_s = now().day ~ '/' ~ now().month -%}
+            {%- set auj_iso = now().strftime('%m-%d') -%}
+            {{ (evs | default([]) | count) > 0 or auj_fr in dates or auj_fr_s in dates or auj_iso in dates }}
+          cible: >-
+            {%- set m = now().month -%}
+            {%- set j = now().day -%}
+            {%- if a_anniv -%}
+              Birthday
+            {%- elif m == 12 and 15 <= j <= 25 -%}
+              {{ themes_noel[(j - 15) % 5] }}
+            {%- elif (m == 12 and j >= 26) or (m == 1 and j <= 2) -%}
+              {%- set dec = (j - 26) if m == 12 else (5 + j) -%}
+              {{ themes_an[dec % 5] }}
+            {%- else -%}
+            {%- endif -%}
+      - repeat:
+          for_each: >-
+            {%- from 'tab5_tablette.jinja' import tab5_cibles -%}
+            {{ tab5_cibles(trigger.event.data.device_id | default('', true) if trigger.id == 'tab5_connected' else '').split(',') | select | list }}
+          sequence:
+            - wait_template: &theme_fetes_pret >-
+                {%- from 'tab5_tablette.jinja' import tab5_entite -%}
+                {{ is_state(tab5_entite(repeat.item, 'api'), 'on') and tab5_entite(repeat.item, 'theme') != '' }}
+              timeout: "00:00:10"
+              continue_on_timeout: true
+            - if:
+                - condition: template
+                  value_template: *theme_fetes_pret
+              then:
+                - variables:
+                    ent_theme: "{% from 'tab5_tablette.jinja' import tab5_entite %}{{ tab5_entite(repeat.item, 'theme') }}"
+                    actuel: "{{ states(ent_theme) }}"
+                    options: "{{ state_attr(ent_theme, 'options') or [] }}"
+                    mem: "{{ states('input_text.tab5_theme_hors_fetes') }}"
+                - if:
+                    - condition: template
+                      value_template: "{{ cible != '' and cible in options }}"
+                  then:
+                    - if:
+                        - condition: template
+                          value_template: "{{ actuel in options and actuel not in tous_fetes }}"
+                      then:
+                        - action: input_text.set_value
+                          continue_on_error: true
+                          target:
+                            entity_id: input_text.tab5_theme_hors_fetes
+                          data:
+                            value: "{{ actuel }}"
+                    - if:
+                        - condition: template
+                          value_template: "{{ actuel != cible }}"
+                      then:
+                        - action: select.select_option
+                          continue_on_error: true
+                          target:
+                            entity_id: "{{ ent_theme }}"
+                          data:
+                            option: "{{ cible }}"
+                  else:
+                    - if:
+                        - condition: template
+                          value_template: "{{ cible == '' and actuel in tous_fetes and mem in options and mem not in tous_fetes }}"
+                      then:
+                        - action: select.select_option
+                          continue_on_error: true
+                          target:
+                            entity_id: "{{ ent_theme }}"
+                          data:
+                            option: "{{ mem }}"
+                        - action: input_text.set_value
+                          continue_on_error: true
+                          target:
+                            entity_id: input_text.tab5_theme_hors_fetes
+                          data:
+                            value: ""

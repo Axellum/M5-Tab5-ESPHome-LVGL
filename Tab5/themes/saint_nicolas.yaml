@@ -1,0 +1,159 @@
+# Thème « Saint-Nicolas » (Noël 1) : manteau rouge vif et cartes blanc neige bordées
+# d'or le jour (capsules de contraste automatiques derrière les textes hors cartes),
+# vrai vert sapin franc et arêtes blanc neige la nuit ; horloge et bandeau velours
+# rouge le jour. Polices Fraunces 700 + Figtree 700. Décors animés : neige & guirlande.
+nom: Saint-Nicolas
+nom_ha: Saint Nicholas   # option lue par Home Assistant (ADR-0070)
+ordre: 22
+herite: ardoise
+zones_sombres: [bandeau, horloge]
+polices:
+  horloge: "Fraunces@700"
+  date: "Fraunces@700"
+  titre: "Figtree@700"
+
+formes:
+  style_meteo_card_page:
+    radius: 20
+    border_width: 3
+    shadow_width: 1
+    shadow_ofs_y: 5
+    shadow_opa: 220
+    sombre: {border_opa: 230, shadow_color: 0x04180D}
+    clair: {border_opa: 255, border_color: 0xFCD34D, shadow_color: 0x69060F}
+  style_horloge_page:
+    clair: {bg_color: 0x8C0B16, bg_grad_color: 0x5E060E, border_color: 0xFDE047, border_opa: 255}
+  style_bandeau_page:
+    clair: {bg_color: 0x7D0914, bg_grad_color: 0x59050D, border_color: 0xFDE047, border_opa: 255}
+  style_onglet_jour_page:
+    radius: 16
+    bg_grad_dir: NONE
+    shadow_width: 0
+    sombre: {bg_color: 0x1F6B43}
+    clair: {bg_color: 0xFFE8CC}
+  style_onglet_temp_page:
+    radius: 16
+    bg_grad_dir: NONE
+    shadow_width: 0
+    sombre: {bg_color: 0x1F6B43}
+    clair: {bg_color: 0xFFE8CC}
+  style_meteo_card:
+    shadow_width: 0
+  style_clim_btn:
+    radius: 18
+    border_width: 3
+    shadow_width: 1
+    shadow_ofs_y: 4
+    shadow_opa: 200
+    sombre: {border_opa: 220, bg_color: 0x1D6640, bg_grad_color: 0x12452A, shadow_color: 0x04180D}
+    clair: {border_opa: 255, border_color: 0xFCD34D, bg_color: 0xFFF8EB, bg_grad_color: 0xFDE8C8, shadow_color: 0x69060F}
+  style_clim_btn_page:
+    sombre: {bg_color: 0x1D6640, bg_grad_color: 0x12452A}
+    clair: {bg_color: 0xFFF8EB, bg_grad_color: 0xFDE8C8}
+  style_modal_card:
+    radius: 24
+    border_width: 3
+    sombre: {border_opa: 220}
+    clair: {border_opa: 255, border_color: 0xB00E1E}
+  style_glass_card:
+    radius: 18
+    border_width: 2
+    sombre: {border_opa: 200}
+    clair: {border_opa: 255}
+
+sombre:
+  BG: 0x0D3B23
+  GLASS_HI: 0x1D6640
+  GLASS_LO: 0x103D25
+  GLASS_HI_PAGE: 0x165233
+  GLASS_LO_PAGE: 0x0D3620
+  GLASS_HI_MODAL: 0x154D2F
+  GLASS_LO_MODAL: 0x0B2E1B
+  GLASS_RIM: 0xFFFFFF
+  MODAL_SCRIM: 0x051C10
+  CONSOLE_BG: 0x082415
+  ARC_TRACK: 0x28704A
+  TEXT_SOFT: 0xF2FFF7
+  TEXT_PRIMARY: 0xFFFFFF
+  TEXT_DIM: 0xBCEBD0
+  TEXT_ON_ACCENT: 0x0B361F
+  SUCCESS: 0x86EFAC
+  WARNING: 0xFDE047
+  ERROR: 0xFF94A1
+  INFO: 0x93C5FD
+  GOLD: 0xFDE047
+  INACTIVE: 0x2A704B
+  BAR_INACTIVE: 0x2A704B
+  WARM_PINK: 0xF9A8D4
+  ACCENT: 0xFDE047
+  ACCENT_ALT: 0xDDD6FE
+  POWER_GRID: 0xB894FF
+  EARLY: 0xFDBA74
+  PAST: 0x8CC4A3
+  TEMP_MAX: 0xFF94A1
+  TEMP_MIN: 0x93C5FD
+  RAIN_VALUE: 0xFDBA74
+  CLIM_COOL_ACTIVE: 0x93C5FD
+  CLIM_HEAT_ACTIVE: 0xFF94A1
+  CLIM_HEAT_INACTIVE: 0xC28A92
+  CLIM_OFF_ACTIVE: 0xFDE047
+  CLIM_ECO: 0x86EFAC
+  METEO_CELESTIAL: 0xFDE047
+  METEO_CLOUD: 0xFFFFFF
+  METEO_PRECIP: 0x93C5FD
+  HUMIDITY_WET: 0x93C5FD
+  TEMP_GRAD_0_POS: 0x93C5FD
+  TEMP_GRAD_14: 0xFFFFFF
+  TEMP_GRAD_24: 0xFDBA74
+  TEMP_GRAD_35: 0xFF94A1
+  HUM_GRAD_14: 0xFF94A1
+  HUM_GRAD_22: 0xFDE047
+  HUM_GRAD_30: 0xFFFFFF
+
+clair:
+  BG: 0xC41624
+  GLASS_HI: 0xFFFFFF
+  GLASS_LO: 0xFFF2F2
+  GLASS_HI_PAGE: 0xFFFFFF
+  GLASS_LO_PAGE: 0xFFF5F5
+  GLASS_HI_MODAL: 0xFFFFFF
+  GLASS_LO_MODAL: 0xFFF0F0
+  GLASS_RIM: 0xD97706
+  MODAL_SCRIM: 0x7A0B14
+  ARC_TRACK: 0xF2C6C9
+  TEXT_SOFT: 0x4A040C
+  TEXT_PRIMARY: 0x7A0614
+  TEXT_DIM: 0x7D323A
+  TEXT_ON_ACCENT: 0xFFFFFF
+  SUCCESS: 0x0B6E3B
+  WARNING: 0xA35200
+  ERROR: 0xC41224
+  INFO: 0x1355B8
+  GOLD: 0x996500
+  INACTIVE: 0xE6A1A8
+  BAR_INACTIVE: 0xE6A1A8
+  WARM_PINK: 0xB81466
+  ACCENT: 0xB00E1E
+  ACCENT_ALT: 0x0F766E
+  POWER_GRID: 0x7E22CE
+  EARLY: 0xBD4008
+  PAST: 0x8A4F56
+  TEMP_MAX: 0xC41224
+  TEMP_MIN: 0x1355B8
+  RAIN_VALUE: 0xBD4008
+  CLIM_COOL_ACTIVE: 0x1558BC
+  CLIM_HEAT_ACTIVE: 0xC41224
+  CLIM_HEAT_INACTIVE: 0xA66A70
+  CLIM_OFF_ACTIVE: 0xB85008
+  CLIM_ECO: 0x0B6E3B
+  METEO_CELESTIAL: 0xD97706
+  METEO_CLOUD: 0x7D4E55
+  METEO_PRECIP: 0x185EC2
+  HUMIDITY_WET: 0x1558BC
+  TEMP_GRAD_0_POS: 0x1558BC
+  TEMP_GRAD_14: 0x4A040C
+  TEMP_GRAD_24: 0xB8400E
+  TEMP_GRAD_35: 0xB00E1E
+  HUM_GRAD_14: 0xB00E1E
+  HUM_GRAD_22: 0xA35200
+  HUM_GRAD_30: 0x4A040C

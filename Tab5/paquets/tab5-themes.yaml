@@ -302,6 +302,17 @@ select:
       - "Candy"
       - "Sorbet"
       - "Ultraviolet"
+      - "Saint Nicholas"
+      - "Candy cane"
+      - "Winter chalet"
+      - "Frost"
+      - "Victorian tale"
+      - "Midnight champagne"
+      - "Art Deco"
+      - "Fireworks"
+      - "Mirror gala"
+      - "Rose vintage"
+      - "Birthday"
       # <<< themes
     on_value:
       - script.execute: tab5_theme_choisir
@@ -338,6 +349,24 @@ switch:
       - script.execute: tab5_theme_choisir
     on_turn_off:
       - script.execute: tab5_theme_choisir
+
+  # Décors animés des thèmes festifs (Noël, Nouvel An, Anniversaire) : activés par défaut,
+  # désactivables depuis HA sans changer de thème.
+  - platform: template
+    id: tab5_theme_decors
+    name: "Décors des thèmes"
+    icon: mdi:sparkles
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - lambda: |-
+          if (theme_ui_pret())
+            fetes_appliquer(id(page_main)->obj, id(reglables_liste), id(zone_vocal), true);
+    on_turn_off:
+      - lambda: |-
+          if (theme_ui_pret())
+            fetes_appliquer(id(page_main)->obj, id(reglables_liste), id(zone_vocal), false);
 
 script:
   # Palette du thème et du mode choisis ; repeint seulement si elle change.
@@ -474,6 +503,7 @@ script:
           theme_bascule_debut();
           // Couleurs posées par les modules C++ (tab5_theme.cpp).
           theme_rejouer_ui();
+          fetes_appliquer(id(page_main)->obj, id(reglables_liste), id(zone_vocal), id(tab5_theme_decors).state);
           forecast_rejouer_theme(id(font_meteo_card), id(font_meteo_card_small));
           if (id(cal_view_year) != 0) {
             // Grille du mois (sans tab5_cal_render : pas de requête à HA ici).

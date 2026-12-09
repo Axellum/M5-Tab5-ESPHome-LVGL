@@ -314,7 +314,7 @@ Color is used consistently as a primary information channel — to let you read 
 | **Batteries** (phone, tablet, solar production, plant sensors) | green: above 80 % · blue: 41–80 % · amber: 20–40 % · red: below 20 % · grey: unknown |
 | **Microphone icon** | see the voice assistant above |
 
-Twenty-one themes, each with a dark and a light mode, change the colours, the shapes (radius, borders, shadows) and the fonts of the time, the date and the titles; a new tablet starts in « Relief doux ».
+32 themes, each with a dark and a light mode, change the colours, the shapes (radius, borders, shadows) and the fonts of the time, the date and the titles; a new tablet starts in « Relief doux ».
 
 ![Six themes of the Tab5 home screen drawn by the firmware itself: Pixel dark with a kitchen leak alert, Bonbon light with the living room's devices, Sorbet dark with a weather warning, Béton brut light with a low battery alert, Zen Sumi dark with the garden's devices and Capsule light with rain in 10 minutes](images/tab5_themes_en.jpg)
 
@@ -694,7 +694,7 @@ La couleur est utilisée de façon systématique comme canal d'information prima
 | **Batteries** (téléphone, tablette, production solaire, capteurs de plantes) | vert : au-dessus de 80 % · bleu : 41 à 80 % · ambre : 20 à 40 % · rouge : sous 20 % · gris : inconnu |
 | **Icône microphone** | voir l'assistant vocal ci-dessus |
 
-Vingt et un thèmes, chacun en sombre et en clair, changent les couleurs, les formes (rayons, bordures, ombres) et les polices de l'heure, de la date et des titres ; une tablette neuve démarre en « Relief doux ».
+32 thèmes, chacun en sombre et en clair, changent les couleurs, les formes (rayons, bordures, ombres) et les polices de l'heure, de la date et des titres ; une tablette neuve démarre en « Relief doux ».
 
 ![Six thèmes de l'accueil du Tab5 dessinés par le firmware lui-même : Pixel sombre avec une alerte de fuite en cuisine, Bonbon clair avec les appareils du salon, Sorbet sombre avec une vigilance météo, Béton brut clair avec une alerte de pile faible, Zen Sumi sombre avec les appareils du jardin et Capsule clair avec de la pluie dans 10 minutes](images/tab5_themes.jpg)
 

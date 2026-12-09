@@ -1,0 +1,156 @@
+# Thème « Feu d'artifice » (Nouvel An 3) : lavande pop, boutons soleil et ombres
+# magenta le jour ; nuit pyrotechnique à dégradé horizontal magenta -> indigo et
+# néon cyan la nuit. Polices Familjen Grotesk 700. Décors animés : gerbes d'étincelles.
+nom: Feu d'artifice
+nom_ha: Fireworks   # option lue par Home Assistant (ADR-0070)
+ordre: 29
+herite: ardoise
+zones_sombres: [bandeau]
+polices:
+  horloge: "Familjen Grotesk@700"
+  date: "Familjen Grotesk@700"
+  titre: "Familjen Grotesk@700"
+
+formes:
+  style_meteo_card_page:
+    radius: 22
+    border_width: 3
+    shadow_width: 1
+    shadow_ofs_y: 5
+    shadow_opa: 255
+    sombre: {bg_grad_dir: HOR, border_opa: 240, shadow_color: 0xEC4899}
+    clair: {border_opa: 255, border_color: 0xDB2777, shadow_color: 0xDB2777}
+  style_bandeau_page:
+    clair: {bg_color: 0x1E104A, bg_grad_color: 0x120830, border_color: 0xF472B6, border_opa: 255}
+  style_onglet_jour_page:
+    radius: 24
+    bg_grad_dir: NONE
+    shadow_width: 0
+    sombre: {bg_color: 0x54186B}
+    clair: {bg_color: 0xFCE7F3}
+  style_onglet_temp_page:
+    radius: 24
+    bg_grad_dir: NONE
+    shadow_width: 0
+    sombre: {bg_color: 0x54186B}
+    clair: {bg_color: 0xFCE7F3}
+  style_meteo_card:
+    shadow_width: 0
+  style_clim_btn:
+    radius: 20
+    border_width: 3
+    shadow_width: 1
+    shadow_ofs_y: 4
+    shadow_opa: 255
+    sombre: {bg_grad_dir: HOR, border_opa: 230, bg_color: 0x281859, bg_grad_color: 0x191E54, shadow_color: 0xEC4899}
+    clair: {border_opa: 255, border_color: 0xDB2777, bg_color: 0xFEF3C7, bg_grad_color: 0xFDE68A, shadow_color: 0xDB2777}
+  style_clim_btn_page:
+    sombre: {bg_grad_dir: HOR, bg_color: 0x281859, bg_grad_color: 0x191E54}
+    clair: {bg_color: 0xFEF3C7, bg_grad_color: 0xFDE68A}
+  style_modal_card:
+    radius: 28
+    border_width: 3
+    sombre: {bg_grad_dir: HOR, border_opa: 235}
+    clair: {border_opa: 255}
+  style_glass_card:
+    radius: 20
+    border_width: 2
+    sombre: {bg_grad_dir: HOR, border_opa: 220}
+    clair: {border_opa: 255}
+
+sombre:
+  BG: 0x0F0626
+  GLASS_HI: 0x421657
+  GLASS_LO: 0x1C2259
+  GLASS_HI_PAGE: 0x38124A
+  GLASS_LO_PAGE: 0x161B4A
+  GLASS_HI_MODAL: 0x331045
+  GLASS_LO_MODAL: 0x141842
+  GLASS_RIM: 0x38BDF8
+  MODAL_SCRIM: 0x060212
+  CONSOLE_BG: 0x140833
+  ARC_TRACK: 0x482873
+  TEXT_SOFT: 0xFAF5FF
+  TEXT_PRIMARY: 0xFFFFFF
+  TEXT_DIM: 0xD4C7F2
+  TEXT_ON_ACCENT: 0x0F0626
+  SUCCESS: 0x34D399
+  WARNING: 0xFDE047
+  ERROR: 0xFF859D
+  INFO: 0x38BDF8
+  GOLD: 0xFDE047
+  INACTIVE: 0x462670
+  BAR_INACTIVE: 0x462670
+  WARM_PINK: 0xF472B6
+  ACCENT: 0xF472B6
+  ACCENT_ALT: 0xFDE68A
+  POWER_GRID: 0xB894FF
+  EARLY: 0xFB923C
+  PAST: 0x9E8EC9
+  TEMP_MAX: 0xFF859D
+  TEMP_MIN: 0x38BDF8
+  RAIN_VALUE: 0xFB923C
+  CLIM_COOL_ACTIVE: 0x38BDF8
+  CLIM_HEAT_ACTIVE: 0xFF859D
+  CLIM_HEAT_INACTIVE: 0xB5798D
+  CLIM_OFF_ACTIVE: 0xFDE047
+  CLIM_ECO: 0x34D399
+  METEO_CELESTIAL: 0xFDE047
+  METEO_CLOUD: 0xFFFFFF
+  METEO_PRECIP: 0x38BDF8
+  HUMIDITY_WET: 0x38BDF8
+  TEMP_GRAD_0_POS: 0x38BDF8
+  TEMP_GRAD_14: 0xFFFFFF
+  TEMP_GRAD_24: 0xF472B6
+  TEMP_GRAD_35: 0xFF859D
+  HUM_GRAD_14: 0xFF859D
+  HUM_GRAD_22: 0xFDE047
+  HUM_GRAD_30: 0xFFFFFF
+
+clair:
+  BG: 0xDFD6FF
+  GLASS_HI: 0xFFFFFF
+  GLASS_LO: 0xEDE6FE
+  GLASS_HI_PAGE: 0xFFFFFF
+  GLASS_LO_PAGE: 0xF8F5FF
+  GLASS_HI_MODAL: 0xFFFFFF
+  GLASS_LO_MODAL: 0xF6F2FF
+  GLASS_RIM: 0xDB2777
+  MODAL_SCRIM: 0x8B74D9
+  ARC_TRACK: 0xDDD4FA
+  TEXT_SOFT: 0x170E38
+  TEXT_PRIMARY: 0x0D0624
+  TEXT_DIM: 0x4A3C78
+  TEXT_ON_ACCENT: 0xFFFFFF
+  SUCCESS: 0x06734E
+  WARNING: 0xA35600
+  ERROR: 0xCC1632
+  INFO: 0x035EC4
+  GOLD: 0x966000
+  INACTIVE: 0x9D8AE3
+  BAR_INACTIVE: 0x9D8AE3
+  WARM_PINK: 0xBE185D
+  ACCENT: 0xBE185D
+  ACCENT_ALT: 0xD97706
+  POWER_GRID: 0x5B21B6
+  EARLY: 0xBD4008
+  PAST: 0x62568F
+  TEMP_MAX: 0xCC1632
+  TEMP_MIN: 0x035EC4
+  RAIN_VALUE: 0xBD4008
+  CLIM_COOL_ACTIVE: 0x0360C9
+  CLIM_HEAT_ACTIVE: 0xCC1632
+  CLIM_HEAT_INACTIVE: 0x9E6A7A
+  CLIM_OFF_ACTIVE: 0xB85208
+  CLIM_ECO: 0x06734E
+  METEO_CELESTIAL: 0xD96B00
+  METEO_CLOUD: 0x6C6099
+  METEO_PRECIP: 0x0360C9
+  HUMIDITY_WET: 0x0360C9
+  TEMP_GRAD_0_POS: 0x0360C9
+  TEMP_GRAD_14: 0x170E38
+  TEMP_GRAD_24: 0xBE185D
+  TEMP_GRAD_35: 0xCC1632
+  HUM_GRAD_14: 0xCC1632
+  HUM_GRAD_22: 0xA35600
+  HUM_GRAD_30: 0x170E38

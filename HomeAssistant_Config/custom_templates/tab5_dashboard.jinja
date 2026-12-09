@@ -112,6 +112,7 @@ tab5_dashboard: {{ dict(a, macro=macro, version=v) | tojson }}
   ('theme', 'select', 'theme'), ('theme_mode', 'select', '(clair_ou_sombre|light_or_dark)'),
   ('sens_ecran', 'select', '(sens_de_l_ecran|screen_direction)'),
   ('theme_nuit', 'switch', '(nuit_theme_auto|night_auto_theme)'),
+  ('theme_decors', 'switch', '(decors_des_themes|theme_decorations)'),
   ('tape', 'switch', 'tap_to_wake'), ('batterie_montee', 'switch', '(tab5_batterie_montee|battery_fitted)'),
   ('appareils_meteo', 'switch', '(tab5_appareils_sur_la_meteo|devices_on_the_weather)'),
   ('horloge_fond', 'switch', '(tab5_fond_de_l_horloge|clock_background)'),
@@ -819,7 +820,8 @@ views:
                                   ('okay_nabu', "Rallumer l'écran à Okay Nabu", 'Wake the screen with Okay Nabu', 'mdi:account-voice'),
                                   ('batterie_montee', 'Batterie montée', 'Battery fitted', 'mdi:battery'),
                                   ('appareils_meteo', 'Appareils sur la météo', 'Devices on the forecast', 'mdi:lightbulb-outline'),
-                                  ('horloge_fond', "Fond de l'horloge", 'Clock background', 'mdi:clock-outline')] %}
+                                  ('horloge_fond', "Fond de l'horloge", 'Clock background', 'mdi:clock-outline'),
+                                  ('theme_decors', 'Décors des thèmes', 'Theme decorations', 'mdi:sparkles')] %}
 {%- if T[cle] %}
           - type: tile
             entity: {{ T[cle] }}
@@ -2464,6 +2466,12 @@ views:
     'es': 'Fondo del reloj',
     'it': "Sfondo dell’orologio",
     'tr': 'Saat arka planı'},
+  'Décors des thèmes': {
+    'de': 'Themen-Dekoration',
+    'nl': 'Themadecoraties',
+    'es': 'Decoración de temas',
+    'it': 'Decorazioni temi',
+    'tr': 'Tema süslemeleri'},
   'Appareils sur la météo': {
     'de': 'Geräte auf der Vorhersage',
     'nl': 'Apparaten op de verwachting',

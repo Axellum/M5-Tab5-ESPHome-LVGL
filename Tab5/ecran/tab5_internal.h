@@ -743,6 +743,8 @@ void pagination_afficher(lv_obj_t* const* pbars, int n, int page);
 void central_mode_ha(lv_obj_t* page_title_wrap, lv_obj_t* lbl_page_title, CentralPanelCtx& ctx);
 
 // --- Thèmes (ADR-0029, lot 2), appelées par theme_rejouer_ui() de tab5_theme.cpp ---
+int theme_index_actif();
+bool theme_est_clair();
 // Repeintures par module, appelées par theme_rejouer_ui() (aucune ne crée de widget ni
 // n'envoie rien à Home Assistant ; chacune ne repeint que ce qu'elle a déjà peint).
 void central_rejouer_theme();

@@ -8,9 +8,20 @@
 static const uint8_t kI18nLangCount = 7;
 static const char* const kI18nLangNames[] = {"Français", "English", "Deutsch", "Nederlands", "Español", "Italiano", "Türkçe"};
 static const char* const kI18nLangCodes[] = {"fr", "en", "de", "nl", "es", "it", "tr"};
-static const uint16_t kI18nKeyCount = 1402;
+static const uint16_t kI18nKeyCount = 1413;
 
 static const char* const kI18nCtx[] = {
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
     "",
     "",
     "",
@@ -1576,6 +1587,7 @@ static const char* const kI18nKeys[] = {
     "Anneau de fer",
     "Anneau rouge sur la dernière pierre posée",
     "Anniv.",
+    "Anniversaire",
     "Annonce des rendez-vous",
     "Annonce parlée au réveil",
     "Annoncer avant",
@@ -1599,6 +1611,7 @@ static const char* const kI18nKeys[] = {
     "Ardoise douce",
     "Argent",
     "Arrêter",
+    "Art Déco",
     "Artistes",
     "Arts",
     "Arts & Littérature",
@@ -1721,6 +1734,7 @@ static const char* const kI18nKeys[] = {
     "Ces réglages sont sauvegardés automatiquement.",
     "Cette action est définitive.",
     "Cette action est irréversible.",
+    "Chalet d'hiver",
     "Chambre",
     "Changer de langue ?",
     "Changer de variante",
@@ -1772,6 +1786,7 @@ static const char* const kI18nKeys[] = {
     "Conservés en NVS, valables pour toutes les parties",
     "Consommation",
     "Consommé",
+    "Conte victorien",
     "Contrôle",
     "Contrôle : %s",
     "Contrôle : %s   -   Vitesse : %s",
@@ -1798,6 +1813,7 @@ static const char* const kI18nKeys[] = {
     "Créneau conseillé : jusqu'à %d h",
     "Cuivre",
     "Cumul carrière : %lu points",
+    "Cuvée rosée",
     "Cœur de braise",
     "D-pad + 2 boutons creuser",
     "DEHORS, PRÉVU",
@@ -1890,6 +1906,7 @@ static const char* const kI18nKeys[] = {
     "Fermer",
     "Fermé",
     "Fertilité",
+    "Feu d'artifice",
     "Feu de camp",
     "Fin de la run",
     "Fin de partie : 16 coups chacun",
@@ -1917,11 +1934,13 @@ static const char* const kI18nKeys[] = {
     "Févr",
     "GAME OVER",
     "GESTION",
+    "Gala miroir",
     "Gantelet poli",
     "Gel",
     "Gestes IMU",
     "Gestes, règle des 50 coups, évaluation, vitesse de démo",
     "Gestes, règles, affichage",
+    "Givre",
     "Glisser les chiffres vers le haut ou vers le bas.",
     "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5",
     "Graphite",
@@ -2106,6 +2125,7 @@ static const char* const kI18nKeys[] = {
     "Minimum",
     "Minimum %s · Maximum %s",
     "Minimum et maximum",
+    "Minuit champagne",
     "Mix",
     "Mixte",
     "Mode",
@@ -2414,6 +2434,7 @@ static const char* const kI18nKeys[] = {
     "SORTIE OUVERTE",
     "STATISTIQUES",
     "SYSTÈME",
+    "Saint-Nicolas",
     "Salle %d/%d  -  %s  %.*s%s",
     "Salles franchies : %d/6\nTemps : %u:%02u\nDifficulté : %s\nÂmes rapportées : %d",
     "Salles franchies : %d/6\nTemps : %u:%02u\nMode dieu — run hors concours",
@@ -2478,6 +2499,7 @@ static const char* const kI18nKeys[] = {
     "Station {station}, à {km} km",
     "Statistiques",
     "Stop",
+    "Sucre d'orge",
     "Suggestion d'après la prévision du soleil",
     "Suite",
     "Suivant",
@@ -2982,6 +3004,7 @@ static const char* const kI18n_en[] = {
     "Iron Ring",  // "Anneau de fer"
     "Red ring on the last stone played",  // "Anneau rouge sur la dernière pierre posée"
     "B-day",  // "Anniv."
+    "Birthday",  // "Anniversaire"
     "Appointment announcements",  // "Annonce des rendez-vous"
     "Spoken wake-up announcement",  // "Annonce parlée au réveil"
     "Announce",  // "Annoncer avant"
@@ -3005,6 +3028,7 @@ static const char* const kI18n_en[] = {
     "Soft slate",  // "Ardoise douce"
     "Silver",  // "Argent"
     "Stop",  // "Arrêter"
+    "Art Deco",  // "Art Déco"
     "Artists",  // "Artistes"
     "Arts",  // "Arts"
     "Arts & Literature",  // "Arts & Littérature"
@@ -3127,6 +3151,7 @@ static const char* const kI18n_en[] = {
     "Settings are saved automatically.",  // "Ces réglages sont sauvegardés automatiquement."
     "This cannot be undone.",  // "Cette action est définitive."
     "This cannot be undone.",  // "Cette action est irréversible."
+    "Winter chalet",  // "Chalet d'hiver"
     "Bedroom",  // "Chambre"
     "Change language?",  // "Changer de langue ?"
     "Switch stats variant",  // "Changer de variante"
@@ -3178,6 +3203,7 @@ static const char* const kI18n_en[] = {
     "Saved in NVS, used for every game",  // "Conservés en NVS, valables pour toutes les parties"
     "Consumption",  // "Consommation"
     "Used",  // "Consommé"
+    "Victorian tale",  // "Conte victorien"
     "Control",  // "Contrôle"
     "Control: %s",  // "Contrôle : %s"
     "Control: %s   -   Speed: %s",  // "Contrôle : %s   -   Vitesse : %s"
@@ -3204,6 +3230,7 @@ static const char* const kI18n_en[] = {
     "Suggested slot: until %d:00",  // "Créneau conseillé : jusqu'à %d h"
     "Copper",  // "Cuivre"
     "Career total: %lu points",  // "Cumul carrière : %lu points"
+    "Rose vintage",  // "Cuvée rosée"
     "Ember Heart",  // "Cœur de braise"
     "D-pad + 2 dig buttons",  // "D-pad + 2 boutons creuser"
     "OUTDOORS, FORECAST",  // "DEHORS, PRÉVU"
@@ -3296,6 +3323,7 @@ static const char* const kI18n_en[] = {
     "Close",  // "Fermer"
     "Closed",  // "Fermé"
     "Fertility",  // "Fertilité"
+    "Fireworks",  // "Feu d'artifice"
     "Bonfire",  // "Feu de camp"
     "End of the run",  // "Fin de la run"
     "Endgame: 16 moves each",  // "Fin de partie : 16 coups chacun"
@@ -3323,11 +3351,13 @@ static const char* const kI18n_en[] = {
     "Feb",  // "Févr"
     "GAME OVER",  // "GAME OVER"
     "MANAGEMENT",  // "GESTION"
+    "Mirror gala",  // "Gala miroir"
     "Polished Gauntlet",  // "Gantelet poli"
     "Frost",  // "Gel"
     "IMU gestures",  // "Gestes IMU"
     "Gestures, 50-move rule, evaluation, demo speed",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Gestures, rules, display",  // "Gestes, règles, affichage"
+    "Frost",  // "Givre"
     "Slide the digits up or down.",  // "Glisser les chiffres vers le haut ou vers le bas."
     "Go 9×9 / 13×13 / 19×19\nChinese scoring · komi 6.5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Graphite",  // "Graphite"
@@ -3512,6 +3542,7 @@ static const char* const kI18n_en[] = {
     "Minimum",  // "Minimum"
     "Low %s · High %s",  // "Minimum %s · Maximum %s"
     "Minimum and maximum",  // "Minimum et maximum"
+    "Midnight champagne",  // "Minuit champagne"
     "Mix",  // "Mix"
     "Mixed",  // "Mixte"
     "Mode",  // "Mode"
@@ -3820,6 +3851,7 @@ static const char* const kI18n_en[] = {
     "EXIT OPEN",  // "SORTIE OUVERTE"
     "STATISTICS",  // "STATISTIQUES"
     "SYSTEM",  // "SYSTÈME"
+    "Saint Nicholas",  // "Saint-Nicolas"
     "Room %d/%d  -  %s  %.*s%s",  // "Salle %d/%d  -  %s  %.*s%s"
     "Rooms cleared: %d/6\nTime: %u:%02u\nDifficulty: %s\nSouls earned: %d",  // "Salles franchies : %d/6\nTemps : %u:%02u\nDifficulté : %s\nÂmes rapportées : %d"
     "Rooms cleared: %d/6\nTime: %u:%02u\nGod mode — unranked run",  // "Salles franchies : %d/6\nTemps : %u:%02u\nMode dieu — run hors concours"
@@ -3884,6 +3916,7 @@ static const char* const kI18n_en[] = {
     "Station {station}, {km} km away",  // "Station {station}, à {km} km"
     "Statistics",  // "Statistiques"
     "Stop",  // "Stop"
+    "Candy cane",  // "Sucre d'orge"
     "Suggestion from the solar forecast",  // "Suggestion d'après la prévision du soleil"
     "More",  // "Suite"
     "Next",  // "Suivant"
@@ -4388,6 +4421,7 @@ static const char* const kI18n_de[] = {
     "Eisenring",  // "Anneau de fer"
     "Roter Ring um den zuletzt gesetzten Stein",  // "Anneau rouge sur la dernière pierre posée"
     "Geb.",  // "Anniv."
+    "Geburtstag",  // "Anniversaire"
     "Terminansagen",  // "Annonce des rendez-vous"
     "Sprachansage beim Wecken",  // "Annonce parlée au réveil"
     "Ansage",  // "Annoncer avant"
@@ -4411,6 +4445,7 @@ static const char* const kI18n_de[] = {
     "Sanfter Schiefer",  // "Ardoise douce"
     "Silber",  // "Argent"
     "Stopp",  // "Arrêter"
+    "Art Deco",  // "Art Déco"
     "Künstler",  // "Artistes"
     "Kunst",  // "Arts"
     "Kunst & Literatur",  // "Arts & Littérature"
@@ -4533,6 +4568,7 @@ static const char* const kI18n_de[] = {
     "Die Einstellungen werden automatisch gespeichert.",  // "Ces réglages sont sauvegardés automatiquement."
     "Dies ist endgültig.",  // "Cette action est définitive."
     "Dies ist unumkehrbar.",  // "Cette action est irréversible."
+    "Winterchalet",  // "Chalet d'hiver"
     "Schlafz.",  // "Chambre"
     "Sprache wechseln?",  // "Changer de langue ?"
     "Variante wechseln",  // "Changer de variante"
@@ -4584,6 +4620,7 @@ static const char* const kI18n_de[] = {
     "In NVS gespeichert, gilt für alle Partien",  // "Conservés en NVS, valables pour toutes les parties"
     "Verbrauch",  // "Consommation"
     "Verbraucht",  // "Consommé"
+    "Viktorianisch",  // "Conte victorien"
     "Steuerung",  // "Contrôle"
     "Steuerung: %s",  // "Contrôle : %s"
     "Steuerung: %s   -   Tempo: %s",  // "Contrôle : %s   -   Vitesse : %s"
@@ -4610,6 +4647,7 @@ static const char* const kI18n_de[] = {
     "Empfohlen: bis %d Uhr",  // "Créneau conseillé : jusqu'à %d h"
     "Kupfer",  // "Cuivre"
     "Karriere gesamt: %lu Punkte",  // "Cumul carrière : %lu points"
+    "Rosé-Jahrgang",  // "Cuvée rosée"
     "Glutherz",  // "Cœur de braise"
     "D-Pad + 2 Grabetasten",  // "D-pad + 2 boutons creuser"
     "DRAUSSEN, PROGNOSE",  // "DEHORS, PRÉVU"
@@ -4702,6 +4740,7 @@ static const char* const kI18n_de[] = {
     "Schließen",  // "Fermer"
     "Zu",  // "Fermé"
     "Nährstoffe",  // "Fertilité"
+    "Feuerwerk",  // "Feu d'artifice"
     "Leuchtfeuer",  // "Feu de camp"
     "Ende des Runs",  // "Fin de la run"
     "Endspiel: je 16 Züge",  // "Fin de partie : 16 coups chacun"
@@ -4729,11 +4768,13 @@ static const char* const kI18n_de[] = {
     "Feb",  // "Févr"
     "GAME OVER",  // "GAME OVER"
     "VERWALTUNG",  // "GESTION"
+    "Spiegelgala",  // "Gala miroir"
     "Polierter Handschuh",  // "Gantelet poli"
     "Frost",  // "Gel"
     "IMU-Gesten",  // "Gestes IMU"
     "Gesten, 50-Züge-Regel, Bewertung, Demo-Tempo",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Gesten, Regeln, Anzeige",  // "Gestes, règles, affichage"
+    "Frost",  // "Givre"
     "Ziffern nach oben oder unten schieben.",  // "Glisser les chiffres vers le haut ou vers le bas."
     "Go 9×9 / 13×13 / 19×19\nChin. Zählung · Komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Graphit",  // "Graphite"
@@ -4918,6 +4959,7 @@ static const char* const kI18n_de[] = {
     "Minimum",  // "Minimum"
     "Min. %s · Max. %s",  // "Minimum %s · Maximum %s"
     "Minimum und Maximum",  // "Minimum et maximum"
+    "Mitternachtsgold",  // "Minuit champagne"
     "Mix",  // "Mix"
     "Kombi",  // "Mixte"
     "Modus",  // "Mode"
@@ -5226,6 +5268,7 @@ static const char* const kI18n_de[] = {
     "AUSGANG OFFEN",  // "SORTIE OUVERTE"
     "STATISTIK",  // "STATISTIQUES"
     "SYSTEM",  // "SYSTÈME"
+    "Nikolaus",  // "Saint-Nicolas"
     "Raum %d/%d  -  %s  %.*s%s",  // "Salle %d/%d  -  %s  %.*s%s"
     "Räume geschafft: %d/6\nZeit: %u:%02u\nSchwierigkeit: %s\nSeelen erbeutet: %d",  // "Salles franchies : %d/6\nTemps : %u:%02u\nDifficulté : %s\nÂmes rapportées : %d"
     "Räume geschafft: %d/6\nZeit: %u:%02u\nGottmodus — Run außer Wertung",  // "Salles franchies : %d/6\nTemps : %u:%02u\nMode dieu — run hors concours"
@@ -5290,6 +5333,7 @@ static const char* const kI18n_de[] = {
     "Station {station}, {km} km entfernt",  // "Station {station}, à {km} km"
     "Statistik",  // "Statistiques"
     "Stopp",  // "Stop"
+    "Zuckerstange",  // "Sucre d'orge"
     "Vorschlag laut Sonnenprognose",  // "Suggestion d'après la prévision du soleil"
     "Weiter",  // "Suite"
     "Nächster",  // "Suivant"
@@ -5794,6 +5838,7 @@ static const char* const kI18n_nl[] = {
     "IJzeren ring",  // "Anneau de fer"
     "Rode ring om de laatst gespeelde steen",  // "Anneau rouge sur la dernière pierre posée"
     "Jarig",  // "Anniv."
+    "Verjaardag",  // "Anniversaire"
     "Afspraken melden",  // "Annonce des rendez-vous"
     "Gesproken melding bij het wekken",  // "Annonce parlée au réveil"
     "Melden",  // "Annoncer avant"
@@ -5817,6 +5862,7 @@ static const char* const kI18n_nl[] = {
     "Zacht leisteen",  // "Ardoise douce"
     "Zilver",  // "Argent"
     "Stop",  // "Arrêter"
+    "Art Deco",  // "Art Déco"
     "Artiesten",  // "Artistes"
     "Kunst",  // "Arts"
     "Kunst & Literatuur",  // "Arts & Littérature"
@@ -5939,6 +5985,7 @@ static const char* const kI18n_nl[] = {
     "Deze opties worden automatisch opgeslagen.",  // "Ces réglages sont sauvegardés automatiquement."
     "Dit is definitief.",  // "Cette action est définitive."
     "Dit is onomkeerbaar.",  // "Cette action est irréversible."
+    "Winterchalet",  // "Chalet d'hiver"
     "Slaapkamer",  // "Chambre"
     "Taal wijzigen?",  // "Changer de langue ?"
     "Stats-variant wisselen",  // "Changer de variante"
@@ -5990,6 +6037,7 @@ static const char* const kI18n_nl[] = {
     "Bewaard in NVS, geldig voor alle partijen",  // "Conservés en NVS, valables pour toutes les parties"
     "Verbruik",  // "Consommation"
     "Verbruikt",  // "Consommé"
+    "Victoriaans",  // "Conte victorien"
     "Besturing",  // "Contrôle"
     "Besturing: %s",  // "Contrôle : %s"
     "Besturing: %s   -   Snelheid: %s",  // "Contrôle : %s   -   Vitesse : %s"
@@ -6016,6 +6064,7 @@ static const char* const kI18n_nl[] = {
     "Aanbevolen: tot %d uur",  // "Créneau conseillé : jusqu'à %d h"
     "Koper",  // "Cuivre"
     "Carrièretotaal: %lu punten",  // "Cumul carrière : %lu points"
+    "Rosé oogst",  // "Cuvée rosée"
     "Gloeiend hart",  // "Cœur de braise"
     "D-pad + 2 graafknoppen",  // "D-pad + 2 boutons creuser"
     "BUITEN, VERWACHT",  // "DEHORS, PRÉVU"
@@ -6108,6 +6157,7 @@ static const char* const kI18n_nl[] = {
     "Sluiten",  // "Fermer"
     "Dicht",  // "Fermé"
     "Voeding",  // "Fertilité"
+    "Vuurwerk",  // "Feu d'artifice"
     "Kampvuur",  // "Feu de camp"
     "Einde van de run",  // "Fin de la run"
     "Eindspel: elk 16 zetten",  // "Fin de partie : 16 coups chacun"
@@ -6135,11 +6185,13 @@ static const char* const kI18n_nl[] = {
     "Feb",  // "Févr"
     "GAME OVER",  // "GAME OVER"
     "BEHEER",  // "GESTION"
+    "Spiegelgala",  // "Gala miroir"
     "Glanzende handschoen",  // "Gantelet poli"
     "Vorst",  // "Gel"
     "IMU-gebaren",  // "Gestes IMU"
     "Gebaren, 50-zettenregel, evaluatie, demosnelheid",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Gebaren, regels, weergave",  // "Gestes, règles, affichage"
+    "Vorst",  // "Givre"
     "Schuif de cijfers omhoog of omlaag.",  // "Glisser les chiffres vers le haut ou vers le bas."
     "Go 9×9 / 13×13 / 19×19\nChinese telling · komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Grafiet",  // "Graphite"
@@ -6324,6 +6376,7 @@ static const char* const kI18n_nl[] = {
     "Minimum",  // "Minimum"
     "Min. %s · Max. %s",  // "Minimum %s · Maximum %s"
     "Minimum en maximum",  // "Minimum et maximum"
+    "Middernachtgoud",  // "Minuit champagne"
     "Mix",  // "Mix"
     "Mix",  // "Mixte"
     "Modus",  // "Mode"
@@ -6632,6 +6685,7 @@ static const char* const kI18n_nl[] = {
     "UITGANG OPEN",  // "SORTIE OUVERTE"
     "STATISTIEKEN",  // "STATISTIQUES"
     "SYSTEEM",  // "SYSTÈME"
+    "Sinterklaas",  // "Saint-Nicolas"
     "Kamer %d/%d  -  %s  %.*s%s",  // "Salle %d/%d  -  %s  %.*s%s"
     "Kamers gehaald: %d/6\nTijd: %u:%02u\nMoeilijkheid: %s\nVerdiende zielen: %d",  // "Salles franchies : %d/6\nTemps : %u:%02u\nDifficulté : %s\nÂmes rapportées : %d"
     "Kamers gehaald: %d/6\nTijd: %u:%02u\nGodmodus — run telt niet mee",  // "Salles franchies : %d/6\nTemps : %u:%02u\nMode dieu — run hors concours"
@@ -6696,6 +6750,7 @@ static const char* const kI18n_nl[] = {
     "Station {station}, op {km} km",  // "Station {station}, à {km} km"
     "Statistieken",  // "Statistiques"
     "Stop",  // "Stop"
+    "Zuurstok",  // "Sucre d'orge"
     "Suggestie o.b.v. zonneprognose",  // "Suggestion d'après la prévision du soleil"
     "Meer",  // "Suite"
     "Volgende",  // "Suivant"
@@ -7200,6 +7255,7 @@ static const char* const kI18n_es[] = {
     "Anillo de hierro",  // "Anneau de fer"
     "Anillo rojo en la última piedra jugada",  // "Anneau rouge sur la dernière pierre posée"
     "Cumple",  // "Anniv."
+    "Cumpleaños",  // "Anniversaire"
     "Anuncio de citas",  // "Annonce des rendez-vous"
     "Anuncio de voz al despertar",  // "Annonce parlée au réveil"
     "Anunciar",  // "Annoncer avant"
@@ -7223,6 +7279,7 @@ static const char* const kI18n_es[] = {
     "Pizarra suave",  // "Ardoise douce"
     "Plata",  // "Argent"
     "Detener",  // "Arrêter"
+    "Art Déco",  // "Art Déco"
     "Artistas",  // "Artistes"
     "Arte",  // "Arts"
     "Arte y Literatura",  // "Arts & Littérature"
@@ -7345,6 +7402,7 @@ static const char* const kI18n_es[] = {
     "Estos ajustes se guardan automáticamente.",  // "Ces réglages sont sauvegardés automatiquement."
     "Esta acción es definitiva.",  // "Cette action est définitive."
     "Esta acción es irreversible.",  // "Cette action est irréversible."
+    "Chalet invierno",  // "Chalet d'hiver"
     "Dormitorio",  // "Chambre"
     "¿Cambiar de idioma?",  // "Changer de langue ?"
     "Cambiar de variante",  // "Changer de variante"
@@ -7396,6 +7454,7 @@ static const char* const kI18n_es[] = {
     "Guardados en NVS, válidos para todas las partidas",  // "Conservés en NVS, valables pour toutes les parties"
     "Consumo",  // "Consommation"
     "Consumido",  // "Consommé"
+    "Cuento victoriano",  // "Conte victorien"
     "Control",  // "Contrôle"
     "Control: %s",  // "Contrôle : %s"
     "Control: %s   -   Velocidad: %s",  // "Contrôle : %s   -   Vitesse : %s"
@@ -7422,6 +7481,7 @@ static const char* const kI18n_es[] = {
     "Franja sugerida: hasta las %d h",  // "Créneau conseillé : jusqu'à %d h"
     "Cobre",  // "Cuivre"
     "Total de carrera: %lu puntos",  // "Cumul carrière : %lu points"
+    "Cosecha rosada",  // "Cuvée rosée"
     "Corazón de brasa",  // "Cœur de braise"
     "Cruceta + 2 botones de cavar",  // "D-pad + 2 boutons creuser"
     "FUERA, PREVISTA",  // "DEHORS, PRÉVU"
@@ -7514,6 +7574,7 @@ static const char* const kI18n_es[] = {
     "Cerrar",  // "Fermer"
     "Cerrada",  // "Fermé"
     "Fertilidad",  // "Fertilité"
+    "Fuegos artificiales",  // "Feu d'artifice"
     "Hoguera",  // "Feu de camp"
     "Fin de la run",  // "Fin de la run"
     "Final: 16 jugadas cada uno",  // "Fin de partie : 16 coups chacun"
@@ -7541,11 +7602,13 @@ static const char* const kI18n_es[] = {
     "Feb",  // "Févr"
     "GAME OVER",  // "GAME OVER"
     "GESTIÓN",  // "GESTION"
+    "Gala espejo",  // "Gala miroir"
     "Guantelete pulido",  // "Gantelet poli"
     "Helada",  // "Gel"
     "Gestos IMU",  // "Gestes IMU"
     "Gestos, regla de 50 jugadas, evaluación, velocidad de demo",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Gestos, reglas, pantalla",  // "Gestes, règles, affichage"
+    "Escarcha",  // "Givre"
     "Desliza los números hacia arriba o abajo.",  // "Glisser les chiffres vers le haut ou vers le bas."
     "Go 9×9 / 13×13 / 19×19\nConteo chino · komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Grafito",  // "Graphite"
@@ -7730,6 +7793,7 @@ static const char* const kI18n_es[] = {
     "Mínima",  // "Minimum"
     "Mín. %s · Máx. %s",  // "Minimum %s · Maximum %s"
     "Mínima y máxima",  // "Minimum et maximum"
+    "Champán medianoche",  // "Minuit champagne"
     "Mix",  // "Mix"
     "Mixto",  // "Mixte"
     "Modo",  // "Mode"
@@ -8038,6 +8102,7 @@ static const char* const kI18n_es[] = {
     "SALIDA ABIERTA",  // "SORTIE OUVERTE"
     "ESTADÍSTICAS",  // "STATISTIQUES"
     "SISTEMA",  // "SYSTÈME"
+    "San Nicolás",  // "Saint-Nicolas"
     "Sala %d/%d  -  %s  %.*s%s",  // "Salle %d/%d  -  %s  %.*s%s"
     "Salas superadas: %d/6\nTiempo: %u:%02u\nDificultad: %s\nAlmas obtenidas: %d",  // "Salles franchies : %d/6\nTemps : %u:%02u\nDifficulté : %s\nÂmes rapportées : %d"
     "Salas superadas: %d/6\nTiempo: %u:%02u\nModo dios — run fuera de concurso",  // "Salles franchies : %d/6\nTemps : %u:%02u\nMode dieu — run hors concours"
@@ -8102,6 +8167,7 @@ static const char* const kI18n_es[] = {
     "Estación {station}, a {km} km",  // "Station {station}, à {km} km"
     "Estadísticas",  // "Statistiques"
     "Parar",  // "Stop"
+    "Bastón dulce",  // "Sucre d'orge"
     "Sugerencia según la previsión solar",  // "Suggestion d'après la prévision du soleil"
     "Más",  // "Suite"
     "Siguiente",  // "Suivant"
@@ -8606,6 +8672,7 @@ static const char* const kI18n_it[] = {
     "Anello di ferro",  // "Anneau de fer"
     "Anello rosso sull'ultima pietra giocata",  // "Anneau rouge sur la dernière pierre posée"
     "Compl.",  // "Anniv."
+    "Compleanno",  // "Anniversaire"
     "Annuncio appuntamenti",  // "Annonce des rendez-vous"
     "Annuncio vocale al risveglio",  // "Annonce parlée au réveil"
     "Annunciare",  // "Annoncer avant"
@@ -8629,6 +8696,7 @@ static const char* const kI18n_it[] = {
     "Ardesia morbida",  // "Ardoise douce"
     "Argento",  // "Argent"
     "Ferma",  // "Arrêter"
+    "Art Déco",  // "Art Déco"
     "Artisti",  // "Artistes"
     "Arte",  // "Arts"
     "Arte & Letteratura",  // "Arts & Littérature"
@@ -8751,6 +8819,7 @@ static const char* const kI18n_it[] = {
     "Le opzioni vengono salvate automaticamente.",  // "Ces réglages sont sauvegardés automatiquement."
     "Questa azione è definitiva.",  // "Cette action est définitive."
     "Questa azione è irreversibile.",  // "Cette action est irréversible."
+    "Chalet invernale",  // "Chalet d'hiver"
     "Camera",  // "Chambre"
     "Cambiare lingua?",  // "Changer de langue ?"
     "Cambia variante",  // "Changer de variante"
@@ -8802,6 +8871,7 @@ static const char* const kI18n_it[] = {
     "Salvate in NVS, valide per tutte le partite",  // "Conservés en NVS, valables pour toutes les parties"
     "Consumo",  // "Consommation"
     "Consumato",  // "Consommé"
+    "Racconto vittoriano",  // "Conte victorien"
     "Controllo",  // "Contrôle"
     "Controllo: %s",  // "Contrôle : %s"
     "Controllo: %s   -   Velocità: %s",  // "Contrôle : %s   -   Vitesse : %s"
@@ -8828,6 +8898,7 @@ static const char* const kI18n_it[] = {
     "Fascia consigliata: fino alle %d",  // "Créneau conseillé : jusqu'à %d h"
     "Rame",  // "Cuivre"
     "Totale carriera: %lu punti",  // "Cumul carrière : %lu points"
+    "Annata rosé",  // "Cuvée rosée"
     "Cuore di brace",  // "Cœur de braise"
     "D-pad + 2 pulsanti scava",  // "D-pad + 2 boutons creuser"
     "FUORI, PREVISTA",  // "DEHORS, PRÉVU"
@@ -8920,6 +8991,7 @@ static const char* const kI18n_it[] = {
     "Chiudi",  // "Fermer"
     "Chiusa",  // "Fermé"
     "Nutrienti",  // "Fertilité"
+    "Fuochi d'artificio",  // "Feu d'artifice"
     "Falò",  // "Feu de camp"
     "Fine della run",  // "Fin de la run"
     "Finale: 16 mosse a testa",  // "Fin de partie : 16 coups chacun"
@@ -8947,11 +9019,13 @@ static const char* const kI18n_it[] = {
     "Feb",  // "Févr"
     "GAME OVER",  // "GAME OVER"
     "GESTIONE",  // "GESTION"
+    "Gala specchio",  // "Gala miroir"
     "Guanto lucido",  // "Gantelet poli"
     "Gelo",  // "Gel"
     "Gesti IMU",  // "Gestes IMU"
     "Gesti, regola delle 50 mosse, valutazione, velocità demo",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Gesti, regole, schermo",  // "Gestes, règles, affichage"
+    "Brina",  // "Givre"
     "Scorri le cifre in su o in giù.",  // "Glisser les chiffres vers le haut ou vers le bas."
     "Go 9×9 / 13×13 / 19×19\nRegole cinesi · komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Grafite",  // "Graphite"
@@ -9136,6 +9210,7 @@ static const char* const kI18n_it[] = {
     "Minima",  // "Minimum"
     "Min %s · Max %s",  // "Minimum %s · Maximum %s"
     "Minima e massima",  // "Minimum et maximum"
+    "Mezzanotte oro",  // "Minuit champagne"
     "Mix",  // "Mix"
     "Misto",  // "Mixte"
     "Modalità",  // "Mode"
@@ -9444,6 +9519,7 @@ static const char* const kI18n_it[] = {
     "USCITA APERTA",  // "SORTIE OUVERTE"
     "STATISTICHE",  // "STATISTIQUES"
     "SISTEMA",  // "SYSTÈME"
+    "San Nicola",  // "Saint-Nicolas"
     "Stanza %d/%d  -  %s  %.*s%s",  // "Salle %d/%d  -  %s  %.*s%s"
     "Stanze superate: %d/6\nTempo: %u:%02u\nDifficoltà: %s\nAnime guadagnate: %d",  // "Salles franchies : %d/6\nTemps : %u:%02u\nDifficulté : %s\nÂmes rapportées : %d"
     "Stanze superate: %d/6\nTempo: %u:%02u\nModalità Dio — run fuori classifica",  // "Salles franchies : %d/6\nTemps : %u:%02u\nMode dieu — run hors concours"
@@ -9508,6 +9584,7 @@ static const char* const kI18n_it[] = {
     "Stazione {station}, a {km} km",  // "Station {station}, à {km} km"
     "Statistiche",  // "Statistiques"
     "Stop",  // "Stop"
+    "Bastoncino dolce",  // "Sucre d'orge"
     "Suggerimento dalla previsione solare",  // "Suggestion d'après la prévision du soleil"
     "Altre",  // "Suite"
     "Successivo",  // "Suivant"
@@ -10012,6 +10089,7 @@ static const char* const kI18n_tr[] = {
     "Demir Yüzük",  // "Anneau de fer"
     "Son konan taşta kırmızı halka",  // "Anneau rouge sur la dernière pierre posée"
     "Doğum günü",  // "Anniv."
+    "Doğum günü",  // "Anniversaire"
     "Randevu duyurusu",  // "Annonce des rendez-vous"
     "Uyanınca sesli duyuru",  // "Annonce parlée au réveil"
     "Duyur",  // "Annoncer avant"
@@ -10035,6 +10113,7 @@ static const char* const kI18n_tr[] = {
     "Yumuşak arduvaz",  // "Ardoise douce"
     "Gümüş",  // "Argent"
     "Durdur",  // "Arrêter"
+    "Art Deco",  // "Art Déco"
     "Sanatçılar",  // "Artistes"
     "Sanat",  // "Arts"
     "Sanat & Edebiyat",  // "Arts & Littérature"
@@ -10157,6 +10236,7 @@ static const char* const kI18n_tr[] = {
     "Ayarlar otomatik kaydedilir.",  // "Ces réglages sont sauvegardés automatiquement."
     "Bu işlem kalıcıdır.",  // "Cette action est définitive."
     "Bu işlem geri alınamaz.",  // "Cette action est irréversible."
+    "Kış dağ evi",  // "Chalet d'hiver"
     "Yatak odası",  // "Chambre"
     "Dil değiştirilsin mi?",  // "Changer de langue ?"
     "Varyantı değiştir",  // "Changer de variante"
@@ -10208,6 +10288,7 @@ static const char* const kI18n_tr[] = {
     "NVS'de saklanır, tüm oyunlar için geçerli",  // "Conservés en NVS, valables pour toutes les parties"
     "Tüketim",  // "Consommation"
     "Tüketilen",  // "Consommé"
+    "Viktorya masalı",  // "Conte victorien"
     "Kontrol",  // "Contrôle"
     "Kontrol: %s",  // "Contrôle : %s"
     "Kontrol: %s   -   Hız: %s",  // "Contrôle : %s   -   Vitesse : %s"
@@ -10234,6 +10315,7 @@ static const char* const kI18n_tr[] = {
     "Önerilen aralık: %d:00'a kadar",  // "Créneau conseillé : jusqu'à %d h"
     "Bakır",  // "Cuivre"
     "Kariyer toplamı: %lu puan",  // "Cumul carrière : %lu points"
+    "Roze şampanya",  // "Cuvée rosée"
     "Kor Yürek",  // "Cœur de braise"
     "Yön tuşları + 2 kazma düğmesi",  // "D-pad + 2 boutons creuser"
     "DIŞARI, TAHMİN",  // "DEHORS, PRÉVU"
@@ -10326,6 +10408,7 @@ static const char* const kI18n_tr[] = {
     "Kapat",  // "Fermer"
     "Kapalı",  // "Fermé"
     "Besin",  // "Fertilité"
+    "Havai fişek",  // "Feu d'artifice"
     "Kamp ateşi",  // "Feu de camp"
     "Seferin sonu",  // "Fin de la run"
     "Oyun sonu: her biri 16 hamle",  // "Fin de partie : 16 coups chacun"
@@ -10353,11 +10436,13 @@ static const char* const kI18n_tr[] = {
     "Şub",  // "Févr"
     "OYUN BİTTİ",  // "GAME OVER"
     "YÖNETİM",  // "GESTION"
+    "Ayna galası",  // "Gala miroir"
     "Parlak Eldiven",  // "Gantelet poli"
     "Don",  // "Gel"
     "IMU hareketleri",  // "Gestes IMU"
     "Hareketler, 50 hamle kuralı, değerlendirme, demo hızı",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Hareketler, kurallar, görünüm",  // "Gestes, règles, affichage"
+    "Kırağı",  // "Givre"
     "Rakamları yukarı veya aşağı kaydırın.",  // "Glisser les chiffres vers le haut ou vers le bas."
     "Go 9×9 / 13×13 / 19×19\nÇin sayımı · komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Grafit",  // "Graphite"
@@ -10542,6 +10627,7 @@ static const char* const kI18n_tr[] = {
     "En düşük",  // "Minimum"
     "En düşük %s · En yüksek %s",  // "Minimum %s · Maximum %s"
     "En düşük ve en yüksek",  // "Minimum et maximum"
+    "Gece yarısı altın",  // "Minuit champagne"
     "Karma",  // "Mix"
     "Karma",  // "Mixte"
     "Mod",  // "Mode"
@@ -10850,6 +10936,7 @@ static const char* const kI18n_tr[] = {
     "ÇIKIŞ AÇIK",  // "SORTIE OUVERTE"
     "İSTATİSTİKLER",  // "STATISTIQUES"
     "SİSTEM",  // "SYSTÈME"
+    "Noel Baba",  // "Saint-Nicolas"
     "Oda %d/%d  -  %s  %.*s%s",  // "Salle %d/%d  -  %s  %.*s%s"
     "Geçilen oda: %d/6\nSüre: %u:%02u\nZorluk: %s\nKazanılan ruh: %d",  // "Salles franchies : %d/6\nTemps : %u:%02u\nDifficulté : %s\nÂmes rapportées : %d"
     "Geçilen oda: %d/6\nSüre: %u:%02u\nTanrı modu — sıralama dışı sefer",  // "Salles franchies : %d/6\nTemps : %u:%02u\nMode dieu — run hors concours"
@@ -10914,6 +11001,7 @@ static const char* const kI18n_tr[] = {
     "{station} istasyonu, {km} km uzakta",  // "Station {station}, à {km} km"
     "İstatistikler",  // "Statistiques"
     "Dur",  // "Stop"
+    "Baston şeker",  // "Sucre d'orge"
     "Güneş tahminine göre öneri",  // "Suggestion d'après la prévision du soleil"
     "Devam",  // "Suite"
     "Sonraki",  // "Suivant"

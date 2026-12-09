@@ -1,0 +1,161 @@
+# Thème « Art Déco » (Nouvel An 2) : géométrie pure 0 px, double cadre laiton,
+# fond bleu paon profond et cartes ivoire le jour (capsules ivoire hors cartes),
+# bleu de Prusse et or massif la nuit. Polices Anton 400. Décors animés : éclats or.
+nom: Art Déco
+nom_ha: Art Deco   # option lue par Home Assistant (ADR-0070)
+ordre: 28
+herite: ardoise
+zones_sombres: [bandeau]
+polices:
+  horloge: "Anton@400"
+  date: "Anton@400"
+  titre: "Anton@400"
+
+formes:
+  style_meteo_card_page:
+    radius: 0
+    border_width: 2
+    outline_width: 1
+    outline_pad: 3
+    shadow_width: 1
+    shadow_ofs_x: 5
+    shadow_ofs_y: 5
+    sombre: {border_opa: 255, outline_color: 0xFACC15, outline_opa: 140, shadow_opa: 100, shadow_color: 0xFACC15}
+    clair: {border_opa: 255, border_color: 0xD4A024, outline_color: 0xD4A024, outline_opa: 220, shadow_opa: 220, shadow_color: 0x071A2B}
+  style_bandeau_page:
+    clair: {bg_color: 0x091D30, bg_grad_color: 0x05111F, border_color: 0xFACC15, border_opa: 255}
+  style_onglet_jour_page:
+    radius: 0
+    bg_grad_dir: NONE
+    shadow_width: 0
+    outline_width: 0
+    sombre: {bg_color: 0x1D3F69}
+    clair: {bg_color: 0xF2DE9B}
+  style_onglet_temp_page:
+    radius: 0
+    bg_grad_dir: NONE
+    shadow_width: 0
+    outline_width: 0
+    sombre: {bg_color: 0x1D3F69}
+    clair: {bg_color: 0xF2DE9B}
+  style_meteo_card:
+    shadow_width: 0
+    outline_width: 0
+  style_clim_btn:
+    radius: 0
+    border_width: 2
+    shadow_width: 1
+    shadow_ofs_x: 4
+    shadow_ofs_y: 4
+    sombre: {border_opa: 240, bg_color: 0x17375C, bg_grad_color: 0x0D223B, shadow_opa: 90, shadow_color: 0xFACC15}
+    clair: {border_opa: 255, border_color: 0xD4A024, bg_color: 0xF5EAD2, bg_grad_color: 0xE6D3AA, shadow_opa: 200, shadow_color: 0x071A2B}
+  style_clim_btn_page:
+    sombre: {bg_color: 0x17375C, bg_grad_color: 0x0D223B}
+    clair: {bg_color: 0xF5EAD2, bg_grad_color: 0xE6D3AA}
+  style_modal_card:
+    radius: 0
+    border_width: 3
+    sombre: {border_opa: 255}
+    clair: {border_opa: 255}
+  style_glass_card:
+    radius: 0
+    border_width: 2
+    sombre: {border_opa: 235}
+    clair: {border_opa: 255}
+
+sombre:
+  BG: 0x050E1A
+  GLASS_HI: 0x183659
+  GLASS_LO: 0x0D2038
+  GLASS_HI_PAGE: 0x102742
+  GLASS_LO_PAGE: 0x09182B
+  GLASS_HI_MODAL: 0x112945
+  GLASS_LO_MODAL: 0x081526
+  GLASS_RIM: 0xFACC15
+  MODAL_SCRIM: 0x02060C
+  CONSOLE_BG: 0x081424
+  ARC_TRACK: 0x22436B
+  TEXT_SOFT: 0xF5F7FA
+  TEXT_PRIMARY: 0xFFFFFF
+  TEXT_DIM: 0xA8C1E0
+  TEXT_ON_ACCENT: 0x050E1A
+  SUCCESS: 0x34D399
+  WARNING: 0xFB923C
+  ERROR: 0xFB7185
+  INFO: 0x60A5FA
+  GOLD: 0xFDE047
+  INACTIVE: 0x1E3E63
+  BAR_INACTIVE: 0x1E3E63
+  WARM_PINK: 0xF9A8D4
+  ACCENT: 0xFACC15
+  ACCENT_ALT: 0xFDE68A
+  POWER_GRID: 0xA78BFA
+  EARLY: 0xFB923C
+  PAST: 0x7390B5
+  TEMP_MAX: 0xFB7185
+  TEMP_MIN: 0x60A5FA
+  RAIN_VALUE: 0xFB923C
+  CLIM_COOL_ACTIVE: 0x60A5FA
+  CLIM_HEAT_ACTIVE: 0xFB7185
+  CLIM_HEAT_INACTIVE: 0x9E707A
+  CLIM_OFF_ACTIVE: 0xFB923C
+  CLIM_ECO: 0x34D399
+  METEO_CELESTIAL: 0xFDE047
+  METEO_CLOUD: 0xF5F7FA
+  METEO_PRECIP: 0x7DD3FC
+  HUMIDITY_WET: 0x60A5FA
+  TEMP_GRAD_0_POS: 0x60A5FA
+  TEMP_GRAD_14: 0xF5F7FA
+  TEMP_GRAD_24: 0xFACC15
+  TEMP_GRAD_35: 0xFB7185
+  HUM_GRAD_14: 0xFB7185
+  HUM_GRAD_22: 0xFB923C
+  HUM_GRAD_30: 0xF5F7FA
+
+clair:
+  BG: 0x123859
+  GLASS_HI: 0xFCF8EE
+  GLASS_LO: 0xE6D7B8
+  GLASS_HI_PAGE: 0xFCF8EE
+  GLASS_LO_PAGE: 0xF2E8D0
+  GLASS_HI_MODAL: 0xFCF8EE
+  GLASS_LO_MODAL: 0xEFE3C6
+  GLASS_RIM: 0xD4A024
+  MODAL_SCRIM: 0x091F33
+  ARC_TRACK: 0xD6C7A5
+  TEXT_SOFT: 0x0B1D30
+  TEXT_PRIMARY: 0x050F1A
+  TEXT_DIM: 0x3D5169
+  TEXT_ON_ACCENT: 0xFCF8EE
+  SUCCESS: 0x0A6B4E
+  WARNING: 0x944F00
+  ERROR: 0xBA162E
+  INFO: 0x1052AD
+  GOLD: 0x855800
+  INACTIVE: 0x255880
+  BAR_INACTIVE: 0x255880
+  WARM_PINK: 0xB81862
+  ACCENT: 0x855800
+  ACCENT_ALT: 0x0F766E
+  POWER_GRID: 0x7E22CE
+  EARLY: 0xB34206
+  PAST: 0x607085
+  TEMP_MAX: 0xBA162E
+  TEMP_MIN: 0x1052AD
+  RAIN_VALUE: 0xB34206
+  CLIM_COOL_ACTIVE: 0x1459B8
+  CLIM_HEAT_ACTIVE: 0xBA162E
+  CLIM_HEAT_INACTIVE: 0x946870
+  CLIM_OFF_ACTIVE: 0xA85206
+  CLIM_ECO: 0x0A6B4E
+  METEO_CELESTIAL: 0xB86600
+  METEO_CLOUD: 0x607085
+  METEO_PRECIP: 0x1459B8
+  HUMIDITY_WET: 0x1459B8
+  TEMP_GRAD_0_POS: 0x1459B8
+  TEMP_GRAD_14: 0x0B1D30
+  TEMP_GRAD_24: 0xB34206
+  TEMP_GRAD_35: 0xBA162E
+  HUM_GRAD_14: 0xBA162E
+  HUM_GRAD_22: 0x944F00
+  HUM_GRAD_30: 0x0B1D30
