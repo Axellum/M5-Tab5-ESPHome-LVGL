@@ -123,7 +123,7 @@ uint32_t couleur_fete(int i) {
 
 void maj_etat_timer() {
     if (s_timer == nullptr) return;
-    const bool animer = s_decor_actif != DecorFete::AUCUN && s_decors_actifs && s_nb_part > 0 && s_animations == ChoixAnimations::COMPLETES && s_ecran_allume && s_page != nullptr && lv_screen_active() == s_page && !GameRegistry::any_open() && !ModalRegistry::any_open();
+    const bool animer = s_decor_actif != DecorFete::AUCUN && s_decors_actifs && s_nb_part > 0 && s_animations == ChoixAnimations::COMPLETES && s_ecran_allume && s_page != nullptr && lv_screen_active() == s_page && !GameRegistry::any_open() && ModalRegistry::visible_name() == nullptr;
     if (animer) {
         lv_timer_resume(s_timer);
     } else {
@@ -136,7 +136,7 @@ void tick_cb(lv_timer_t*) {
         maj_etat_timer();
         return;
     }
-    if (!s_ecran_allume || s_animations != ChoixAnimations::COMPLETES || lv_screen_active() != s_page || GameRegistry::any_open() || ModalRegistry::any_open()) {
+    if (!s_ecran_allume || s_animations != ChoixAnimations::COMPLETES || lv_screen_active() != s_page || GameRegistry::any_open() || ModalRegistry::visible_name() != nullptr) {
         lv_timer_pause(s_timer);
         return;
     }
