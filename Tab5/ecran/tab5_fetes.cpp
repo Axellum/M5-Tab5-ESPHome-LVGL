@@ -865,18 +865,12 @@ void construire_capsules(lv_obj_t* zone_vocal, bool actif) {
         lv_obj_set_style_border_color(c, lv_color_hex(UIColor.GLASS_RIM), LV_PART_MAIN);
         lv_obj_set_style_border_opa(c, LV_OPA_70, LV_PART_MAIN);
     };
-    // 1. Bandeau d'icônes d'état en haut à gauche
-    pill(4, 2, 218, 34, 12);
-    // 2. Micro central dans la colonne vocale (uniquement si zone_vocal visible)
+    // 1. Micro central dans la colonne vocale (uniquement si zone_vocal visible)
     if (zone_vocal == nullptr || !lv_obj_has_flag(zone_vocal, LV_OBJ_FLAG_HIDDEN)) {
         pill(156, 46, 134, 134, 67);
     }
-    // 3. Températures Salon / Serre hors carte (colonne droite)
+    // 2. Températures Salon / Serre (carte alignée sur la colonne droite)
     pill(855, 132, 405, 84, 16);
-    // 4. Rangée plantes / capteurs sous l'horloge
-    pill(440, 238, 401, 74, 16);
-    // 5. Points de pagination au-dessus des tuiles météo
-    pill(540, 416, 200, 14, 7);
     ui_hidden(s_capsules, false);
 }
 
