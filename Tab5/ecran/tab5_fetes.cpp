@@ -1343,8 +1343,16 @@ lv_area_t boite_rebord_ecran(const FetesRebordNeige& rb) {
     lv_area_t a;
     a.x1 = sx(rb.x) - 6;
     a.x2 = sx(rb.x + rb.w) + 6;
-    a.y1 = sy(rb.y) - sy(rb.h_max) - 4;
-    a.y2 = rb.est_bas ? (s_h - 1) : (sy(rb.y) + 7);
+    if (rb.est_haut) {
+        a.y1 = 0;
+        a.y2 = sy(rb.h_max) + 6;
+    } else if (rb.est_bas) {
+        a.y1 = s_h - sy(rb.h_max) - 4;
+        a.y2 = s_h - 1;
+    } else {
+        a.y1 = sy(rb.y) - sy(rb.h_max) - 4;
+        a.y2 = sy(rb.y) + 8;
+    }
     if (a.x1 < 0) a.x1 = 0;
     if (a.y1 < 0) a.y1 = 0;
     if (a.x2 >= s_w) a.x2 = s_w - 1;
@@ -1355,7 +1363,7 @@ lv_area_t boite_rebord_ecran(const FetesRebordNeige& rb) {
 void dessiner_rebord_boule(lv_layer_t* layer, const FetesRebordNeige& rb) {
     const int32_t x0 = sx(rb.x);
     const int32_t w = sx(rb.w);
-    const int32_t y_bas = rb.est_bas ? s_h : sy(rb.y);
+    const int32_t y_bas = rb.est_bas ? s_h : (rb.est_haut ? 0 : sy(rb.y));
     if (w <= 8) return;
 
     const int32_t step_w = w / FetesRebordNeige::kCols;
@@ -1379,8 +1387,13 @@ void dessiner_rebord_boule(lv_layer_t* layer, const FetesRebordNeige& rb) {
         lv_area_t a;
         a.x1 = px - demi_bulle;
         a.x2 = px + demi_bulle;
-        a.y1 = y_bas - h - 2;
-        a.y2 = rb.est_bas ? s_h : (y_bas + 2);
+        if (rb.est_haut) {
+            a.y1 = 0;
+            a.y2 = h + 2;
+        } else {
+            a.y1 = y_bas - h - 2;
+            a.y2 = rb.est_bas ? s_h : (y_bas + 2);
+        }
         if (a.x1 < x0) a.x1 = x0;
         if (a.x2 > x0 + w) a.x2 = x0 + w;
         dsc_ombre.radius = h + 2;
@@ -1395,17 +1408,22 @@ void dessiner_rebord_boule(lv_layer_t* layer, const FetesRebordNeige& rb) {
         lv_area_t a;
         a.x1 = px - demi_bulle;
         a.x2 = px + demi_bulle;
-        a.y1 = y_bas - h;
-        a.y2 = y_bas;
+        if (rb.est_haut) {
+            a.y1 = 0;
+            a.y2 = h;
+        } else {
+            a.y1 = y_bas - h;
+            a.y2 = y_bas;
+        }
         if (a.x1 < x0) a.x1 = x0;
         if (a.x2 > x0 + w) a.x2 = x0 + w;
         dsc_neige.radius = h + 1;
         lv_draw_fill(layer, &dsc_neige, &a);
 
         // Effet « petit déport » : petites retombées arrondies qui chevauchent l'arête supérieure
-        if (!rb.est_bas && h >= 4 && ((c + rb.graine) % 3 == 0)) {
-            const int32_t gw = step_w > 14 ? 10 : 7;
-            const int32_t gh = h >= 9 ? 4 : 2;
+        if (!rb.est_bord() && h >= 4 && ((c + rb.graine) % 3 == 0)) {
+            const int32_t gw = step_w > 14 ? 11 : 7;
+            const int32_t gh = h >= 12 ? 5 : (h >= 7 ? 3 : 2);
             lv_area_t drop{px - gw / 2, y_bas - 1, px + gw / 2, y_bas + gh};
             dsc_neige.radius = LV_RADIUS_CIRCLE;
             dsc_neige.opa = LV_OPA_90;
@@ -1489,6 +1507,7 @@ void construire_boule_neige(lv_obj_t* parent) {
 
 void maj_etat_timer() {
     if (s_timer == nullptr) return;
+    lv_timer_set_period(s_timer, s_boule_active ? 50u : kPeriodeAnimMs);
     const bool animer = s_decor_actif != DecorFete::AUCUN && s_decors_actifs &&
                         (s_nb_part > 0 || s_nb_slots_art > 0 || s_boule_active) &&
                         s_animations == ChoixAnimations::COMPLETES && s_ecran_allume && s_page != nullptr &&
@@ -1550,8 +1569,8 @@ void tick_cb(lv_timer_t*) {
     int8_t vent = 0;
     if (s_boule_active && s_calque_rebords != nullptr && s_calque_copeaux != nullptr) {
         s_boule.avancer();
-        // Invalidation échelonnée des rebords modifiés : au plus 3 rebords par tick
-        int budget_reb = 3;
+        // Invalidation échelonnée des rebords modifiés : au plus 4 rebords par tick
+        int budget_reb = 4;
         for (int r = 0; r < s_boule.nb_rebords && budget_reb > 0; r++) {
             const int idx = (r + static_cast<int>(s_tick)) % s_boule.nb_rebords;
             if (!s_boule.rebords[idx].sale) continue;
@@ -1560,9 +1579,12 @@ void tick_cb(lv_timer_t*) {
             lv_obj_invalidate_area(s_calque_rebords, &box);
             budget_reb--;
         }
-        // Invalidation serrée des copeaux : 2 vagues pair/impair (<= 21 petites zones < 32)
-        for (int i = 0; i < FetesBouleNeige::kMaxCopeaux; i++) {
-            if ((s_tick & 1u) != static_cast<uint32_t>(i & 1)) continue;
+        // Invalidation serrée des 60 flocons en 3 vagues (<= 20 flocons/tick, plafond 22
+        // rectangles + 4 rebords = <= 26 zones sales < LV_INV_BUF_SIZE=32)
+        int inv_restant = 22;
+        const uint32_t vague = s_tick % 3u;
+        for (int i = 0; i < FetesBouleNeige::kMaxCopeaux && inv_restant > 0; i++) {
+            if (static_cast<uint32_t>(i % 3) != vague) continue;
             const FetesCopeau& cp = s_boule.copeaux[i];
             const bool has_cur = cp.actif;
             lv_area_t cur_box = has_cur ? boite_copeau_ecran(cp) : lv_area_t{0, 0, -1, -1};
@@ -1571,17 +1593,23 @@ void tick_cb(lv_timer_t*) {
                 const int32_t uy1 = s_copeaux_prev[i].y1 < cur_box.y1 ? s_copeaux_prev[i].y1 : cur_box.y1;
                 const int32_t ux2 = s_copeaux_prev[i].x2 > cur_box.x2 ? s_copeaux_prev[i].x2 : cur_box.x2;
                 const int32_t uy2 = s_copeaux_prev[i].y2 > cur_box.y2 ? s_copeaux_prev[i].y2 : cur_box.y2;
-                if ((ux2 - ux1) <= 44 && (uy2 - uy1) <= 44) {
+                if ((ux2 - ux1) <= 56 && (uy2 - uy1) <= 56) {
                     lv_area_t uni{ux1, uy1, ux2, uy2};
                     lv_obj_invalidate_area(s_calque_copeaux, &uni);
-                } else {
+                    inv_restant--;
+                } else if (inv_restant >= 2) {
                     lv_obj_invalidate_area(s_calque_copeaux, &s_copeaux_prev[i]);
                     lv_obj_invalidate_area(s_calque_copeaux, &cur_box);
+                    inv_restant -= 2;
+                } else {
+                    continue;
                 }
             } else if (s_copeaux_has_prev[i]) {
                 lv_obj_invalidate_area(s_calque_copeaux, &s_copeaux_prev[i]);
+                inv_restant--;
             } else if (has_cur) {
                 lv_obj_invalidate_area(s_calque_copeaux, &cur_box);
+                inv_restant--;
             }
             s_copeaux_prev[i] = cur_box;
             s_copeaux_has_prev[i] = has_cur;
