@@ -8,8 +8,9 @@
  *       (jeux_registre.cpp). Garder « Neon Apron » en dernier (ADR-0012).
  */
 #include "tab5_registry.h"
-#include "tab5_internal.h"   // close_popup_if_open()
-#include "tab5_custom.h"   // close_popup_if_open()
+#include "tab5_internal.h"  // close_popup_if_open()
+#include "tab5_custom.h"    // close_popup_if_open()
+#include "tab5_fetes.h"     // fetes_besoin_imu()
 #include "lvgl.h"
 #include "esphome/components/lvgl/lvgl_esphome.h"
 #include <cmath>
@@ -83,9 +84,10 @@ int32_t imu_cadence_a_changer(bool ecoute_tape) {
     // échantillon sur deux et le passe-haut raterait la moitié des coups de hanche.
     // Écran éteint : on écoute le tap-to-wake (s'il est activé). Un jeu ouvert
     // (« Dames », « Go », « Trial Poursuite ») lit une secousse à 10 Hz.
-    uint32_t voulue = 0;  // 0 = pas de lecture (écran allumé, aucun jeu)
+    uint32_t voulue = 0;  // 0 = pas de lecture (écran allumé, aucun jeu ni boule à neige)
     if (GameRegistry::any_imu_fast_open()) voulue = 33;
     else if (GameRegistry::any_open()) voulue = 100;
+    else if (fetes_besoin_imu()) voulue = 50;
     else if (ecoute_tape) voulue = 100;
     if (voulue == s_cadence_imu_ms) return -1;
     s_cadence_imu_ms = voulue;
