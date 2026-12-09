@@ -71,6 +71,28 @@ inline bool fetes_est_noel(DecorFete decor) {
            decor == DecorFete::GIVRE || decor == DecorFete::VICTORIEN;
 }
 
+// Nombre de gerbes de feu d'artifice vectorielles (Anniversaire + les 5 thèmes Nouvel An).
+inline uint8_t fetes_nb_gerbes(DecorFete decor) {
+    switch (decor) {
+        case DecorFete::ARTIFICE: return 4;
+        case DecorFete::ANNIVERSAIRE:
+        case DecorFete::CHAMPAGNE:
+        case DecorFete::ART_DECO:
+        case DecorFete::MIROIR:
+        case DecorFete::CUVEE_ROSEE: return 2;
+        default: return 0;
+    }
+}
+
+// 12 directions radiales espacées de 30 deg (cos*100, sin*100) en Flash : zéro trigonométrie
+// flottante lors du dessin LV_EVENT_DRAW_MAIN des gerbes de feu d'artifice.
+// clang-format off
+inline constexpr int8_t kFetesDir12[12][2] = {
+    {100, 0}, {87, 50}, {50, 87}, {0, 100}, {-50, 87}, {-87, 50},
+    {-100, 0}, {-87, -50}, {-50, -87}, {0, -100}, {50, -87}, {87, -50},
+};
+// clang-format on
+
 inline FetesParamsNoel fetes_params_noel(DecorFete decor) {
     // Plafond <= 12 flocons actifs : 12 * 2 = 24 zones sales < LV_INV_BUF_SIZE (32),
     // évitant toute fusion plein écran 1280x720 par LVGL sur ESP32-P4.
