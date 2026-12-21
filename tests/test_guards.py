@@ -93,14 +93,14 @@ def test_regle_9_lvgl_dans_le_yaml(tmp_path):
              "\nessai:\n  - lambda: |-\n      lv_obj_set_width(id(x), 10);\n"
              "      auto c = lv_color_hex(UIColor.TEXT_DIM);\n")
     _ajouter(tab5 / "ui_components" / "console_sys.yaml",
-             "\nessai:\n  - lambda: 'lv_obj_add_flag(id(overlay_confirm_ha), LV_OBJ_FLAG_HIDDEN);'\n")
-    _remplacer(tab5 / "paquets" / "tab5-calendar.yaml", "lv_obj_add_flag(id(cal_day_popup), LV_OBJ_FLAG_HIDDEN);",
+             "\nessai:\n  - lambda: 'lv_obj_set_hidden(id(overlay_confirm_ha), true);'\n")
+    _remplacer(tab5 / "paquets" / "tab5-calendar.yaml", "lv_obj_set_hidden(id(cal_day_popup), true);",
                "cal_fermer();")
     problems = check_tab5_code_rules.lvgl_yaml(tab5, entry)
     assert any(p.startswith("alarm_popup.yaml:") and "lv_obj_set_width() ×1 (toléré ×0)" in p for p in problems), problems
     assert not any("lv_color_hex" in p for p in problems), problems
-    assert any("console_sys.yaml:" in p and "lv_obj_add_flag() ×7 (toléré ×6)" in p for p in problems), problems
-    assert any("tab5-calendar.yaml n'a plus que 3 lv_obj_add_flag()" in p for p in problems), problems
+    assert any("console_sys.yaml:" in p and "lv_obj_set_hidden() ×9 (toléré ×8)" in p for p in problems), problems
+    assert any("tab5-calendar.yaml n'a plus que 3 lv_obj_set_hidden()" in p for p in problems), problems
 
 
 def test_regle_10_static_dans_une_lambda(tmp_path):

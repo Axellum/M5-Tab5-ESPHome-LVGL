@@ -270,8 +270,8 @@ obj:
               border_opa: 45%
               on_short_click:
                 - lambda: |-
-                    lv_obj_add_flag(id(overlay_confirm_reboot), LV_OBJ_FLAG_HIDDEN);
-                    lv_obj_remove_flag(id(overlay_confirm_ha), LV_OBJ_FLAG_HIDDEN);
+                    lv_obj_set_hidden(id(overlay_confirm_reboot), true);
+                    lv_obj_set_hidden(id(overlay_confirm_ha), false);
                     lv_obj_move_to_index(id(overlay_confirm_ha), -1);
               widgets:
                 - label: { text: "\U000F07D0", align: CENTER, y: "${ 0 - 14 * (corps_h | int) // 598 }", text_font: mdi_font_32, styles: style_text_error }
@@ -289,8 +289,8 @@ obj:
               border_opa: 45%
               on_short_click:
                 - lambda: |-
-                    lv_obj_add_flag(id(overlay_confirm_ha), LV_OBJ_FLAG_HIDDEN);
-                    lv_obj_remove_flag(id(overlay_confirm_reboot), LV_OBJ_FLAG_HIDDEN);
+                    lv_obj_set_hidden(id(overlay_confirm_ha), true);
+                    lv_obj_set_hidden(id(overlay_confirm_reboot), false);
                     lv_obj_move_to_index(id(overlay_confirm_reboot), -1);
               widgets:
                 - label: { text: "\U000F0425", align: CENTER, y: "${ 0 - 14 * (corps_h | int) // 598 }", text_font: mdi_font_32, styles: style_text_error }
@@ -322,7 +322,7 @@ obj:
                     height: ${ 72 * (corps_h | int) // 598 }
                     styles: style_clim_btn
                     on_short_click:
-                      - lambda: 'lv_obj_add_flag(id(overlay_confirm_ha), LV_OBJ_FLAG_HIDDEN);'
+                      - lambda: 'lv_obj_set_hidden(id(overlay_confirm_ha), true);'
                     widgets:
                       - label: { text: "Annuler", align: CENTER, text_font: roboto_32_b }
                 - button:
@@ -335,7 +335,7 @@ obj:
                     border_opa: 60%
                     on_short_click:
                       - lambda: |-
-                          lv_obj_add_flag(id(overlay_confirm_ha), LV_OBJ_FLAG_HIDDEN);
+                          lv_obj_set_hidden(id(overlay_confirm_ha), true);
                           if (id(lbl_sys_ha_val) != nullptr) {
                             lv_label_set_text(id(lbl_sys_ha_val), tr("Redémarrage..."));
                             lv_obj_set_style_text_color(id(lbl_sys_ha_val), lv_color_hex(UIColor.WARNING), LV_PART_MAIN);
@@ -373,7 +373,7 @@ obj:
                     height: ${ 72 * (corps_h | int) // 598 }
                     styles: style_clim_btn
                     on_short_click:
-                      - lambda: 'lv_obj_add_flag(id(overlay_confirm_reboot), LV_OBJ_FLAG_HIDDEN);'
+                      - lambda: 'lv_obj_set_hidden(id(overlay_confirm_reboot), true);'
                     widgets:
                       - label: { text: "Annuler", align: CENTER, text_font: roboto_32_b }
                 - button:
@@ -385,7 +385,7 @@ obj:
                     styles: [style_clim_btn, style_border_error]
                     border_opa: 60%
                     on_short_click:
-                      - lambda: 'lv_obj_add_flag(id(overlay_confirm_reboot), LV_OBJ_FLAG_HIDDEN);'
+                      - lambda: 'lv_obj_set_hidden(id(overlay_confirm_reboot), true);'
                       - button.press: btn_restart
                     widgets:
                       - label: { text: "Confirmer", align: CENTER, text_font: roboto_32_b, styles: style_text_error }

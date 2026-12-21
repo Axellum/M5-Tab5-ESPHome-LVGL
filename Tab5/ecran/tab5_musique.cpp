@@ -235,7 +235,7 @@ int s_roue_element = -1;  // élément dont la roue est ouverte
 
 const MusiqueUI& ui() { return g_musique_ui; }
 bool popup_ouvert() {
-    return g_lecteur_ui.popup != nullptr && !lv_obj_has_flag(g_lecteur_ui.popup, LV_OBJ_FLAG_HIDDEN);
+    return g_lecteur_ui.popup != nullptr && !lv_obj_is_hidden(g_lecteur_ui.popup);
 }
 bool lie() { return ui().calque != nullptr; }
 

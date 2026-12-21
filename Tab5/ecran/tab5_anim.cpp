@@ -57,7 +57,7 @@ static void anim_ty_cb(void* obj, int32_t v) {
 static void anim_hide_ready_cb(lv_anim_t* a) {
     lv_obj_t* o = (lv_obj_t*)a->var;
     if (!o) return;
-    lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(o, true);
     lv_obj_set_style_opa(o, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_transform_scale_x(o, 256, LV_PART_MAIN);
     lv_obj_set_style_transform_scale_y(o, 256, LV_PART_MAIN);
@@ -68,7 +68,7 @@ static void anim_hide_ready_cb(lv_anim_t* a) {
 static void anim_swipe_out_ready_cb(lv_anim_t* a) {
     lv_obj_t* o = (lv_obj_t*)a->var;
     if (!o) return;
-    lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(o, true);
     lv_obj_set_x(o, 0);
     lv_obj_set_style_opa(o, LV_OPA_COVER, LV_PART_MAIN);
 }
@@ -126,7 +126,7 @@ static lv_obj_t* contenu_panneau(lv_obj_t* wrap) {
 static void anim_out_contenu_ready_cb(lv_anim_t* a) {
     lv_obj_t* c = (lv_obj_t*)a->var;
     lv_obj_t* wrap = lv_obj_get_parent(c);
-    if (wrap) lv_obj_add_flag(wrap, LV_OBJ_FLAG_HIDDEN);
+    if (wrap) lv_obj_set_hidden(wrap, true);
     lv_obj_set_style_translate_y(c, 0, LV_PART_MAIN);
     lv_obj_set_style_opa(c, LV_OPA_COVER, LV_PART_MAIN);
 }
@@ -146,11 +146,11 @@ void transition_widgets(lv_obj_t* out_wrap, lv_obj_t* in_wrap) {
         // « Aucune » (ou mode économie) : l'état de fin des deux animations, tout de suite.
         if (out_wrap) {
             transition_couper(out_wrap);
-            lv_obj_add_flag(out_wrap, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(out_wrap, true);
         }
         if (in_wrap) {
             transition_couper(in_wrap);
-            lv_obj_remove_flag(in_wrap, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(in_wrap, false);
         }
         return;
     }
@@ -162,7 +162,7 @@ void transition_widgets(lv_obj_t* out_wrap, lv_obj_t* in_wrap) {
         start_anim(c, 0, OFFSET, DUR, lv_anim_path_ease_in, anim_ty_cb, anim_out_contenu_ready_cb);
         start_anim(c, LV_OPA_COVER, LV_OPA_TRANSP, DUR, lv_anim_path_ease_in, anim_opa_cb);
     } else if (out_wrap) {
-        lv_obj_add_flag(out_wrap, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(out_wrap, true);
     }
 
     if (in_wrap) {
@@ -172,7 +172,7 @@ void transition_widgets(lv_obj_t* out_wrap, lv_obj_t* in_wrap) {
             start_anim(c, -OFFSET, 0, DUR, lv_anim_path_ease_out, anim_ty_cb);
             start_anim(c, LV_OPA_TRANSP, LV_OPA_COVER, DUR, lv_anim_path_ease_out, anim_opa_cb);
         }
-        lv_obj_remove_flag(in_wrap, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(in_wrap, false);
     }
 }
 
@@ -205,7 +205,7 @@ void animate_popup_open(lv_obj_t* card) {
     roue_actions_fermer();
     lv_anim_delete(card, anim_opa_cb);
     ModalRegistry::degarer(card);  // fenêtre fermée garée hors de l'écran (tab5_registry.h)
-    lv_obj_remove_flag(card, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(card, false);
     lv_obj_set_style_opa(card, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_move_to_index(card, -1);  // dernier enfant = dessiné par-dessus
 }
@@ -214,7 +214,7 @@ void animate_popup_open(lv_obj_t* card) {
 void animate_popup_close(lv_obj_t* card) {
     if (!card) return;
     lv_anim_delete(card, anim_opa_cb);
-    lv_obj_add_flag(card, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(card, true);
 }
 
 // =============================================================================
@@ -270,7 +270,7 @@ lv_area_t area_de(const decoupe::Zone& z) {
 // quand le calendrier qui le contient se ferme seul).
 bool affiche(lv_obj_t* o) {
     for (; o != nullptr; o = lv_obj_get_parent(o)) {
-        if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return false;
+        if (lv_obj_is_hidden(o)) return false;
     }
     return true;
 }
@@ -410,7 +410,7 @@ RetourAuto retour_auto_tick(bool sur_page_arcade) {
 
 bool close_popup_if_open(lv_obj_t* card) {
     if (card == nullptr) return false;
-    if (lv_obj_has_flag(card, LV_OBJ_FLAG_HIDDEN)) return false;
+    if (lv_obj_is_hidden(card)) return false;
     // Fondu deja en cours (ouverture ou fermeture) : ne pas le rejouer.
     // animate_popup_close() repart de LV_OPA_COVER, donc relancer sur un popup
     // a moitie efface le rallumerait d'un coup avant de le refaire disparaitre.
@@ -428,8 +428,8 @@ static void calque_poser_final(lv_obj_t* o, bool visible) {
     lv_anim_delete(o, anim_opa_cb);
     lv_obj_set_x(o, 0);
     lv_obj_set_style_opa(o, LV_OPA_COVER, LV_PART_MAIN);
-    if (visible) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
-    else         lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+    if (visible) lv_obj_set_hidden(o, false);
+    else lv_obj_set_hidden(o, true);
 }
 
 // Glissement horizontal + fondu croise entre deux layers (swipe previsions).
@@ -462,7 +462,7 @@ void animate_swipe_horizontal(lv_obj_t* out_layer, lv_obj_t* in_layer, lv_dir_t 
     if (in_layer) {
         lv_anim_delete(in_layer, anim_x_cb);
         lv_anim_delete(in_layer, anim_opa_cb);
-        lv_obj_remove_flag(in_layer, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(in_layer, false);
         lv_obj_set_x(in_layer, in_start_x);
         lv_obj_set_style_opa(in_layer, LV_OPA_TRANSP, LV_PART_MAIN);
 
@@ -483,7 +483,7 @@ void animate_alert_enter(lv_obj_t* alert_wrap) {
     const uint32_t DUR    = UIAnim::ALERT_DUR;
     const int32_t  OFFSET = UIAnim::ALERT_OFFSET;
 
-    lv_obj_remove_flag(alert_wrap, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(alert_wrap, false);
     lv_obj_set_x(alert_wrap, OFFSET);
     lv_obj_set_style_opa(alert_wrap, LV_OPA_TRANSP, LV_PART_MAIN);
 
@@ -520,10 +520,10 @@ void animate_crossfade_layers(lv_obj_t* out_layer, lv_obj_t* in_layer) {
         lv_obj_set_x(in_layer, 0);
 
         const bool already_visible =
-            !lv_obj_has_flag(in_layer, LV_OBJ_FLAG_HIDDEN) &&
+            !lv_obj_is_hidden(in_layer) &&
             lv_obj_get_style_opa(in_layer, LV_PART_MAIN) > LV_OPA_TRANSP;
 
-        lv_obj_remove_flag(in_layer, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(in_layer, false);
 
         if (already_visible) {
             // Deja a l'ecran : rester opaque, pas de replay d'entree.
@@ -550,7 +550,7 @@ bool g_forecast_roll_suppress = false;
 
 static void roll_in_one_label(lv_obj_t* o, uint32_t delay_ms) {
     if (!o) return;
-    if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return;
+    if (lv_obj_is_hidden(o)) return;
 
     lv_anim_delete(o, anim_ty_cb);
     lv_anim_delete(o, anim_opa_cb);
@@ -741,7 +741,7 @@ static void setup_button_press_animation(lv_obj_t* btn) {
 // Heuristique : objet clickable + radius 18 = bouton verre (style_clim_btn).
 // Inclut aussi les tuiles meteo cliquables (effet desirable : feedback tactile).
 static bool est_bouton_verre(lv_obj_t* obj) {
-    return lv_obj_has_flag(obj, LV_OBJ_FLAG_CLICKABLE) && lv_obj_get_style_radius(obj, LV_PART_MAIN) == 18;
+    return lv_obj_is_clickable(obj) && lv_obj_get_style_radius(obj, LV_PART_MAIN) == 18;
 }
 
 // [AI-WARNING] Thèmes (lot 3, 05/10/2026) : un thème peut changer le rayon des styles
@@ -753,7 +753,7 @@ static bool est_bouton_verre(lv_obj_t* obj) {
 static bool s_boutons_verre_marques = false;
 
 static void marquer_arbre(lv_obj_t* root) {
-    if (est_bouton_verre(root)) lv_obj_add_flag(root, LV_OBJ_FLAG_USER_1);
+    if (est_bouton_verre(root)) lv_obj_set_user_flag(root, 0, true);
     const uint32_t cnt = lv_obj_get_child_count(root);
     for (uint32_t i = 0; i < cnt; i++) marquer_arbre(lv_obj_get_child(root, i));
 }
@@ -770,7 +770,7 @@ void boutons_verre_marquer(lv_obj_t* root) {
 // Pendant les 2 s qui précèdent cet appel (on_boot), ces boutons ne marquent pas l'appui.
 void apply_pressed_scale_to_tree(lv_obj_t* root) {
     if (!root) return;
-    if (est_bouton_verre(root) || lv_obj_has_flag(root, LV_OBJ_FLAG_USER_1)) {
+    if (est_bouton_verre(root) || lv_obj_get_user_flag(root, 0)) {
         setup_button_press_animation(root);
     }
     // Recursion dans les enfants
@@ -802,8 +802,8 @@ lv_obj_t* ui_rectangle(lv_obj_t* parent, lv_opa_t opa, int32_t rayon) {
     lv_obj_set_style_bg_opa(o, opa, LV_PART_MAIN);
     lv_obj_set_style_radius(o, rayon, LV_PART_MAIN);
     lv_obj_set_size(o, 2, 2);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(o, false);
+    lv_obj_set_hidden(o, true);
     return o;
 }
 
@@ -814,8 +814,8 @@ lv_obj_t* ui_ligne(lv_obj_t* parent, int32_t epaisseur) {
     lv_obj_set_pos(o, 0, 0);
     lv_obj_set_style_line_width(o, epaisseur, LV_PART_MAIN);
     lv_obj_set_style_line_rounded(o, true, LV_PART_MAIN);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(o, false);
+    lv_obj_set_hidden(o, true);
     return o;
 }
 

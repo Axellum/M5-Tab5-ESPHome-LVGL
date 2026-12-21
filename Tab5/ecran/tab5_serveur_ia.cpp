@@ -126,7 +126,7 @@ lv_point_precise_t s_base_pts[2];
 
 const ServeurIaUI& ui() { return g_serveur_ia_ui; }
 
-bool popup_ouvert() { return ui().popup != nullptr && !lv_obj_has_flag(ui().popup, LV_OBJ_FLAG_HIDDEN); }
+bool popup_ouvert() { return ui().popup != nullptr && !lv_obj_is_hidden(ui().popup); }
 
 int32_t largeur_texte(lv_obj_t* l, const char* t) {
     if (l == nullptr || t == nullptr || t[0] == '\0') return 0;

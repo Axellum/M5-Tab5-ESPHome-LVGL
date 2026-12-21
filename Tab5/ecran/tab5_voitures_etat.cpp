@@ -249,7 +249,7 @@ Valeur valeur_ligne(Ligne l, const Voit& v, char* buf, size_t n) {
 // Un rectangle de dessin (ui_rectangle : sans style, non cliquable, masqué) plein ou en contour.
 lv_obj_t* forme(lv_obj_t* parent, lv_opa_t opa, int32_t rayon) {
     lv_obj_t* o = ui_rectangle(parent, opa, rayon);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(o, false);
     return o;
 }
 

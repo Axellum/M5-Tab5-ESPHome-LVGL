@@ -135,7 +135,7 @@ static void garage_rafraichir(lv_event_t*) {
     for (int i = 0; i < g_nb; i++) {
         Slot& s = g_slots[i];
         if (s.obj == nullptr || s.kind == SUBWINDOW) continue;
-        const bool cachee = lv_obj_has_flag(s.obj, LV_OBJ_FLAG_HIDDEN);
+        const bool cachee = lv_obj_is_hidden(s.obj);
         if (cachee != s.garee) garer(s, cachee);
     }
 }
@@ -181,7 +181,7 @@ bool ouvrir(lv_obj_t* obj) {
 }
 
 static inline bool visible(const Slot& s) {
-    return s.obj != nullptr && !lv_obj_has_flag(s.obj, LV_OBJ_FLAG_HIDDEN);
+    return s.obj != nullptr && !lv_obj_is_hidden(s.obj);
 }
 
 const char* visible_name() {
@@ -217,7 +217,7 @@ void close_all() {
     // calendar_popup.yaml / console_sys.yaml).
     for (int i = 0; i < g_nb; i++) {
         const Slot& s = g_slots[i];
-        if (s.kind == SUBWINDOW && s.obj != nullptr) lv_obj_add_flag(s.obj, LV_OBJ_FLAG_HIDDEN);
+        if (s.kind == SUBWINDOW && s.obj != nullptr) lv_obj_set_hidden(s.obj, true);
     }
     for (int i = 0; i < g_nb; i++) {
         const Slot& s = g_slots[i];

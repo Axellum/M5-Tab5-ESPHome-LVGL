@@ -11,7 +11,7 @@ pour les règles 9 à 14). Quatorze règles, toutes falsifiables sur le dépôt 
      pile vocale de `tab5-assist.yaml`** (tout ce qui précède son `script:`) :
      les services et les callbacks (voice_assistant, micro_wake_word, online_image)
      résolvent les `id()` et appellent `tab5_custom.cpp`. Dans le contrat API,
-     seul `lv_obj_has_flag` (lecture pure, dans une condition) est toléré ; dans
+     seul `lv_obj_is_hidden` (lecture pure, dans une condition) est toléré ; dans
      le fichier matériel et la pile vocale, rien.
   3. **Aucun global orphelin** dans `tab5-globals.yaml` : chaque `- id:` du bloc
      `globals:` doit être lu ou écrit quelque part (`id(x)` dans une lambda,
@@ -103,7 +103,7 @@ RE_SPRINTF = re.compile(r"(?<![A-Za-z_])sprintf\s*\(")
 RE_LV_CALL = re.compile(r"\b(lv_[a-z0-9_]+)\s*\(")
 # fichier → appels lv_* tolérés (lecture pure). Tout le reste est interdit.
 LV_ALLOWED = {
-    "tab5-api-logic.yaml": {"lv_obj_has_flag"},
+    "tab5-api-logic.yaml": {"lv_obj_is_hidden"},
     "tab5-hardware.yaml": set(),
     # Règle 2 (sensor:/text_sensor: sans lv_*), tenue depuis le 08/09/2026.
     "tab5-sensors-diagnostics.yaml": set(),
@@ -767,16 +767,16 @@ LV_YAML_PLAFONDS: dict[str, dict[str, int]] = {
     # Popup Assistant : libellé « Ok Nabu : ON/OFF » et sa couleur, au basculement.
     "tab5-assist.yaml": {"lv_label_set_text": 1, "lv_obj_set_style_text_color": 1},
     # Calendrier : fermeture du détail du jour (4 gestes).
-    "tab5-calendar.yaml": {"lv_obj_add_flag": 4},
+    "tab5-calendar.yaml": {"lv_obj_set_hidden": 4},
     # Ouverture d'un écran depuis HA : popup déjà affiché ? (lecture seule).
-    "tab5-navigation.yaml": {"lv_obj_has_flag": 1},
+    "tab5-navigation.yaml": {"lv_obj_is_hidden": 1},
     # Geste de balayage de la page : point et direction lus sur l'entrée LVGL
     # (le traitement est dans handle_swipe_gesture(), tab5_central.cpp).
     "tab5-lvgl.yaml": {"lv_indev_active": 1, "lv_indev_get_point": 1, "lv_indev_get_gesture_dir": 1},
     # Page Système des Réglages : les deux écrans de confirmation (afficher, masquer,
     # premier plan) et l'état « Redémarrage... » de HA. Candidat à un `console_confirmer()`
     # en C++. Voile et croix ne les masquent plus ici (reglages_fermer, 08/10/2026).
-    "console_sys.yaml": {"lv_obj_add_flag": 6, "lv_obj_remove_flag": 2, "lv_obj_move_to_index": 2,
+    "console_sys.yaml": {"lv_obj_set_hidden": 8, "lv_obj_move_to_index": 2,
                          "lv_label_set_text": 1, "lv_obj_set_style_text_color": 1},
     # Popup lumière : boutons de niveau (arc + libellé) et libellé du pourcentage.
     "light_level_btn.yaml": {"lv_arc_set_value": 1, "lv_label_set_text": 1},

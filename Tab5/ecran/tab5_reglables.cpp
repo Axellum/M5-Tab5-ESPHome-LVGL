@@ -466,7 +466,7 @@ void peindre_carte() {
 
 bool liste_ouverte() {
     const lv_obj_t* l = g_reglables_ui.liste;
-    return l != nullptr && !lv_obj_has_flag(l, LV_OBJ_FLAG_HIDDEN);
+    return l != nullptr && !lv_obj_is_hidden(l);
 }
 
 void peindre_liste() {

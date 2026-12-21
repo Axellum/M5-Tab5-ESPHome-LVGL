@@ -53,15 +53,14 @@ inline void ui_style_couleur(lv_obj_t* obj, lv_style_prop_t prop, uint32_t hex) 
 // Couleur de texte locale (partie principale, état par défaut, comme les
 // lv_obj_set_style_text_color(o, …, LV_PART_MAIN) qu'il remplace).
 inline void ui_text_color(lv_obj_t* obj, uint32_t hex) { ui_style_couleur(obj, LV_STYLE_TEXT_COLOR, hex); }
-// Masquage et position (zones optionnelles, lot 5). LVGL 9.5.0 compare déjà lui-même
-// (lv_obj_add_flag / lv_obj_remove_flag : retour immédiat si le drapeau est déjà dans
-// l'état voulu, lv_obj.c ; lv_obj_set_x/y/width/height : retour si le style local a déjà
-// la valeur, lv_obj_pos.c) : ces helpers n'évitent rien de plus, ils gardent la garde
-// nulle et une écriture sur une ligne. Un lv_obj_add_flag(HIDDEN) brut n'est donc pas
-// une écriture « non gardée » (vérifié dans la source de LVGL 9.5.0 le 08/10/2026).
+// Masquage et position (zones optionnelles, lot 5). En LVGL 9.6.0, lv_obj_set_hidden()
+// compare déjà lui-même (retour immédiat si l'état est inchangé, lv_obj.c ; idem
+// lv_obj_set_x/y/width/height, lv_obj_pos.c) : ces helpers n'évitent rien de plus, ils
+// gardent la garde nulle et une écriture sur une ligne. Un lv_obj_set_hidden(obj, true)
+// brut n'est donc pas une écriture « non gardée ».
 inline void ui_hidden(lv_obj_t* obj, bool hidden) {
-    if (obj == nullptr || lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN) == hidden) return;
-    lv_obj_set_flag(obj, LV_OBJ_FLAG_HIDDEN, hidden);
+    if (obj == nullptr || lv_obj_is_hidden(obj) == hidden) return;
+    lv_obj_set_hidden(obj, hidden);
 }
 inline void ui_x(lv_obj_t* obj, int32_t x) {
     if (obj != nullptr && lv_obj_get_x_aligned(obj) != x) lv_obj_set_x(obj, x);

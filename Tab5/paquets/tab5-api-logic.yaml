@@ -9,7 +9,7 @@
 #                 HomeAssistant_Config/packages/tab5_push.yaml. Ne mets pas de logique LVGL
 #                 directe ici : un service résout ses `id()`, pose ses globals et appelle une
 #                 fonction de tab5_custom.cpp. Vérifié par tools/check_tab5_code_rules.py
-#                 (pytest) : tout `lv_*` autre que lv_obj_has_flag fait échouer la suite.
+#                 (pytest) : tout `lv_*` autre que lv_obj_is_hidden fait échouer la suite.
 # @metadata [2026.9.0] Chaque action porte une `description:`, et chaque variable la forme
 #                 longue `type:` + `description:` + `example:` — c'est ce que Home Assistant
 #                 affiche dans « Outils de développement → Actions », et le seul endroit où
@@ -515,7 +515,7 @@ api:
             condition:
               lambda: |-
                 return id(lbl_cal_month) != nullptr
-                    && !lv_obj_has_flag(id(calendar_popup), LV_OBJ_FLAG_HIDDEN)
+                    && !lv_obj_is_hidden(id(calendar_popup))
                     && atoi(annee.c_str()) == id(cal_view_year)
                     && atoi(mois.c_str()) == id(cal_view_month);
             then:
@@ -538,7 +538,7 @@ api:
       then:
         - lambda: |-
             if (id(lbl_cal_day_status) == nullptr) return;
-            if (lv_obj_has_flag(id(cal_day_popup), LV_OBJ_FLAG_HIDDEN)) return;
+            if (lv_obj_is_hidden(id(cal_day_popup))) return;
             if (id(cal_detail_date) != date) return;
             CalDetailLineUI lines[6] = {
                 {id(cal_det_icon_0), id(cal_det_txt_0)},

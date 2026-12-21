@@ -106,8 +106,8 @@ lv_obj_t* etiquette(lv_obj_t* z, esphome::font::Font* police, lv_text_align_t al
     lv_label_set_text(l, "");
     lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_CLIP);
     lv_obj_set_style_text_align(l, align, LV_PART_MAIN);
-    lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(l, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(l, false);
+    lv_obj_set_hidden(l, true);
     return l;
 }
 

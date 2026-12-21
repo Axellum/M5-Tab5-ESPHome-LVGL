@@ -198,7 +198,7 @@ static_assert(kHeuresMax <= kCourbeLissePoints, "ui_courbe_lisse ne trace pas pl
 
 bool graphique_visible() {
     lv_obj_t* z = g_zone_gauche_ui.graphique;
-    return z != nullptr && s_g.courbe != nullptr && !lv_obj_has_flag(z, LV_OBJ_FLAG_HIDDEN);
+    return z != nullptr && s_g.courbe != nullptr && !lv_obj_is_hidden(z);
 }
 
 // Un texte non cliquable, masqué, à la police des heures, de la largeur de son texte.
@@ -207,8 +207,8 @@ lv_obj_t* libelle(lv_obj_t* parent) {
     if (g_zone_gauche_ui.police != nullptr)
         esphome::lvgl::lv_obj_set_style_text_font(l, g_zone_gauche_ui.police, LV_PART_MAIN);
     lv_label_set_text(l, "");
-    lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(l, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(l, false);
+    lv_obj_set_hidden(l, true);
     return l;
 }
 
@@ -262,8 +262,8 @@ void construire() {
     // Ordre de création = ordre de dessin : pied, remplissage, barres, courbe, points, textes.
     s_g.base = ui_rectangle(z, LV_OPA_40, 0);
     s_g.aire = lv_image_create(z);
-    lv_obj_remove_flag(s_g.aire, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(s_g.aire, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(s_g.aire, false);
+    lv_obj_set_hidden(s_g.aire, true);
     for (lv_obj_t*& b : s_g.barre) b = ui_rectangle(z, LV_OPA_COVER, 3);
     s_g.courbe = ui_ligne(z, kTrait);
     for (lv_obj_t*& p : s_g.point) p = ui_rectangle(z, LV_OPA_COVER, LV_RADIUS_CIRCLE);

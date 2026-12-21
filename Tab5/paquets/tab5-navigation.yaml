@@ -280,7 +280,7 @@ script:
           if (e != Ecran::ACCUEIL && e != Ecran::ARCADE && target == nullptr) {
             ESP_LOGW("TAB5", "Aller a l'ecran : option '%s' sans fenetre enregistree", nom);
           }
-          if (target != nullptr && !lv_obj_has_flag(target, LV_OBJ_FLAG_HIDDEN)) {
+          if (target != nullptr && !lv_obj_is_hidden(target)) {
             // Re-demander l'écran déjà affiché sert à prolonger son affichage. Réglages
             // ouvert et « Console système » demandée : sa page Système, sans le refermer.
             if (e == Ecran::CONSOLE) reglages_afficher_page(REGLAGES_PAGE_SYSTEME);

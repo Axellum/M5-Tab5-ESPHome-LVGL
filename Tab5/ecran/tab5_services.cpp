@@ -112,8 +112,8 @@ bool parse_and_update_vigilance(const std::string& payload, const VigilanceUI& u
     const char* globale = lue.champs[1];
 
     update_rain_phrase_ui(ui.lbl_phrase, std::string(phrase_pluie));
-    if (ui.lbl_pluie_val != nullptr)  lv_obj_add_flag(ui.lbl_pluie_val, LV_OBJ_FLAG_HIDDEN);
-    if (ui.lbl_pluie_unit != nullptr) lv_obj_add_flag(ui.lbl_pluie_unit, LV_OBJ_FLAG_HIDDEN);
+    if (ui.lbl_pluie_val != nullptr) lv_obj_set_hidden(ui.lbl_pluie_val, true);
+    if (ui.lbl_pluie_unit != nullptr) lv_obj_set_hidden(ui.lbl_pluie_unit, true);
 
     // Couleur de la date (sous l'horloge : palette UIHorloge) selon la vigilance globale.
     uint32_t col_date = UIHorloge.SUCCESS;
@@ -159,7 +159,7 @@ bool parse_and_update_vigilance(const std::string& payload, const VigilanceUI& u
             lv_obj_set_style_text_opa(slot, 255, LV_PART_MAIN);
             vigilance_pastille(slot, pastille, c);
         }
-        lv_obj_set_flag(slot, LV_OBJ_FLAG_HIDDEN, !shown);
+        lv_obj_set_hidden(slot, !shown);
     }
     return active_count > 0;
 }

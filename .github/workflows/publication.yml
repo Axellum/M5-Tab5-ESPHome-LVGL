@@ -48,11 +48,10 @@ env:
   # Version d'ESPHome des binaires publiés : celle essayée sur la tablette, FIGÉE (la CI
   # des PR suit `latest` et `min_version`, esphome-tab5.yml). À relever volontairement,
   # après un essai sur la tablette ; jamais sous `min_version` (test_publication.py).
-  ESPHOME_PUBLICATION: "2026.9.0"
-  # Les autres cartes (ADR-0061) : la 7B exige 2026.9.1 (static_assert de
-  # Tab5/ecran/carte_7b_version.h), la version qui a tourné sur la carte de l'auteur. Le
-  # Tab5 garde ESPHOME_PUBLICATION : ses binaires ne changent pas.
-  ESPHOME_PUBLICATION_CARTES: "2026.9.1"
+  ESPHOME_PUBLICATION: "2026.12.2"
+  # Les autres cartes (ADR-0061) : alignées sur le socle ESPHome 2026.12.2 (la garde
+  # static_assert de Tab5/ecran/carte_7b_version.h reste ≥ 2026.9.1 pour les anciens builds).
+  ESPHOME_PUBLICATION_CARTES: "2026.12.2"
   # Variantes publiées (tools/publication/preparer.py, VARIANTES) : les révisions d'écran
   # du Tab5 (`tab5_ecran`, Tab5/paquets/ecran-*.yaml), puis les autres cartes
   # (`tab5_carte`, Tab5/paquets/carte-*.yaml).

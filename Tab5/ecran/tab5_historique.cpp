@@ -254,7 +254,7 @@ void libelle_moment(const Serie& s, int32_t minutes, bool jour_seul, bool avec_h
 
 bool visible() {
     const HistoriqueUI& u = g_historique_ui;
-    return u.popup != nullptr && !lv_obj_has_flag(u.popup, LV_OBJ_FLAG_HIDDEN);
+    return u.popup != nullptr && !lv_obj_is_hidden(u.popup);
 }
 
 void degres(char* out, size_t n, float t) {
@@ -985,7 +985,7 @@ lv_obj_t* libelle(lv_obj_t* parent) {
     if (g_historique_ui.police != nullptr)
         esphome::lvgl::lv_obj_set_style_text_font(l, g_historique_ui.police, LV_PART_MAIN);
     lv_label_set_text(l, "");
-    lv_obj_add_flag(l, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(l, true);
     return l;
 }
 
@@ -1006,13 +1006,13 @@ lv_obj_t* element_legende(lv_obj_t* parent, lv_obj_t*& echantillon, int32_t w, i
     lv_obj_set_flex_flow(e, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(e, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_column(e, 10, LV_PART_MAIN);
-    lv_obj_remove_flag(e, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(e, false);
     echantillon = rectangle(e, opa, 2);
     lv_obj_set_size(echantillon, w, h);
-    lv_obj_remove_flag(echantillon, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(echantillon, false);
     texte = libelle(e);
     lv_label_set_text(texte, txt);
-    lv_obj_remove_flag(texte, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(texte, false);
     return e;
 }
 
@@ -1057,13 +1057,13 @@ void construire() {
     lv_obj_set_flex_flow(s_legende, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(s_legende, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_column(s_legende, 36, LV_PART_MAIN);
-    lv_obj_remove_flag(s_legende, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(s_legende, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(s_legende, false);
+    lv_obj_set_hidden(s_legende, true);
     element_legende(s_legende, s_leg_trait, 32, 4, LV_OPA_COVER, s_leg_txt[0], tr("Mesuré"));
     element_legende(s_legende, s_leg_bande, 14, 22, LV_OPA_30, s_leg_txt[1], tr("Minimum et maximum"));
     s_leg_prev = element_legende(s_legende, s_leg_prev_trait, 32, 4, LV_OPA_COVER, s_leg_txt[2], tr("Prévu"));
     s_leg_hum = element_legende(s_legende, s_leg_hum_trait, 32, 3, LV_OPA_COVER, s_leg_txt[3], tr("Humidité"));
-    lv_obj_add_flag(s_leg_hum, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(s_leg_hum, true);
     s_vide = libelle(u.zone);
     lv_obj_align(s_vide, LV_ALIGN_CENTER, 0, 0);
     couleurs();

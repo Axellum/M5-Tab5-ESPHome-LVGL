@@ -615,8 +615,8 @@ static inline void set_grad(lv_obj_t* o, uint32_t hi, uint32_t lo,
 static lv_obj_t* mk_arc(lv_obj_t* parent, float cx, float cy, float r,
                         int a0, int a1, int width, uint32_t color, lv_opa_t opa) {
     lv_obj_t* a = lv_arc_create(parent);
-    lv_obj_remove_flag(a, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(a, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_clickable(a, false);
+    lv_obj_set_scrollable(a, false);
     lv_obj_set_style_bg_opa(a, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(a, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(a, 0, LV_PART_MAIN);
@@ -646,7 +646,7 @@ static inline void detail(lv_obj_t* d, int x, int y, int w, int h, int radius) {
     lv_obj_set_size(d, w, h);
     lv_obj_set_pos(d, x, y);
     lv_obj_set_style_radius(d, radius, LV_PART_MAIN);
-    lv_obj_remove_flag(d, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(d, false);
 }
 
 
@@ -745,21 +745,21 @@ static void build_ui() {
     // murs et la salle deviendra illisible.
     for (int i = 0; i < MAX_DEC; i++) {
         gs->dec[i] = mk_rect(gs->ui.field);
-        lv_obj_add_flag(gs->dec[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->dec[i], true);
     }
     for (int i = 0; i < MAX_DEC_ARC; i++) {
         gs->dec_arc[i] = mk_arc(gs->ui.field, 0, 0, 10, 0, 360, 2,
                                 Pal::EXIT, LV_OPA_TRANSP);
-        lv_obj_add_flag(gs->dec_arc[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->dec_arc[i], true);
     }
 
     // --- Pool d'entites : cree a l'ouverture, recycle a chaque salle ---
     for (int i = 0; i < MAX_ENT; i++) {
         gs->ent[i].obj = mk_rect(gs->ui.field);
-        lv_obj_add_flag(gs->ent[i].obj, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->ent[i].obj, true);
         // Calque de detail, enfant : suit son parent sans une ligne de code.
         gs->ent[i].det = mk_rect(gs->ent[i].obj);
-        lv_obj_add_flag(gs->ent[i].det, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->ent[i].det, true);
     }
 
     // --- Bille en 3 calques (creee apres le pool => dessinee au-dessus) -----
@@ -767,29 +767,29 @@ static void build_ui() {
     gs->ball_sh = mk_rect(gs->ui.field);
     lv_obj_set_style_radius(gs->ball_sh, LV_RADIUS_CIRCLE, LV_PART_MAIN);
     set_bg(gs->ball_sh, Pal::BALL_SH, 150);
-    lv_obj_add_flag(gs->ball_sh, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(gs->ball_sh, true);
 
     gs->ball = mk_rect(gs->ui.field);
     lv_obj_set_style_radius(gs->ball, LV_RADIUS_CIRCLE, LV_PART_MAIN);
-    lv_obj_add_flag(gs->ball, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(gs->ball, true);
 
     gs->ball_gloss = mk_rect(gs->ui.field);
     lv_obj_set_style_radius(gs->ball_gloss, LV_RADIUS_CIRCLE, LV_PART_MAIN);
-    lv_obj_add_flag(gs->ball_gloss, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(gs->ball_gloss, true);
     ball_resize(BALL_R);
     ball_apply_skin();
 
     // --- Banniere de decouverte (coffres, butin de boss) ---
     gs->toast = mk_label(gs->ui.field, gs->ui.f_mid, Pal::RUNE);
     lv_obj_align(gs->toast, LV_ALIGN_TOP_MID, 0, 18);
-    lv_obj_add_flag(gs->toast, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(gs->toast, true);
 
     // --- Vignette de degat : 4 bandes fines (invalide peu de pixels) ---
     const int VB = 7;
     for (int i = 0; i < 4; i++) {
         gs->vign[i] = mk_rect(gs->ui.field);
         set_bg(gs->vign[i], Pal::DANGER, LV_OPA_COVER);
-        lv_obj_add_flag(gs->vign[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->vign[i], true);
     }
     lv_obj_set_pos(gs->vign[0], 0, 0);        lv_obj_set_size(gs->vign[0], FW, VB);
     lv_obj_set_pos(gs->vign[1], 0, FH - VB);  lv_obj_set_size(gs->vign[1], FW, VB);
@@ -826,7 +826,7 @@ static void build_ui() {
         lv_obj_set_size(gs->hud_dot[i], 16, 16);
         lv_obj_set_style_radius(gs->hud_dot[i], LV_RADIUS_CIRCLE, LV_PART_MAIN);
         lv_obj_align(gs->hud_dot[i], LV_ALIGN_RIGHT_MID, -110 + i * 22 - (MAX_BOONS - 1) * 22, 0);
-        lv_obj_add_flag(gs->hud_dot[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->hud_dot[i], true);
     }
 
     // --- Panneau de menus (hub / recompense / pause / fin) ---
@@ -852,7 +852,7 @@ static void build_ui() {
         set_pressed_bg(b, Pal::WALL);
         // Cree AVANT les labels : le liseré doit rester derriere le texte.
         gs->slot_a[i] = mk_rect(b);
-        lv_obj_add_flag(gs->slot_a[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->slot_a[i], true);
     });
 }
 
@@ -1278,7 +1278,7 @@ static void style_entity(Ent& e) {
     // Le pool est recycle : le detail est masque par defaut, chaque cas le
     // rallume s'il en veut un. Sans ca, une piece heriterait du detail de la
     // piece qui occupait le meme slot dans la salle precedente.
-    lv_obj_add_flag(e.det, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(e.det, true);
     lv_obj_set_style_border_width(e.det, 0, LV_PART_MAIN);
 
     switch (e.k) {
@@ -1413,7 +1413,7 @@ static lv_obj_t* dec_next() {
     lv_obj_set_style_border_width(o, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(o, 0, LV_PART_MAIN);
     lv_obj_set_style_bg_grad_dir(o, LV_GRAD_DIR_NONE, LV_PART_MAIN);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(o, false);
     return o;
 }
 
@@ -1460,7 +1460,7 @@ static void dec_arc(int cx, int cy, int r, int a0, int a1, int w,
     const int d = r * 2 + w;
     lv_obj_set_size(a, d, d);
     lv_obj_set_pos(a, cx - d / 2, cy - d / 2);
-    lv_obj_remove_flag(a, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(a, false);
 }
 
 static void build_decor(int idx) {
@@ -2347,7 +2347,7 @@ void open(const UI& ui) {
 
     // La pause se declenche en touchant le bandeau HUD (pas de croix a l'ecran :
     // le jeu est un flux plein cadre, on ne remet pas le chrome modal).
-    lv_obj_add_flag(gs->ui.hud, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->ui.hud, true);
     lv_obj_add_event_cb(gs->ui.hud, hud_event_cb, LV_EVENT_CLICKED, nullptr);
 
     if (!gs->timer) gs->timer = lv_timer_create(tick_cb, 33, nullptr);

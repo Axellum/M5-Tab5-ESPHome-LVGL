@@ -90,7 +90,7 @@ bool s_clignote_visible = true;
 
 const FroidUI& ui() { return g_froid_ui; }
 
-bool popup_ouvert() { return ui().popup != nullptr && !lv_obj_has_flag(ui().popup, LV_OBJ_FLAG_HIDDEN); }
+bool popup_ouvert() { return ui().popup != nullptr && !lv_obj_is_hidden(ui().popup); }
 
 // Icône d'une carte (mdi_font_45) : réfrigérateur ou flocon.
 const char* glyphe_appareil(FroidType t) {

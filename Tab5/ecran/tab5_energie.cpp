@@ -781,7 +781,7 @@ int vue_de(const std::string& nom) {
 
 bool visible() {
     const EnergieUI& u = g_energie_ui;
-    return u.popup != nullptr && !lv_obj_has_flag(u.popup, LV_OBJ_FLAG_HIDDEN);
+    return u.popup != nullptr && !lv_obj_is_hidden(u.popup);
 }
 
 bool page_a_donnees(int p) {
@@ -848,8 +848,8 @@ lv_obj_t* libelle(lv_obj_t* parent, const esphome::font::Font* police, int32_t l
         lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_CLIP);
         lv_obj_set_style_text_align(l, align, LV_PART_MAIN);
     }
-    lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(l, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(l, false);
+    lv_obj_set_hidden(l, true);
     return l;
 }
 
@@ -867,8 +867,8 @@ lv_obj_t* arc_dessin(lv_obj_t* parent, bool piste, int32_t diametre = kAnneauD, 
     }
     lv_obj_set_style_arc_opa(a, piste ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_arc_opa(a, piste ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_INDICATOR);
-    lv_obj_remove_flag(a, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(a, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(a, false);
+    lv_obj_set_hidden(a, true);
     return a;
 }
 
@@ -2336,7 +2336,7 @@ lv_obj_t* texte_bv(lv_obj_t* parent, const esphome::font::Font* police, int32_t 
                    lv_text_align_t align = LV_TEXT_ALIGN_LEFT) {
     lv_obj_t* t = libelle(parent, police, l, align);
     lv_obj_set_pos(t, x, y);
-    lv_obj_remove_flag(t, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(t, false);
     return t;
 }
 
@@ -2827,11 +2827,11 @@ void construire_soleil() {
         lv_obj_set_size(o.part_cadre, kInfosL, kConsoPartH);
         o.part_pct = libelle(o.part_cadre, u.police_grasse, kConsoPartPctL);
         lv_obj_align(o.part_pct, LV_ALIGN_LEFT_MID, 16, 0);
-        lv_obj_remove_flag(o.part_pct, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(o.part_pct, false);
         o.part_texte = libelle(o.part_cadre, u.police, kConsoPartTexteL);
         lv_label_set_long_mode(o.part_texte, LV_LABEL_LONG_MODE_WRAP);   // jusqu'à trois lignes selon la langue
         lv_obj_align(o.part_texte, LV_ALIGN_LEFT_MID, kConsoPartTexteX, 0);
-        lv_obj_remove_flag(o.part_texte, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(o.part_texte, false);
     }
 }
 
@@ -2862,7 +2862,7 @@ void construire_charges() {
                           lv_text_align_t align) {
         lv_obj_t* l = libelle(fond, police, largeur, align);
         lv_obj_align(l, LV_ALIGN_LEFT_MID, x, 0);
-        lv_obj_remove_flag(l, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(l, false);
         return l;
     };
     for (ChargesUI::Ligne& l : o.ligne) {
@@ -2877,7 +2877,7 @@ void construire_charges() {
             l.piste = ui_rectangle(l.fond, LV_OPA_COVER, kChBarreH / 2);
             lv_obj_set_size(l.piste, kChBarreL, kChBarreH);
             lv_obj_align(l.piste, LV_ALIGN_LEFT_MID, kChBarreX, 0);
-            lv_obj_remove_flag(l.piste, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(l.piste, false);
             l.soleil = ui_rectangle(l.fond, LV_OPA_COVER, kChBarreH / 2);
             lv_obj_set_size(l.soleil, kChBarreL, kChBarreH);
             lv_obj_align(l.soleil, LV_ALIGN_LEFT_MID, kChBarreX, 0);
@@ -2962,7 +2962,7 @@ void construire_voitures_bilan() {
     }
     o.note = libelle(c, u.police, kBilNoteL, LV_TEXT_ALIGN_RIGHT);
     lv_obj_set_pos(o.note, kBilZoneL - kBilLegendeX - kBilNoteL, kBilNoteY);
-    lv_obj_remove_flag(o.note, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(o.note, false);
 }
 
 // Bilan : la carte de gauche (textes, jauge, lignes, anneau), puis le graphique (graduations,

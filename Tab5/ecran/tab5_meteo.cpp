@@ -123,7 +123,7 @@ void une_ligne(lv_obj_t* o) {
 
 bool visible() {
     const MeteoUI& u = g_meteo_ui;
-    return u.popup != nullptr && !lv_obj_has_flag(u.popup, LV_OBJ_FLAG_HIDDEN);
+    return u.popup != nullptr && !lv_obj_is_hidden(u.popup);
 }
 
 // « 18° », « -3° » (arrondi : jamais « -0° ») ; « --° » sans valeur.
@@ -191,8 +191,8 @@ lv_obj_t* texte(lv_obj_t* parent, esphome::font::Font* police, int32_t largeur, 
     lv_obj_set_width(l, largeur);
     lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_CLIP);
     lv_obj_set_style_text_align(l, align, LV_PART_MAIN);
-    lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(l, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(l, false);
+    lv_obj_set_hidden(l, true);
     return l;
 }
 
@@ -209,14 +209,14 @@ void icone_creer(Icone& i, lv_obj_t* parent, int32_t w, int32_t h) {
     i.boite = lv_obj_create(parent);
     lv_obj_remove_style_all(i.boite);
     lv_obj_set_size(i.boite, w, h);
-    lv_obj_remove_flag(i.boite, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(i.boite, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(i.boite, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(i.boite, false);
+    lv_obj_set_scrollable(i.boite, false);
+    lv_obj_set_hidden(i.boite, true);
     for (lv_obj_t** l : {&i.l2, &i.l1}) {
         *l = lv_label_create(i.boite);
         lv_label_set_text(*l, "");
         lv_obj_align(*l, LV_ALIGN_CENTER, 0, 0);
-        lv_obj_add_flag(*l, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(*l, true);
     }
 }
 
@@ -687,12 +687,12 @@ void construire_pluie() {
         s_niveaux_pts[n][1].x = static_cast<lv_value_precise_t>(kTempsX1);
         s_niveaux_pts[n][0].y = s_niveaux_pts[n][1].y = static_cast<lv_value_precise_t>(y_niveau(n + 1));
         lv_line_set_points(l, s_niveaux_pts[n], 2);
-        lv_obj_remove_flag(l, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(l, false);
         s_p.niveau[n] = l;
         lv_obj_t* t = texte(z, p, kNiveauxL, LV_TEXT_ALIGN_RIGHT);
         lv_label_set_text(t, tr(kNiveaux[n]));
         lv_obj_set_pos(t, 0, y_niveau(n + 1) - 13);
-        lv_obj_remove_flag(t, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(t, false);
         s_p.niveau_nom[n] = t;
     }
     for (int i = 0; i < kBarres; i++) s_p.barre[i] = ui_rectangle(z, LV_OPA_COVER, 6);
@@ -709,7 +709,7 @@ void construire_pluie() {
         }
         const int32_t x = x_minute(m);
         lv_obj_set_pos(t, premier ? x : (dernier ? x - kAxeL : x - kAxeL / 2), kAxeY);
-        lv_obj_remove_flag(t, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(t, false);
         s_p.axe[a] = t;
     }
     s_p.vide = texte(z, g_meteo_ui.police_grasse, kGraphiqueL, LV_TEXT_ALIGN_CENTER);
@@ -916,7 +916,7 @@ void meteo_probabilites_recues(float uv, float gel, float neige) {
 }
 
 bool meteo_tuile_libre(lv_obj_t* bouton_appareil) {
-    return bouton_appareil == nullptr || lv_obj_has_flag(bouton_appareil, LV_OBJ_FLAG_HIDDEN);
+    return bouton_appareil == nullptr || lv_obj_is_hidden(bouton_appareil);
 }
 
 void meteo_donnees_changees() {

@@ -400,7 +400,7 @@ def test_les_trois_popups_d_une_tuile_partagent_popup_tuile():
     for ancien in ("bool popup_ouvert()", "bool popup_volet_ouvert()", "bool popup_appareil_ouvert()",
                    "r >= kPieces || t < 0 || t >= kTuiles || heritage()"):
         assert ancien not in cpp, ancien
-    assert cpp.count("!lv_obj_has_flag(p, LV_OBJ_FLAG_HIDDEN)") == 1
+    assert cpp.count("!lv_obj_is_hidden(p)") == 1
     assert "pieces_calculer(s_pv, est_volet, r, t)" in _fonction(cpp, "popup_volet_montrer")
     assert ("void popup_appareil_ouvrir(int r, int t) { popup_tuile_ouvrir(s_pa, r, t, popup_appareil_peindre); }"
             in cpp)
@@ -728,7 +728,7 @@ def test_le_volet_dessine_n_envoie_qu_au_relacher():
     branche = _fonction(_cpp(), "tuiles_brancher_popup_volet")
     assert "{LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST}" in branche
     assert "lv_obj_add_event_cb(cadre, volet_cadre_rappel, code, nullptr);" in branche
-    assert "lv_obj_remove_flag(cadre, LV_OBJ_FLAG_GESTURE_BUBBLE);" in branche
+    assert "lv_obj_set_gesture_bubble(cadre, false);" in branche
     assert "lames_construire(g_tuiles_ui.vol_tablier);" in branche
 
 

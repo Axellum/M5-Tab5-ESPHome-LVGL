@@ -202,9 +202,9 @@ inline lv_opa_t echelle_opa(lv_opa_t base, uint8_t facteur_255) {
 lv_obj_t* creer_calque(lv_obj_t* parent) {
     lv_obj_t* o = lv_obj_create(parent);
     lv_obj_remove_style_all(o);
-    lv_obj_add_flag(o, LV_OBJ_FLAG_IGNORE_LAYOUT);
-    lv_obj_clear_flag(o, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_clear_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_ignore_layout(o, true);
+    lv_obj_set_clickable(o, false);
+    lv_obj_set_scrollable(o, false);
     lv_obj_set_pos(o, 0, 0);
     lv_obj_set_size(o, s_w, s_h);
     lv_obj_set_style_bg_opa(o, LV_OPA_TRANSP, LV_PART_MAIN);
@@ -215,9 +215,9 @@ lv_obj_t* creer_zone_dessin(lv_obj_t* parent, int32_t x, int32_t y, int32_t w, i
                             const void* tag = nullptr) {
     lv_obj_t* o = lv_obj_create(parent);
     lv_obj_remove_style_all(o);
-    lv_obj_add_flag(o, LV_OBJ_FLAG_IGNORE_LAYOUT);
-    lv_obj_clear_flag(o, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_clear_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_ignore_layout(o, true);
+    lv_obj_set_clickable(o, false);
+    lv_obj_set_scrollable(o, false);
     lv_obj_set_pos(o, x, y);
     lv_obj_set_size(o, w, h);
     lv_obj_set_style_bg_opa(o, LV_OPA_TRANSP, LV_PART_MAIN);
@@ -229,8 +229,8 @@ lv_obj_t* creer_forme(lv_obj_t* parent, int32_t x, int32_t y, int32_t w, int32_t
                       lv_opa_t opa = LV_OPA_COVER) {
     lv_obj_t* o = lv_obj_create(parent);
     lv_obj_remove_style_all(o);
-    lv_obj_clear_flag(o, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_clear_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_clickable(o, false);
+    lv_obj_set_scrollable(o, false);
     lv_obj_set_pos(o, x, y);
     lv_obj_set_size(o, w, h);
     lv_obj_set_style_radius(o, radius, LV_PART_MAIN);
@@ -1386,7 +1386,7 @@ void invalider_givre_etape() {
 }
 
 void tick_cb(lv_timer_t*) {
-    if (s_decors == nullptr || lv_obj_has_flag(s_decors, LV_OBJ_FLAG_HIDDEN)) {
+    if (s_decors == nullptr || lv_obj_is_hidden(s_decors)) {
         maj_etat_timer();
         return;
     }
@@ -1567,7 +1567,7 @@ void construire_capsules(lv_obj_t* zone_vocal, bool actif) {
         lv_obj_set_style_border_opa(c, LV_OPA_70, LV_PART_MAIN);
     };
     // 1. Micro central dans la colonne vocale (uniquement si zone_vocal visible)
-    if (zone_vocal == nullptr || !lv_obj_has_flag(zone_vocal, LV_OBJ_FLAG_HIDDEN)) {
+    if (zone_vocal == nullptr || !lv_obj_is_hidden(zone_vocal)) {
         pill(156, 46, 134, 134, 67);
     }
     // 2. Températures Salon / Serre (carte alignée sur la colonne droite)
@@ -1837,7 +1837,7 @@ void fetes_appliquer(lv_obj_t* page_main, lv_obj_t* ancre_popups, lv_obj_t* zone
     }
 
     const bool clair = theme_est_clair();
-    s_vocal_visible = (zone_vocal == nullptr || !lv_obj_has_flag(zone_vocal, LV_OBJ_FLAG_HIDDEN));
+    s_vocal_visible = (zone_vocal == nullptr || !lv_obj_is_hidden(zone_vocal));
     const bool besoin_capsules = clair && fetes_contraste_faible(UIColor.TEXT_SOFT, UIColor.BG);
     construire_capsules(zone_vocal, besoin_capsules);
 

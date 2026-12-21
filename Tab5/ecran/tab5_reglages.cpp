@@ -174,7 +174,7 @@ void reglages_afficher_page(int page) {
 
 bool reglages_page_visible(int page) {
     const ReglagesUI& u = g_reglages_ui;
-    return u.popup != nullptr && s_page == page && !lv_obj_has_flag(u.popup, LV_OBJ_FLAG_HIDDEN);
+    return u.popup != nullptr && s_page == page && !lv_obj_is_hidden(u.popup);
 }
 
 void reglages_batterie_peindre() {

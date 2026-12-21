@@ -518,8 +518,8 @@ static void reset_caches() {
 static lv_obj_t* mk_wedge(lv_obj_t* parent, int d, int idx) {
     lv_obj_t* a = lv_arc_create(parent);
     lv_obj_set_size(a, d, d);
-    lv_obj_remove_flag(a, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(a, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_clickable(a, false);
+    lv_obj_set_scrollable(a, false);
     lv_obj_set_style_bg_opa(a, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(a, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(a, 0, LV_PART_MAIN);
@@ -596,8 +596,8 @@ static void build_board_ui() {
         node_pos(n, &cx, &cy);
         lv_obj_t* c = lv_obj_create(b);
         lv_obj_remove_style_all(c);
-        lv_obj_remove_flag(c, LV_OBJ_FLAG_SCROLLABLE);
-        lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_scrollable(c, false);
+        lv_obj_set_clickable(c, true);
         lv_obj_set_size(c, d, d);
         lv_obj_set_pos(c, cx - d / 2, cy - d / 2);
         lv_obj_set_style_radius(c, LV_RADIUS_CIRCLE, LV_PART_MAIN);
@@ -667,7 +667,7 @@ static void build_panel_ui() {
     }
 
     gs->roll_btn = mk_rect(b);
-    lv_obj_add_flag(gs->roll_btn, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->roll_btn, true);
     lv_obj_set_pos(gs->roll_btn, 872, 30);
     lv_obj_set_size(gs->roll_btn, 368, 76);
     lv_obj_set_style_radius(gs->roll_btn, 16, LV_PART_MAIN);
@@ -770,7 +770,7 @@ static void build_hud_ui() {
     lv_obj_set_pos(gs->h_clock, 906, 12);
 
     gs->menu_btn = mk_rect(h);
-    lv_obj_add_flag(gs->menu_btn, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->menu_btn, true);
     lv_obj_set_pos(gs->menu_btn, 1146, 6);
     lv_obj_set_size(gs->menu_btn, 118, 36);
     lv_obj_set_style_radius(gs->menu_btn, 10, LV_PART_MAIN);
@@ -791,7 +791,7 @@ static void build_question_ui() {
     lv_obj_set_pos(gs->qlayer, 0, 0);
     lv_obj_set_size(gs->qlayer, 1280, 720);
     set_bg(gs->qlayer, Pal::VOID_BG, (lv_opa_t) 220);
-    lv_obj_add_flag(gs->qlayer, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->qlayer, true);
     lv_obj_add_event_cb(gs->qlayer, qlayer_cb, LV_EVENT_CLICKED, nullptr);
     show(gs->qlayer, false);
 
@@ -837,7 +837,7 @@ static void build_question_ui() {
         int bx = 48 + (i % 2) * 548;
         int by = 272 + (i / 2) * 124;
         gs->ans[i] = mk_rect(gs->qcard);
-        lv_obj_add_flag(gs->ans[i], LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_clickable(gs->ans[i], true);
         lv_obj_set_pos(gs->ans[i], bx, by);
         lv_obj_set_size(gs->ans[i], 516, 112);
         lv_obj_set_style_radius(gs->ans[i], 16, LV_PART_MAIN);
@@ -862,8 +862,8 @@ static void build_question_ui() {
 static void build_menu_ui() {
     lv_obj_t* p = gs->ui.panel;
     set_bg(p, Pal::VOID_BG, (lv_opa_t) 240);
-    lv_obj_add_flag(p, LV_OBJ_FLAG_CLICKABLE);   // absorbe les taps vers le plateau
-    lv_obj_remove_flag(p, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_clickable(p, true);   // absorbe les taps vers le plateau
+    lv_obj_set_scrollable(p, false);
     show(p, false);
 
     gs->m_title = mk_label(p, gs->ui.f_big, Pal::ACCENT);
@@ -939,8 +939,8 @@ static void slot_set(int i, int x, int y, int w, int h,
     set_bg(s, bg, LV_OPA_COVER);
     set_pressed_bg(s, clickable ? Pal::BTN_BG_ON : bg);
     set_border(s, border, 2, LV_OPA_COVER);
-    if (clickable) lv_obj_add_flag(s, LV_OBJ_FLAG_CLICKABLE);
-    else           lv_obj_remove_flag(s, LV_OBJ_FLAG_CLICKABLE);
+    if (clickable) lv_obj_set_clickable(s, true);
+    else lv_obj_set_clickable(s, false);
 
     bool has_desc = (desc && desc[0]);
     // Le titre passe en petite police sur les puces basses (chips, ± , légendes).

@@ -56,24 +56,27 @@ esphome:
   # par une connexion chiffrée et `signed_ota_verification` sont vérifiés en 2026.9.0
   # (le job CI build-min compile à ce plancher). Pas cherché si une version plus
   # ancienne les connaît tous.
-  min_version: 2026.9.0
-  # Une macro de LV_DEFINES (que lv_conf.h, écrit par ESPHome, met sinon à 0) passe par
-  # ICI : ESPHome 2026.9.0 ne lit que platformio_options pour l'écarter de lv_conf.h
-  # (esphome: build_flags seulement depuis 2026.9.1, #19743). Clé dépréciée, retirée en
-  # 2026.12.0 : avant, plancher à 2026.9.1 et ligne déplacée dans build_flags ci-dessous
-  # (un #error de tab5_cameras.cpp arrête le build si elle se perd).
-  platformio_options:
-    build_flags:
-      # Images RGB565 réduites ou recolorées (17/10/2026, discussion #278) : caméras
-      # (cadre et vignettes plus petits que l'image de HA, vignette appuyée), pochettes
-      # du lecteur en COVER. lv_draw_sw_transform les convertit en RGB565A8 ; ESPHome
-      # ne l'active que pour une `image:` RGB565 transparente, et sans lui LVGL écrit
-      # « Color format 0x12 is not enabled » et dessine un tampon non initialisé.
-      - -DLV_DRAW_SW_SUPPORT_RGB565A8=1
+  # [2026.12.2] Relevé le 21/12/2026 : socle ESP-IDF 6.1.1 + LVGL 9.6.0.
+  #   - OTA compressées (×5 plus rapides), http_request non bloquant, correctifs
+  #     Wi-Fi WPA3 (#24421) et API provisioning (#24430), gain SRAM et temps de boot ;
+  #   - LVGL 9.6.0 : setters dédiés lv_obj_set_<flag>() / lv_obj_is_<flag>() (les
+  #     appels lv_obj_*_flag() sont dépréciés) ;
+  #   - esp32_hosted : `active_high` déprécié et ignoré (retiré) ;
+  #   - esphome: platformio_options: retiré (`-DLV_DRAW_SW_SUPPORT_RGB565A8=1` est
+  #     désormais dans esphome: build_flags:, lu directement depuis 2026.9.1).
+  #   Prérequis côté Home Assistant : ≥ 2026.9.0.
+  min_version: 2026.12.2
   # Réglages LVGL : ESPHome compile LVGL avec -DLV_KCONFIG_IGNORE, donc un
   # CONFIG_LV_* du sdkconfig n'a aucun effet ; une macro absente de ses LV_DEFINES
   # passe par ici.
   build_flags:
+    # Images RGB565 réduites ou recolorées (17/10/2026, discussion #278) : caméras
+    # (cadre et vignettes plus petits que l'image de HA, vignette appuyée), pochettes
+    # du lecteur en COVER. lv_draw_sw_transform les convertit en RGB565A8 ; ESPHome
+    # ne l'active que pour une `image:` RGB565 transparente, et sans lui LVGL écrit
+    # « Color format 0x12 is not enabled » et dessine un tampon non initialisé.
+    # (Un #error de tab5_cameras.cpp arrête le build si ce drapeau se perd.)
+    - -DLV_DRAW_SW_SUPPORT_RGB565A8=1
     # Boutons instantanés (demande d'Axel, 26/09/2026 ; réellement appliqué le
     # 28/09/2026) : le thème LVGL par défaut animait chaque appui en 80 ms, et chaque
     # relâchement en 80 ms APRÈS 70 ms de délai, ce qui se voyait pendant l'ouverture

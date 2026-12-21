@@ -384,7 +384,7 @@ void popup_peindre() {
 
 bool popup_visible() {
     const lv_obj_t* p = g_clim_ui.popup;
-    return p != nullptr && !lv_obj_has_flag(p, LV_OBJ_FLAG_HIDDEN);
+    return p != nullptr && !lv_obj_is_hidden(p);
 }
 
 // Popup refermé sans sa croix ni son voile (retour à l'accueil par inactivité, « Aller à
@@ -791,7 +791,7 @@ void clim_carrousel_preparer() {
     if (p == nullptr) return;
     // Geste arrêté au popup : sinon LVGL le remonte jusqu'à page_main, qui changerait les
     // prévisions ou la pièce derrière (handle_swipe_gesture, tab5_central.cpp).
-    lv_obj_remove_flag(p, LV_OBJ_FLAG_GESTURE_BUBBLE);
+    lv_obj_set_gesture_bubble(p, false);
     // [AI-WARNING] tab5_clim_ui est relancé par tab5_zones_apply après chaque réponse de
     // HA : sans ce retrait, un rappel de plus à chaque fois, et un glissement sautait
     // autant de pages (vu dans le rendu hors tablette du 09/10/2026, deux pages par geste).

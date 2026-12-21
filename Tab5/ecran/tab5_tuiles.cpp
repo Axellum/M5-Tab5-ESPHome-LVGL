@@ -1466,7 +1466,7 @@ void tuiles_mode_ha(bool actif) {
         lv_anim_delete(autre, nullptr);
         lv_obj_set_x(autre, 0);
         lv_obj_set_style_opa(autre, LV_OPA_COVER, LV_PART_MAIN);
-        lv_obj_add_flag(autre, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(autre, true);
     }
     // Rien ne bouge si les deux sont les cartes (une page de pièce de la météo).
     animate_crossfade_layers(avant, apres);
@@ -1599,7 +1599,7 @@ void tuiles_brancher_titres() {
             if (libelle == nullptr) continue;
             lv_obj_t* onglet = lv_obj_get_parent(libelle);
             if (onglet == nullptr) continue;
-            lv_obj_add_flag(onglet, LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_set_clickable(onglet, true);
             lv_obj_add_event_cb(onglet, titre_rappel, LV_EVENT_SHORT_CLICKED,
                                 reinterpret_cast<void*>(static_cast<intptr_t>(t)));
         }

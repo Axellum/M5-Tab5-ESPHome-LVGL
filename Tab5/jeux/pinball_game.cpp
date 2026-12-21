@@ -632,8 +632,8 @@ static lv_obj_t* mk_poly(lv_obj_t* parent, const float* xy, int n,
 
     lv_obj_t* o = lv_line_create(parent);
     lv_obj_remove_style_all(o);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_scrollable(o, false);
+    lv_obj_set_clickable(o, false);
     lv_obj_set_style_line_width(o, width, LV_PART_MAIN);
     lv_obj_set_style_line_color(o, lv_color_hex(color), LV_PART_MAIN);
     lv_obj_set_style_line_opa(o, opa, LV_PART_MAIN);
@@ -657,8 +657,8 @@ static void mk_rail(lv_obj_t* parent, const float* xy, int n) {
 static lv_obj_t* mk_arc(lv_obj_t* parent, float cx, float cy, float r,
                         int a0, int a1, int width, uint32_t color, lv_opa_t opa) {
     lv_obj_t* a = lv_arc_create(parent);
-    lv_obj_remove_flag(a, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(a, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_clickable(a, false);
+    lv_obj_set_scrollable(a, false);
     lv_obj_set_style_bg_opa(a, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(a, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(a, 0, LV_PART_MAIN);
@@ -1103,8 +1103,8 @@ static void build_actors(lv_obj_t* field) {
         for (int layer = 0; layer < 2; layer++) {
             lv_obj_t* o = lv_line_create(field);
             lv_obj_remove_style_all(o);
-            lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_set_scrollable(o, false);
+            lv_obj_set_clickable(o, false);
             lv_obj_set_style_line_rounded(o, true, LV_PART_MAIN);
             if (layer == 0) {
                 lv_obj_set_style_line_width(o, 24, LV_PART_MAIN);
@@ -1177,8 +1177,8 @@ static void build_zones(lv_obj_t* field) {
     for (int i = 0; i < 3; i++) {
         lv_obj_t* o = lv_obj_create(field);
         lv_obj_remove_style_all(o);
-        lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-        lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_scrollable(o, false);
+        lv_obj_set_clickable(o, true);
         lv_obj_set_style_bg_opa(o, LV_OPA_TRANSP, LV_PART_MAIN);
         lv_obj_set_pos(o, Z[i].x, Z[i].y);
         lv_obj_set_size(o, Z[i].w, Z[i].h);
@@ -1243,7 +1243,7 @@ static void build_hud(lv_obj_t* hud) {
 
     // Pose sur le conteneur YAML lui-meme, a chaque ouverture : close() le
     // retire, sinon il s'empilerait d'une ouverture a l'autre.
-    lv_obj_add_flag(hud, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(hud, true);
     lv_obj_add_event_cb(hud, hud_event_cb, LV_EVENT_CLICKED, nullptr);
 }
 

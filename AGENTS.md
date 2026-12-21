@@ -6,7 +6,7 @@ The detail lives next to its code, in one `AGENTS.md` per folder (a `CLAUDE.md` 
 
 ## What this project is
 
-A Home Assistant dashboard running natively as ESP32-P4 firmware (ESPHome + LVGL 9.5 — not 8.x: check `lv_version.h` in the build tree before picking an API) on a M5Stack Tab5 V2. Push-only: the device never polls, Home Assistant automations push data via ESPHome API service calls. No web stack, no browser. See [`README.md`](README.md) for the full picture.
+A Home Assistant dashboard running natively as ESP32-P4 firmware (ESPHome 2026.12.2 + LVGL 9.6 — not 8.x: check `lv_version.h` in the build tree before picking an API) on a M5Stack Tab5 V2. Push-only: the device never polls, Home Assistant automations push data via ESPHome API service calls. No web stack, no browser. See [`README.md`](README.md) for the full picture.
 
 ## Read this before touching anything
 
@@ -26,7 +26,7 @@ Most firmware files open with an `[AI-CONTEXT]` block (role, constraints, `@ai_i
 
 ```bash
 python -m esphome compile tab5-ha-hmi.yaml                             # must pass before any commit
-python -m esphome -s tab5_carte waveshare-7b compile tab5-ha-hmi.yaml  # Waveshare 7B, ESPHome 2026.9.1 at least
+python -m esphome -s tab5_carte waveshare-7b compile tab5-ha-hmi.yaml  # Waveshare 7B, ESPHome 2026.12.2 at least
 pip install -r requirements-dev.txt                                    # once
 python -m pytest                                                       # every test and guard
 pre-commit run --all-files                                             # the hooks CI replays
