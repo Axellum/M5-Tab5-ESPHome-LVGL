@@ -1,0 +1,9 @@
+# ============================================================================
+# [AI-CONTEXT]
+# @file tab5-camera-interne-absente.yaml
+# @role À la place de tab5-camera-interne.yaml quand la caméra interne du Tab5
+#       est désactivée (`tab5_camera_interne: non`, valeur par défaut).
+#       Volontairement vide : zéro composant, zéro broche, zéro impact sur la
+#       configuration résolue, la flash ou la RAM du firmware par défaut.
+# ============================================================================
+{}
