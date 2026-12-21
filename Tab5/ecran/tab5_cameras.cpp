@@ -243,6 +243,48 @@ void (*s_locale_flux_fin)() = nullptr;
 bool s_locale_flux_actif = false;
 bool s_locale_attente_mini = false;
 
+uint32_t maintenant_ms() { return esphome::millis(); }
+bool passe(uint32_t ms, uint32_t t) { return static_cast<int32_t>(t - ms) >= 0; }
+
+// FNV-1a, bit fort levé : jamais 0 (= « aucune »).
+uint32_t empreinte(const char* s) {
+    uint32_t h = 2166136261u;
+    for (; *s != '\0'; s++) h = (h ^ static_cast<uint8_t>(*s)) * 16777619u;
+    return h | 0x80000000u;
+}
+
+bool visible() {
+    const CamerasUI& u = g_cameras_ui;
+    return u.popup != nullptr && !lv_obj_is_hidden(u.popup);
+}
+
+bool colonne() { return s_np >= 2; }
+
+bool dans_filtre(int i) { return i >= 0 && i < s_n && (s_piece < 0 || s_cams[i].piece_i == s_piece); }
+
+// Caméras du filtre, dans l'ordre du blueprint. Renvoie leur nombre.
+int filtre(int out[kCamerasMax]) {
+    int n = 0;
+    for (int i = 0; i < s_n; i++)
+        if (dans_filtre(i)) out[n++] = i;
+    return n;
+}
+
+// Rang de la caméra montrée dans le filtre, -1 si elle n'y est pas.
+int rang_montree(const int* f, int nf) {
+    for (int k = 0; k < nf; k++)
+        if (f[k] == s_cam) return k;
+    return -1;
+}
+
+int nombre_filtre() {
+    int f[kCamerasMax];
+    return filtre(f);
+}
+
+// La mosaïque est montrée : choisie, et deux caméras ou plus dans le filtre.
+bool en_mosaique() { return s_mosaique && nombre_filtre() >= 2; }
+
 bool locale_disponible() {
     return s_locale_image != nullptr && s_locale_flux_debut != nullptr && s_locale_flux_fin != nullptr;
 }
@@ -293,48 +335,6 @@ void remplir_camera_locale(Camera& loc, int& np, const Camera* existantes, int n
         else loc.piece_i = 0;
     }
 }
-
-uint32_t maintenant_ms() { return esphome::millis(); }
-bool passe(uint32_t ms, uint32_t t) { return static_cast<int32_t>(t - ms) >= 0; }
-
-// FNV-1a, bit fort levé : jamais 0 (= « aucune »).
-uint32_t empreinte(const char* s) {
-    uint32_t h = 2166136261u;
-    for (; *s != '\0'; s++) h = (h ^ static_cast<uint8_t>(*s)) * 16777619u;
-    return h | 0x80000000u;
-}
-
-bool visible() {
-    const CamerasUI& u = g_cameras_ui;
-    return u.popup != nullptr && !lv_obj_is_hidden(u.popup);
-}
-
-bool colonne() { return s_np >= 2; }
-
-bool dans_filtre(int i) { return i >= 0 && i < s_n && (s_piece < 0 || s_cams[i].piece_i == s_piece); }
-
-// Caméras du filtre, dans l'ordre du blueprint. Renvoie leur nombre.
-int filtre(int out[kCamerasMax]) {
-    int n = 0;
-    for (int i = 0; i < s_n; i++)
-        if (dans_filtre(i)) out[n++] = i;
-    return n;
-}
-
-// Rang de la caméra montrée dans le filtre, -1 si elle n'y est pas.
-int rang_montree(const int* f, int nf) {
-    for (int k = 0; k < nf; k++)
-        if (f[k] == s_cam) return k;
-    return -1;
-}
-
-int nombre_filtre() {
-    int f[kCamerasMax];
-    return filtre(f);
-}
-
-// La mosaïque est montrée : choisie, et deux caméras ou plus dans le filtre.
-bool en_mosaique() { return s_mosaique && nombre_filtre() >= 2; }
 
 int pages_mosaique(int nf) { return (nf + kCamerasVignettes - 1) / kCamerasVignettes; }
 
