@@ -245,7 +245,7 @@ Roue s_roue;
 
 bool ouverte() {
     const lv_obj_t* f = g_roue_ui.fond;
-    return f != nullptr && !lv_obj_has_flag(f, LV_OBJ_FLAG_HIDDEN);
+    return f != nullptr && !lv_obj_is_hidden(f);
 }
 
 void taille(lv_obj_t* o, int32_t w, int32_t h) {
@@ -590,11 +590,11 @@ void roue_brancher() {
     // Un glissement sur la roue ouverte ne remonte pas jusqu'à la page (swipe des
     // prévisions ou des pièces sous elle) : un toucher hors des boutons replie ou ferme
     // la roue, un geste ne fait rien.
-    lv_obj_remove_flag(u.fond, LV_OBJ_FLAG_GESTURE_BUBBLE);
+    lv_obj_set_gesture_bubble(u.fond, false);
     // Arcs de dessin seulement : ni bouton (knob), ni toucher (il va au voile), ni marge.
     for (lv_obj_t* arc : {u.bande[0], u.bande[1], u.jauge}) {
         if (arc == nullptr) continue;
-        lv_obj_remove_flag(arc, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_clickable(arc, false);
         lv_obj_set_style_bg_opa(arc, LV_OPA_TRANSP, LV_PART_KNOB);
         lv_obj_set_style_pad_all(arc, 0, LV_PART_KNOB);
         lv_obj_set_style_pad_all(arc, 0, LV_PART_MAIN);
@@ -605,10 +605,10 @@ void roue_brancher() {
     // rayon 18 et ceux marqués USER_1. Les boutons ronds de la roue sont marqués ici, à
     // la fin du setup, avant apply_pressed_scale_to_tree (2 s après le démarrage).
     for (lv_obj_t* b : u.bouton)
-        if (b != nullptr) lv_obj_add_flag(b, LV_OBJ_FLAG_USER_1);
+        if (b != nullptr) lv_obj_set_user_flag(b, 0, true);
     for (lv_obj_t* b : u.choix)
-        if (b != nullptr) lv_obj_add_flag(b, LV_OBJ_FLAG_USER_1);
-    if (u.moyeu != nullptr) lv_obj_add_flag(u.moyeu, LV_OBJ_FLAG_USER_1);
+        if (b != nullptr) lv_obj_set_user_flag(b, 0, true);
+    if (u.moyeu != nullptr) lv_obj_set_user_flag(u.moyeu, 0, true);
 }
 
 bool roue_ouvrir(lv_obj_t* ancre, const RoueTete& tete, const RoueBouton* b, int n, const RoueRappels& r,

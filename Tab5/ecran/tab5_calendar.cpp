@@ -271,11 +271,11 @@ void cal_styles_repeindre() {
 static lv_obj_t* cal_dot_create(lv_obj_t* cell, const lv_style_t* style) {
     lv_obj_t* d = lv_obj_create(cell);
     lv_obj_add_style(d, style, LV_PART_MAIN);
-    lv_obj_add_flag(d, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(d, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_hidden(d, true);
+    lv_obj_set_scrollable(d, false);
     // Plus de bouton par-dessus : une pastille cliquable garderait le tap pour
     // elle, et le jour ne s'ouvrirait pas.
-    lv_obj_remove_flag(d, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(d, false);
     return d;
 }
 
@@ -309,7 +309,7 @@ bool cal_grid_build(lv_obj_t* anchor, int32_t grid_y, int32_t grid_h,
         lv_obj_add_style(c, &s_cal_style_case, LV_PART_MAIN);
         lv_obj_set_style_x(c, kCalColX0 + (i % 7) * kCalColPas, LV_PART_MAIN);
         lv_obj_set_style_y(c, grid_y + (i / 7) * 90, LV_PART_MAIN);
-        lv_obj_remove_flag(c, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_scrollable(c, false);
         // Tap court -> détail du jour (ex-bouton invisible, on_short_click).
         lv_obj_add_event_cb(c, cal_cell_tap_cb, LV_EVENT_SHORT_CLICKED, (void*) (intptr_t) i);
 
@@ -362,10 +362,10 @@ void cal_render_month(lv_obj_t* lbl_month,
 
         const int row = i / 7;
         if (row >= rows) {
-            lv_obj_add_flag(c.cell, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(c.cell, true);
             continue;
         }
-        lv_obj_remove_flag(c.cell, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(c.cell, false);
         ui_style_num(c.cell, LV_STYLE_Y, rows_y + row * (row_h + gap));
         ui_style_num(c.cell, LV_STYLE_HEIGHT, row_h);
 
@@ -375,8 +375,8 @@ void cal_render_month(lv_obj_t* lbl_month,
             // cal_date_for_cell qui renvoie "").
             ui_text(c.num, "");
             ui_text(c.sub, "");
-            lv_obj_add_flag(c.dot, LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(c.dot2, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(c.dot, true);
+            lv_obj_set_hidden(c.dot2, true);
             ui_style_num(c.cell, LV_STYLE_BG_OPA, LV_OPA_TRANSP);
             ui_style_num(c.cell, LV_STYLE_BORDER_OPA, LV_OPA_TRANSP);
             continue;
@@ -434,10 +434,10 @@ void cal_render_month(lv_obj_t* lbl_month,
         ui_style_num(c.cell, LV_STYLE_BG_OPA, LV_OPA_COVER);
         ui_style_num(c.cell, LV_STYLE_BORDER_OPA, is_today ? LV_OPA_COVER : LV_OPA_TRANSP);
 
-        if (code & CAL_BIT_RDV) lv_obj_remove_flag(c.dot, LV_OBJ_FLAG_HIDDEN);
-        else lv_obj_add_flag(c.dot, LV_OBJ_FLAG_HIDDEN);
-        if (code & CAL_BIT_ANNIV) lv_obj_remove_flag(c.dot2, LV_OBJ_FLAG_HIDDEN);
-        else lv_obj_add_flag(c.dot2, LV_OBJ_FLAG_HIDDEN);
+        if (code & CAL_BIT_RDV) lv_obj_set_hidden(c.dot, false);
+        else lv_obj_set_hidden(c.dot, true);
+        if (code & CAL_BIT_ANNIV) lv_obj_set_hidden(c.dot2, false);
+        else lv_obj_set_hidden(c.dot2, true);
     }
 }
 
@@ -478,12 +478,12 @@ void cal_show_day_detail_loading(lv_obj_t* day_popup, lv_obj_t* lbl_title,
 
     lv_label_set_text(lbl_status,
         tr(ha_online ? "Chargement..." : "Home Assistant hors ligne"));
-    lv_obj_remove_flag(lbl_status, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(lbl_status, false);
     for (int i = 0; i < 6; i++) {
-        if (lines[i].icon) lv_obj_add_flag(lines[i].icon, LV_OBJ_FLAG_HIDDEN);
-        if (lines[i].txt) lv_obj_add_flag(lines[i].txt, LV_OBJ_FLAG_HIDDEN);
+        if (lines[i].icon) lv_obj_set_hidden(lines[i].icon, true);
+        if (lines[i].txt) lv_obj_set_hidden(lines[i].txt, true);
     }
-    lv_obj_remove_flag(day_popup, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(day_popup, false);
     lv_obj_move_to_index(day_popup, -1);
 }
 
@@ -533,21 +533,21 @@ void cal_render_day_detail(const std::string& payload, lv_obj_t* lbl_status,
                 txt.replace(0, 7, tr("Travail"));
             }
             set_label_text_utf8(lines[line_count].txt, txt.c_str());
-            lv_obj_remove_flag(lines[line_count].icon, LV_OBJ_FLAG_HIDDEN);
-            lv_obj_remove_flag(lines[line_count].txt, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(lines[line_count].icon, false);
+            lv_obj_set_hidden(lines[line_count].txt, false);
             line_count++;
         }
     }
 
     for (int i = line_count; i < 6; i++) {
-        if (lines[i].icon) lv_obj_add_flag(lines[i].icon, LV_OBJ_FLAG_HIDDEN);
-        if (lines[i].txt) lv_obj_add_flag(lines[i].txt, LV_OBJ_FLAG_HIDDEN);
+        if (lines[i].icon) lv_obj_set_hidden(lines[i].icon, true);
+        if (lines[i].txt) lv_obj_set_hidden(lines[i].txt, true);
     }
 
     if (line_count == 0) {
         lv_label_set_text(lbl_status, tr("Rien de pr\xC3\xA9vu ce jour"));
-        lv_obj_remove_flag(lbl_status, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(lbl_status, false);
     } else {
-        lv_obj_add_flag(lbl_status, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(lbl_status, true);
     }
 }

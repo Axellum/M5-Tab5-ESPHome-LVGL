@@ -369,18 +369,18 @@ static void build_ui() {
         gs->cell[i] = mk_rect(gs->ui.board);
         lv_obj_set_size(gs->cell[i], CELL, CELL);
         lv_obj_set_pos(gs->cell[i], (i & 7) * CELL, (i >> 3) * CELL);
-        lv_obj_add_flag(gs->cell[i], LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_clickable(gs->cell[i], true);
         lv_obj_add_event_cb(gs->cell[i], cell_event_cb, LV_EVENT_CLICKED, (void*) (intptr_t) i);
 
         // Corps puis contour : l'ordre de creation EST l'ordre de dessin, le
         // contour doit passer par-dessus le corps ivoire.
         gs->body[i] = mk_label(gs->cell[i], gs->ui.f_piece, Pal::PC_B_FILL);
         lv_obj_align(gs->body[i], LV_ALIGN_CENTER, 0, PIECE_DY);
-        lv_obj_add_flag(gs->body[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->body[i], true);
 
         gs->edge[i] = mk_label(gs->cell[i], gs->ui.f_piece, Pal::PC_EDGE);
         lv_obj_align(gs->edge[i], LV_ALIGN_CENTER, 0, PIECE_DY);
-        lv_obj_add_flag(gs->edge[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->edge[i], true);
     }
 
     // --- Coordonnees (a-h / 1-8) facon livre d'echecs ---------------------
@@ -402,7 +402,7 @@ static void build_ui() {
     for (int i = 0; i < MAX_DOTS; i++) {
         gs->dot[i] = mk_rect(gs->ui.board);
         lv_obj_set_style_radius(gs->dot[i], LV_RADIUS_CIRCLE, LV_PART_MAIN);
-        lv_obj_add_flag(gs->dot[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->dot[i], true);
     }
 
     // --- Piece en vol (creee en dernier = dessinee au-dessus de tout) ------
@@ -411,7 +411,7 @@ static void build_ui() {
     gs->anim = mk_rect(gs->ui.board);
     lv_obj_set_size(gs->anim, CELL, CELL);
     lv_obj_set_style_bg_opa(gs->anim, LV_OPA_TRANSP, LV_PART_MAIN);
-    lv_obj_add_flag(gs->anim, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(gs->anim, true);
     gs->anim_body = mk_label(gs->anim, gs->ui.f_piece, Pal::PC_B_FILL);
     lv_obj_align(gs->anim_body, LV_ALIGN_CENTER, 0, PIECE_DY);
     gs->anim_edge = mk_label(gs->anim, gs->ui.f_piece, Pal::PC_EDGE);
@@ -431,7 +431,7 @@ static void build_ui() {
     gs->h_status = mk_label(gs->ui.hud, gs->ui.f_small, Pal::DANGER);
     lv_obj_align(gs->h_status, LV_ALIGN_RIGHT_MID, -16, 0);
 
-    lv_obj_add_flag(gs->ui.hud, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->ui.hud, true);
     lv_obj_add_event_cb(gs->ui.hud, hud_event_cb, LV_EVENT_CLICKED, nullptr);
 
     // --- Panneau lateral ---------------------------------------------------
@@ -474,7 +474,7 @@ static void build_ui() {
         lv_obj_set_style_radius(gs->pbtn[i], 12, LV_PART_MAIN);
         set_bg(gs->pbtn[i], Pal::BTN_BG, LV_OPA_COVER);
         set_border(gs->pbtn[i], Pal::ACCENT, 2, LV_OPA_40);
-        lv_obj_add_flag(gs->pbtn[i], LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_clickable(gs->pbtn[i], true);
         set_pressed_bg(gs->pbtn[i], Pal::BTN_BG_ON);   // retour tactile
         lv_obj_add_event_cb(gs->pbtn[i], pbtn_event_cb, LV_EVENT_CLICKED, (void*) (intptr_t) i);
         gs->pbtn_lbl[i] = mk_label(gs->pbtn[i], gs->ui.f_small, Pal::TXT);
@@ -487,8 +487,8 @@ static void build_ui() {
     lv_obj_set_size(gs->menu, 1280, 720);
     lv_obj_set_pos(gs->menu, 0, 0);
     set_bg(gs->menu, Pal::VOID_BG, LV_OPA_COVER);
-    lv_obj_add_flag(gs->menu, LV_OBJ_FLAG_CLICKABLE);   // absorbe les taps vers le plateau
-    lv_obj_add_flag(gs->menu, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(gs->menu, true);   // absorbe les taps vers le plateau
+    lv_obj_set_hidden(gs->menu, true);
 
     gs->m_title = mk_label(gs->menu, gs->ui.f_big, Pal::ACCENT);
     lv_obj_align(gs->m_title, LV_ALIGN_TOP_MID, 0, 46);
@@ -523,7 +523,7 @@ static void build_ui() {
         lv_obj_set_style_text_align(gs->promo_name[i], LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
         lv_obj_align(gs->promo_name[i], LV_ALIGN_TOP_LEFT, 220 + i * 220, 484);
         set_text_if(gs->promo_name[i], PROMO_NAME[i]);
-        lv_obj_add_flag(gs->promo_name[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->promo_name[i], true);
     }
 
     memset(gs->drawn_pc, 0xFF, sizeof(gs->drawn_pc));

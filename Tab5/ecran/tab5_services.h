@@ -37,7 +37,7 @@ bool push_unchanged(PushChannel ch, const std::string& payload);
 // 08/09/2026 (ADR-0006, audit du 06/09 §4.1 point 1). Un service ne fait plus
 // que résoudre ses `id()`, poser ses globals et appeler l'une de ces fonctions ;
 // tools/check_tab5_code_rules.py (pytest) interdit tout `lv_*` dans le contrat
-// (hors lv_obj_has_flag, lecture pure).
+// (hors lv_obj_is_hidden, lecture pure).
 // -----------------------------------------------------------------------------
 
 // Volet (tab5_maj_volet_etat) : voir « Pièces et tuiles » plus bas — le volet 3.x est

@@ -691,7 +691,7 @@ static lv_obj_t* mk_pad_btn(int id, int x, int y, int w, int h) {
     lv_obj_set_style_radius(o, 12, LV_PART_MAIN);
     set_bg(o, Pal::PAD_FILL, LV_OPA_50);
     set_border(o, Pal::PAD_EDGE, 2, LV_OPA_70);
-    lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(o, true);
     // Retour tactile : le fond s'eclaircit tant que le doigt est pose.
     set_pressed_bg(o, Pal::PAD_EDGE);
     void* ud = (void*) (intptr_t) id;
@@ -715,13 +715,13 @@ static void build_ui() {
     // Le calque des zones tactiles est transparent et non cliquable lui-meme :
     // seuls ses enfants (D-pad, boutons creuser) captent les evenements.
     lv_obj_set_style_bg_opa(gs->ui.pad, LV_OPA_TRANSP, LV_PART_MAIN);
-    lv_obj_remove_flag(gs->ui.pad, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(gs->ui.pad, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_clickable(gs->ui.pad, false);
+    lv_obj_set_scrollable(gs->ui.pad, false);
 
     // --- Pool de tuiles : cree a l'ouverture, recycle a chaque niveau ---
     for (int i = 0; i < MAX_TILEOBJ; i++) {
         gs->tobj[i] = mk_rect(gs->ui.field);
-        lv_obj_add_flag(gs->tobj[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->tobj[i], true);
     }
     // --- Pool de lingots (dessines APRES les tuiles => au-dessus) ---
     for (int i = 0; i < MAX_GOLD; i++) {
@@ -730,7 +730,7 @@ static void build_ui() {
         lv_obj_set_style_radius(gs->gobj[i], 6, LV_PART_MAIN);
         set_bg(gs->gobj[i], Pal::GOLD, LV_OPA_COVER);
         set_border(gs->gobj[i], Pal::GOLD_HI, 2, LV_OPA_COVER);
-        lv_obj_add_flag(gs->gobj[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->gobj[i], true);
     }
     // --- Acteurs : corps + tete (rendu retro 2 blocs, pas de sprite) ---
     gs->p.body = mk_rect(gs->ui.field);
@@ -769,7 +769,7 @@ static void build_ui() {
 
     // Callback pose sur le conteneur YAML (qui survit) : close() le retire, sinon
     // il s'empilerait a chaque ouverture.
-    lv_obj_add_flag(gs->ui.hud, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->ui.hud, true);
     lv_obj_add_event_cb(gs->ui.hud, hud_event_cb, LV_EVENT_CLICKED, nullptr);
 
     // --- Zones tactiles : D-pad en croix a gauche, creusement a droite --------
@@ -1061,7 +1061,7 @@ static void spawn_gold_obj(int x, int y) {
     gs->goldmap[y][x] = true;
     if (gs->goldobj[y * GRID_W + x] >= 0) return;
     for (int i = 0; i < MAX_GOLD; i++) {
-        if (!lv_obj_has_flag(gs->gobj[i], LV_OBJ_FLAG_HIDDEN)) continue;
+        if (!lv_obj_is_hidden(gs->gobj[i])) continue;
         lv_obj_set_pos(gs->gobj[i], OX + x * TILE + (TILE - 22) / 2,
                                   OY + y * TILE + (TILE - 22) / 2);
         show(gs->gobj[i], true);

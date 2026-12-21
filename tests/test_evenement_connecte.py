@@ -41,8 +41,18 @@ def test_la_fonction_ne_vise_que_home_assistant_abonne():
     cpp = source("tab5_journal.cpp").read_text(encoding="utf-8")
     corps = cpp[cpp.index("bool ha_evenement_envoyer(const char* evenement) {"):]
     corps = corps[:corps.index("\n}\n") if "\n}\n" in corps else corps.index("\r\n}\r\n")]
+    assert "if (!s_ha_synchro) return false;" in corps
     assert "active_clients()" in corps
-    assert re.search(r'strstr\(nom, "Home Assistant"\) == nullptr\) continue;', corps)
-    assert "envoye |= client->send_homeassistant_action(evt);" in corps
+    assert re.search(r'strstr\(nom, "Home Assistant"\) != nullptr', corps)
+    assert "api->send_homeassistant_action(evt)" in corps
+    assert "client->send_homeassistant_action" not in corps
     assert "evt.is_event = true;" in corps
-    assert "bool ha_evenement_envoyer(const char* evenement);" in source("tab5_journal.h").read_text(encoding="utf-8")
+    h = source("tab5_journal.h").read_text(encoding="utf-8")
+    assert "bool ha_evenement_envoyer(const char* evenement);" in h
+    assert "void ha_client_synchro(bool synchro);" in h
+    api = lire("Tab5", "paquets", "tab5-api-logic.yaml")
+    bloc_conn = api[api.index("on_client_connected:"):api.index("on_client_synced:")]
+    assert "ha_client_synchro(false);" in bloc_conn
+    bloc_sync = api[api.index("on_client_synced:"):api.index("\n  services:")]
+    assert "client_info.find(\"Home Assistant\")" in bloc_sync
+    assert "ha_client_synchro(true);" in bloc_sync

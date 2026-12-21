@@ -122,7 +122,7 @@ lv_obj_t* voile() {
     lv_obj_set_size(s_voile, LV_PCT(100), LV_PCT(100));
     lv_obj_set_style_bg_color(s_voile, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(s_voile, LV_OPA_COVER, 0);
-    lv_obj_add_flag(s_voile, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(s_voile, true);
     return s_voile;
 }
 
@@ -130,7 +130,7 @@ lv_obj_t* voile() {
 
 void dalle_eteindre(esphome::mipi_dsi::MipiDsi* ecran) {
     if (lv_display_get_default() != nullptr) {
-        lv_obj_remove_flag(voile(), LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(voile(), false);
         lv_refr_now(nullptr);  // dessiné avant que lvgl.pause fige l'affichage
     }
     if (kMode >= 1 && !s_eteinte) s_eteinte = commande(ecran, kDcsEteindre);
@@ -166,7 +166,7 @@ void dalle_rallumer(esphome::mipi_dsi::MipiDsi* ecran) {
         s_eteinte = false;
     }
     if (s_voile == nullptr) return;  // aucune extinction depuis le démarrage
-    lv_obj_add_flag(s_voile, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(s_voile, true);
     ESP_LOGI(TAG, "Dalle rallumee");
 }
 

@@ -92,7 +92,6 @@ esp32:
 
 esp32_hosted:
   variant: esp32c6
-  active_high: true
   clk_pin: GPIO12
   cmd_pin: GPIO13
   d0_pin: GPIO11

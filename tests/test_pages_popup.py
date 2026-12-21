@@ -42,7 +42,7 @@ def _constante(nom: str) -> int:
 
 def test_geste_arrete_au_popup_et_branche_une_fois():
     brancher = _corps(_cpp(), "void pages_brancher(")
-    assert "lv_obj_remove_flag(p->popup, LV_OBJ_FLAG_GESTURE_BUBBLE);" in brancher
+    assert "lv_obj_set_gesture_bubble(p->popup, false);" in brancher
     retire = "lv_obj_remove_event_cb_with_user_data(p->popup, geste_rappel, p);"
     ajoute = "lv_obj_add_event_cb(p->popup, geste_rappel, LV_EVENT_GESTURE, p);"
     assert retire in brancher and ajoute in brancher

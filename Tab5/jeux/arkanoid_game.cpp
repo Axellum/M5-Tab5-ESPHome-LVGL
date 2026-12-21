@@ -448,7 +448,7 @@ static void build_ui() {
     for (int i = 0; i < MAX_BRICKS; i++) {
         gs->bricks[i].obj = mk_rect(gs->ui.field);
         lv_obj_set_size(gs->bricks[i].obj, BRICK_W, BRICK_H);
-        lv_obj_add_flag(gs->bricks[i].obj, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->bricks[i].obj, true);
     }
 
     // --- Raquette ---
@@ -464,7 +464,7 @@ static void build_ui() {
         lv_obj_set_size(gs->ball_obj[i], BALL_R * 2, BALL_R * 2);
         lv_obj_set_style_radius(gs->ball_obj[i], LV_RADIUS_CIRCLE, LV_PART_MAIN);
         set_bg(gs->ball_obj[i], Pal::BALL, LV_OPA_COVER);
-        lv_obj_add_flag(gs->ball_obj[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->ball_obj[i], true);
     }
 
     // --- Power-ups (pool de 8) ---
@@ -472,7 +472,7 @@ static void build_ui() {
         gs->powerups[i].obj = mk_rect(gs->ui.field);
         lv_obj_set_size(gs->powerups[i].obj, PU_W, PU_H);
         lv_obj_set_style_radius(gs->powerups[i].obj, 4, LV_PART_MAIN);
-        lv_obj_add_flag(gs->powerups[i].obj, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->powerups[i].obj, true);
         gs->powerups[i].active = false;
     }
 
@@ -484,11 +484,11 @@ static void build_ui() {
     lv_obj_set_style_radius(gs->btn_l, 0, LV_PART_MAIN);
     lv_obj_set_style_bg_color(gs->btn_l, lv_color_hex(Pal::BTN), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(gs->btn_l, LV_OPA_50, LV_PART_MAIN);
-    lv_obj_add_flag(gs->btn_l, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->btn_l, true);
     lv_obj_add_event_cb(gs->btn_l, btn_left_cb, LV_EVENT_PRESSED, nullptr);
     lv_obj_add_event_cb(gs->btn_l, btn_left_cb, LV_EVENT_RELEASED, nullptr);
     lv_obj_add_event_cb(gs->btn_l, btn_left_cb, LV_EVENT_PRESS_LOST, nullptr);
-    lv_obj_add_flag(gs->btn_l, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(gs->btn_l, true);
 
     gs->btn_r = lv_obj_create(gs->ui.field);
     lv_obj_remove_style_all(gs->btn_r);
@@ -497,18 +497,18 @@ static void build_ui() {
     lv_obj_set_style_radius(gs->btn_r, 0, LV_PART_MAIN);
     lv_obj_set_style_bg_color(gs->btn_r, lv_color_hex(Pal::BTN), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(gs->btn_r, LV_OPA_50, LV_PART_MAIN);
-    lv_obj_add_flag(gs->btn_r, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->btn_r, true);
     lv_obj_add_event_cb(gs->btn_r, btn_right_cb, LV_EVENT_PRESSED, nullptr);
     lv_obj_add_event_cb(gs->btn_r, btn_right_cb, LV_EVENT_RELEASED, nullptr);
     lv_obj_add_event_cb(gs->btn_r, btn_right_cb, LV_EVENT_PRESS_LOST, nullptr);
-    lv_obj_add_flag(gs->btn_r, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(gs->btn_r, true);
 
     // --- Vignette de mort : 4 bandes fines (flash rouge) ---
     const int VB = 6;
     for (int i = 0; i < 4; i++) {
         gs->vign[i] = mk_rect(gs->ui.field);
         set_bg(gs->vign[i], Pal::DANGER, LV_OPA_COVER);
-        lv_obj_add_flag(gs->vign[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(gs->vign[i], true);
     }
     lv_obj_set_pos(gs->vign[0], 0, 0);        lv_obj_set_size(gs->vign[0], FW, VB);
     lv_obj_set_pos(gs->vign[1], 0, FH - VB);  lv_obj_set_size(gs->vign[1], FW, VB);
@@ -1359,9 +1359,9 @@ void open(const UI& ui) {
     go_hub();
 
     // Pause via tap HUD ; lancement balle via tap field.
-    lv_obj_add_flag(gs->ui.hud, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->ui.hud, true);
     lv_obj_add_event_cb(gs->ui.hud, hud_event_cb, LV_EVENT_CLICKED, nullptr);
-    lv_obj_add_flag(gs->ui.field, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->ui.field, true);
     lv_obj_add_event_cb(gs->ui.field, field_tap_cb, LV_EVENT_CLICKED, nullptr);
 
     if (!gs->timer) gs->timer = lv_timer_create(tick_cb, 33, nullptr);

@@ -31,15 +31,15 @@ ADRESSES = re.compile(r"==\d+==|0x[0-9a-fA-F]+")
 # Ligne d'erreur exacte, sans la valeur (le rapport doit s'arrêter à la clé, puis
 # éventuellement un nombre) → justification, lien amont compris.
 CONNUS: dict[str, str] = {
-    "lvgl/src/widgets/roller/lv_roller.c:598:46: runtime error: left shift of negative value": (
-        "LVGL 9.5.0, draw_main du rouleau (lv_roller) : label_y_prop, l'écart entre le texte "
-        "et la ligne du milieu, est négatif dès que l'option choisie n'est pas la première "
-        "(toujours en mode infini), puis décalé de 14 bits. Indéfini en C, mais GCC (firmware "
-        "et tablette virtuelle) ne le traite pas comme tel (« Integers implementation » de "
-        "son manuel) : le résultat est la valeur × 16384, sans débordement (mode infini "
-        "plafonné à 15 pages, texte de 54 000 px au plus contre 131 072). Inchangé sur la "
-        "branche master de LVGL au 09/10/2026. Popup Réveil, 09/10/2026. "
-        "https://github.com/lvgl/lvgl/blob/v9.5.0/src/widgets/roller/lv_roller.c#L598"
+    "lvgl/src/widgets/roller/lv_roller.c:630:46: runtime error: left shift of negative value": (
+        "LVGL 9.6.0, draw_main du rouleau (lv_roller, ligne 598 en 9.5.0 -> 630 en 9.6.0, revérifié "
+        "le 21/12/2026) : label_y_prop, l'écart entre le texte et la ligne du milieu, est négatif "
+        "dès que l'option choisie n'est pas la première (toujours en mode infini), puis décalé de "
+        "14 bits. Indéfini en C, mais GCC (firmware et tablette virtuelle) ne le traite pas comme "
+        "tel (« Integers implementation » de son manuel) : le résultat est la valeur × 16384, sans "
+        "débordement (mode infini plafonné à 15 pages, texte de 54 000 px au plus contre 131 072). "
+        "Popup Réveil, 09/10/2026. "
+        "https://github.com/lvgl/lvgl/blob/v9.6.0/src/widgets/roller/lv_roller.c#L630"
     ),
 }
 _FIN_CONNUE = re.compile(r"\s*-?\d*\s*$")

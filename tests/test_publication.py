@@ -288,8 +288,8 @@ def test_matrice_des_variantes(tmp_path):
     tab5 = [f"tab5-ha-hmi-{e}.ota.bin" for e in preparer.ECRANS]
     m = _matrice(tmp_path / "a", True, False, [])
     assert [(x["variante"], x["subs"], x["esphome"]) for x in m] == [
-        ("st7123", "tab5_ecran=st7123", "2026.9.0"), ("st7121", "tab5_ecran=st7121", "2026.9.0"),
-        ("ili9881c", "tab5_ecran=ili9881c", "2026.9.0"), ("waveshare-7b", "tab5_carte=waveshare-7b", "2026.9.1")]
+        ("st7123", "tab5_ecran=st7123", "2026.12.2"), ("st7121", "tab5_ecran=st7121", "2026.12.2"),
+        ("ili9881c", "tab5_ecran=ili9881c", "2026.12.2"), ("waveshare-7b", "tab5_carte=waveshare-7b", "2026.12.2")]
     assert [x["variante"] for x in _matrice(tmp_path / "b", False, False, [])] == list(preparer.ECRANS)
     assert [x["variante"] for x in _matrice(tmp_path / "c", True, True, tab5)] == list(preparer.ECRANS)
     toutes = tab5 + ["tab5-ha-hmi-waveshare-7b.ota.bin"]

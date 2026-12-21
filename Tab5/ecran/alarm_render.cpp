@@ -340,7 +340,7 @@ void alarm_ring_show(const AlarmRingUI& ui, time_t now, const std::string& sub) 
   if (ui.lbl_sub != nullptr) ui_text(ui.lbl_sub, sub.c_str());
   if (ui.icon != nullptr) ui_text(ui.icon, "\U000F0020");
   alarm_ring_refresh(ui, now, g_alarm_cfg.snooze_min, alarm_snooze_count());
-  lv_obj_remove_flag(ui.root, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(ui.root, false);
   lv_obj_move_to_index(ui.root, -1);
 }
 
@@ -362,7 +362,7 @@ void alarm_ring_refresh(const AlarmRingUI& ui, time_t now, int snooze_min, int s
 }
 
 void alarm_ring_hide(const AlarmRingUI& ui) {
-  if (ui.root != nullptr) lv_obj_add_flag(ui.root, LV_OBJ_FLAG_HIDDEN);
+    if (ui.root != nullptr) lv_obj_set_hidden(ui.root, true);
 }
 
 void alarm_render_status_icon(lv_obj_t* icon, time_t now) {

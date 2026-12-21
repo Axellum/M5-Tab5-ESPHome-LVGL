@@ -1440,7 +1440,7 @@ static void build_ui() {
     set_bg(gs->ui.panel, Pal::VOID_BG, LV_OPA_COVER);
     // Le calque des menus DOIT absorber les taps, sinon ils traversent jusqu'au
     // goban qui vit en dessous.
-    lv_obj_add_flag(gs->ui.panel, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->ui.panel, true);
     show(gs->ui.panel, false);
 
     // --- Plateau ---------------------------------------------------------
@@ -1476,7 +1476,7 @@ static void build_ui() {
     show(gs->mark_ghost, false);
     show(gs->mark_hint, false);
 
-    lv_obj_add_flag(gs->ui.field, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->ui.field, true);
     lv_obj_add_event_cb(gs->ui.field, field_cb, LV_EVENT_CLICKED, nullptr);
 
     // --- HUD --------------------------------------------------------------
@@ -1510,7 +1510,7 @@ static void build_ui() {
     lv_obj_set_style_text_align(gs->h_status, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
     lv_obj_set_pos(gs->h_status, 320, 31);
 
-    lv_obj_add_flag(gs->ui.hud, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->ui.hud, true);
     lv_obj_add_event_cb(gs->ui.hud, hud_cb, LV_EVENT_CLICKED, nullptr);
 
     // --- Panneau latéral --------------------------------------------------
@@ -1560,7 +1560,7 @@ static void build_ui() {
     lv_obj_set_style_radius(gs->btn_ok, 12, LV_PART_MAIN);
     set_bg(gs->btn_ok, Pal::CARD_BG, LV_OPA_COVER);
     set_pressed_bg(gs->btn_ok, Pal::CARD_ON);
-    lv_obj_add_flag(gs->btn_ok, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->btn_ok, true);
     lv_obj_add_event_cb(gs->btn_ok, btn_ok_cb, LV_EVENT_CLICKED, nullptr);
     gs->btn_ok_lbl = mk_label(gs->btn_ok, gs->ui.f_small, Pal::GHOST);
     lv_obj_center(gs->btn_ok_lbl);
@@ -1576,7 +1576,7 @@ static void build_ui() {
         set_bg(gs->btn[i], Pal::CARD_BG, LV_OPA_COVER);
         set_border(gs->btn[i], Pal::EDGE, 1, LV_OPA_80);
         set_pressed_bg(gs->btn[i], Pal::CARD_ON);
-        lv_obj_add_flag(gs->btn[i], LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_clickable(gs->btn[i], true);
         lv_obj_add_event_cb(gs->btn[i], btn_cb, LV_EVENT_CLICKED, (void*) (intptr_t) i);
         gs->btn_lbl[i] = mk_label(gs->btn[i], gs->ui.f_small, Pal::TXT);
         set_text_if(gs->btn_lbl[i], i == 1 ? tr_ctx("coup", "Annuler") : tr(BTN0[i]));
@@ -1642,7 +1642,7 @@ static void build_ui() {
         set_bg(gs->card_btn[i], Pal::CARD_BG, LV_OPA_COVER);
         set_border(gs->card_btn[i], i == 0 ? Pal::ACCENT : Pal::EDGE, 2, LV_OPA_70);
         set_pressed_bg(gs->card_btn[i], Pal::CARD_ON);
-        lv_obj_add_flag(gs->card_btn[i], LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_clickable(gs->card_btn[i], true);
         lv_obj_add_event_cb(gs->card_btn[i], card_btn_cb, LV_EVENT_CLICKED, (void*) (intptr_t) i);
         gs->card_btn_lbl[i] = mk_label(gs->card_btn[i], gs->ui.f_mid,
                                      i == 0 ? Pal::ACCENT : Pal::TXT);

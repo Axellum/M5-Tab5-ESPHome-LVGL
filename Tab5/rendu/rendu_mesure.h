@@ -72,7 +72,7 @@ inline void rendu_barres(lv_obj_t* o, const lv_area_t& a, const lv_area_t& zone,
 
 inline void rendu_parcourir(lv_obj_t* o, const lv_area_t& zone, const lv_area_t& ecran, RenduCoupes& r,
                             const char* nom = nullptr) {
-    if (o == nullptr || lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return;
+    if (o == nullptr || lv_obj_is_hidden(o)) return;
     lv_area_t a;
     lv_obj_get_coords(o, &a);
     const bool plein = a.x2 >= a.x1 && a.y2 >= a.y1;
@@ -84,7 +84,7 @@ inline void rendu_parcourir(lv_obj_t* o, const lv_area_t& zone, const lv_area_t&
     // Zone des enfants : celle-ci, réduite à l'objet s'il les coupe (intersection ; vide,
     // x1 > x2 ou y1 > y2, quand ils ne se touchent pas : rien n'y tient).
     lv_area_t enfants = zone;
-    if (!lv_obj_has_flag(o, LV_OBJ_FLAG_OVERFLOW_VISIBLE)) {
+    if (!lv_obj_is_overflow_visible(o)) {
         enfants.x1 = std::max(zone.x1, a.x1);
         enfants.y1 = std::max(zone.y1, a.y1);
         enfants.x2 = std::min(zone.x2, a.x2);

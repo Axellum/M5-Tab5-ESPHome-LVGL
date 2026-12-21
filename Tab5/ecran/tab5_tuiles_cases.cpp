@@ -103,7 +103,7 @@ void rappel(lv_event_t* ev) {
 lv_obj_t* libelle(lv_obj_t* parent) {
     lv_obj_t* l = lv_label_create(parent);
     lv_label_set_text(l, "");
-    lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(l, false);
     return l;
 }
 
@@ -117,10 +117,10 @@ void creer(int p) {
         Case& c = pc.c[k];
         c.cadre = lv_obj_create(u.calque_ha);
         if (u.style_case != nullptr) lv_obj_add_style(c.cadre, u.style_case, LV_PART_MAIN);
-        lv_obj_remove_flag(c.cadre, LV_OBJ_FLAG_SCROLLABLE);
-        lv_obj_remove_flag(c.cadre, LV_OBJ_FLAG_CLICK_FOCUSABLE);  // pas d'état « focus » après un appui
+        lv_obj_set_scrollable(c.cadre, false);
+        lv_obj_set_click_focusable(c.cadre, false);  // pas d'état « focus » après un appui
         lv_obj_set_scrollbar_mode(c.cadre, LV_SCROLLBAR_MODE_OFF);
-        lv_obj_add_flag(c.cadre, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(c.cadre, true);
         void* id = reinterpret_cast<void*>(static_cast<intptr_t>(p * disposition::kCasesMax + k));
         lv_obj_add_event_cb(c.cadre, rappel, LV_EVENT_SHORT_CLICKED, id);
         lv_obj_add_event_cb(c.cadre, rappel, LV_EVENT_LONG_PRESSED, id);

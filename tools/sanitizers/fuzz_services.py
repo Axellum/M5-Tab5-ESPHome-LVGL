@@ -3,7 +3,7 @@
     python tools/sanitizers/fuzz_services.py --programme <program> --resultats <dossier> [--appels 800]
 
 Lance la tablette virtuelle (tab5-rendu-host.yaml compilé pour `host` avec ASan/UBSan :
-tools/sanitizers/variante.py + pio_drapeaux.py), lui donne une clé comme
+tools/sanitizers/variante.py), lui donne une clé comme
 le fait la démo, puis appelle chaque service `tab5_*` connu avec des charges utiles
 dérivées d'une graine valide (champs vides, délimiteurs en trop ou manquants, nombres
 extrêmes, inf/nan, chaînes très longues, UTF-8 multi-octets, index hors bornes…).

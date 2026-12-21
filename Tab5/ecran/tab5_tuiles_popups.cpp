@@ -58,7 +58,7 @@ struct PopupTuile {
     // Montré à l'écran. Fermé par sa croix (YAML), le C++ ne le voit qu'ici.
     static bool ouvert() {
         const lv_obj_t* p = conteneur();
-        return p != nullptr && !lv_obj_has_flag(p, LV_OBJ_FLAG_HIDDEN);
+        return p != nullptr && !lv_obj_is_hidden(p);
     }
 
     // Ouvert sur la tuile tRT (un état de cette tuile le repeint).
@@ -496,8 +496,8 @@ void lames_construire(lv_obj_t* tablier) {
         lv_obj_t* lame = lv_obj_create(tablier);
         lv_obj_remove_style_all(lame);
         lv_obj_add_style(lame, &s_lame, LV_PART_MAIN);
-        lv_obj_remove_flag(lame, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_remove_flag(lame, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_clickable(lame, false);
+        lv_obj_set_scrollable(lame, false);
         lv_obj_set_pos(lame, 0, i * kVoletLameH);
         lv_obj_set_size(lame, lv_pct(100), kVoletLameH);
     }
@@ -884,7 +884,7 @@ void tuiles_brancher_popup_volet() {
     lames_construire(g_tuiles_ui.vol_tablier);
     // Un glissement sur le volet ne remonte pas en geste jusqu'à la page (le swipe des
     // prévisions, sous le popup).
-    lv_obj_remove_flag(cadre, LV_OBJ_FLAG_GESTURE_BUBBLE);
+    lv_obj_set_gesture_bubble(cadre, false);
     for (lv_event_code_t code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
         lv_obj_add_event_cb(cadre, volet_cadre_rappel, code, nullptr);
     // De pièce en pièce d'un glissement (ADR-0046), les deux popups à pages par pièce.

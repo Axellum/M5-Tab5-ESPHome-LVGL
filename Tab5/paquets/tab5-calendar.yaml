@@ -28,7 +28,7 @@ script:
           id(cal_view_year) = t.year;
           id(cal_view_month) = t.month;
           id(cal_detail_date) = "";
-          lv_obj_add_flag(id(cal_day_popup), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_hidden(id(cal_day_popup), true);
           // Eviction : garde max 3 mois autour de la vue (M-1, M, M+1)
           cal_cache_evict_distant(t.year, t.month);
           // Grille : 42 cellules créées à la première ouverture (sans effet ensuite).
@@ -89,7 +89,7 @@ script:
       - lambda: |-
           if (id(cal_view_year) == 0) return;
           cal_shift_month(id(cal_view_year), id(cal_view_month), -1);
-          lv_obj_add_flag(id(cal_day_popup), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_hidden(id(cal_day_popup), true);
       - script.execute: tab5_cal_render
 
   - id: tab5_cal_next
@@ -98,7 +98,7 @@ script:
       - lambda: |-
           if (id(cal_view_year) == 0) return;
           cal_shift_month(id(cal_view_year), id(cal_view_month), 1);
-          lv_obj_add_flag(id(cal_day_popup), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_hidden(id(cal_day_popup), true);
       - script.execute: tab5_cal_render
 
   - id: tab5_cal_today
@@ -109,7 +109,7 @@ script:
           if (!t.is_valid()) return;
           id(cal_view_year) = t.year;
           id(cal_view_month) = t.month;
-          lv_obj_add_flag(id(cal_day_popup), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_hidden(id(cal_day_popup), true);
       - script.execute: tab5_cal_render
 
   # Pré-fetch au boot / reconnect HA : charge le mois courant + M+1 en

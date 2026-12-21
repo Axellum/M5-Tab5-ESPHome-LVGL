@@ -121,7 +121,7 @@ int s_np = 0;
 
 const LecteurUI& ui() { return g_lecteur_ui; }
 
-bool popup_ouvert() { return ui().popup != nullptr && !lv_obj_has_flag(ui().popup, LV_OBJ_FLAG_HIDDEN); }
+bool popup_ouvert() { return ui().popup != nullptr && !lv_obj_is_hidden(ui().popup); }
 
 void copier(char* dst, size_t cap, const Champ& c) { texte_ha_copier(dst, cap, c.p, c.n); }
 
@@ -227,8 +227,8 @@ void peindre_position() {
     }
     // Sans seek, le curseur montre la position sans se laisser déplacer.
     if (u.position != nullptr) {
-        if (a(LECTEUR_F_POSITION)) lv_obj_add_flag(u.position, LV_OBJ_FLAG_CLICKABLE);
-        else lv_obj_remove_flag(u.position, LV_OBJ_FLAG_CLICKABLE);
+        if (a(LECTEUR_F_POSITION)) lv_obj_set_clickable(u.position, true);
+        else lv_obj_set_clickable(u.position, false);
     }
 }
 
@@ -598,7 +598,7 @@ void lecteur_ouvrir(const std::string& cle) {
 }
 
 void lecteur_tic() {
-    if (ui().mini != nullptr && !lv_obj_has_flag(ui().mini, LV_OBJ_FLAG_HIDDEN) && !mini_visible()) peindre_mini();
+    if (ui().mini != nullptr && !lv_obj_is_hidden(ui().mini) && !mini_visible()) peindre_mini();
     if (popup_ouvert() && allume() && en_lecture()) peindre_position();
     if (s_zone_montre && en_lecture()) peindre_zone_position();
 }

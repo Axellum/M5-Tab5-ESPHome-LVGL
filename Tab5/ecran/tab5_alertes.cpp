@@ -114,16 +114,16 @@ void construire() {
         lv_obj_set_style_border_side(r.ligne, LV_BORDER_SIDE_BOTTOM, LV_PART_MAIN);
         lv_obj_set_style_border_width(r.ligne, 1, LV_PART_MAIN);
         lv_obj_set_style_border_opa(r.ligne, LV_OPA_30, LV_PART_MAIN);
-        lv_obj_remove_flag(r.ligne, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_remove_flag(r.ligne, LV_OBJ_FLAG_SCROLLABLE);
-        lv_obj_add_flag(r.ligne, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_clickable(r.ligne, false);
+        lv_obj_set_scrollable(r.ligne, false);
+        lv_obj_set_hidden(r.ligne, true);
 
         r.pastille = lv_obj_create(r.ligne);
         lv_obj_remove_style_all(r.pastille);
         lv_obj_set_size(r.pastille, 16, 16);
         lv_obj_set_style_radius(r.pastille, LV_RADIUS_CIRCLE, LV_PART_MAIN);
         lv_obj_set_style_bg_opa(r.pastille, LV_OPA_COVER, LV_PART_MAIN);
-        lv_obj_remove_flag(r.pastille, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_clickable(r.pastille, false);
 
         r.libelle = libelle(r.ligne, u.police);
         lv_obj_set_flex_grow(r.libelle, 1);

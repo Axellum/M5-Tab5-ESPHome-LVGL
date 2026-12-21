@@ -263,7 +263,7 @@ static void hide_central_panel(lv_obj_t* wrap) {
     // Couper la transition en cours : son callback de fin (anim_out_contenu_ready_cb)
     // masque le panneau sortant, y compris quand la synchro qui suit vient de le
     // réafficher — la carte restait vide jusqu'au tour suivant du rotateur (8 s).
-    lv_obj_add_flag(wrap, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(wrap, true);
     couper_animation(wrap);
 }
 
@@ -288,7 +288,7 @@ static void sync_central_panel_visibility(CentralPanelCtx& ctx) {
     // Rien à montrer (sans planning, lot 5) : la carte reste vide.
     if (!central_panel_is_active(ctx.current_panel, ctx)) return;
     lv_obj_t* active = central_panel_wrapper(ctx.current_panel, ctx);
-    if (active) lv_obj_remove_flag(active, LV_OBJ_FLAG_HIDDEN);
+    if (active) lv_obj_set_hidden(active, false);
 }
 
 void central_planning_set_off(bool off) {
@@ -329,9 +329,9 @@ static void clear_ha_alert_slot(HaAlertSlotUI& slot) {
         lv_label_set_recolor(slot.lbl, false);
         ui_text(slot.lbl, "");  // un emplacement resté vide d'un envoi à l'autre : rien
     }
-    if (slot.cpt) lv_obj_add_flag(slot.cpt, LV_OBJ_FLAG_HIDDEN);
+    if (slot.cpt) lv_obj_set_hidden(slot.cpt, true);
     if (slot.wrap) {
-        lv_obj_add_flag(slot.wrap, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(slot.wrap, true);
         lv_obj_set_x(slot.wrap, 0);  // Reset X (animate_alert_enter peut avoir laisse un offset)
         ui_style_num(slot.wrap, LV_STYLE_OPA, LV_OPA_COVER);
     }
@@ -474,7 +474,7 @@ bool parse_and_update_ha_alerts_bulk(const std::string& payload, HaAlertSlotUI s
             if (!slots[i].cpt) continue;
             snprintf(cpt, sizeof(cpt), "%d/%d", i + 1, total);
             ui_text(slots[i].cpt, cpt);
-            lv_obj_remove_flag(slots[i].cpt, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(slots[i].cpt, false);
         }
     }
 
@@ -506,7 +506,7 @@ static void retirer_panneau(int panel, lv_obj_t* lbl, lv_obj_t* wrap, CentralPan
         lv_label_set_recolor(lbl, false);
         lv_label_set_text(lbl, "");
     }
-    if (wrap) lv_obj_add_flag(wrap, LV_OBJ_FLAG_HIDDEN);
+    if (wrap) lv_obj_set_hidden(wrap, true);
     if (ctx.current_panel == panel) {
         advance_central_panel_rotator(ctx);
     } else {
@@ -571,8 +571,8 @@ void update_central_forecast_page_ui(int forecast_page,
     if (!page_title_wrap || !lbl_page_title) return;
 
     for (lv_obj_t* w : central_wraps(ctx))
-        if (w) lv_obj_add_flag(w, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_add_flag(page_title_wrap, LV_OBJ_FLAG_HIDDEN);
+        if (w) lv_obj_set_hidden(w, true);
+    lv_obj_set_hidden(page_title_wrap, true);
 
     if (forecast_page == 2 && !ctx.ha_mode) {
         // Panneau courant inactif (planning retiré, lot 5) : la synchro choisit le
@@ -582,12 +582,12 @@ void update_central_forecast_page_ui(int forecast_page,
             return;
         }
         lv_obj_t* active = central_panel_wrapper(ctx.current_panel, ctx);
-        if (active) lv_obj_remove_flag(active, LV_OBJ_FLAG_HIDDEN);
+        if (active) lv_obj_set_hidden(active, false);
         return;
     }
 
     if (!set_forecast_page_title_text(forecast_page, lbl_page_title, ctx)) return;
-    lv_obj_remove_flag(page_title_wrap, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(page_title_wrap, false);
 }
 
 void refresh_forecast_page_title_ui(int forecast_page,
@@ -599,7 +599,7 @@ void refresh_forecast_page_title_ui(int forecast_page,
     // ce qui l'occupe. On se contente de reecrire le texte, sans toucher a la
     // visibilite des panneaux — contrairement a update_central_forecast_page_ui().
     // En mode HA, le titre est celui de la pièce : les prévisions n'y touchent pas.
-    if (ctx.ha_mode || lv_obj_has_flag(page_title_wrap, LV_OBJ_FLAG_HIDDEN)) return;
+    if (ctx.ha_mode || lv_obj_is_hidden(page_title_wrap)) return;
     set_forecast_page_title_text(forecast_page, lbl_page_title, ctx);
 }
 
@@ -821,7 +821,7 @@ void update_rain_phrase_ui(lv_obj_t* lbl, const std::string& phrase) {
 // l'occupant de la nouvelle page (update_central_forecast_page_ui).
 static void terminer_reponse_vocale(CentralPanelCtx& ctx) {
     if (!ctx.vocal_shown) return;
-    if (ctx.vocal_wrap) lv_obj_add_flag(ctx.vocal_wrap, LV_OBJ_FLAG_HIDDEN);
+    if (ctx.vocal_wrap) lv_obj_set_hidden(ctx.vocal_wrap, true);
     ctx.vocal_shown = false;
 }
 
@@ -876,7 +876,7 @@ static void apply_forecast_page(int old_page, int page, lv_dir_t dir,
         } else {
             // Meme layer (intra-journalier, intra-horaire, d'une piece a l'autre) : instantane.
             for (int g = 0; g < 3; g++)
-                if (calques[g] != nullptr) lv_obj_set_flag(calques[g], LV_OBJ_FLAG_HIDDEN, g != new_genre);
+                if (calques[g] != nullptr) lv_obj_set_hidden(calques[g], g != new_genre);
         }
 
         // Épaules et boutons des appareils de la pièce de cette page (ADR-0023), ou ses
@@ -1090,11 +1090,11 @@ static void planning_restore_timer_cb(lv_timer_t* /*timer*/) {
 static void prendre_carte(lv_obj_t* page_title_wrap, CentralPanelCtx& ctx, lv_obj_t* garder) {
     if (page_title_wrap) {
         lv_anim_delete(page_title_wrap, nullptr);
-        lv_obj_add_flag(page_title_wrap, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(page_title_wrap, true);
     }
     for (lv_obj_t* w : central_wraps(ctx)) {
         if (!w) continue;
-        lv_obj_set_flag(w, LV_OBJ_FLAG_HIDDEN, w != garder);
+        lv_obj_set_hidden(w, w != garder);
         couper_animation(w);
     }
 }
@@ -1171,7 +1171,7 @@ void show_vocal_response_ui(const std::string& texte,
     }
     lv_label_set_text(lbl_vocal, t.c_str());
 
-    lv_obj_remove_flag(vocal_wrap, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(vocal_wrap, false);
     ctx.vocal_wrap = vocal_wrap;
     ctx.vocal_shown = true;
 }
@@ -1182,7 +1182,7 @@ void hide_vocal_response_ui(lv_obj_t* vocal_wrap, lv_obj_t* lbl_vocal, CentralPa
         lv_label_set_long_mode(lbl_vocal, LV_LABEL_LONG_MODE_CLIP);
         lv_obj_set_width(lbl_vocal, LV_SIZE_CONTENT);
     }
-    if (vocal_wrap) lv_obj_add_flag(vocal_wrap, LV_OBJ_FLAG_HIDDEN);
+    if (vocal_wrap) lv_obj_set_hidden(vocal_wrap, true);
     ctx.vocal_shown = false;
 
     // Mode HA ou page de pièce de la météo (ADR-0066) : la réponse avait masqué le titre

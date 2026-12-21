@@ -248,7 +248,7 @@ uint32_t empreinte(const char* s) {
 
 bool visible() {
     const CamerasUI& u = g_cameras_ui;
-    return u.popup != nullptr && !lv_obj_has_flag(u.popup, LV_OBJ_FLAG_HIDDEN);
+    return u.popup != nullptr && !lv_obj_is_hidden(u.popup);
 }
 
 bool colonne() { return s_np >= 2; }
@@ -440,8 +440,8 @@ lv_obj_t* image_creer(lv_obj_t* parent, int rayon) {
     lv_obj_t* img = lv_image_create(parent);
     lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_style_radius(img, rayon, LV_PART_MAIN);
-    lv_obj_add_flag(img, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(img, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_hidden(img, true);
+    lv_obj_set_clickable(img, false);
     lv_obj_move_to_index(img, 0);
     return img;
 }

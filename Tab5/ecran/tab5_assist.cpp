@@ -271,15 +271,15 @@ void assist_image_state_ui(lv_obj_t* hint, lv_obj_t* img, AssistImage st) {
     if (st == AssistImage::LOADING)    text = "Chargement image...";
     else if (st == AssistImage::ERROR) text = "Image indisponible";
     if (img != nullptr) {
-        if (st == AssistImage::READY) lv_obj_remove_flag(img, LV_OBJ_FLAG_HIDDEN);
-        else                          lv_obj_add_flag(img, LV_OBJ_FLAG_HIDDEN);
+        if (st == AssistImage::READY) lv_obj_set_hidden(img, false);
+        else lv_obj_set_hidden(img, true);
     }
     if (hint != nullptr) {
         if (text != nullptr) {
             lv_label_set_text(hint, tr(text));
-            lv_obj_remove_flag(hint, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(hint, false);
         } else {
-            lv_obj_add_flag(hint, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(hint, true);
         }
     }
 }

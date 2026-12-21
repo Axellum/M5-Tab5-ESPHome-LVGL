@@ -122,8 +122,8 @@ static inline uint32_t xorshift32_next(uint32_t& s) {
 static inline lv_obj_t* mk_rect(lv_obj_t* parent) {
     lv_obj_t* o = lv_obj_create(parent);
     lv_obj_remove_style_all(o);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_scrollable(o, false);
+    lv_obj_set_clickable(o, false);
     lv_obj_set_style_bg_opa(o, LV_OPA_COVER, LV_PART_MAIN);
     return o;
 }
@@ -142,9 +142,9 @@ static inline lv_obj_t* mk_label(lv_obj_t* parent, const esphome::font::Font* f,
 // équivalente aux autres : poser un flag déjà posé ne fait rien).
 static inline void show(lv_obj_t* o, bool v) {
     if (!o) return;
-    if (v == !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return;
-    if (v) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
-    else   lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+    if (v == !lv_obj_is_hidden(o)) return;
+    if (v) lv_obj_set_hidden(o, false);
+    else lv_obj_set_hidden(o, true);
 }
 
 static inline void set_bg(lv_obj_t* o, uint32_t c, lv_opa_t opa = LV_OPA_COVER) {
@@ -337,7 +337,7 @@ template <int N> struct SlotMenu {
                                      uint32_t ct, const esphome::font::Font* fd, uint32_t cd, F style) {
         for (int i = 0; i < N; i++) {
             box[i] = mk_rect(parent);
-            lv_obj_add_flag(box[i], LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_set_clickable(box[i], true);
             lv_obj_add_event_cb(box[i], cb, LV_EVENT_CLICKED, (void*) (intptr_t) i);
             style(box[i], i);
             title[i] = mk_label(box[i], ft, ct);

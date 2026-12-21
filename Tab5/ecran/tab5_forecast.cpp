@@ -80,7 +80,7 @@ void update_meteo_icon(lv_obj_t* l1_obj, lv_obj_t* l2_obj, const std::string& st
     const auto echelle = [echelle_pct](int8_t v) { return static_cast<int32_t>(v) * echelle_pct / 100; };
 
     if (l1_obj) {
-        lv_obj_remove_flag(l1_obj, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(l1_obj, false);
         lv_label_set_text(l1_obj, s->l1);
         lv_obj_set_style_text_color(l1_obj, lv_color_hex(UIColor.*s->l1_color), LV_PART_MAIN);
         lv_obj_set_style_translate_y(l1_obj, echelle(s->l1_y), LV_PART_MAIN);
@@ -89,14 +89,14 @@ void update_meteo_icon(lv_obj_t* l1_obj, lv_obj_t* l2_obj, const std::string& st
     }
     if (l2_obj) {
         if (s->l2) {
-            lv_obj_remove_flag(l2_obj, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(l2_obj, false);
             lv_label_set_text(l2_obj, s->l2);
             lv_obj_set_style_text_color(l2_obj, lv_color_hex(UIColor.*s->l2_color), LV_PART_MAIN);
             lv_obj_set_style_translate_x(l2_obj, echelle(s->l2_x), LV_PART_MAIN);
             lv_obj_set_style_translate_y(l2_obj, echelle(s->l2_y), LV_PART_MAIN);
             esphome::lvgl::lv_obj_set_style_text_font(l2_obj, s->l2_small ? f_card_s : f_card, LV_PART_MAIN);
         } else {
-            lv_obj_add_flag(l2_obj, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(l2_obj, true);
         }
     }
 }
@@ -456,8 +456,8 @@ void refresh_daily_forecast(WeatherDaySlot slots[], int page_index,
             ui_text(slot.day_lbl, ha_day_name(data.nom_jour));
         }
 
-        lv_obj_remove_flag(slot.max_lbl, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_remove_flag(slot.min_lbl, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(slot.max_lbl, false);
+        lv_obj_set_hidden(slot.min_lbl, false);
 
         // Tmin / Tmax colors
         uint32_t cmax = get_temperature_color(data.tmax);

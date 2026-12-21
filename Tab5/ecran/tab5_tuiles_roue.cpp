@@ -638,7 +638,7 @@ lv_obj_t* clim_ancre_basse(lv_obj_t* zone) {
     if (s_clim_ancre == nullptr) {
         s_clim_ancre = lv_obj_create(lv_layer_top());
         lv_obj_remove_style_all(s_clim_ancre);
-        lv_obj_remove_flag(s_clim_ancre, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_clickable(s_clim_ancre, false);
         lv_obj_set_size(s_clim_ancre, 1, 1);
     }
     lv_obj_update_layout(zone);

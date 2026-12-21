@@ -96,7 +96,7 @@ void geste_rappel(lv_event_t* e) {
 void pages_brancher(PagesPopup* p) {
     if (p == nullptr || p->popup == nullptr) return;
     // Geste gauche / droite : arrêté au popup ([AI-WARNING] de l'en-tête), traité ici.
-    lv_obj_remove_flag(p->popup, LV_OBJ_FLAG_GESTURE_BUBBLE);
+    lv_obj_set_gesture_bubble(p->popup, false);
     lv_obj_remove_event_cb_with_user_data(p->popup, geste_rappel, p);
     lv_obj_add_event_cb(p->popup, geste_rappel, LV_EVENT_GESTURE, p);
 }

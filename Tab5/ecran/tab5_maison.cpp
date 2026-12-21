@@ -127,7 +127,7 @@ Place s_place[kMaisonColonnes][kMaisonLignes];
 
 bool affiche() {
     const lv_obj_t* p = g_maison_ui.popup;
-    return p != nullptr && !lv_obj_has_flag(p, LV_OBJ_FLAG_HIDDEN);
+    return p != nullptr && !lv_obj_is_hidden(p);
 }
 
 // Widgets d'une ligne, dans l'ordre de ses enfants (maison_ligne.yaml) : pastille (et son
@@ -143,7 +143,7 @@ void hauteur(lv_obj_t* o, int32_t h) {
 }
 
 void cliquable(lv_obj_t* o, bool oui) {
-    if (o != nullptr && lv_obj_has_flag(o, LV_OBJ_FLAG_CLICKABLE) != oui) lv_obj_set_flag(o, LV_OBJ_FLAG_CLICKABLE, oui);
+    if (o != nullptr && lv_obj_is_clickable(o) != oui) lv_obj_set_clickable(o, oui);
 }
 
 // La ligne de la tuile tRT, ses gestes déjà lus (tuile_gestes) : « ⋯ » si elle a un appui

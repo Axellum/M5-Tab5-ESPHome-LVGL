@@ -78,7 +78,7 @@ lv_obj_t* s_part[kVoituresCartes] = {};     // la part de la batterie (INDICATOR
 
 bool popup_ouvert() {
     const VoituresUI& u = g_voitures_ui;
-    return u.popup != nullptr && !lv_obj_has_flag(u.popup, LV_OBJ_FLAG_HIDDEN);
+    return u.popup != nullptr && !lv_obj_is_hidden(u.popup);
 }
 
 // Hauteur d'une ligne de texte dans la police du label.
@@ -102,7 +102,7 @@ lv_obj_t* arc_dessin(lv_obj_t* parent, bool piste) {
     }
     lv_obj_set_style_arc_opa(a, piste ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_arc_opa(a, piste ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_INDICATOR);
-    lv_obj_remove_flag(a, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(a, false);
     lv_obj_move_to_index(a, 0);         // sous le pourcentage
     return a;
 }

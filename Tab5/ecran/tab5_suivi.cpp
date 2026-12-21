@@ -102,7 +102,7 @@ bool s_zone_sale = true;      // à repeindre à sa prochaine apparition
 
 const SuiviUI& ui() { return g_suivi_ui; }
 
-bool popup_ouvert() { return ui().popup != nullptr && !lv_obj_has_flag(ui().popup, LV_OBJ_FLAG_HIDDEN); }
+bool popup_ouvert() { return ui().popup != nullptr && !lv_obj_is_hidden(ui().popup); }
 
 // Flèche de tendance (mdi_font_32) : trending-up, trending-down, trending-neutral.
 const char* glyphe_tendance(int sens) {
@@ -296,8 +296,8 @@ void peindre_zone() {
     if (s_zone_aire == nullptr) {
         // Ordre de création = ordre de dessin : le dégradé sous la courbe et son point.
         s_zone_aire = lv_image_create(u.zone);
-        lv_obj_remove_flag(s_zone_aire, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_flag(s_zone_aire, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_clickable(s_zone_aire, false);
+        lv_obj_set_hidden(s_zone_aire, true);
         creer_courbe(s_zone_courbe, u.zone, kZoneTrait);
     }
     const int32_t w = utile(u.zone, true), h = utile(u.zone, false);

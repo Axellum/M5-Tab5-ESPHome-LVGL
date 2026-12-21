@@ -229,8 +229,8 @@ lv_obj_t* libelle(lv_obj_t* parent, const lv_font_t* f, lv_text_align_t align = 
     lv_obj_set_style_text_align(l, align, LV_PART_MAIN);
     lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_CLIP);
     lv_label_set_text(l, "");
-    lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(l, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(l, false);
+    lv_obj_set_hidden(l, true);
     return l;
 }
 
@@ -240,9 +240,9 @@ lv_obj_t* verre_creer(lv_obj_t* parent) {
     lv_obj_t* o = lv_obj_create(parent);
     lv_obj_remove_style_all(o);
     if (g_voitures_ui.style_carte != nullptr) lv_obj_add_style(o, g_voitures_ui.style_carte, LV_PART_MAIN);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(o, false);
+    lv_obj_set_scrollable(o, false);
+    lv_obj_set_hidden(o, true);
     return o;
 }
 
@@ -289,8 +289,8 @@ void creer() {
     lv_obj_remove_style_all(r);
     lv_obj_set_pos(r, kCorpsX, kCorpsY);
     lv_obj_set_size(r, kCorpsW, kCorpsH);
-    lv_obj_remove_flag(r, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(r, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_scrollable(r, false);
+    lv_obj_set_hidden(r, true);
     s_p.racine = r;
 
     for (Carte& k : s_p.carte) {

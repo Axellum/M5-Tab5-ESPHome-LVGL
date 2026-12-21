@@ -90,7 +90,7 @@ def test_geste_comme_les_pages_des_reglages():
     assert geste.index("if (n < 2) return;") < geste.index("lv_indev_wait_release(indev);")
     assert "reglages_page_voisine(carrousel_rang(l, n), n, dir == LV_DIR_LEFT)" in geste
     preparer = _corps(CLIM, "void clim_carrousel_preparer() {")
-    assert "lv_obj_remove_flag(p, LV_OBJ_FLAG_GESTURE_BUBBLE);" in preparer
+    assert "lv_obj_set_gesture_bubble(p, false);" in preparer
     assert "lv_obj_add_event_cb(p, carrousel_geste, LV_EVENT_GESTURE, nullptr);" in preparer
     # tab5_clim_ui est relancé par tab5_zones_apply à chaque réponse de HA : un seul rappel
     # (sinon un geste sautait une page par rappel, vu dans le rendu du 09/10/2026).

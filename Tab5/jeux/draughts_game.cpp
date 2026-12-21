@@ -1056,7 +1056,7 @@ static void build_ui() {
     static const char* SBTNS[] = {tr_noop("Abandon"), tr_noop("Nouvelle"), "Menu"};
     for (int i = 0; i < 3; i++) {
         gs->side_btns[i] = mk_rect(gs->side_panel);
-        lv_obj_add_flag(gs->side_btns[i], LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_clickable(gs->side_btns[i], true);
         lv_obj_set_pos(gs->side_btns[i], 16, 280 + i * 70);
         lv_obj_set_size(gs->side_btns[i], 256, 58);
         set_bg(gs->side_btns[i], Pal::BTN, LV_OPA_COVER);
@@ -1070,7 +1070,7 @@ static void build_ui() {
 
     // Boutons latéraux Annuler / Indice (mêmes clés que Go et le Roi Noir)
     gs->btn_undo = mk_rect(gs->ui.field);
-    lv_obj_add_flag(gs->btn_undo, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->btn_undo, true);
     set_bg(gs->btn_undo, Pal::BTN, LV_OPA_COVER);
     set_border(gs->btn_undo, Pal::HL_CAP, 2, LV_OPA_60);
     lv_obj_set_style_radius(gs->btn_undo, 10, LV_PART_MAIN);
@@ -1082,7 +1082,7 @@ static void build_ui() {
     lv_obj_add_event_cb(gs->btn_undo, undo_cb, LV_EVENT_CLICKED, nullptr);
 
     gs->btn_hint = mk_rect(gs->ui.field);
-    lv_obj_add_flag(gs->btn_hint, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->btn_hint, true);
     set_bg(gs->btn_hint, Pal::BTN, LV_OPA_COVER);
     set_border(gs->btn_hint, Pal::HL_MOVE, 2, LV_OPA_60);
     lv_obj_set_style_radius(gs->btn_hint, 10, LV_PART_MAIN);
@@ -1206,9 +1206,9 @@ void open(const UI& ui) {
 
     // La page LVGL est déjà active (navigation via lvgl.page.show dans le YAML).
 
-    lv_obj_add_flag(gs->ui.hud, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->ui.hud, true);
     lv_obj_add_event_cb(gs->ui.hud, hud_cb, LV_EVENT_CLICKED, nullptr);
-    lv_obj_add_flag(gs->ui.field, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(gs->ui.field, true);
     lv_obj_add_event_cb(gs->ui.field, field_event_cb, LV_EVENT_CLICKED, nullptr);
 
     go_hub();

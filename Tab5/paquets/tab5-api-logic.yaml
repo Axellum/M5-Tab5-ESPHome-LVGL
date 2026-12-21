@@ -9,7 +9,7 @@
 #                 HomeAssistant_Config/packages/tab5_push.yaml. Ne mets pas de logique LVGL
 #                 directe ici : un service résout ses `id()`, pose ses globals et appelle une
 #                 fonction de tab5_custom.cpp. Vérifié par tools/check_tab5_code_rules.py
-#                 (pytest) : tout `lv_*` autre que lv_obj_has_flag fait échouer la suite.
+#                 (pytest) : tout `lv_*` autre que lv_obj_is_hidden fait échouer la suite.
 # @metadata [2026.9.0] Chaque action porte une `description:`, et chaque variable la forme
 #                 longue `type:` + `description:` + `example:` — c'est ce que Home Assistant
 #                 affiche dans « Outils de développement → Actions », et le seul endroit où
@@ -65,6 +65,14 @@ api:
   # l'automation ne laisse passer tab5_connected que si la liaison est `on` depuis moins
   # de 3 min — vrai ici.
   on_client_connected:
+    # Marquer la synchro HA à faux dès la connexion (remis à vrai par on_client_synced,
+    # ESPHome 2026.12+) pour que ha_evenement_envoyer() attende les abonnements et les
+    # états initiaux avant d'émettre esphome.tab5_connected.
+    - if:
+        condition:
+          lambda: 'return client_info.find("Home Assistant") != std::string::npos;'
+        then:
+          - lambda: 'ha_client_synchro(false);'
     - if:
         condition:
           lambda: 'return id(boot_complete) && client_info.find("Home Assistant") != std::string::npos;'
@@ -90,6 +98,15 @@ api:
           # Popup Caméras (ADR-0049) : l'adresse de HA, base des images (« http://IP:8123 »)
           # quand le blueprint n'en donne pas.
           - lambda: 'cameras_hote_ha(client_address);'
+
+  # ESPHome 2026.12+ : déclenché après l'envoi de la liste des entités, des états initiaux
+  # (dont sensor.tab5_action_prefix) et la vidange du batch.
+  on_client_synced:
+    - if:
+        condition:
+          lambda: 'return client_info.find("Home Assistant") != std::string::npos;'
+        then:
+          - lambda: 'ha_client_synchro(true);'
 
   services:
 
@@ -515,7 +532,7 @@ api:
             condition:
               lambda: |-
                 return id(lbl_cal_month) != nullptr
-                    && !lv_obj_has_flag(id(calendar_popup), LV_OBJ_FLAG_HIDDEN)
+                    && !lv_obj_is_hidden(id(calendar_popup))
                     && atoi(annee.c_str()) == id(cal_view_year)
                     && atoi(mois.c_str()) == id(cal_view_month);
             then:
@@ -538,7 +555,7 @@ api:
       then:
         - lambda: |-
             if (id(lbl_cal_day_status) == nullptr) return;
-            if (lv_obj_has_flag(id(cal_day_popup), LV_OBJ_FLAG_HIDDEN)) return;
+            if (lv_obj_is_hidden(id(cal_day_popup))) return;
             if (id(cal_detail_date) != date) return;
             CalDetailLineUI lines[6] = {
                 {id(cal_det_icon_0), id(cal_det_txt_0)},
