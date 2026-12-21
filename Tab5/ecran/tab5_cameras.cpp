@@ -195,6 +195,7 @@ struct Camera {
     uint32_t du_ms;                // millis() à partir duquel elle peut être rechargée
     bool du_pose;                  // du_ms a un sens (sinon : tout de suite)
     bool video;                    // le blueprint autorise sa vidéo (5e champ de la liste)
+    bool locale;                   // caméra interne MIPI-CSI (zéro réseau)
     uint8_t video_echecs;          // échecs de suite de la vidéo
     bool video_ko_pose;            // images fixes seulement jusqu'à video_ko_ms
     uint32_t video_ko_ms;
@@ -235,6 +236,63 @@ int s_page = 0;            // page de la mosaïque (groupes de kCamerasVignettes
 bool s_memo_lu = false;
 Memo s_memo{kMagic, 0, 0, 1};
 esphome::ESPPreferenceObject s_pref;
+// Caméra interne MIPI-CSI (tab5-camera-interne.yaml).
+void (*s_locale_image)() = nullptr;
+void (*s_locale_flux_debut)() = nullptr;
+void (*s_locale_flux_fin)() = nullptr;
+bool s_locale_flux_actif = false;
+bool s_locale_attente_mini = false;
+
+bool locale_disponible() {
+    return s_locale_image != nullptr && s_locale_flux_debut != nullptr && s_locale_flux_fin != nullptr;
+}
+
+int trouver_locale() {
+    for (int i = 0; i < s_n; i++)
+        if (s_cams[i].locale) return i;
+    return -1;
+}
+
+bool locale_voulue() {
+    return visible() && s_cam >= 0 && s_cam < s_n && s_cams[s_cam].locale && !en_mosaique();
+}
+
+void locale_synchro_flux() {
+    if (locale_voulue()) {
+        if (!s_locale_flux_actif && s_locale_flux_debut != nullptr) {
+            s_locale_flux_debut();
+            s_locale_flux_actif = true;
+        }
+    } else if (s_locale_flux_actif && s_locale_flux_fin != nullptr) {
+        s_locale_flux_fin();
+        s_locale_flux_actif = false;
+    }
+}
+
+void remplir_camera_locale(Camera& loc, int& np, const Camera* existantes, int nb_existantes) {
+    loc = Camera{};
+    snprintf(loc.nom, sizeof(loc.nom), "%s", "Tab5");
+    snprintf(loc.image, sizeof(loc.image), "%s", "local");
+    loc.piece[0] = '\0';
+    loc.locale = true;
+    loc.video = true;
+    loc.hors_ligne_ha = 0;
+    if (np <= 1) {
+        loc.piece_i = 0;
+        if (np == 0) np = 1;
+    } else {
+        int8_t piece_vide = -1;
+        for (int i = 0; i < nb_existantes; i++) {
+            if (existantes[i].piece[0] == '\0') {
+                piece_vide = existantes[i].piece_i;
+                break;
+            }
+        }
+        if (piece_vide >= 0) loc.piece_i = piece_vide;
+        else if (np < kCamerasMax) loc.piece_i = static_cast<int8_t>(np++);
+        else loc.piece_i = 0;
+    }
+}
 
 uint32_t maintenant_ms() { return esphome::millis(); }
 bool passe(uint32_t ms, uint32_t t) { return static_cast<int32_t>(t - ms) >= 0; }
@@ -704,6 +762,11 @@ void attendre(int ms) {
 // Plus rien d'affiché : toutes les images gardées, le JPEG et la connexion à HA sont
 // rendus. Pendant un chargement, le chargeur garde les siens : sa fin rappelle liberer().
 void liberer() {
+    s_locale_attente_mini = false;
+    if (s_locale_flux_actif && s_locale_flux_fin != nullptr) {
+        s_locale_flux_fin();
+        s_locale_flux_actif = false;
+    }
     montrer(s_grand, nullptr, 0, 0);
     for (Affichage& a : s_mini) montrer(a, nullptr, 0, 0);
     for (int k = 0; k < 2 * s_n; k++) vue_rendre(vue_k(k));
@@ -718,6 +781,7 @@ bool due(const Camera& c, uint32_t t) { return !c.du_pose || passe(c.du_ms, t); 
 // en pause après un échec du flux. Jamais en mosaïque (une connexion de flux par vignette
 // n'est pas dans ce que la tâche et la mémoire portent) ; les images fixes y suffisent.
 bool video_voulue(const Camera& c, uint32_t t) {
+    if (c.locale) return !en_mosaique();
     return c.video && chargeable(c) && !(c.video_ko_pose && !passe(c.video_ko_ms, t)) && !en_mosaique();
 }
 
@@ -786,9 +850,23 @@ void image_erreur(int cam);
 // Lance le chargement de la caméra `i`, en grand ou en vignette.
 void charger(int i, bool mini) {
     Camera& c = s_cams[i];
+    const uint32_t t = maintenant_ms();
+    if (c.locale) {
+        if (camera_flux_ouvert()) camera_flux_fermer();
+        if (!mini) {
+            locale_synchro_flux();
+            attendre(kSondeVideoMs);
+            return;
+        }
+        s_locale_attente_mini = true;
+        c.du_ms = t + kRafraichirMosaiqueMs;
+        c.du_pose = true;
+        if (s_locale_image != nullptr) s_locale_image();
+        attendre(kSondeMs);
+        return;
+    }
     const char* base = s_adresse[0] != '\0' ? s_adresse : s_hote;
     char url[kCameraUrlMax];
-    const uint32_t t = maintenant_ms();
     // Vidéo : seulement la caméra montrée en grand. Une URL de flux qu'on ne sait pas
     // construire (image sans /api/camera_proxy/, trop longue) : une image fixe, comme avant.
     const Champ image{c.image, std::strlen(c.image)};
@@ -938,6 +1016,7 @@ void relancer() {
     ui_mark_activity();
     memo_sauver();
     peindre();
+    locale_synchro_flux();
     if (!s_charge) attendre(0);
 }
 
@@ -1041,13 +1120,14 @@ void cameras_recues(const std::string& adresse, const std::string& cameras) {
     memo_charger();
     CameraLue lues[kCamerasMax];
     int np = 0;
-    const int n = cameras_lire(Champ{cameras.data(), cameras.size()}, lues, &np);
+    const int n_ha = cameras_lire(Champ{cameras.data(), cameras.size()}, lues, &np);
+    int n = n_ha;
     // Correspondance par le nom (la première d'avant de même nom, pas encore prise) : une
     // caméra garde son image, ses échecs et son tour quand la liste change d'ordre ou que
     // son jeton tourne.
     bool prise[kCamerasMax] = {};
     int ancien_de[kCamerasMax];
-    for (int i = 0; i < n; i++) {
+    for (int i = 0; i < n_ha; i++) {
         Camera& c = s_tmp[i];
         c = Camera{};
         texte_ha_copier(c.nom, sizeof(c.nom), lues[i].nom.p, lues[i].nom.n);
@@ -1059,7 +1139,7 @@ void cameras_recues(const std::string& adresse, const std::string& cameras) {
         c.piece_i = lues[i].piece_i;
         ancien_de[i] = -1;
         for (int j = 0; j < s_n; j++) {
-            if (prise[j] || std::strcmp(s_cams[j].nom, c.nom) != 0) continue;
+            if (prise[j] || s_cams[j].locale || std::strcmp(s_cams[j].nom, c.nom) != 0) continue;
             prise[j] = true;
             ancien_de[i] = j;
             const Camera& a = s_cams[j];
@@ -1081,6 +1161,21 @@ void cameras_recues(const std::string& adresse, const std::string& cameras) {
             c.video_ko_pose = false;
             c.du_pose = false;
         }
+    }
+    if (locale_disponible() && n < kCamerasMax) {
+        remplir_camera_locale(s_tmp[n], np, s_tmp, n_ha);
+        ancien_de[n] = -1;
+        for (int j = 0; j < s_n; j++) {
+            if (prise[j] || !s_cams[j].locale) continue;
+            prise[j] = true;
+            ancien_de[n] = j;
+            s_tmp[n].vue = s_cams[j].vue;
+            s_tmp[n].mini = s_cams[j].mini;
+            s_tmp[n].du_ms = s_cams[j].du_ms;
+            s_tmp[n].du_pose = s_cams[j].du_pose;
+            break;
+        }
+        n++;
     }
     // Les caméras retirées rendent leurs images.
     for (int j = 0; j < s_n; j++)
@@ -1158,6 +1253,13 @@ void cameras_ouvrir() {
         pages_brancher(&s_pages);
     }
     memo_charger();
+    if (locale_disponible() && s_n == 0) {
+        s_np = 0;
+        remplir_camera_locale(s_cams[0], s_np, nullptr, 0);
+        s_n = 1;
+        s_cam = 0;
+        s_recue = true;
+    }
     creer_image();
     recaler();
     animate_popup_open(u.popup);
@@ -1171,6 +1273,7 @@ void cameras_ouvrir() {
         s_cams[i].video_ko_pose = false;
     }
     peindre();
+    locale_synchro_flux();
     if (colonne() && s_piece >= 0 && u.puce[s_piece + 1] != nullptr) {
         lv_obj_update_layout(u.pieces);   // la colonne (flex) placée avant de défiler
         lv_obj_scroll_to_view(u.puce[s_piece + 1], LV_ANIM_OFF);
@@ -1255,11 +1358,45 @@ void cameras_tic() {
     if (t - s_demande_ms >= kRedemanderMs) demander();
     // Le flux ouvert ne sert plus (autre vue, caméra sans vidéo, vidéo en pause) : fermé, et HA
     // arrête sa caméra. Une autre caméra en vidéo n'a pas à le fermer : le chargeur rouvre.
-    if (camera_flux_ouvert() && !(s_n > 0 && s_cam >= 0 && s_cam < s_n && video_voulue(s_cams[s_cam], t)))
+    if (camera_flux_ouvert() && !(s_n > 0 && s_cam >= 0 && s_cam < s_n && !s_cams[s_cam].locale && video_voulue(s_cams[s_cam], t)))
         camera_flux_fermer();
+    locale_synchro_flux();
     charger_suivante();
 }
 
 void cameras_hote_ha(const std::string& adresse) {
     ha_base_depuis_hote(adresse.c_str(), s_hote, sizeof(s_hote));
+}
+
+void cameras_locale_configurer(void (*image_unique)(), void (*flux_debut)(), void (*flux_fin)()) {
+    s_locale_image = image_unique;
+    s_locale_flux_debut = flux_debut;
+    s_locale_flux_fin = flux_fin;
+}
+
+void cameras_locale_jpeg_recu(const uint8_t* data, size_t n) {
+    if (!visible()) {
+        locale_synchro_flux();
+        return;
+    }
+    if (s_charge) return;   // décodeur occupé : on saute la frame sans accumuler de retard
+    if (locale_voulue()) {
+        if (camera_charge_decoder_jpeg(data, n)) {
+            s_charge = true;
+            s_en_cours = s_cam;
+            s_en_cours_mini = false;
+            s_en_cours_video = true;
+            attendre(kSondeVideoMs);
+        }
+    } else if (s_locale_attente_mini && en_mosaique()) {
+        const int loc = trouver_locale();
+        if (loc >= 0 && camera_charge_decoder_jpeg(data, n)) {
+            s_locale_attente_mini = false;
+            s_charge = true;
+            s_en_cours = loc;
+            s_en_cours_mini = true;
+            s_en_cours_video = false;
+            attendre(kSondeMs);
+        }
+    }
 }

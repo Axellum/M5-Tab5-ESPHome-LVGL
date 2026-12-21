@@ -93,3 +93,8 @@ void cameras_cadre_touche();
 // API : adresse du client « Home Assistant » (on_client_connected, tab5-api-logic.yaml),
 // base des chemins relatifs quand le blueprint n'en donne pas.
 void cameras_hote_ha(const std::string& adresse);
+// Caméra interne MIPI-CSI (tab5-camera-interne.yaml) : enregistre les commandes locales
+// (une image pour la mosaïque, flux continu en grand) sans passer par Home Assistant.
+void cameras_locale_configurer(void (*image_unique)(), void (*flux_debut)(), void (*flux_fin)());
+// Image JPEG reçue de la caméra interne (mipi_csi: on_image:). Ignorée hors affichage.
+void cameras_locale_jpeg_recu(const uint8_t* data, size_t n);

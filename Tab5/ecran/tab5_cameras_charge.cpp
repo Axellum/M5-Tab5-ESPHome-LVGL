@@ -71,6 +71,8 @@ Tampon s_sortie;
 CameraImage s_prete;     // décrit s_sortie quand l'état vaut PRETE
 // Flux vidéo : à la tâche pendant EN_COURS, à la boucle sinon (comme les tampons ci-dessus).
 bool s_flux_demande = false;           // le chargement lancé est une image de flux (pas une image fixe)
+bool s_memoire_demande = false;        // le chargement lancé est un JPEG déjà en mémoire (caméra interne)
+size_t s_memoire_n = 0;                // taille du JPEG copié dans s_jpeg_recu
 std::atomic<bool> s_flux_ouvert{false};   // s_http est un flux, déjà passé les en-têtes
 char s_flux_cle[kCameraUrlMax] = {};   // URL du flux ouvert, sans le jeton (jusqu'au « ? »)
 size_t s_flux_n = 0;                   // octets valides de s_jpeg_recu
@@ -405,6 +407,13 @@ void tache(void*) {
     for (;;) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
         const uint32_t t0 = ms();
+        if (s_memoire_demande) {
+            s_memoire_demande = false;
+            const bool ok = s_memoire_n > 0 && decoder(s_memoire_n);
+            if (ok) flux_bilan(0, ms() - t0);
+            poser(ok ? CameraCharge::PRETE : CameraCharge::ECHEC);
+            continue;
+        }
         if (s_flux_demande) {
             const size_t octets = flux_image();
             const uint32_t t1 = ms();
@@ -470,6 +479,20 @@ bool lancer(const char* url, bool flux) {
 bool camera_charge_lancer(const char* url) { return lancer(url, false); }
 
 bool camera_charge_lancer_flux(const char* url) { return lancer(url, true); }
+
+bool camera_charge_decoder_jpeg(const uint8_t* data, size_t n) {
+    if (data == nullptr || n == 0 || n > kJpegMax || camera_charge_etat() == CameraCharge::EN_COURS) return false;
+    if (!preparer()) return false;
+    if (s_flux_ouvert.load()) flux_fermer();
+    if (!tampon_au_moins(s_jpeg_recu, n, JPEG_DEC_ALLOC_INPUT_BUFFER, 0)) return false;
+    std::memcpy(s_jpeg_recu.p, data, n);
+    s_memoire_n = n;
+    s_memoire_demande = true;
+    s_flux_demande = false;
+    poser(CameraCharge::EN_COURS);
+    xTaskNotifyGive(s_tache);
+    return true;
+}
 
 bool camera_flux_ouvert() { return s_flux_ouvert.load(); }
 
@@ -592,6 +615,8 @@ bool camera_charge_lancer(const char* url) {
 bool camera_charge_lancer_flux(const char* url) { return camera_charge_lancer(url); }
 
 bool camera_flux_ouvert() { return false; }
+
+bool camera_charge_decoder_jpeg(const uint8_t*, size_t) { return false; }
 
 bool camera_flux_fermer() { return s_etat_hote != CameraCharge::EN_COURS; }
 

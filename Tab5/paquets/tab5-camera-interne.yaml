@@ -54,13 +54,26 @@ mipi_csi:
   # Formats SC202CS dans esp_cam_sensor 2.7.0 : 1280x720 (RAW8, défaut Kconfig)
   # ou 1600x1200 (RAW8/RAW10) ou 1600x900 (RAW10). 1280x720 limite la PSRAM
   # (RGB565 : ~1,8 Mio/tampon) et la bande passante CSI/JPEG.
+  # Test YUV422 (au lieu de RGB565) pour diagnostiquer la dominante magenta vue sur SC2356/SC202CS.
   resolution: ${ tab5_camera_resolution | default('1280x720') }
-  pixel_format: RGB565
+  pixel_format: YUV422
   jpeg_quality: 40
   framerate: 10 fps
   # Pas d'encodage JPEG hors demande HA / flux (la capture V4L2/ISP reste active).
   idle_framerate: 0 fps
   frame_buffer_count: 2
+  on_image:
+    - lambda: 'cameras_locale_jpeg_recu(image.data, image.length);'
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            cameras_locale_configurer(
+                [] { id(tab5_camera_sc2356).request_image(esphome::camera::WEB_REQUESTER); },
+                [] { id(tab5_camera_sc2356).start_stream(esphome::camera::WEB_REQUESTER); },
+                [] { id(tab5_camera_sc2356).stop_stream(esphome::camera::WEB_REQUESTER); });
 
 # ----------------------------------------------------------------------------
 # Option future : serveur RTSP intégré (ESPHome 2026.12.2).

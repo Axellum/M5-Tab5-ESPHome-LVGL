@@ -68,6 +68,9 @@ bool camera_charge_lancer(const char* url);
 bool camera_charge_lancer_flux(const char* url);
 // Un flux est-il ouvert (connexion à HA gardée) ?
 bool camera_flux_ouvert();
+// Décode un JPEG déjà en mémoire (caméra interne MIPI-CSI, zéro réseau) dans la tâche
+// de décodage matériel, avec le même contrat LIBRE → EN_COURS → PRETE / ECHEC.
+bool camera_charge_decoder_jpeg(const uint8_t* data, size_t n);
 // Ferme le flux ouvert, et avec lui le travail de HA pour la caméra. Faux pendant EN_COURS
 // (rien n'est fait : l'appelant réessaie à la fin du chargement).
 bool camera_flux_fermer();
