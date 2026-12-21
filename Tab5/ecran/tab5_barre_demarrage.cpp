@@ -60,7 +60,7 @@ uint16_t* allouer(size_t pixels) {
 
 void envoyer(const barre::Rect& r, const uint16_t* pixels) {
     g_barre.ecran->draw_pixels_at(r.x, r.y, r.l, r.h, reinterpret_cast<const uint8_t*>(pixels),
-                                  esphome::display::COLOR_ORDER_RGB, esphome::display::COLOR_BITNESS_565, false);
+                                  esphome::display::COLOR_BITNESS_565, false);
 }
 
 void dessiner(int remplis) {

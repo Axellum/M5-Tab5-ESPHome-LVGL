@@ -11,6 +11,7 @@
 
 esp32:
   board: esp32-p4-evboard
+  cpu_frequency: 360MHz
   flash_size: 16MB
   framework:
     type: esp-idf
@@ -49,8 +50,6 @@ esp32:
       # répondre pendant l'effacement de la flash, sans essai séparé. Une fenêtre à 64 Ko
       # a reçu des OTA normalement le 25/09/2026.
       CONFIG_SPI_FLASH_YIELD_DURING_ERASE: "y"   # AXE7: Evite gel CPU pendant effacement flash OTA
-      CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_360: "y"
-      CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ: "360"
       CONFIG_ESP_TASK_WDT_TIMEOUT_S: "15"         # AXE7: WDT 15s (boot long possible si reseau lent)
       # Autorise EXT_RAM_BSS_ATTR : les tampons froids des jeux (historiques, piles
       # d'annulation) vivent en PSRAM au lieu de la RAM interne. Vérifié dans le .map le

@@ -9,7 +9,7 @@ import os
 import re
 
 import yaml
-from tests.commun import lire as _lire
+from tests.commun import ChargeurSansBalises, lire as _lire
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
@@ -124,3 +124,13 @@ def test_rendu_compile_une_fois_et_partage_le_programme():
     assert "esphome compile" not in rendu
     assert any(e.get("with", {}).get("name") == "rendu-programme" for e in jobs["rendu"]["steps"])
     assert 'chmod +x "$prog"' in rendu  # un artefact perd le bit d'exécution
+
+
+def test_switch_decors_galerie_correspond_au_yaml():
+    """SWITCH_DECORS de capturer.py doit désigner exactement le switch tab5_theme_decors."""
+    capturer = _lire("tools", "rendu", "capturer.py")
+    correspondance = re.search(r'^SWITCH_DECORS = "([^"]+)"$', capturer, re.M)
+    assert correspondance, "SWITCH_DECORS absent de tools/rendu/capturer.py"
+    themes = yaml.load(_lire("Tab5", "paquets", "tab5-themes.yaml"), Loader=ChargeurSansBalises)
+    switch = next(s for s in themes["switch"] if s["id"] == "tab5_theme_decors")
+    assert switch["name"] == correspondance.group(1)
