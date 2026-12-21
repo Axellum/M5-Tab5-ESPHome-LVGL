@@ -39,11 +39,13 @@ std::string journal_boot_count();   // démarrages depuis le dernier envoi
 std::string journal_report_text();  // lignes en attente, une par ligne
 void journal_mark_delivered();      // vide le journal (et sa copie NVS)
 
-// Événement vers Home Assistant SEULEMENT, et seulement quand HA l'écoute (17/10/2026) :
-// envoyé à chaque client « Home Assistant » abonné aux actions ; faux, et rien d'envoyé,
-// si aucun ne l'est encore. À rappeler jusqu'au vrai (wait_until). `homeassistant.event`
-// part vers tout client abonné aux actions, après une garde `api.connected` vraie dès qu'UN
-// client est abonné aux états : un outil aioesphomeapi passé avant HA la levait, et
-// l'événement était jeté (« dropped; client has not subscribed to actions (yet) »), aux
-// 10 redémarrages de la nuit du 16/10/2026.
+// Client « Home Assistant » synchronisé (api: on_client_synced:, ESPHome 2026.12+) :
+// faux à la connexion (on_client_connected), vrai une fois la synchro et les états initiaux
+// envoyés. Utilisé par ha_evenement_envoyer().
+void ha_client_synchro(bool synchro);
+
+// Événement vers Home Assistant SEULEMENT, et seulement quand HA est synchronisé et écoute
+// les actions (2026.12+, on_client_synced + APIServer::send_homeassistant_action()).
+// Retourne faux, sans rien envoyer, tant qu'aucun client « Home Assistant » n'est synchronisé
+// ou abonné aux actions (réessai espacé de 200 ms au plus pour éviter le spam de logs).
 bool ha_evenement_envoyer(const char* evenement);

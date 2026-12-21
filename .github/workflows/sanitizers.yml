@@ -89,12 +89,6 @@ jobs:
           g++ -O1 $SAN_CC tools/sanitizers/temoin.cpp $SAN_LD -o "$RUNNER_TEMP/temoin"
           "$RUNNER_TEMP/temoin" > "$RUNNER_TEMP/temoin.log" 2>&1
           python tools/sanitizers/rapports.py --temoin "$RUNNER_TEMP/temoin.log"
-      # Plateforme `native` et outils de PlatformIO (même clé que la tâche « compiler » de
-      # rendu-host.yml) : leur téléchargement prend parfois plusieurs minutes.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.platformio
-          key: pio-host-${{ steps.version.outputs.esphome }}
       - name: Compiler la tablette virtuelle avec ASan + UBSan
         env:
           TZ: Europe/Paris
@@ -107,7 +101,6 @@ jobs:
           code=$?
           set -e
           if [ "$code" -ne 0 ]; then tail -n 80 build.log; exit "$code"; fi
-          grep -q -F '[sanitizers]' build.log || { echo "::error::script PlatformIO des sanitizers non lancé"; exit 1; }
           prog=$(find .esphome/build/tab5-rendu -name program -type f | head -n 1)
           asan=$(nm "$prog" | grep -c __asan_report || true)
           flot=$(nm "$prog" | grep -c __ubsan_handle_float_cast_overflow || true)

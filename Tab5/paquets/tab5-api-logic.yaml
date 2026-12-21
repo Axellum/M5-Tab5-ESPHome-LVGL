@@ -65,6 +65,14 @@ api:
   # l'automation ne laisse passer tab5_connected que si la liaison est `on` depuis moins
   # de 3 min — vrai ici.
   on_client_connected:
+    # Marquer la synchro HA à faux dès la connexion (remis à vrai par on_client_synced,
+    # ESPHome 2026.12+) pour que ha_evenement_envoyer() attende les abonnements et les
+    # états initiaux avant d'émettre esphome.tab5_connected.
+    - if:
+        condition:
+          lambda: 'return client_info.find("Home Assistant") != std::string::npos;'
+        then:
+          - lambda: 'ha_client_synchro(false);'
     - if:
         condition:
           lambda: 'return id(boot_complete) && client_info.find("Home Assistant") != std::string::npos;'
@@ -90,6 +98,15 @@ api:
           # Popup Caméras (ADR-0049) : l'adresse de HA, base des images (« http://IP:8123 »)
           # quand le blueprint n'en donne pas.
           - lambda: 'cameras_hote_ha(client_address);'
+
+  # ESPHome 2026.12+ : déclenché après l'envoi de la liste des entités, des états initiaux
+  # (dont sensor.tab5_action_prefix) et la vidange du batch.
+  on_client_synced:
+    - if:
+        condition:
+          lambda: 'return client_info.find("Home Assistant") != std::string::npos;'
+        then:
+          - lambda: 'ha_client_synchro(true);'
 
   services:
 

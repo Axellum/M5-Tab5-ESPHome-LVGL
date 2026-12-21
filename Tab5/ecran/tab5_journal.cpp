@@ -141,6 +141,7 @@ Journal s_j __attribute__((section(".noinit")));
 bool s_session = false;         // .bss : faux à chaque démarrage
 bool s_copie_en_nvs = false;    // une copie non vide attend en NVS
 bool s_ha_vu = false;           // HA joint au moins une fois depuis le démarrage
+bool s_ha_synchro = false;      // client « Home Assistant » synchronisé (on_client_synced)
 uint32_t s_wifi_absent_depuis = 0;
 uint32_t s_derniere_copie = 0;
 uint16_t s_nb_copie = 0xFFFF;
@@ -484,26 +485,40 @@ void journal_mark_delivered() {
 #endif
 }
 
+void ha_client_synchro(bool synchro) { s_ha_synchro = synchro; }
+
 bool ha_evenement_envoyer(const char* evenement) {
 #ifdef USE_API_HOMEASSISTANT_SERVICES
+    if (!s_ha_synchro) return false;
     auto* api = esphome::api::global_api_server;
     if (api == nullptr) return false;
-    esphome::api::HomeassistantActionRequest evt;
-    // Type du champ selon ESPHome : StringRef jusqu'à 2026.10, ProgmemStringRef (constructeur
-    // explicite depuis un StringRef) depuis 2026.11 (esphome#20425). decltype couvre les deux.
-    evt.service = decltype(evt.service)(esphome::StringRef(evenement));
-    evt.is_event = true;
-    bool envoye = false;
+    bool ha_present = false;
     for (const auto& client : api->active_clients()) {
         // Nom donné par le client à la connexion : « Home Assistant 2026.x » pour HA,
         // « ESPHome Logs », ou ce que choisit un outil (même filtre que on_client_connected).
         const char* nom = client->get_name();
-        if (nom == nullptr || std::strstr(nom, "Home Assistant") == nullptr) continue;
-        envoye |= client->send_homeassistant_action(evt);
+        if (nom != nullptr && std::strstr(nom, "Home Assistant") != nullptr) {
+            ha_present = true;
+            break;
+        }
     }
+    if (!ha_present) return false;
+    // En ESPHome 2026.12+, APIConnection::send_homeassistant_action() ne vérifie plus
+    // service_call_subscription : c'est APIServer::send_homeassistant_action() qui le fait
+    // et retourne false si aucun client n'est abonné aux actions.
+    static uint32_t s_dernier_essai_ms = 0;
+    const uint32_t maintenant = esphome::millis();
+    if (s_dernier_essai_ms != 0 && (maintenant - s_dernier_essai_ms) < 200) return false;
+    s_dernier_essai_ms = maintenant;
+    esphome::api::HomeassistantActionRequest evt;
+    evt.service = decltype(evt.service)(esphome::StringRef(evenement));
+    evt.is_event = true;
+    const bool envoye = api->send_homeassistant_action(evt);
+    if (envoye) s_dernier_essai_ms = 0;
     return envoye;
 #else
     (void) evenement;
+    (void) s_ha_synchro;
     return false;
 #endif
 }

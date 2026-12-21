@@ -121,19 +121,21 @@ def test_rapport_connu_affiche_sans_echec(tmp_path, capsys):
     assert rapports.main() == 0, "le témoin positif compte tous les rapports"
 
 
-def test_variante_branche_le_script_sous_esphome():
+def test_variante_injecte_les_drapeaux_sous_esphome():
+    drapeaux = ["-fsanitize=address,undefined", "-g"]
     source = "substitutions:\n  a: b\nesphome:\n  name: tab5-rendu\n"
-    texte = variante.variante(source, Path("/depot/tools/sanitizers/pio_drapeaux.py"))
-    assert "esphome:\n  platformio_options:\n    extra_scripts:\n      - pre:/depot/tools/sanitizers/pio_drapeaux.py\n  name: tab5-rendu\n" in texte
-    # Un platformio_options déjà là : le script va dessous, pas dans une seconde clé.
-    deja = "esphome:\n  name: tab5-rendu\n  platformio_options:\n    build_flags:\n      - -DX=1\nlogger:\n"
-    texte = variante.variante(deja, Path("/depot/tools/sanitizers/pio_drapeaux.py"))
-    assert texte.count("platformio_options:") == 1
-    assert "  platformio_options:\n    extra_scripts:\n      - pre:/depot/tools/sanitizers/pio_drapeaux.py\n" \
-        "    build_flags:\n" in texte
-    # Sur le vrai fichier : le bloc existe, sinon le job compilerait sans sanitizers.
-    vrai = variante.variante(variante.SOURCE.read_text(encoding="utf-8"))
-    assert "extra_scripts" in vrai and vrai.count("\n  platformio_options:\n") == 1
+    texte = variante.variante(source, drapeaux)
+    assert "esphome:\n  build_flags:\n    - -fsanitize=address,undefined\n    - -g\n  name: tab5-rendu\n" in texte
+    # Un build_flags déjà là : les drapeaux vont dessous, pas dans une seconde clé.
+    deja = "esphome:\n  name: tab5-rendu\n  build_flags:\n    - -DX=1\nlogger:\n"
+    texte = variante.variante(deja, drapeaux)
+    assert texte.count("build_flags:") == 1
+    assert "  build_flags:\n    - -fsanitize=address,undefined\n    - -g\n    - -DX=1\n" in texte
+    # Sur le vrai fichier : une seule clé build_flags, plus de platformio_options.
+    vrai = variante.variante(variante.SOURCE.read_text(encoding="utf-8"), drapeaux)
+    assert vrai.count("\n  build_flags:\n") == 1
+    assert "    - -fsanitize=address,undefined\n" in vrai
+    assert "platformio_options" not in vrai
 
 
 def test_cas_cibles_au_contrat_du_firmware():
