@@ -82,10 +82,10 @@ def test_codes_de_sortie(tmp_path):
         assert rapports.main() == attendu, (fichiers, temoin)
 
 
-# Rapport réel du job sanitizers du 09/10/2026 (run 37979465496, popup Réveil).
-ROULEAU = """.piolibdeps/tab5-rendu/lvgl/src/widgets/roller/lv_roller.c:598:46: runtime error: left shift of negative value -4712
-    #0 0x55c3 in draw_main .piolibdeps/tab5-rendu/lvgl/src/widgets/roller/lv_roller.c:598
-    #1 0x55c4 in lv_roller_event .piolibdeps/tab5-rendu/lvgl/src/widgets/roller/lv_roller.c:509
+# Rapport réel du job sanitizers (popup Réveil ; ligne 598 en LVGL 9.5.0, 630 en LVGL 9.6.0).
+ROULEAU = """.piolibdeps/tab5-rendu/lvgl/src/widgets/roller/lv_roller.c:630:46: runtime error: left shift of negative value -4712
+    #0 0x55c3 in draw_main .piolibdeps/tab5-rendu/lvgl/src/widgets/roller/lv_roller.c:630
+    #1 0x55c4 in lv_roller_event .piolibdeps/tab5-rendu/lvgl/src/widgets/roller/lv_roller.c:522
 """
 
 
@@ -106,7 +106,7 @@ def test_rapport_connu_affiche_sans_echec(tmp_path, capsys):
     assert rapports.connu(bloc) is not None
     # Une autre valeur : la même ligne connue ; une autre ligne, un autre genre : inconnus.
     assert rapports.connu(bloc.replace("-4712", "-12")) is not None
-    assert rapports.connu(bloc.replace("598:46", "599:46")) is None
+    assert rapports.connu(bloc.replace("630:46", "631:46")) is None
     assert rapports.connu(bloc.replace("left shift of negative value", "signed integer overflow:")) is None
     seul, mixte = tmp_path / "seul.log", tmp_path / "mixte.log"
     seul.write_text(ROULEAU, encoding="utf-8")
@@ -114,7 +114,7 @@ def test_rapport_connu_affiche_sans_echec(tmp_path, capsys):
     sys.argv = ["rapports.py", str(seul)]
     assert rapports.main() == 0
     sortie = capsys.readouterr().out
-    assert "1 connu(s) (amont)" in sortie and "connu, amont : LVGL 9.5.0" in sortie and "lv_roller.c:598" in sortie
+    assert "1 connu(s) (amont)" in sortie and "connu, amont : LVGL 9.6.0" in sortie and "lv_roller.c:630" in sortie
     sys.argv = ["rapports.py", str(mixte)]
     assert rapports.main() == 1, "un rapport inconnu à côté d'un connu fait toujours échouer"
     sys.argv = ["rapports.py", "--temoin", str(seul)]
