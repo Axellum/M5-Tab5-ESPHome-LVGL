@@ -24,6 +24,7 @@ def test_camera_interne_entites_et_gardes():
     ):
         assert f"id: {ident}" in cfg, ident
     assert "pixel_format: YUV422" in cfg
+    assert "default('5 fps')" in cfg
     assert "idle_framerate: 0 fps" in cfg
     assert "economie_sur_batterie()" in cfg
     assert "id(tab5_nuit_ecran).state" in cfg

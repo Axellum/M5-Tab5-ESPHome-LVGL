@@ -58,7 +58,8 @@ mipi_csi:
   resolution: ${ tab5_camera_resolution | default('1280x720') }
   pixel_format: YUV422
   jpeg_quality: ${ tab5_camera_jpeg_quality | default('40') }
-  framerate: ${ tab5_camera_framerate | default('10 fps') }
+  # 5 ips par défaut (au lieu de 10) : réduit la charge CSI/JPEG et l'échauffement du P4.
+  framerate: ${ tab5_camera_framerate | default('5 fps') }
   # Pas d'encodage JPEG hors demande HA / flux / analyse de mouvement.
   idle_framerate: 0 fps
   frame_buffer_count: 2
