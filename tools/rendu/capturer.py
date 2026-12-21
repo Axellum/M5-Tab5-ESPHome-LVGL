@@ -93,6 +93,7 @@ ATTENTE_RETOUR = 1.0
 ATTENTE_BASCULE = 1.0
 SELECT_MODE_THEME = "Clair ou sombre"
 SELECT_THEME = "Thème"
+SWITCH_DECORS = "Décors des thèmes"
 # Les modes par leur nom français (arguments, noms des captures « theme-<fichier>-sombre »,
 # rendu-host.yml) ; l'option envoyée au select est celle de son INDEX dans la liste de la
 # tablette : « Dark », « Light », « Auto » depuis le 24/10/2026 (ADR-0070), « Sombre »,
@@ -186,11 +187,12 @@ class Rendu:
 
     def __init__(self, client, entites, services, dossier: Path, suffixe: str,
                  bascule: str | None = None):
-        from aioesphomeapi import SelectInfo, TextSensorInfo
+        from aioesphomeapi import SelectInfo, SwitchInfo, TextSensorInfo
 
         self.client = client
         self.services = {s.name: s for s in services}
         self.selects = {e.name: e for e in entites if isinstance(e, SelectInfo)}
+        self.switches = {e.name: e for e in entites if isinstance(e, SwitchInfo)}
         self.dossier = dossier
         self.suffixe = suffixe
         self.bascule = bascule
@@ -218,6 +220,13 @@ class Rendu:
         if select == SELECT_MODE_THEME and option in INDEX_MODE_THEME and option not in info.options:
             option = info.options[INDEX_MODE_THEME[option]]
         self.client.select_command(info.key, option)
+
+    def basculer(self, nom: str, etat: bool) -> bool:
+        info = self.switches.get(nom)
+        if info is None:
+            return False
+        self.client.switch_command(info.key, etat)
+        return True
 
     async def capturer(self, nom: str) -> None:
         fichier = f"{nom}-{self.suffixe}" if self.suffixe else nom
@@ -314,6 +323,10 @@ async def capturer(hote: str, dossier: Path, suffixe: str, puis_langue: str | No
             await asyncio.sleep(3.0)
             return []
         if galerie or galerie_un or preparer:
+            # Coupe les décors festifs animés (PRNG semé par lv_tick_get()) pour que les
+            # captures à chaud et à froid des 11 thèmes festifs soient identiques au pixel.
+            if rendu.basculer(SWITCH_DECORS, False):
+                await asyncio.sleep(0.2)
             if not preparer:
                 await rendu.appeler("tab5_maj_zones", absentes=build_zones_absentes(frozenset()))
                 await _pousser_scene(client, rendu.services, SCENES[0], frozenset())
