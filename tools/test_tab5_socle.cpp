@@ -36,6 +36,7 @@
  */
 #include "tab5_barre.h"
 #include "tab5_batterie.h"
+#include "tab5_camera_mouvement.h"
 #include "tab5_champs.h"
 #include "tab5_core.h"
 #include "tab5_creneau.h"
@@ -1138,6 +1139,129 @@ static void test_plages_charge() {
     expect(n == 1 && p[0].fin == 24, "plages : au-delà de 24 valeurs, le reste est ignoré");
 }
 
+// ── Réduction RGB565 et détecteur de mouvement 16×9 (tab5_camera_mouvement.h) ──
+static uint16_t rgb565_de(uint8_t r, uint8_t g, uint8_t b) {
+    return static_cast<uint16_t>(((r & 0xF8u) << 8) | ((g & 0xFCu) << 3) | (b >> 3));
+}
+
+static void remplir_rgb565(std::vector<uint8_t>& buf, int l, int h, int x0, int y0, int x1, int y1,
+                           uint8_t r, uint8_t g, uint8_t b) {
+    const uint16_t v = rgb565_de(r, g, b);
+    for (int y = y0; y < y1 && y < h; y++) {
+        for (int x = x0; x < x1 && x < l; x++) {
+            const size_t off = (static_cast<size_t>(y) * static_cast<size_t>(l) + static_cast<size_t>(x)) * 2u;
+            buf[off] = static_cast<uint8_t>(v & 0xFFu);
+            buf[off + 1] = static_cast<uint8_t>(v >> 8);
+        }
+    }
+}
+
+static void test_camera_mouvement() {
+    // 1. Taille cible homothétique et paire, sans agrandir.
+    auto t = camera_local::taille_ajustee(1280, 720, 960, 540);
+    expect(t.largeur == 960 && t.hauteur == 540, "camera : 1280x720 -> 960x540");
+    t = camera_local::taille_ajustee(1280, 720, 480, 270);
+    expect(t.largeur == 480 && t.hauteur == 270, "camera : 1280x720 -> 480x270");
+    t = camera_local::taille_ajustee(1280, 720, 720, 405);
+    expect(t.largeur == 720 && t.hauteur == 404, "camera : dimensions paires (720x404)");
+    t = camera_local::taille_ajustee(640, 360, 960, 540);
+    expect(t.largeur == 640 && t.hauteur == 360, "camera : pas d'agrandissement");
+    t = camera_local::taille_ajustee(0, 720, 960, 540);
+    expect(t.largeur == 0 && t.hauteur == 0, "camera : dimensions nulles -> 0x0");
+
+    // 2. Réduction RGB565 en place (moitié gauche noire, moitié droite blanche).
+    const int sl = 32, sh = 18;
+    std::vector<uint8_t> img(static_cast<size_t>(sl) * static_cast<size_t>(sh) * 2u, 0);
+    remplir_rgb565(img, sl, sh, sl / 2, 0, sl, sh, 255, 255, 255);
+    expect(camera_local::reduire_rgb565_en_place(img.data(), sl, sh, sl * 2, 16, 10),
+           "camera : réduction en place valide");
+    expect(!camera_local::reduire_rgb565_en_place(img.data(), 16, 10, 32, 32, 10),
+           "camera : agrandissement en place refusé");
+    const uint16_t px_g = static_cast<uint16_t>(img[0]) | (static_cast<uint16_t>(img[1]) << 8);
+    const uint16_t px_d = static_cast<uint16_t>(img[15 * 2]) | (static_cast<uint16_t>(img[15 * 2 + 1]) << 8);
+    expect(px_g == 0 && px_d == 0xFFFFu, "camera : pixels gauche noir / droite blanc préservés");
+
+    // 3. Extraction de la grille 16×9 de luminance.
+    std::vector<uint8_t> scene(static_cast<size_t>(sl) * static_cast<size_t>(sh) * 2u, 0);
+    remplir_rgb565(scene, sl, sh, sl / 2, 0, sl, sh, 255, 255, 255);
+    uint8_t grille[camera_local::kGrilleN] = {};
+    camera_local::extraire_grille_luma_rgb565(scene.data(), sl, sh, sl * 2, grille);
+    expect(grille[0] == 0 && grille[15] >= 250, "camera : grille luma noir=0, blanc>=250");
+
+    // 4. DetecteurMouvement : initialisation, scène fixe, dérive lumineuse, saut brutal.
+    camera_local::DetecteurMouvement det;
+    camera_local::ConfigMouvement cfg{};
+    uint8_t base[camera_local::kGrilleN];
+    uint8_t cadre[camera_local::kGrilleN];
+    std::memset(base, 80, sizeof(base));
+    auto r = det.evaluer(base, 1000, cfg);
+    expect(!r.actif && !r.declenche, "mouvement : initialisation sans déclenchement");
+
+    r = det.evaluer(base, 2000, cfg);
+    expect(!r.actif && !r.declenche && r.score_pct == 0, "mouvement : scène fixe = 0");
+
+    // Dérive uniforme d'exposition (+15 partout) : aucun faux positif.
+    std::memset(cadre, 95, sizeof(cadre));
+    r = det.evaluer(cadre, 3000, cfg);
+    expect(!r.actif && !r.declenche, "mouvement : dérive lumineuse uniforme ignorée");
+
+    // Saut lumineux global brutal (+60 partout) : ré-ancrage masqué, pas d'alerte.
+    std::memset(cadre, 155, sizeof(cadre));
+    r = det.evaluer(cadre, 4000, cfg);
+    expect(!r.actif && !r.declenche && r.masque, "mouvement : saut global brutal masqué");
+
+    // Garde obscurité : moyenne sous luma_min (12), même avec motif local contrasté.
+    std::memset(cadre, 4, sizeof(cadre));
+    for (int i = 0; i < 10; i++) cadre[i] = 40;
+    r = det.evaluer(cadre, 5000, cfg);
+    expect(!r.actif && !r.declenche && r.trop_sombre, "mouvement : obscurité ignorée");
+
+    // Masquage temporaire après changement de rétroéclairage.
+    det.reinitialiser();
+    det.evaluer(base, 1000, cfg);
+    det.ignorer_pendant(2000, 2500);  // jusqu'à 4500
+    std::memcpy(cadre, base, sizeof(cadre));
+    for (int i = 0; i < 12; i++) cadre[i] = 180;
+    r = det.evaluer(cadre, 3000, cfg);
+    expect(!r.actif && !r.declenche && r.masque, "mouvement : masquage rétroéclairage actif");
+    // Ne raccourcit jamais un masquage déjà plus long.
+    det.ignorer_pendant(3200, 100);
+    r = det.evaluer(cadre, 4000, cfg);
+    expect(!r.actif && !r.declenche && r.masque, "mouvement : masquage non raccourci");
+
+    // Détection localisée, maintien 15 s puis extinction.
+    det.reinitialiser();
+    det.evaluer(base, 1000, cfg);
+    std::memcpy(cadre, base, sizeof(cadre));
+    for (int i = 0; i < 12; i++) cadre[i] = 180;
+    r = det.evaluer(cadre, 2000, cfg);
+    expect(r.declenche && r.actif && r.score_pct > 0, "mouvement : zone locale détectée");
+    expect(det.tic_maintien(16999, cfg.maintien_ms), "mouvement : maintien actif avant 15 s");
+    expect(!det.tic_maintien(17000, cfg.maintien_ms), "mouvement : maintien expiré à 15 s");
+
+    // Monotonie de la sensibilité : une petite variation qui ne passe pas à 10 passe à 100.
+    camera_local::DetecteurMouvement det_bas, det_haut;
+    camera_local::ConfigMouvement cfg_bas{}, cfg_haut{};
+    cfg_bas.sensibilite = 10;
+    cfg_haut.sensibilite = 100;
+    det_bas.evaluer(base, 1000, cfg_bas);
+    det_haut.evaluer(base, 1000, cfg_haut);
+    std::memcpy(cadre, base, sizeof(cadre));
+    for (int i = 0; i < 4; i++) cadre[i] = 100;  // 4 cellules à +20
+    const auto rb = det_bas.evaluer(cadre, 2000, cfg_bas);
+    const auto rh = det_haut.evaluer(cadre, 2000, cfg_haut);
+    expect(!rb.declenche && rh.declenche, "mouvement : sensibilité 100 plus sensible que 10");
+
+    // Rebouclage uint32_t de millis().
+    det.reinitialiser();
+    det.evaluer(base, 0xFFFFFF00u, cfg);
+    det.ignorer_pendant(0xFFFFFF00u, 2500);
+    std::memcpy(cadre, base, sizeof(cadre));
+    for (int i = 0; i < 12; i++) cadre[i] = 180;
+    r = det.evaluer(cadre, 500u, cfg);
+    expect(!r.declenche && r.masque, "mouvement : rebouclage millis() pendant masquage");
+}
+
 int main() {
     setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);  // Europe/Paris, comme le firmware
     tzset();
@@ -1163,6 +1287,7 @@ int main() {
     test_flux_mjpeg();
     test_creneau();
     test_plages_charge();
+    test_camera_mouvement();
 
     std::printf("=== %s (%d OK, %d FAIL) ===\n", g_fail ? "FAILED" : "ALL PASSED", g_ok, g_fail);
     return g_fail ? 1 : 0;

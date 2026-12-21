@@ -70,6 +70,7 @@
  *       contrat avec le blueprint, la démo (tools/demo/) et le rendu (tools/rendu/).
  */
 #include "tab5_internal.h"
+#include "tab5_camera_mouvement.h"
 #include "tab5_cameras_charge.h"
 #include "tab5_parse.h"
 #include "lvgl.h"
@@ -153,6 +154,8 @@ constexpr int kSondeFermeMs = 1000;   // chargement en cours, popup fermé (lib�
 // est peinte, au plus toutes les kVideoMs (l'écran ne suit pas plus vite : le rendu d'une
 // image pleine prend à lui seul une soixantaine de millisecondes).
 constexpr uint32_t kVideoMs = 50;
+constexpr uint32_t kLocaleVideoMs = 200;  // aperçu local : 5 ips max pour garder l'API HA fluide
+constexpr uint32_t kMasqueEcranMs = 2500; // ignore les images juste après bascule du rétroéclairage
 constexpr int kSondeVideoMs = 10;     // chargement vidéo en cours : une image arrive vite, ne pas la faire attendre
 // Échecs de suite de la vidéo d'une caméra : images fixes pendant 1 min, puis 5 min, puis
 // 30 min avant un nouvel essai (un flux refusé coûte un ffmpeg à HA). Remis à zéro par une
@@ -242,6 +245,13 @@ void (*s_locale_flux_debut)() = nullptr;
 void (*s_locale_flux_fin)() = nullptr;
 bool s_locale_flux_actif = false;
 bool s_locale_attente_mini = false;
+bool s_locale_apercu_actif = true;
+uint32_t s_locale_derniere_ms = 0;
+bool s_mvt_demande = false;
+bool s_mvt_ecran_connu = false;
+bool s_mvt_ecran_precedent = true;
+uint8_t s_mvt_dernier_score = 0;
+camera_local::DetecteurMouvement s_mvt_detecteur;
 
 uint32_t maintenant_ms() { return esphome::millis(); }
 bool passe(uint32_t ms, uint32_t t) { return static_cast<int32_t>(t - ms) >= 0; }
@@ -286,7 +296,8 @@ int nombre_filtre() {
 bool en_mosaique() { return s_mosaique && nombre_filtre() >= 2; }
 
 bool locale_disponible() {
-    return s_locale_image != nullptr && s_locale_flux_debut != nullptr && s_locale_flux_fin != nullptr;
+    return s_locale_apercu_actif && s_locale_image != nullptr && s_locale_flux_debut != nullptr &&
+           s_locale_flux_fin != nullptr;
 }
 
 int trouver_locale() {
@@ -296,7 +307,7 @@ int trouver_locale() {
 }
 
 bool locale_voulue() {
-    return visible() && s_cam >= 0 && s_cam < s_n && s_cams[s_cam].locale && !en_mosaique();
+    return s_locale_apercu_actif && visible() && s_cam >= 0 && s_cam < s_n && s_cams[s_cam].locale && !en_mosaique();
 }
 
 void locale_synchro_flux() {
@@ -1374,29 +1385,104 @@ void cameras_locale_configurer(void (*image_unique)(), void (*flux_debut)(), voi
     s_locale_flux_fin = flux_fin;
 }
 
+void cameras_locale_apercu_actif(bool actif) {
+    s_locale_apercu_actif = actif;
+    locale_synchro_flux();
+}
+
 void cameras_locale_jpeg_recu(const uint8_t* data, size_t n) {
-    if (!visible()) {
-        locale_synchro_flux();
-        return;
-    }
-    if (s_charge) return;   // décodeur occupé : on saute la frame sans accumuler de retard
-    if (locale_voulue()) {
-        if (camera_charge_decoder_jpeg(data, n)) {
+    if (visible() && locale_voulue()) {
+        const uint32_t now = maintenant_ms();
+        if (!s_charge && (now - s_locale_derniere_ms) >= kLocaleVideoMs &&
+            camera_charge_decoder_jpeg(data, n, kImageL, kImageH)) {
+            s_locale_derniere_ms = now;
             s_charge = true;
             s_en_cours = s_cam;
             s_en_cours_mini = false;
             s_en_cours_video = true;
             attendre(kSondeVideoMs);
         }
-    } else if (s_locale_attente_mini && en_mosaique()) {
-        const int loc = trouver_locale();
-        if (loc >= 0 && camera_charge_decoder_jpeg(data, n)) {
-            s_locale_attente_mini = false;
-            s_charge = true;
-            s_en_cours = loc;
-            s_en_cours_mini = true;
-            s_en_cours_video = false;
-            attendre(kSondeMs);
+        return;
+    }
+    if (visible() && s_locale_attente_mini && en_mosaique()) {
+        if (!s_charge) {
+            const int loc = trouver_locale();
+            if (loc >= 0 && camera_charge_decoder_jpeg(data, n, kVignetteL, kVignetteH)) {
+                s_locale_attente_mini = false;
+                s_charge = true;
+                s_en_cours = loc;
+                s_en_cours_mini = true;
+                s_en_cours_video = false;
+                attendre(kSondeMs);
+            }
+        }
+        return;
+    }
+    if (!visible()) locale_synchro_flux();
+    if (s_mvt_demande) {
+        s_mvt_demande = false;
+        if (!s_charge) camera_charge_analyser_mouvement(data, n);
+    }
+}
+
+EtatCameraMouvement cameras_mouvement_tic(bool active, bool sur_batterie, bool ecran_allume, bool nuit_active,
+                                          bool reveil_autorise, int sensibilite) {
+    EtatCameraMouvement out{};
+    const uint32_t now = maintenant_ms();
+    if (!s_mvt_ecran_connu) {
+        s_mvt_ecran_connu = true;
+        s_mvt_ecran_precedent = ecran_allume;
+    } else if (ecran_allume != s_mvt_ecran_precedent) {
+        s_mvt_ecran_precedent = ecran_allume;
+        s_mvt_detecteur.ignorer_pendant(now, kMasqueEcranMs);
+    }
+
+    if (!active || sur_batterie) {
+        if (s_mvt_detecteur.initialise || s_mvt_detecteur.actif) {
+            s_mvt_detecteur.reinitialiser();
+        }
+        s_mvt_demande = false;
+        s_mvt_dernier_score = 0;
+        return out;
+    }
+
+    camera_local::ConfigMouvement cfg{};
+    cfg.sensibilite = sensibilite;
+    cfg.masque_ms = kMasqueEcranMs;
+
+    uint8_t grille[camera_local::kGrilleN];
+    if (camera_charge_prendre_grille(grille)) {
+        const bool avant = s_mvt_detecteur.actif;
+        const auto r = s_mvt_detecteur.evaluer(grille, now, cfg);
+        s_mvt_dernier_score = r.score_pct;
+        if (r.actif != avant) {
+            ESP_LOGI("tab5.cameras", "mouvement caméra : %s (score %u %%, luma %u)", r.actif ? "détecté" : "fin",
+                     static_cast<unsigned>(r.score_pct), static_cast<unsigned>(r.luma_moy));
+        }
+        if (r.declenche && reveil_autorise) {
+            if (!ecran_allume && !nuit_active) {
+                out.reveiller_ecran = true;
+                s_mvt_detecteur.ignorer_pendant(now, cfg.masque_ms);
+            } else if (ecran_allume) {
+                out.maintenir_activite = true;
+            }
+        }
+    } else {
+        const bool avant = s_mvt_detecteur.actif;
+        const bool apres = s_mvt_detecteur.tic_maintien(now, cfg.maintien_ms);
+        if (avant && !apres) {
+            s_mvt_dernier_score = 0;
+            ESP_LOGI("tab5.cameras", "mouvement caméra : fin");
         }
     }
+
+    if (!s_locale_flux_actif && !s_charge && s_locale_image != nullptr &&
+        camera_charge_etat() == CameraCharge::LIBRE) {
+        s_mvt_demande = true;
+        s_locale_image();
+    }
+
+    out.actif = s_mvt_detecteur.actif;
+    out.score_pct = s_mvt_dernier_score;
+    return out;
 }

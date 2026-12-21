@@ -72,7 +72,12 @@ CameraImage s_prete;     // décrit s_sortie quand l'état vaut PRETE
 // Flux vidéo : à la tâche pendant EN_COURS, à la boucle sinon (comme les tampons ci-dessus).
 bool s_flux_demande = false;           // le chargement lancé est une image de flux (pas une image fixe)
 bool s_memoire_demande = false;        // le chargement lancé est un JPEG déjà en mémoire (caméra interne)
+bool s_memoire_seule_grille = false;   // décodage pour la grille de mouvement seule (pas d'affichage)
+int s_memoire_max_l = 0;               // borne de réduction en place sur le cœur 0 (0 = aucune)
+int s_memoire_max_h = 0;
 size_t s_memoire_n = 0;                // taille du JPEG copié dans s_jpeg_recu
+uint8_t s_grille_mvt[camera_local::kGrilleN] = {};
+std::atomic<bool> s_grille_prete{false};
 std::atomic<bool> s_flux_ouvert{false};   // s_http est un flux, déjà passé les en-têtes
 char s_flux_cle[kCameraUrlMax] = {};   // URL du flux ouvert, sans le jeton (jusqu'au « ? »)
 size_t s_flux_n = 0;                   // octets valides de s_jpeg_recu
@@ -408,8 +413,34 @@ void tache(void*) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
         const uint32_t t0 = ms();
         if (s_memoire_demande) {
+            const bool seule_grille = s_memoire_seule_grille;
+            const int max_l = s_memoire_max_l;
+            const int max_h = s_memoire_max_h;
             s_memoire_demande = false;
+            s_memoire_seule_grille = false;
             const bool ok = s_memoire_n > 0 && decoder(s_memoire_n);
+            if (ok) {
+                camera_local::extraire_grille_luma_rgb565(s_prete.pixels, s_prete.largeur, s_prete.hauteur,
+                                                          s_prete.pas, s_grille_mvt);
+                s_grille_prete.store(true, std::memory_order_release);
+            }
+            if (seule_grille) {
+                s_prete = {};
+                poser(CameraCharge::LIBRE);
+                continue;
+            }
+            if (ok && max_l > 0 && max_h > 0) {
+                const auto cible = camera_local::taille_ajustee(s_prete.largeur, s_prete.hauteur, max_l, max_h);
+                if (cible.largeur > 0 && cible.hauteur > 0 &&
+                    (cible.largeur < s_prete.largeur || cible.hauteur < s_prete.hauteur) &&
+                    camera_local::reduire_rgb565_en_place(s_prete.pixels, s_prete.largeur, s_prete.hauteur,
+                                                          s_prete.pas, cible.largeur, cible.hauteur)) {
+                    s_prete.largeur = cible.largeur;
+                    s_prete.hauteur = cible.hauteur;
+                    s_prete.pas = cible.largeur * 2;
+                    s_prete.taille = static_cast<uint32_t>(cible.largeur) * static_cast<uint32_t>(cible.hauteur) * 2u;
+                }
+            }
             if (ok) flux_bilan(0, ms() - t0);
             poser(ok ? CameraCharge::PRETE : CameraCharge::ECHEC);
             continue;
@@ -480,17 +511,43 @@ bool camera_charge_lancer(const char* url) { return lancer(url, false); }
 
 bool camera_charge_lancer_flux(const char* url) { return lancer(url, true); }
 
-bool camera_charge_decoder_jpeg(const uint8_t* data, size_t n) {
-    if (data == nullptr || n == 0 || n > kJpegMax || camera_charge_etat() == CameraCharge::EN_COURS) return false;
+bool camera_charge_decoder_jpeg(const uint8_t* data, size_t n, int max_l, int max_h) {
+    if (data == nullptr || n == 0 || n > kJpegMax || camera_charge_etat() != CameraCharge::LIBRE) return false;
     if (!preparer()) return false;
     if (s_flux_ouvert.load()) flux_fermer();
     if (!tampon_au_moins(s_jpeg_recu, n, JPEG_DEC_ALLOC_INPUT_BUFFER, 0)) return false;
     std::memcpy(s_jpeg_recu.p, data, n);
     s_memoire_n = n;
+    s_memoire_max_l = max_l;
+    s_memoire_max_h = max_h;
+    s_memoire_seule_grille = false;
     s_memoire_demande = true;
     s_flux_demande = false;
     poser(CameraCharge::EN_COURS);
     xTaskNotifyGive(s_tache);
+    return true;
+}
+
+bool camera_charge_analyser_mouvement(const uint8_t* data, size_t n) {
+    if (data == nullptr || n == 0 || n > kJpegMax || camera_charge_etat() != CameraCharge::LIBRE) return false;
+    if (s_flux_ouvert.load()) return false;
+    if (!preparer()) return false;
+    if (!tampon_au_moins(s_jpeg_recu, n, JPEG_DEC_ALLOC_INPUT_BUFFER, 0)) return false;
+    std::memcpy(s_jpeg_recu.p, data, n);
+    s_memoire_n = n;
+    s_memoire_max_l = 0;
+    s_memoire_max_h = 0;
+    s_memoire_seule_grille = true;
+    s_memoire_demande = true;
+    s_flux_demande = false;
+    poser(CameraCharge::EN_COURS);
+    xTaskNotifyGive(s_tache);
+    return true;
+}
+
+bool camera_charge_prendre_grille(uint8_t out[camera_local::kGrilleN]) {
+    if (out == nullptr || !s_grille_prete.exchange(false, std::memory_order_acquire)) return false;
+    std::memcpy(out, s_grille_mvt, camera_local::kGrilleN);
     return true;
 }
 
@@ -616,7 +673,11 @@ bool camera_charge_lancer_flux(const char* url) { return camera_charge_lancer(ur
 
 bool camera_flux_ouvert() { return false; }
 
-bool camera_charge_decoder_jpeg(const uint8_t*, size_t) { return false; }
+bool camera_charge_decoder_jpeg(const uint8_t*, size_t, int, int) { return false; }
+
+bool camera_charge_analyser_mouvement(const uint8_t*, size_t) { return false; }
+
+bool camera_charge_prendre_grille(uint8_t[camera_local::kGrilleN]) { return false; }
 
 bool camera_flux_fermer() { return s_etat_hote != CameraCharge::EN_COURS; }
 
