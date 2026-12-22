@@ -142,7 +142,8 @@ jobs:
       - name: Hooks pre-commit (yamllint, BOM, secrets, placeholders HA)
         run: pre-commit run --all-files --show-diff-on-failure
       - name: Tests hôte (outils, miroirs des moteurs, garde-fous de contenu)
-        run: python -m pytest
+        # Un processus par cœur : 8 min l'un après l'autre (22/12/2026).
+        run: python -m pytest -n auto --dist loadgroup
       - name: Moteur Go C++ (le vrai go_engine.cpp)
         # Le poste de dev n'a qu'un cross-compilateur RISC-V : ce test ne
         # tourne qu'ici. Seul test du moteur Go depuis le 08/10/2026 (son miroir
