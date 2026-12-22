@@ -121,9 +121,23 @@ def test_aucune_capture_fait_echouer(monkeypatch, tmp_path):
     ("jeu-fil-dor", ("--doublons-stricts",), 1), ("jeu-fil-dor", (), 0), ("aller-volet", ("--doublons-stricts",), 0)])
 def test_un_ecran_non_ouvert_fait_echouer_en_mode_strict(monkeypatch, tmp_path, nom, options, attendu):
     def jouer(numero, dossier):
-        _ecrire(dossier, {"volet": b"v"} if numero == 1 else {nom: b"v"})
+        _ecrire(dossier, {"arcade": b"v"} if numero == 1 else {"arcade": b"v", nom: b"v"} if numero == 3 else {nom: b"v"})
         return 0, True
     assert _lancer(monkeypatch, tmp_path, jouer, *options) == attendu
+
+
+@pytest.mark.parametrize("rejeu, code, attendu", [
+    ({"arcade": b"a", "jeu-fil-dor": b"f"}, 0, 0),    # ouvert, à son rythme
+    ({"arcade": b"a", "jeu-fil-dor": b"a"}, 0, 1),    # toujours fermé
+    ({"arcade": b"a", "jeu-fil-dor": b"m"}, 0, 1),    # fermé sur un autre écran déjà vu
+    ({"arcade": b"a"}, 0, 1),                         # pas de capture
+    ({"arcade": b"a", "jeu-fil-dor": b"f"}, 1, 1),    # la tablette du rejeu a échoué
+])
+def test_un_ecran_ferme_est_rejoue_seul(monkeypatch, tmp_path, rejeu, code, attendu):
+    def jouer(numero, dossier):
+        _ecrire(dossier, {1: {"arcade": b"a", "maison": b"m"}, 2: {"jeu-fil-dor": b"a"}, 3: rejeu}[numero])
+        return code if numero == 3 else 0, True
+    assert _lancer(monkeypatch, tmp_path, jouer, "--doublons-stricts") == attendu
 
 
 def test_doublons_attendus_sont_des_ecrans():
@@ -134,7 +148,8 @@ def test_doublons_attendus_sont_des_ecrans():
 @pytest.mark.parametrize("depart, attendu", [("2026-06-16 07:45:00", 1), ("", 0)])
 def test_les_pages_datees_ne_manquent_que_sans_date_figee(monkeypatch, tmp_path, depart, attendu):
     def jouer(numero, dossier):
-        _ecrire(dossier, {"voitures-1": b"v"} if numero == 1 else {"voitures-charge-1": b"v"})
+        _ecrire(dossier, {"voitures-1": b"v"} if numero == 1 else
+                {"voitures-1": b"v", "voitures-charge-1": b"v"} if numero == 3 else {"voitures-charge-1": b"v"})
         return 0, True
     monkeypatch.setenv("DEPART", depart)
     assert _lancer(monkeypatch, tmp_path, jouer, "--doublons-stricts") == attendu

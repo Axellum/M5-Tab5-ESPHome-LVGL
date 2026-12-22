@@ -140,7 +140,8 @@ jobs:
           mkdir -p resultats/ecrans
           set +e
           # Deux tablettes côte à côte, pas quatre : sous ASan le dessin prend du processeur.
-          # en_parallele.py échoue si une tablette s'arrête ou si un écran ne s'ouvre pas.
+          # Un écran resté fermé est rejoué seul, plus lentement. en_parallele.py échoue si une
+          # tablette s'arrête ou si un écran reste fermé.
           timeout 55m python tools/rendu/en_parallele.py --programme "$PROG" --dossier "$ESPHOME_SNAPSHOT_DIR" \
             --parts 2 --journal tablette --doublons-stricts > resultats/ecrans/capturer.log 2>&1
           cap=$?

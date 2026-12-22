@@ -108,6 +108,14 @@ MODES_THEME = ("Sombre", "Clair")
 INDEX_MODE_THEME = {"Sombre": 0, "Clair": 1, "Auto": 2}
 
 
+# Multiplie toutes les attentes (`--lenteur`) : sous sanitizers, la tablette dessine plus lentement.
+LENTEUR = 1.0
+
+
+async def attendre(secondes: float) -> None:
+    await asyncio.sleep(secondes * LENTEUR)
+
+
 def combinaisons_galerie() -> list[tuple[str, str, str]]:
     """(option du thème, fichier, mode) de chaque capture de la galerie, dans l'ordre du
     select. L'option est le nom anglais du thème (`nom_ha`, ADR-0070)."""
@@ -272,12 +280,12 @@ class Rendu:
         self.ordre.append(fichier)
         if self.bascule:
             self.choisir(SELECT_MODE_THEME, self.bascule)
-            await asyncio.sleep(ATTENTE_BASCULE)
+            await attendre(ATTENTE_BASCULE)
         await self.appeler("rendu_capture", fichier=fichier)
-        await asyncio.sleep(1.0)
+        await attendre(1.0)
         if self.bascule:
             self.choisir(SELECT_MODE_THEME, "Sombre")
-            await asyncio.sleep(ATTENTE_BASCULE)
+            await attendre(ATTENTE_BASCULE)
         bmp = self.dossier / f"{fichier}.bmp"
         if not bmp.exists():
             self.alerter(f"{fichier} : pas de BMP écrit par le rendu")
@@ -307,28 +315,28 @@ class Rendu:
         if isinstance(etape, Toucher):
             x, y = etape.point(self.suffixe)
             await self.appeler("rendu_toucher", x=x, y=y, duree=etape.duree)
-            await asyncio.sleep(etape.duree / 1000 + etape.apres)
+            await attendre(etape.duree / 1000 + etape.apres)
         elif isinstance(etape, Glisser):
             await self.appeler("rendu_glisser", x1=etape.x1, y1=etape.y1, x2=etape.x2, y2=etape.y2)
-            await asyncio.sleep(0.4 + etape.apres)
+            await attendre(0.4 + etape.apres)
         elif isinstance(etape, Aller):
             self.choisir("Aller à l'écran", etape.option)
-            await asyncio.sleep(etape.apres)
+            await attendre(etape.apres)
         elif isinstance(etape, Choisir):
             self.choisir(etape.select, etape.option)
-            await asyncio.sleep(etape.apres)
+            await attendre(etape.apres)
         elif isinstance(etape, Service):
             await self.appeler(etape.nom, **dict(etape.donnees))
-            await asyncio.sleep(etape.apres)
+            await attendre(etape.apres)
         elif isinstance(etape, Attendre):
-            await asyncio.sleep(etape.secondes)
+            await attendre(etape.secondes)
         else:
             raise TypeError(f"étape inconnue : {etape!r}")
 
     async def accueil(self) -> None:
         """Referme tout (fenêtres, sous-fenêtres, jeu en cours) : même chemin que HA."""
         self.choisir("Aller à l'écran", "Home")
-        await asyncio.sleep(ATTENTE_RETOUR)
+        await attendre(ATTENTE_RETOUR)
 
     async def galerie(self, prefixe: str) -> None:
         """L'accueil et le popup de la climatisation, dans le thème affiché."""
@@ -336,7 +344,7 @@ class Rendu:
         clim = next(e for e in ECRANS if e.nom == "climatisation")
         for etape in clim.etapes:
             await self.jouer(etape)
-        await asyncio.sleep(clim.attente)
+        await attendre(clim.attente)
         await self.capturer(f"{prefixe}-clim")
         for etape in clim.fermer:
             await self.jouer(etape)
@@ -370,7 +378,7 @@ async def capturer(hote: str, dossier: Path, suffixe: str, puis_langue: str | No
         if langue:
             logger.info("Langue -> %s, sans capture (le rendu enregistre et s'arrête)", langue)
             rendu.choisir("Langue", langue)
-            await asyncio.sleep(3.0)
+            await attendre(3.0)
             return []
         if galerie or galerie_un or preparer:
             # Coupe les décors festifs animés (PRNG semé par lv_tick_get()) pour que les
@@ -380,15 +388,15 @@ async def capturer(hote: str, dossier: Path, suffixe: str, puis_langue: str | No
             if not preparer:
                 await rendu.appeler("tab5_maj_zones", absentes=build_zones_absentes(frozenset()))
                 await _pousser_scene(client, rendu.services, SCENES[0], frozenset())
-                await asyncio.sleep(ATTENTE_RENDU)
+                await attendre(ATTENTE_RENDU)
                 await rendu.appeler("rendu_panneau", panneau=PANNEAUX.get(1, 0))
-                await asyncio.sleep(ATTENTE_PANNEAU)
+                await attendre(ATTENTE_PANNEAU)
             if galerie:
                 for nom, fichier, mode in tranche(combinaisons_galerie(), part):
                     logger.info("Galerie : %s, %s", nom, mode)
                     rendu.choisir(SELECT_THEME, nom)
                     rendu.choisir(SELECT_MODE_THEME, mode)
-                    await asyncio.sleep(ATTENTE_BASCULE)
+                    await attendre(ATTENTE_BASCULE)
                     await rendu.galerie(nom_galerie(fichier, mode))
             if galerie_un:
                 await rendu.galerie(galerie_un)
@@ -398,17 +406,17 @@ async def capturer(hote: str, dossier: Path, suffixe: str, puis_langue: str | No
                 rendu.choisir(SELECT_MODE_THEME, puis_mode_theme)
             if puis_theme or puis_mode_theme:
                 logger.info("Thème -> %s, %s, préférences enregistrées", puis_theme, puis_mode_theme)
-                await asyncio.sleep(ATTENTE_BASCULE)
+                await attendre(ATTENTE_BASCULE)
                 await rendu.appeler("rendu_enregistrer")
-                await asyncio.sleep(1.0)
+                await attendre(1.0)
             return rendu.alertes
         await rendu.appeler("tab5_maj_zones", absentes=build_zones_absentes(frozenset()))
         for index, scene in enumerate(SCENES, 1):
             logger.info("Scène %d : %s", index, scene.nom)
             await _pousser_scene(client, rendu.services, scene, frozenset())
-            await asyncio.sleep(ATTENTE_RENDU)
+            await attendre(ATTENTE_RENDU)
             await rendu.appeler("rendu_panneau", panneau=PANNEAUX.get(index, 0))
-            await asyncio.sleep(ATTENTE_PANNEAU)
+            await attendre(ATTENTE_PANNEAU)
             if seulement is None:
                 await rendu.capturer(nom_de(index, scene.nom))
         # Les écrans s'ouvrent sur la dernière scène, carte centrale arrêtée.
@@ -421,7 +429,7 @@ async def capturer(hote: str, dossier: Path, suffixe: str, puis_langue: str | No
                 logger.warning("%s : %r hors de l'écran de la carte, retiré", ecran.nom, etape)
             for etape in etapes:
                 await rendu.jouer(etape)
-            await asyncio.sleep(ecran.attente)
+            await attendre(ecran.attente)
             await rendu.capturer(ecran.nom)
             for etape in fermer:
                 await rendu.jouer(etape)
@@ -430,13 +438,13 @@ async def capturer(hote: str, dossier: Path, suffixe: str, puis_langue: str | No
         if puis_mode_theme:
             logger.info("Thème -> %s, préférences enregistrées", puis_mode_theme)
             rendu.choisir(SELECT_MODE_THEME, puis_mode_theme)
-            await asyncio.sleep(ATTENTE_BASCULE)
+            await attendre(ATTENTE_BASCULE)
             await rendu.appeler("rendu_enregistrer")
-            await asyncio.sleep(1.0)
+            await attendre(1.0)
         if puis_langue:
             logger.info("Langue -> %s (le rendu enregistre et s'arrête)", puis_langue)
             rendu.choisir("Langue", puis_langue)
-            await asyncio.sleep(3.0)
+            await attendre(3.0)
         return rendu.alertes
     finally:
         await client.disconnect()
@@ -476,7 +484,11 @@ def main() -> int:
                         help="seulement la part I sur N des écrans ou de la galerie (en_parallele.py)")
     parser.add_argument("--donner-une-cle", action="store_true",
                         help="donne sa clé API à un rendu qui n'en a pas, et s'arrête")
+    parser.add_argument("--lenteur", type=float, default=1.0, metavar="X",
+                        help="multiplie toutes les attentes (sanitizers : la tablette dessine plus lentement)")
     args = parser.parse_args()
+    global LENTEUR
+    LENTEUR = args.lenteur
 
     if args.liste_galerie:
         for nom, fichier, mode in tranche(combinaisons_galerie(), args.part):
