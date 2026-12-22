@@ -79,15 +79,16 @@ SOURCES = {
 }
 
 
-def _maison(source, entites):
-    """« Tab5 · weather sources » puis « Tab5 Weather warnings », dans l'ordre où HA les calcule."""
+def _maison(source, entites, fantomes=()):
+    """« Tab5 · weather sources » puis « Tab5 Weather warnings », dans l'ordre où HA les calcule.
+    `fantomes` : des identifiants que l'intégration annonce encore, sans état."""
     etats = Etats([*entites, Etat(LISTE, source), Etat("input_select.tab5_source_pluie", "Météo-France")])
     env = _environnement(etats)
     domaines = {"dwd_weather_warnings": "sensor.test_", "cap_alerts": "sensor.cap"}
     env.globals.update(
         is_state=lambda e, valeur: etats(e) == valeur,
-        integration_entities=lambda domaine: [e.entity_id for e in entites
-                                              if domaine in domaines and e.entity_id.startswith(domaines[domaine])],
+        integration_entities=lambda domaine: [e for e in [x.entity_id for x in entites] + list(fantomes)
+                                              if domaine in domaines and e.startswith(domaines[domaine])],
         expand=lambda e: [etats[x] for x in ([e] if isinstance(e, str) else e) if etats[x]])
     blocs = _paquet("tab5_meteo_sources.yaml")["template"]
     bloc = next(b for b in blocs if any(c.get("unique_id") == "tab5_sources_meteo" for c in b.get("sensor", [])))
@@ -103,8 +104,8 @@ def _maison(source, entites):
     return etats, rendu
 
 
-def _niveaux(source, entites):
-    _, v = _maison(source, entites)
+def _niveaux(source, entites, fantomes=()):
+    _, v = _maison(source, entites, fantomes)
     return v.state, v.attributes["phenomenes"]
 
 
@@ -143,6 +144,7 @@ RESTE_VERT = {
     "DWD sans entité": ("DWD", []),
     "CAP Alerts sans entité": ("CAP Alerts", []),
     "DWD : un capteur sur deux répond": ("DWD", _dwd("0", "unavailable")),
+    "DWD : un seul capteur": ("DWD", _dwd("0")[:1]),
     "CAP Alerts : rien depuis l'installation": ("CAP Alerts", _cap("0", "unknown")),
     "CAP Alerts : une alerte finie, pas encore retirée": ("CAP Alerts", _cap("0", DEBUT, [("vent", "unknown", {})])),
     "CAP Alerts : une entrée sur deux répond": (
@@ -157,6 +159,37 @@ def test_une_source_qui_repond_ou_absente_reste_verte(cas):
     mois, garderait à l'écran une alerte terminée."""
     source, entites = RESTE_VERT[cas]
     assert _niveaux(source, entites) == ("Vert", TOUT_VERT)
+
+
+# ─── DWD à deux régions, CAP Alerts sans états ────────────────────────────────────
+
+def _deux_regions(a, b):
+    """Les capteurs de deux régions, celle que lit la macro (la première) d'abord."""
+    for e in b:
+        e.attributes["region_id"] = 111
+    return a + b
+
+
+def test_dwd_deux_regions_seule_la_premiere_est_lue():
+    """L'autre région ne parle pas à la place de la première : ni son « 0 » pendant une coupure
+    (l'alerte en cours serait perdue), ni ses alertes."""
+    def alerte(region=""):
+        return _dwd("2", "0", region, **ALERTE_DWD)
+    muette = _dwd("unavailable")
+    assert _niveaux("DWD", _deux_regions(muette, _dwd("0", "0", "_b"))) == ("unknown", TOUT_VERT)
+    assert _niveaux("DWD", _deux_regions(muette, alerte("_b"))) == ("unknown", TOUT_VERT)
+    assert _niveaux("DWD", _deux_regions(_dwd("0", "0"), alerte("_b"))) == ("Vert", TOUT_VERT)
+    assert _niveaux("DWD", _deux_regions(_dwd("0", "0"), _dwd("unavailable", region="_b"))) == ("Vert", TOUT_VERT)
+    assert _niveaux("DWD", _deux_regions(alerte(), _dwd("unavailable", region="_b"))) == ("Orange", _cases(vent="Orange"))
+
+
+def test_cap_alerts_une_entite_sans_etat_ne_repond_pas():
+    """Une entité encore dans la liste et déjà sans état : states() rend « unknown », comme le
+    « dernier changement » d'une source qui répond. Seule la seconde compte."""
+    muettes = SOURCES["CAP Alerts"]["muette"]
+    fantome = "sensor.cap_alert_finie"
+    assert _niveaux("CAP Alerts", muettes, [fantome]) == ("unknown", TOUT_VERT)
+    assert _niveaux("CAP Alerts", _cap("0", "unknown"), [fantome]) == ("Vert", TOUT_VERT)
 
 
 # ─── De bout en bout, avec les alertes de la carte centrale ──────────────────────

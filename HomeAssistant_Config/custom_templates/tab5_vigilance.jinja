@@ -25,9 +25,10 @@
     jaune, orange, rouge, violet). Codes rangés d'après la table du DWD
     (warning_codes_pdf, état 01.02.2024) ; 98 et 99 (essais) et 246 (UV, qu'aucune
     autre source n'émet) ignorés.
-    DWD muet (22/12/2026) : tous ses capteurs indisponibles (sensor.py et coordinator.py de
-    HA 2026.12.3 : `available` = la dernière réponse du DWD était bonne ; les alertes
-    quittent alors les attributs) : niveau global « unknown ». Sans alerte, un DWD qui
+    DWD muet (22/12/2026) : premier capteur indisponible (sensor.py et coordinator.py de
+    HA 2026.12.3 : `available` = la dernière réponse du DWD était bonne, la même pour les
+    deux capteurs d'une région ; les alertes et `region_id` quittent alors les attributs) :
+    niveau global « unknown », même si une autre région répond. Sans alerte, un DWD qui
     répond dit 0 : « Vert ».
   - source « CAP Alerts » : `cap` = les capteurs de l'intégration HACS cap_alerts
     (v0.5.1 : une entité par alerte, reconnue à l'attribut incident_platform_version).
@@ -45,7 +46,8 @@
     Safety » quand il y en a plusieurs).
     CAP Alerts muette (22/12/2026) : toutes ses entités indisponibles (sensor.py et
     coordinator.py de la v0.9.1 : une lecture en échec les rend toutes indisponibles) :
-    niveau global « unknown ». Sans alerte, il reste son compteur, à 0 : « Vert ». Avec
+    niveau global « unknown ». Une entité sans état (encore dans la liste, déjà retirée)
+    ne compte pas comme une réponse. Sans alerte, il reste son compteur, à 0 : « Vert ». Avec
     plusieurs entrées (deux pays, deux services), une seule qui répond suffit au « Vert ».
   - source « Vigie » (23/11/2026) : `vigie` = le capteur « niveau maximal » de
     l'intégration vigie (dépôt Axellum/vigie-api, custom_components/vigie, v0.7.0 :
@@ -78,12 +80,10 @@
   {%- set limite = t + 24 * 3600 -%}
   {%- if source == 'DWD' and dwd -%}
     {#- Région du premier capteur de la liste (ordre du registre ; expand() trierait par
-        identifiant). -#}
-    {%- set r = namespace(id=none) -%}
-    {%- set ns.inconnu = true -%}
-    {%- for e in dwd if has_value(e) -%}{%- set ns.inconnu = false -%}{%- endfor -%}
-    {%- for e in dwd if r.id is none -%}{%- set r.id = state_attr(e, 'region_id') -%}{%- endfor -%}
-    {%- for e in dwd if r.id is not none and state_attr(e, 'region_id') == r.id -%}
+        identifiant). Muette, elle n'a plus de `region_id` : ne pas passer à la suivante. -#}
+    {%- set ns.inconnu = not has_value(dwd[0]) -%}
+    {%- set region = state_attr(dwd[0], 'region_id') -%}
+    {%- for e in dwd if region is not none and state_attr(e, 'region_id') == region -%}
     {%- for i in range(1, (state_attr(e, 'warning_count') | int(0)) + 1) -%}
       {%- set w = state_attr(e, 'warning_' ~ i) -%}
       {%- set urgence = w.get('urgency', 'immediate') if w is mapping else 'immediate' -%}
@@ -125,9 +125,10 @@
                       'mdi:fire': 10} -%}
     {%- set severites = {'minor': 1, 'moderate': 1, 'severe': 2, 'extreme': 3} -%}
     {#- « unavailable » seulement : « dernier changement » est « unknown » tant qu'il n'y a
-        rien eu, alors que la source répond. -#}
+        rien eu, alors que la source répond. states() dit aussi « unknown » d'une entité
+        sans état : elle ne répond pas. -#}
     {%- set ns.inconnu = true -%}
-    {%- for e in cap if states(e) != 'unavailable' -%}{%- set ns.inconnu = false -%}{%- endfor -%}
+    {%- for e in cap if states[e] is not none and states(e) != 'unavailable' -%}{%- set ns.inconnu = false -%}{%- endfor -%}
     {%- for s in expand(cap) if s.attributes.incident_platform_version is defined -%}
       {%- set a = s.attributes -%}
       {%- set p = a.parameters if a.parameters is mapping else {} -%}
