@@ -350,7 +350,7 @@ More than 30 minutes since the tablet's start: restart it first (a short press o
 
 A plain `lambda:` action is still written inside `setup()`, after the includes, and is not affected. Proof: the same `main.cpp` generated with 2026.9.0 and 2026.10.0 (`esphome compile --only-generate`), on this firmware and on a minimal config outside the repository.
 
-**Fix (3.9.0, [#535](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/535)):** those values only name parameters, `id(…)` and the standard library. The startup journal and the « Volet arrêté. » announcement send their event from a script with parameters, called from a `lambda:`; the alarm clock picks its melody, plays its ringtone and sets its volume from a `lambda:`. Same events, same fields; the firmware builds with 2026.9 and 2026.10. `tests/test_includes_esphome.py` fails if such a value names our C++ again (code rule 10, [`Tab5/README.md`](../Tab5/README.md)).
+**Fix (3.9.0, [#535](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/535)):** those values only name parameters, `id(…)` and the standard library. The startup journal and the « Volet arrêté. » announcement send their event from a script with parameters, called from a `lambda:`; the alarm clock picks its melody, plays its ringtone and sets its volume from a `lambda:`. Same events, same fields; the firmware builds with 2026.9 and 2026.10. `tests/test_includes_esphome.py` fails if such a value names our C++ again (code rule 10, [`Tab5/AGENTS.md`](../Tab5/AGENTS.md)).
 
 **To compile a version older than 3.9.0:** use ESPHome 2026.9.x (`pip install esphome==2026.9.1`), or the Device Builder on 2026.9.x. `main` needs ESPHome 2026.12.2 or newer.
 
@@ -668,7 +668,7 @@ Plus de 30 minutes depuis le démarrage de la tablette : redémarrez-la d'abord 
 
 Une action `lambda:` ordinaire reste écrite dans `setup()`, après les inclusions, et n'est pas touchée. Preuve : le même `main.cpp` généré avec la 2026.9.0 et la 2026.10.0 (`esphome compile --only-generate`), sur ce firmware et sur une config minimale hors du dépôt.
 
-**Correctif (3.9.0, [#535](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/535)) :** ces valeurs ne nomment plus que des paramètres, des `id(…)` et la bibliothèque standard. Le journal de démarrage et l'annonce « Volet arrêté. » envoient leur événement depuis un script à paramètres, appelé par une `lambda:` ; le réveil choisit sa mélodie, joue sa sonnerie et règle son volume depuis une `lambda:`. Mêmes événements, mêmes champs ; le firmware compile avec la 2026.9 et la 2026.10. `tests/test_includes_esphome.py` échoue si une telle valeur nomme de nouveau notre C++ (règle de code 10, [`Tab5/README.md`](../Tab5/README.md)).
+**Correctif (3.9.0, [#535](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/535)) :** ces valeurs ne nomment plus que des paramètres, des `id(…)` et la bibliothèque standard. Le journal de démarrage et l'annonce « Volet arrêté. » envoient leur événement depuis un script à paramètres, appelé par une `lambda:` ; le réveil choisit sa mélodie, joue sa sonnerie et règle son volume depuis une `lambda:`. Mêmes événements, mêmes champs ; le firmware compile avec la 2026.9 et la 2026.10. `tests/test_includes_esphome.py` échoue si une telle valeur nomme de nouveau notre C++ (règle de code 10, [`Tab5/AGENTS.md`](../Tab5/AGENTS.md)).
 
 **Pour compiler une version d'avant la 3.9.0 :** ESPHome 2026.9.x (`pip install esphome==2026.9.1`), ou le Device Builder en 2026.9.x. `main` demande ESPHome 2026.12.2 ou plus récent.
 

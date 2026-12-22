@@ -387,6 +387,22 @@ def test_version_minimale_esphome(chemin, motif):
     assert set(trouves) == {_versions_minimales()[0]}
 
 
+def _minimums_ha(texte):
+    """Versions (année.mois) des « Home Assistant X or newer / ou plus récent » de `texte`."""
+    return [m.group(1) for m in re.finditer(
+                r"Home Assistant (?:\*\*)?(\d{4}\.\d+)(?:\.\d+)?(?:\*\*)? (?:or (?:newer|later)|ou plus récent)", texte)
+            if not (m.group(1) == "2026.11" and "Marketplace" in texte[m.end():m.end() + 80].split("\n")[0])]
+
+
+def test_minimums_ha_n_ecarte_que_la_version_du_marketplace():
+    """Falsifiabilité : une version fausse se voit, même sur la ligne du Marketplace."""
+    marketplace = "Home Assistant 2026.11 or later: the Marketplace"
+    assert _minimums_ha(marketplace) == []
+    assert _minimums_ha(marketplace + ". Home Assistant 2026.8 or newer") == ["2026.8"]
+    assert _minimums_ha("Home Assistant 2026.8 or newer (Marketplace)") == ["2026.8"]
+    assert _minimums_ha("Home Assistant 2026.11 ou plus récent\nMarketplace") == ["2026.11"]
+
+
 @pytest.mark.parametrize("chemin, nb", [
     (README, 2), (GUIDE / "README.md", 2), (GUIDE / "build.md", 2), (GUIDE / "updates.md", 2),
     (REPO / "docs" / "faq.md", 2), (SITE_INSTALLATION, 2),
@@ -394,9 +410,9 @@ def test_version_minimale_esphome(chemin, motif):
 def test_version_minimale_home_assistant(chemin, nb):
     """« Home Assistant 2026.9 or newer » : la même version partout, EN et FR (la `.0` est facultative).
 
-    La version qui apporte le Marketplace (une autre façon d'installer) n'est pas un minimum."""
-    trouves = re.findall(r"Home Assistant (?:\*\*)?(\d{4}\.\d+)(?:\.\d+)? (?:or (?:newer|later)|ou plus récent)",
-                         re.sub(r"[^\n]*Marketplace[^\n]*", "", _lire(chemin)))
+    2026.11, la version qui apporte le Marketplace, n'est pas un minimum : cette mention-là est
+    écartée, et seulement quand « Marketplace » la suit ; tout le reste de la ligne est contrôlé."""
+    trouves = _minimums_ha(_lire(chemin))
     assert len(trouves) >= nb, f"{chemin.name} : {len(trouves)} mention(s) du minimum, {nb} attendues (EN et FR)"
     assert set(trouves) == {_versions_minimales()[1].rsplit(".", 1)[0]}
 

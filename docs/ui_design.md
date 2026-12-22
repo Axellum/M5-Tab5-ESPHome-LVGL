@@ -73,7 +73,7 @@ This is used for the work hours of the central card, early shifts in their own c
 
 When a button or control is unavailable (e.g., the climate control screen when the AC is off), the common approach is to hide the element with `lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN)`. This works but leaves an empty hole in the layout.
 
-This project keeps the element in place and only changes its **colour**: the palette has a role for it, `UIColor.INACTIVE`. A tile whose device is offline keeps its icon and its name in that grey, with « Offline » under it.
+This project keeps the element in place and only changes its **colour**: the palette has a role for it, `UIColor.INACTIVE`. A tile whose device is offline keeps its icon, in that grey, with « Offline » under its name, in the same grey.
 
 The layout stays symmetric, and the visual feedback clearly communicates "inactive" without disrupting the screen geometry. As a palette role, the grey also follows the theme.
 
@@ -168,7 +168,7 @@ C'est utilisé pour les horaires de la carte centrale, les postes du matin dans 
 
 Quand un bouton ou contrôle est indisponible, l'approche commune est de le cacher avec `LV_OBJ_FLAG_HIDDEN`. Ça fonctionne mais laisse un trou dans la mise en page.
 
-Ce projet laisse l'élément en place et ne change que sa **couleur** : la palette a un rôle pour ça, `UIColor.INACTIVE`. Une tuile dont l'appareil est hors ligne garde son icône et son nom dans ce gris, avec « Hors ligne » dessous.
+Ce projet laisse l'élément en place et ne change que sa **couleur** : la palette a un rôle pour ça, `UIColor.INACTIVE`. Une tuile dont l'appareil est hors ligne garde son icône, dans ce gris, avec « Hors ligne » sous son nom, dans le même gris.
 
 La mise en page reste symétrique, et le retour visuel dit clairement « inactif » sans perturber la géométrie de l'écran. Comme c'est un rôle de la palette, le gris suit aussi le thème.
 
