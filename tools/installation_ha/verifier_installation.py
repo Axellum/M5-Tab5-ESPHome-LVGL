@@ -1360,7 +1360,7 @@ async def capturer(ha: HA, dossier: Path, nom: str, rapport: Rapport) -> None:
 #
 # Depuis HA 2026.11.0 l'heure porte son décalage : « 2026-11-09 11:53:12.873+01:00 ERROR (MainThread) … »
 # (CI du 09/11/2026 : « 0 ligne reconnue » avec l'ancien motif). Le décalage est facultatif, pour garder
-# les HA d'avant (plancher 2026.8.3), et sert à dater la ligne quand il est là.
+# les HA d'avant (plancher 2026.9.4), et sert à dater la ligne quand il est là.
 LIGNE_JOURNAL = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3})([+-]\d\d:\d\d|Z)? "
                            r"(DEBUG|INFO|WARNING|ERROR|CRITICAL) \([^)]*\) \[([^\]]+)\] (.*)$")
 # Couleurs de la console de HA (« \x1b[31m » devant chaque ligne d'erreur).

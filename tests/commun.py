@@ -40,9 +40,11 @@ blueprint de test_tuiles_blueprint.py, qui garde les `!input` comme objets `_Ent
 """
 from __future__ import annotations
 
+import functools
 import re
 import subprocess
 from pathlib import Path
+from types import MappingProxyType
 
 import jinja2
 import yaml
@@ -140,13 +142,18 @@ def resoudre(valeur, contexte: dict):
         return valeur
 
 
-def _jetons(carte: str = "tab5") -> dict[str, str]:
+@functools.lru_cache(maxsize=None)
+def _jetons(carte: str = "tab5") -> MappingProxyType:
     """Jetons de géométrie résolus pour la carte, avec ses substitutions `carte_*`, en texte
-    comme ESPHome les voit (`| int` les convertit dans les expressions)."""
+    comme ESPHome les voit (`| int` les convertit dans les expressions).
+
+    Calculés une fois par carte : ~170 expressions Jinja, 0,3 s à chaque appel, et un test
+    qui pose un popup entier les demandait 336 fois (1 min). En lecture seule, pour qu'un
+    test ne puisse pas changer les jetons des suivants."""
     contexte = dict(geometrie(carte))
     for k, v in charger("Tab5", "paquets", "tab5-ui-tokens.yaml")["substitutions"].items():
         contexte[k] = str(resoudre(v, contexte))
-    return contexte
+    return MappingProxyType(contexte)
 
 
 def jeton(nom: str, carte: str = "tab5") -> int:
