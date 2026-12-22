@@ -32,6 +32,16 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 CAPTURER = Path(__file__).resolve().parent / "capturer.py"
+# Captures identiques à une autre alors que l'écran s'est bien ouvert : même écran par un autre
+# chemin, ou élément absent attendu. `--doublons-stricts` refuse toute autre capture identique.
+DOUBLONS_ATTENDUS = frozenset((
+    "accueil-rangee-ligne-2", "aller-volet", "aller-lumieres", "roue-navigation-bureau",
+    "maison-par-le-titre", "energie-charges-absente", "energie-bilan-voitures-absent",
+    "musique-quatre-pages", "musique-quatre-pages-playlists", "musique-quatre-pages-pieces",
+    "musique-quatre-pages-retour", "voitures-trajets-aucun",
+    "reglables-clims-n-piece-1", "reglables-clims-n-piece-2", "reglables-clims-n-piece-4",
+    "reglables-clims-n-piece-5", "reglables-clims-1-piece-4", "reglables-clims-1-piece-4-liste",
+))
 # Le démarrage de la tablette virtuelle, avant la première connexion.
 ATTENTE_DEMARRAGE = 8.0
 
@@ -76,6 +86,14 @@ def reunir(dossiers: list[Path], cible: Path) -> list[str]:
         alertes += doublons
         (cible / nom).write_text(json.dumps(reuni, ensure_ascii=False, indent=1), encoding="utf-8")
     return alertes
+
+
+def doublons_inattendus(cible: Path) -> dict[str, str]:
+    """{capture: capture identique} des bilans réunis, sans les doublons attendus : l'écran ne
+    s'est pas ouvert, il n'est donc pas vérifié."""
+    return {nom: mesure["doublon_de"] for bilan in sorted(cible.glob("ecrans-*.json"))
+            for nom, mesure in json.loads(bilan.read_text(encoding="utf-8")).items()
+            if mesure.get("doublon_de") and nom not in DOUBLONS_ATTENDUS}
 
 
 class Tablette:
@@ -166,6 +184,9 @@ def main() -> int:
     parser.add_argument("--parts", type=int, default=4, help="tablettes côte à côte (défaut 4, les cœurs du runner)")
     parser.add_argument("--journal", default="rendu", help="nom des journaux : <nom>-<part>.log (défaut « rendu »)")
     parser.add_argument("--galerie-a-froid", action="store_true", help="la galerie des thèmes, un démarrage par thème")
+    parser.add_argument("--doublons-stricts", action="store_true",
+                        help="échoue si un écran donne la même image qu'un autre, sauf DOUBLONS_ATTENDUS "
+                             "(captures en français, sans suffixe)")
     parser.add_argument("arguments", nargs="*", help="après « -- » : arguments passés à capturer.py")
     args = parser.parse_args()
 
@@ -204,8 +225,12 @@ def main() -> int:
         print(f"::warning title=Captures::{texte}")
     for t in tablettes:
         shutil.rmtree(t.captures)
-    print(f"{len(list(dossier.glob('*.png')))} captures réunies dans {dossier}")
-    return 0 if all(reussites) else 1
+    captures = len(list(dossier.glob("*.png")))
+    print(f"{captures} captures réunies dans {dossier}")
+    fermes = doublons_inattendus(dossier) if args.doublons_stricts else {}
+    for nom, autre in fermes.items():
+        print(f"::error title=Captures::{nom} : écran non ouvert (même image que {autre})")
+    return 0 if captures and all(reussites) and not fermes else 1
 
 
 if __name__ == "__main__":

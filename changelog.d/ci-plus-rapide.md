@@ -1,6 +1,7 @@
 ### Modifié
 
 - **CI plus rapide** : le rendu hors tablette et les écrans sous sanitizers ouvrent les écrans
-  avec quatre tablettes virtuelles côte à côte (`tools/rendu/en_parallele.py`), les tests Python
-  tournent sur tous les cœurs (`pytest -n auto`), et ccache garde enfin les fichiers compilés
-  avec un en-tête précompilé (ESPHome 2026.12). Mêmes captures, mêmes tests, même firmware.
+  avec plusieurs tablettes virtuelles côte à côte (`tools/rendu/en_parallele.py`), et les tests
+  Python tournent sur tous les cœurs (`pytest -n auto`). Mêmes captures, mêmes tests, même firmware.
+- **Sanitizers** : un écran qui ne s'ouvre pas fait maintenant échouer la tâche (avant, un simple
+  avertissement : cinq écrans des voitures et de l'énergie n'y étaient pas ouverts).

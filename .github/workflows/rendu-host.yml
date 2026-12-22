@@ -213,8 +213,10 @@ jobs:
 
           if [ "$LANGUE" = galerie ]; then
             # À chaud : chaque thème et chaque mode choisis l'un après l'autre.
-            parallele --dossier chaud --journal rendu-galerie-chaud -- --galerie
-            mv chaud/*.log captures/
+            code=0
+            parallele --dossier chaud --journal rendu-galerie-chaud -- --galerie || code=$?
+            mv chaud/*.log captures/   # les journaux d'abord, même après un échec
+            [ "$code" -eq 0 ] || exit "$code"
             # À froid : chaque démarrage capture le thème enregistré par le précédent.
             parallele --dossier captures --journal rendu-galerie --galerie-a-froid
             exit 0
@@ -224,9 +226,11 @@ jobs:
             # Passe 1 : démarrage en sombre ; avant chaque capture, « Clair ou sombre »
             # passe à Clair (bascule à chaud), puis revient à Sombre. À la fin, le mode
             # Clair est enregistré : la passe suivante démarre à froid en clair.
+            code=0
             parallele --dossier chaud --journal rendu-clair-chaud -- --suffixe clair \
-              --bascule Clair --puis-mode-theme Clair --sans-jeux
-            mv chaud/*.log captures/
+              --bascule Clair --puis-mode-theme Clair --sans-jeux || code=$?
+            mv chaud/*.log captures/   # les journaux d'abord, même après un échec
+            [ "$code" -eq 0 ] || exit "$code"
           fi
 
           if [ -n "$nom" ]; then

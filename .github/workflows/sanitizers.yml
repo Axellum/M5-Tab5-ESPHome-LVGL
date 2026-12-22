@@ -139,20 +139,24 @@ jobs:
         run: |
           mkdir -p resultats/ecrans
           set +e
-          # Quatre tablettes côte à côte, chacune sur un quart des écrans (les attentes de
-          # capturer.py font la durée, pas le processeur). en_parallele.py échoue si l'une
-          # d'elles s'arrête avant la fin.
+          # Deux tablettes côte à côte, et des attentes plus longues : sous ASan le dessin prend du
+          # processeur, et à quatre (22/12/2026) neuf écrans de plus ne s'ouvraient pas à temps.
+          # en_parallele.py échoue si une tablette s'arrête ou si un écran ne s'ouvre pas.
           timeout 55m python tools/rendu/en_parallele.py --programme "$PROG" --dossier "$ESPHOME_SNAPSHOT_DIR" \
-            --journal tablette > resultats/ecrans/capturer.log 2>&1
+            --parts 2 --journal tablette --doublons-stricts -- --lenteur 1.5 > resultats/ecrans/capturer.log 2>&1
           cap=$?
-          cp "$ESPHOME_SNAPSHOT_DIR"/tablette-*.log resultats/ecrans/
+          cp "$ESPHOME_SNAPSHOT_DIR"/tablette-*.log "$ESPHOME_SNAPSHOT_DIR"/ecrans-*.json resultats/ecrans/
+          # Coupé par le plafond : les journaux des parts, pas encore réunis.
+          for j in "$ESPHOME_SNAPSHOT_DIR"/part-*/capturer.log; do
+            [ -f "$j" ] && { echo "== $j"; cat "$j"; } >> resultats/ecrans/capturer.log
+          done
           cat resultats/ecrans/tablette-*.log > resultats/ecrans/tablette.log
           python tools/sanitizers/rapports.py resultats/ecrans/tablette.log > resultats/ecrans/rapports.txt
           san=$?
           set -e
           {
             echo ""; echo "## Écrans sous ASan/UBSan"
-            echo "- en_parallele.py : code $cap (1 : un script a échoué ou une tablette s'est arrêtée)"
+            echo "- en_parallele.py : code $cap (1 : un script a échoué, une tablette s'est arrêtée ou un écran ne s'est pas ouvert)"
             echo '```'; cat resultats/ecrans/rapports.txt; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$cap" -eq 0 ] && [ "$san" -eq 0 ]

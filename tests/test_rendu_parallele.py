@@ -3,6 +3,7 @@
 ni répété par le découpage, et un bilan réuni égal à celui d'une seule passe."""
 import argparse
 import json
+import sys
 
 import capturer
 import en_parallele
@@ -69,3 +70,76 @@ def test_les_workflows_passent_par_les_parts():
     for fichier, job in (("rendu-host.yml", "rendu"), ("rendu-host.yml", "rendu-7b"), ("sanitizers.yml", "sanitizers")):
         etapes = yaml.safe_load(lire(".github", "workflows", fichier))["jobs"][job]["steps"]
         assert "tools/rendu/en_parallele.py" in "\n".join(str(e.get("run", "")) for e in etapes), (fichier, job)
+
+
+# --- Codes de sortie : un écran perdu ne passe jamais au vert --------------------------
+
+def _lancer(monkeypatch, tmp_path, jouer, *options):
+    """en_parallele.main avec des tablettes simulées : `jouer(numero, dossier)` écrit les
+    captures de la part et rend (code du script, tablette vivante)."""
+    class Fausse:
+        def __init__(self, numero, programme, prefs, captures, journal):
+            self.numero, self.captures = numero, captures
+            captures.mkdir(parents=True)
+
+        def passe(self, *_):
+            (self.captures / "capturer.log").write_text("", encoding="utf-8")
+            code, vivante = jouer(self.numero, self.captures)
+            return code == 0 and vivante
+
+    cle = tmp_path / "cle.txt"
+    cle.write_text("x", encoding="utf-8")
+    import demo_pusher
+    monkeypatch.setattr(demo_pusher, "FICHIER_CLE_DEMO", cle)
+    monkeypatch.setattr(en_parallele, "Tablette", Fausse)
+    monkeypatch.setenv("ESPHOME_PREFDIR", str(tmp_path / "prefs"))
+    monkeypatch.setattr(sys, "argv", ["en_parallele.py", "--programme", "p", "--dossier", str(tmp_path / "c"),
+                                      "--parts", "2", *options])
+    return en_parallele.main()
+
+
+def _ecrire(dossier, captures: dict[str, bytes]):
+    for nom, contenu in captures.items():
+        (dossier / f"{nom}.png").write_bytes(contenu)
+    (dossier / "ecrans-tab5.json").write_text(json.dumps({n: {"doublon_de": None} for n in captures}),
+                                              encoding="utf-8")
+
+
+@pytest.mark.parametrize("code, vivante, attendu", [(0, True, 0), (1, True, 1), (0, False, 1)])
+def test_script_en_echec_ou_tablette_morte_font_echouer(monkeypatch, tmp_path, code, vivante, attendu):
+    def jouer(numero, dossier):
+        _ecrire(dossier, {f"e{numero}": bytes([numero])})
+        return (code, vivante) if numero == 2 else (0, True)
+    assert _lancer(monkeypatch, tmp_path, jouer) == attendu
+
+
+def test_aucune_capture_fait_echouer(monkeypatch, tmp_path):
+    assert _lancer(monkeypatch, tmp_path, lambda *_: (0, True)) == 1
+
+
+@pytest.mark.parametrize("nom, options, attendu", [
+    ("jeu-fil-dor", ("--doublons-stricts",), 1), ("jeu-fil-dor", (), 0), ("aller-volet", ("--doublons-stricts",), 0)])
+def test_un_ecran_non_ouvert_fait_echouer_en_mode_strict(monkeypatch, tmp_path, nom, options, attendu):
+    def jouer(numero, dossier):
+        _ecrire(dossier, {"volet": b"v"} if numero == 1 else {nom: b"v"})
+        return 0, True
+    assert _lancer(monkeypatch, tmp_path, jouer, *options) == attendu
+
+
+def test_doublons_attendus_sont_des_ecrans():
+    assert en_parallele.DOUBLONS_ATTENDUS <= {e.nom for e in capturer.ecrans_a_capturer("tab5")}
+
+
+@pytest.mark.parametrize("part, attendu", [("1/4", 0), ("1/1", 1)])
+def test_part_sans_ecran(monkeypatch, tmp_path, part, attendu):
+    """`--seulement` avec moins d'écrans que de parts : une part vide n'est pas un échec ; un
+    écran demandé mais sans image en reste un."""
+    async def rien(*_):
+        return []
+    monkeypatch.setattr(capturer, "capturer", rien)
+    monkeypatch.setattr(sys, "argv", ["capturer.py", "--dossier", str(tmp_path), "--part", part,
+                                      "--seulement", "calendrier"])
+    vides = [i for i in range(1, 5) if not capturer.tranche(
+        capturer.ecrans_a_capturer("tab5", {"calendrier"}), (i, 4), capturer.duree_ecran)]
+    assert 1 in vides
+    assert capturer.main() == attendu
