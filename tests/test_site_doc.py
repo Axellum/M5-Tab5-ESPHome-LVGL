@@ -50,6 +50,9 @@ PAGES_QUI_COMPTENT = (
     "docs/debugging.md", "docs/architecture.md", "docs/performance.md", "docs/consumption.md",
     "docs/related_projects.md", "docs/story.md",
 )
+# Le site se construit une fois par processus (~40 s) : tout le fichier sur le même
+# (`--dist loadgroup` de la CI), sinon chaque cœur le reconstruirait.
+pytestmark = pytest.mark.xdist_group("site")
 JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
 # Un lien (<link> de l'en-tête, <a> du sélecteur de langue) qui annonce une version dans une langue.
 LIEN_HREFLANG = re.compile(r"<(?:link|a)\b[^>]*\bhreflang=")
