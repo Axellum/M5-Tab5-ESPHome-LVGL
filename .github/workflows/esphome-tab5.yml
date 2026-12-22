@@ -142,7 +142,8 @@ jobs:
       - name: Hooks pre-commit (yamllint, BOM, secrets, placeholders HA)
         run: pre-commit run --all-files --show-diff-on-failure
       - name: Tests hôte (outils, miroirs des moteurs, garde-fous de contenu)
-        run: python -m pytest
+        # Un processus par cœur : 8 min l'un après l'autre (22/12/2026).
+        run: python -m pytest -n auto
       - name: Moteur Go C++ (le vrai go_engine.cpp)
         # Le poste de dev n'a qu'un cross-compilateur RISC-V : ce test ne
         # tourne qu'ici. Seul test du moteur Go depuis le 08/10/2026 (son miroir
@@ -227,10 +228,13 @@ jobs:
         # CCACHE_DIR exporté pour tout le reste du job (dont les steps internes de
         # build-action). compiler_check = content : la toolchain est réinstallée
         # à chaque run, son mtime ne doit pas invalider tout le cache.
+        # sloppiness : sans pch_defines ni time_macros, ccache refuse tout fichier compilé
+        # avec un en-tête précompilé, ce qu'ESPHome fait depuis la 2026.12 : nos ~260
+        # sources et main.cpp étaient recompilés à chaque run (22/12/2026).
         run: |
           echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/ccache"
-          printf 'max_size = 2G\ncompiler_check = content\n' > "$RUNNER_TEMP/ccache/ccache.conf"
+          printf 'max_size = 2G\ncompiler_check = content\nsloppiness = pch_defines,time_macros\n' > "$RUNNER_TEMP/ccache/ccache.conf"
       - name: Build ESPHome Firmware
         id: esphome-build
         uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e # v8.2.0
@@ -306,7 +310,7 @@ jobs:
         run: |
           echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/ccache"
-          printf 'max_size = 2G\ncompiler_check = content\n' > "$RUNNER_TEMP/ccache/ccache.conf"
+          printf 'max_size = 2G\ncompiler_check = content\nsloppiness = pch_defines,time_macros\n' > "$RUNNER_TEMP/ccache/ccache.conf"
       - name: Build ESPHome Firmware (version plancher)
         uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e # v8.2.0
         with:
@@ -348,7 +352,7 @@ jobs:
         run: |
           echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/ccache"
-          printf 'max_size = 2G\ncompiler_check = content\n' > "$RUNNER_TEMP/ccache/ccache.conf"
+          printf 'max_size = 2G\ncompiler_check = content\nsloppiness = pch_defines,time_macros\n' > "$RUNNER_TEMP/ccache/ccache.conf"
       - name: Build ESPHome Firmware (révision ${{ matrix.ecran }})
         uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e # v8.2.0
         with:
@@ -380,7 +384,7 @@ jobs:
         run: |
           echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/ccache"
-          printf 'max_size = 2G\ncompiler_check = content\n' > "$RUNNER_TEMP/ccache/ccache.conf"
+          printf 'max_size = 2G\ncompiler_check = content\nsloppiness = pch_defines,time_macros\n' > "$RUNNER_TEMP/ccache/ccache.conf"
       - name: Build ESPHome Firmware (carte waveshare-7b)
         uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e # v8.2.0
         with:

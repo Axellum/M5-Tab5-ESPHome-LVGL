@@ -45,6 +45,12 @@ avec `--puis-mode-theme`, prépare le démarrage suivant ; `--preparer` saute to
 capture. `--liste-galerie` écrit les combinaisons « nom|fichier|mode », une par ligne.
 Le job compare la série à chaud et la série à froid au pixel près.
 
+Parts (22/12/2026) : `--part 2/4` ne capture que le deuxième quart des écrans (ou des
+combinaisons de la galerie), dans leur ordre ; les scènes sont rejouées par chaque part,
+puisque les écrans s'ouvrent sur la dernière. tools/rendu/en_parallele.py lance les parts
+côte à côte, une tablette virtuelle chacune, et réunit leurs captures. `--donner-une-cle`
+donne seulement sa clé à un rendu neuf, avant d'en copier les préférences.
+
 Usage (voir .github/workflows/rendu-host.yml, une tâche par langue) :
     ESPHOME_SNAPSHOT_DIR=captures ESPHOME_PREFDIR=prefs ./program &
     python tools/rendu/capturer.py --dossier captures --langue Deutsch
@@ -109,6 +115,39 @@ def combinaisons_galerie() -> list[tuple[str, str, str]]:
     import gen_themes
 
     return [(t.nom_ha, t.fichier, m) for t in gen_themes.charger() for m in MODES_THEME]
+
+
+def lire_part(texte: str) -> tuple[int, int]:
+    """« 2/4 » → (2, 4)."""
+    trouve = re.fullmatch(r"([1-9]\d*)/([1-9]\d*)", texte)
+    if not trouve or int(trouve[1]) > int(trouve[2]):
+        raise argparse.ArgumentTypeError(f"part attendue sous la forme 2/4, reçu {texte!r}")
+    return int(trouve[1]), int(trouve[2])
+
+
+def tranche(elements: list, part: tuple[int, int], poids=lambda _: 1.0) -> list:
+    """La part i sur n d'une liste, d'un seul tenant : l'ordre des écrans est gardé, et les
+    parts mises bout à bout redonnent la liste. `poids` (secondes) équilibre les durées."""
+    i, n = part
+    total = sum(poids(e) for e in elements)
+    debut, fin = total * (i - 1) / n, total * i / n
+    pris, cumul = [], 0.0
+    for e in elements:
+        milieu = cumul + poids(e) / 2
+        if debut <= milieu < fin:
+            pris.append(e)
+        cumul += poids(e)
+    return pris
+
+
+def duree_ecran(ecran) -> float:
+    """Durée attendue d'un écran : ses attentes, la capture et le retour à l'accueil."""
+    def etape(e) -> float:
+        if isinstance(e, Attendre):
+            return e.secondes
+        return e.apres + (e.duree / 1000 if isinstance(e, Toucher) else 0.4 if isinstance(e, Glisser) else 0.0)
+
+    return sum(etape(e) for e in (*ecran.etapes, *ecran.fermer)) + ecran.attente + 1.0 + ATTENTE_RETOUR
 
 
 def nom_galerie(fichier: str, mode: str) -> str:
@@ -304,11 +343,22 @@ class Rendu:
         await self.accueil()
 
 
+def ecrans_a_capturer(carte: str = "tab5", seulement: set[str] | None = None, sans_jeux: bool = False) -> list:
+    """Les écrans d'ECRANS que cette passe ouvre, dans l'ordre. Une carte compilée sans les
+    jeux (ADR-0065, jeux_compiles) n'a ni Arcade ni console."""
+    jeux = jeux_compiles(carte)
+    return [e for e in ECRANS
+            if (seulement is None or e.nom in seulement)
+            and not ((sans_jeux or not jeux) and e.nom.startswith("jeu-"))
+            and (jeux or e.nom != "arcade")]
+
+
 async def capturer(hote: str, dossier: Path, suffixe: str, puis_langue: str | None,
                    seulement: set[str] | None, langue: str | None = None,
                    bascule: str | None = None, puis_mode_theme: str | None = None,
                    sans_jeux: bool = False, galerie: bool = False, galerie_un: str | None = None,
-                   puis_theme: str | None = None, preparer: bool = False, carte: str = "tab5") -> list[str]:
+                   puis_theme: str | None = None, preparer: bool = False, carte: str = "tab5",
+                   part: tuple[int, int] = (1, 1)) -> list[str]:
     from aioesphomeapi import APIClient
 
     cle = _lire_cle_demo() or await _donner_une_cle(hote)
@@ -334,7 +384,7 @@ async def capturer(hote: str, dossier: Path, suffixe: str, puis_langue: str | No
                 await rendu.appeler("rendu_panneau", panneau=PANNEAUX.get(1, 0))
                 await asyncio.sleep(ATTENTE_PANNEAU)
             if galerie:
-                for nom, fichier, mode in combinaisons_galerie():
+                for nom, fichier, mode in tranche(combinaisons_galerie(), part):
                     logger.info("Galerie : %s, %s", nom, mode)
                     rendu.choisir(SELECT_THEME, nom)
                     rendu.choisir(SELECT_MODE_THEME, mode)
@@ -361,16 +411,8 @@ async def capturer(hote: str, dossier: Path, suffixe: str, puis_langue: str | No
             await asyncio.sleep(ATTENTE_PANNEAU)
             if seulement is None:
                 await rendu.capturer(nom_de(index, scene.nom))
-        # Les écrans s'ouvrent sur la dernière scène, carte centrale arrêtée. Une carte
-        # compilée sans les jeux (ADR-0065, jeux_compiles) n'a ni Arcade ni console.
-        jeux = jeux_compiles(carte)
-        for ecran in ECRANS:
-            if seulement is not None and ecran.nom not in seulement:
-                continue
-            if (sans_jeux or not jeux) and ecran.nom.startswith("jeu-"):
-                continue
-            if not jeux and ecran.nom == "arcade":
-                continue
+        # Les écrans s'ouvrent sur la dernière scène, carte centrale arrêtée.
+        for ecran in tranche(ecrans_a_capturer(carte, seulement, sans_jeux), part, duree_ecran):
             logger.info("Écran : %s", ecran.nom)
             # Sur une autre carte que le Tab5, les mêmes gestes ramenés à son écran
             # (tools/rendu/vers_carte.py) ; sur le Tab5, les étapes telles quelles.
@@ -430,16 +472,24 @@ def main() -> int:
     parser.add_argument("--carte", default="tab5",
                         help="carte du rendu (tab5, waveshare-7b ; `-s tab5_carte` de sa compilation),"
                              " qui fixe aussi la rotation des PNG (ADR-0061)")
+    parser.add_argument("--part", type=lire_part, default=(1, 1), metavar="I/N",
+                        help="seulement la part I sur N des écrans ou de la galerie (en_parallele.py)")
+    parser.add_argument("--donner-une-cle", action="store_true",
+                        help="donne sa clé API à un rendu qui n'en a pas, et s'arrête")
     args = parser.parse_args()
 
     if args.liste_galerie:
-        for nom, fichier, mode in combinaisons_galerie():
+        for nom, fichier, mode in tranche(combinaisons_galerie(), args.part):
             print(f"{nom}|{fichier}|{mode}")
+        return 0
+    if args.donner_une_cle:
+        asyncio.run(_donner_une_cle(args.host))
         return 0
     alertes = asyncio.run(capturer(args.host, args.dossier, args.suffixe, args.puis_langue,
                                    set(args.seulement) if args.seulement else None, args.langue,
                                    args.bascule, args.puis_mode_theme, args.sans_jeux,
-                                   args.galerie, args.galerie_un, args.puis_theme, args.preparer, args.carte))
+                                   args.galerie, args.galerie_un, args.puis_theme, args.preparer, args.carte,
+                                   args.part))
     if args.langue or args.preparer:
         return 0
     pngs = en_png(args.dossier, rotation_carte(args.carte))
