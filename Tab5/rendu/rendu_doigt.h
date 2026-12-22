@@ -23,11 +23,6 @@
  *       recadrer_dernier_point() du flipper pour l'écran tactile de la tablette : levé,
  *       le point ne déclenche rien. Doigt POSÉ, le point reste tel quel : une étape de
  *       tools/rendu/ecrans.py hors de l'écran garde son avertissement.
- *
- * [AI-WARNING] Un appui n'est jamais perdu : LVGL lit le doigt toutes les ~33 ms, et quand
- *       un dessin dure (sanitizers, 22/12/2026), le doigt pouvait être posé PUIS levé entre
- *       deux lectures : l'écran ne s'ouvrait pas. Le point de départ et le dernier point
- *       sont donc toujours lus, doigt posé, avant que le doigt compte comme levé.
  */
 #pragma once
 #include "esphome.h"
@@ -35,10 +30,6 @@
 struct RenduDoigt {
     lv_indev_t* indev = nullptr;
     bool appuye = false;
-    bool depart_lu = true;  // LVGL a lu le point où le doigt s'est posé
-    bool fin_lue = true;    // … et le dernier point demandé
-    int32_t depart_x = 0;
-    int32_t depart_y = 0;
     int32_t x = 0;
     int32_t y = 0;
 };
@@ -51,21 +42,11 @@ inline RenduDoigt& rendu_doigt() {
 // Lu par LVGL à chaque période de son minuteur d'entrée (~33 ms). Doigt levé : point
 // recadré dans la résolution courante (voir [AI-WARNING]).
 inline void rendu_doigt_lire(lv_indev_t* indev, lv_indev_data_t* data) {
-    RenduDoigt& d = rendu_doigt();
-    if (!d.depart_lu) {
-        d.depart_lu = true;
-        d.fin_lue = d.x == d.depart_x && d.y == d.depart_y;
-        data->point.x = d.depart_x;
-        data->point.y = d.depart_y;
-        data->state = LV_INDEV_STATE_PRESSED;
-        return;
-    }
-    const bool pose = d.appuye || !d.fin_lue;
-    d.fin_lue = true;
+    const RenduDoigt& d = rendu_doigt();
     data->point.x = d.x;
     data->point.y = d.y;
-    data->state = pose ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
-    if (!pose) {
+    data->state = d.appuye ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    if (!d.appuye) {
         lv_display_t* disp = lv_indev_get_display(indev);
         data->point.x = LV_CLAMP(0, d.x, lv_display_get_horizontal_resolution(disp) - 1);
         data->point.y = LV_CLAMP(0, d.y, lv_display_get_vertical_resolution(disp) - 1);
@@ -81,14 +62,8 @@ inline void rendu_doigt_poser(int32_t x, int32_t y) {
         lv_indev_set_type(d.indev, LV_INDEV_TYPE_POINTER);
         lv_indev_set_read_cb(d.indev, rendu_doigt_lire);
     }
-    if (!d.appuye) {
-        d.depart_x = x;
-        d.depart_y = y;
-        d.depart_lu = false;
-    }
     d.x = x;
     d.y = y;
-    d.fin_lue = false;
     d.appuye = true;
 }
 

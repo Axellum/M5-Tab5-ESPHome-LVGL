@@ -16,8 +16,7 @@ Linux seulement, avec sudo : le runner de GitHub. Sur un PC, `capturer.py` seul 
 
 Environnement : ESPHOME_PREFDIR (préférences de départ), DEPART (« 2026-06-16 07:45:00 » :
 date figée par faketime, pour la tablette et pour le script ; absente : l'heure réelle).
-Avec `--doublons-stricts`, un écran resté fermé est rejoué seul, plus lentement.
-Code de sortie 1 si un script échoue, si un écran reste fermé au rejeu ou si une tablette s'arrête avant la fin.
+Code de sortie 1 si un script échoue ou si une tablette s'arrête avant la fin.
 """
 from __future__ import annotations
 
@@ -36,7 +35,7 @@ from ecrans import ECRANS
 
 CAPTURER = Path(__file__).resolve().parent / "capturer.py"
 # Captures identiques à une autre alors que l'écran s'est bien ouvert : même écran par un autre
-# chemin, ou élément absent attendu. `--doublons-stricts` refuse toute autre capture identique.
+# chemin, ou élément absent attendu. `--ecrans-stricts` refuse toute autre capture identique.
 DOUBLONS_ATTENDUS = frozenset((
     "accueil-rangee-ligne-2", "aller-volet", "aller-lumieres", "roue-navigation-bureau",
     "maison-par-le-titre", "energie-charges-absente", "energie-bilan-voitures-absent",
@@ -51,9 +50,10 @@ DOUBLONS_SANS_DATE_FIGEE = frozenset((
     "voitures-charge-1", "voitures-charge-2", "voitures-charge-sans-soleil", "voitures-etat-3-onglets",
     "energie-aujourdhui-2-voitures",
 ))
-# Un écran resté fermé est rejoué par une tablette seule, sans se presser : sous ASan et à
-# plusieurs, l'Arcade met parfois plus de temps à s'ouvrir que l'attente prévue (22/12/2026).
-LENTEUR_REJEU = 3
+# Écrans qui se jouent sur l'accueil : le rendu y répond « Home ». Tous les autres ouvrent autre
+# chose ; y lire « Home » veut dire que l'appui n'a rien ouvert.
+FAMILLES_ACCUEIL = ("accueil-", "roue-", "pieces-8-", "reglables-")
+FENETRES_PIECES_8 = frozenset(("pieces-8-lumieres", "pieces-8-volets", "pieces-8-maison", "pieces-8-maison-page-2"))
 # Le démarrage de la tablette virtuelle, avant la première connexion.
 ATTENTE_DEMARRAGE = 8.0
 
@@ -100,32 +100,34 @@ def reunir(dossiers: list[Path], cible: Path) -> list[str]:
     return alertes
 
 
-def doublons_attendus() -> frozenset[str]:
-    return DOUBLONS_ATTENDUS | (frozenset() if os.environ.get("DEPART") else DOUBLONS_SANS_DATE_FIGEE)
-
-
-def encore_fermes(noms: list[str], rejeu: Path, cible: Path) -> dict[str, str]:
-    """{écran: capture identique} après le rejeu de `noms` : comparés entre eux, et aux autres
-    écrans de la première passe. Un écran sans capture au rejeu compte comme fermé."""
-    vues = {hashlib.sha256(png.read_bytes()).hexdigest(): png.stem for png in sorted(cible.glob("*.png"))
-            if png.stem not in doublons_attendus() and png.stem not in noms}
-    fermes = {}
-    for nom in noms:
-        png = rejeu / f"{nom}.png"
-        if not png.is_file():
-            fermes[nom] = "aucune : pas de capture au rejeu"
-        elif (premier := vues.setdefault(hashlib.sha256(png.read_bytes()).hexdigest(), nom)) != nom:
-            fermes[nom] = premier
-    return fermes
-
-
 def doublons_inattendus(cible: Path) -> dict[str, str]:
     """{capture: capture identique} des bilans réunis, sans les doublons attendus : l'écran ne
     s'est pas ouvert, il n'est donc pas vérifié."""
-    attendus = doublons_attendus()
+    attendus = DOUBLONS_ATTENDUS | (frozenset() if os.environ.get("DEPART") else DOUBLONS_SANS_DATE_FIGEE)
     return {nom: mesure["doublon_de"] for bilan in sorted(cible.glob("ecrans-*.json"))
             for nom, mesure in json.loads(bilan.read_text(encoding="utf-8")).items()
             if mesure.get("doublon_de") and nom not in attendus}
+
+
+def sur_l_accueil(nom: str) -> bool:
+    return nom.startswith(FAMILLES_ACCUEIL) and nom not in FENETRES_PIECES_8
+
+
+def ecrans_fermes(cible: Path) -> dict[str, str]:
+    """{écran: ce qui ne va pas} : jamais capturé, ou l'accueil à la place de l'écran (et
+    l'inverse). Ne dépend pas de l'image : à l'heure réelle, l'horloge de l'accueil change et
+    deux écrans restés fermés ne sont pas identiques (22/12/2026)."""
+    mesures: dict[str, dict] = {}
+    for bilan in sorted(cible.glob("ecrans-*.json")):
+        mesures |= json.loads(bilan.read_text(encoding="utf-8"))
+    fermes = {}
+    for nom in (e.nom for e in ECRANS):
+        vu = mesures.get(nom, {}).get("ecran")
+        if vu is None or not (cible / f"{nom}.png").is_file():
+            fermes[nom] = "pas de capture"
+        elif (vu == "Home") != sur_l_accueil(nom):
+            fermes[nom] = f"montre « {vu} »"
+    return fermes
 
 
 class Tablette:
@@ -216,9 +218,9 @@ def main() -> int:
     parser.add_argument("--parts", type=int, default=4, help="tablettes côte à côte (défaut 4, les cœurs du runner)")
     parser.add_argument("--journal", default="rendu", help="nom des journaux : <nom>-<part>.log (défaut « rendu »)")
     parser.add_argument("--galerie-a-froid", action="store_true", help="la galerie des thèmes, un démarrage par thème")
-    parser.add_argument("--doublons-stricts", action="store_true",
-                        help="échoue si un écran donne la même image qu'un autre, sauf DOUBLONS_ATTENDUS "
-                             "(captures en français, sans suffixe)")
+    parser.add_argument("--ecrans-stricts", action="store_true",
+                        help="échoue si un écran du Tab5 ne s'est pas ouvert : accueil à sa place, pas de "
+                             "capture, ou même image qu'un autre (sauf DOUBLONS_ATTENDUS) ; sans suffixe")
     parser.add_argument("arguments", nargs="*", help="après « -- » : arguments passés à capturer.py")
     args = parser.parse_args()
 
@@ -259,19 +261,12 @@ def main() -> int:
         shutil.rmtree(t.captures)
     captures = len(list(dossier.glob("*.png")))
     print(f"{captures} captures réunies dans {dossier}")
-    fermes = doublons_inattendus(dossier) if args.doublons_stricts else {}
-    if fermes:
-        print(f"Rejoués seuls, attentes × {LENTEUR_REJEU} : {', '.join(fermes)}", flush=True)
-        seule = Tablette(args.parts + 1, programme, prefs, dossier / "rejeu", dossier / f"{args.journal}-rejeu.log")
-        # Avec leur jumeau : la comparaison se fait entre captures de cette seule passe.
-        noms = sorted({*fermes, *fermes.values()} & {e.nom for e in ECRANS})
-        ok = seule.passe(*args.arguments, "--lenteur", str(LENTEUR_REJEU), "--seulement", *noms)
-        print((seule.captures / "capturer.log").read_text(encoding="utf-8", errors="replace"))
-        reussites.append(ok)
-        fermes = encore_fermes(noms, seule.captures, dossier)
-        shutil.rmtree(seule.captures)
-    for nom, autre in fermes.items():
-        print(f"::error title=Captures::{nom} : écran non ouvert (même image que {autre})")
+    fermes = {}
+    if args.ecrans_stricts:
+        fermes = {nom: f"même image que {autre}" for nom, autre in doublons_inattendus(dossier).items()}
+        fermes |= ecrans_fermes(dossier)
+    for nom, motif in fermes.items():
+        print(f"::error title=Captures::{nom} : écran non ouvert ({motif})")
     return 0 if captures and all(reussites) and not fermes else 1
 
 
