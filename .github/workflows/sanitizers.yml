@@ -139,11 +139,10 @@ jobs:
         run: |
           mkdir -p resultats/ecrans
           set +e
-          # Deux tablettes côte à côte, et des attentes plus longues : sous ASan le dessin prend du
-          # processeur, et à quatre (22/12/2026) neuf écrans de plus ne s'ouvraient pas à temps.
+          # Deux tablettes côte à côte, pas quatre : sous ASan le dessin prend du processeur.
           # en_parallele.py échoue si une tablette s'arrête ou si un écran ne s'ouvre pas.
           timeout 55m python tools/rendu/en_parallele.py --programme "$PROG" --dossier "$ESPHOME_SNAPSHOT_DIR" \
-            --parts 2 --journal tablette --doublons-stricts -- --lenteur 1.5 > resultats/ecrans/capturer.log 2>&1
+            --parts 2 --journal tablette --doublons-stricts > resultats/ecrans/capturer.log 2>&1
           cap=$?
           cp "$ESPHOME_SNAPSHOT_DIR"/tablette-*.log "$ESPHOME_SNAPSHOT_DIR"/ecrans-*.json resultats/ecrans/
           # Coupé par le plafond : les journaux des parts, pas encore réunis.

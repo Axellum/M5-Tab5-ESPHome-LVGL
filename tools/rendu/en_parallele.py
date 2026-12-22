@@ -42,6 +42,12 @@ DOUBLONS_ATTENDUS = frozenset((
     "reglables-clims-n-piece-1", "reglables-clims-n-piece-2", "reglables-clims-n-piece-4",
     "reglables-clims-n-piece-5", "reglables-clims-1-piece-4", "reglables-clims-1-piece-4-liste",
 ))
+# Sans date figée (DEPART absent : sanitizers), les séries du jour des voitures, datées du
+# 16/06/2026, ne sont pas celles du jour : la page Charge et la deuxième voiture n'existent pas.
+DOUBLONS_SANS_DATE_FIGEE = frozenset((
+    "voitures-charge-1", "voitures-charge-2", "voitures-charge-sans-soleil", "voitures-etat-3-onglets",
+    "energie-aujourdhui-2-voitures",
+))
 # Le démarrage de la tablette virtuelle, avant la première connexion.
 ATTENTE_DEMARRAGE = 8.0
 
@@ -91,9 +97,10 @@ def reunir(dossiers: list[Path], cible: Path) -> list[str]:
 def doublons_inattendus(cible: Path) -> dict[str, str]:
     """{capture: capture identique} des bilans réunis, sans les doublons attendus : l'écran ne
     s'est pas ouvert, il n'est donc pas vérifié."""
+    attendus = DOUBLONS_ATTENDUS | (frozenset() if os.environ.get("DEPART") else DOUBLONS_SANS_DATE_FIGEE)
     return {nom: mesure["doublon_de"] for bilan in sorted(cible.glob("ecrans-*.json"))
             for nom, mesure in json.loads(bilan.read_text(encoding="utf-8")).items()
-            if mesure.get("doublon_de") and nom not in DOUBLONS_ATTENDUS}
+            if mesure.get("doublon_de") and nom not in attendus}
 
 
 class Tablette:

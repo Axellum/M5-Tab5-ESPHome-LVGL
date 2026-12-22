@@ -127,7 +127,17 @@ def test_un_ecran_non_ouvert_fait_echouer_en_mode_strict(monkeypatch, tmp_path, 
 
 
 def test_doublons_attendus_sont_des_ecrans():
-    assert en_parallele.DOUBLONS_ATTENDUS <= {e.nom for e in capturer.ecrans_a_capturer("tab5")}
+    attendus = en_parallele.DOUBLONS_ATTENDUS | en_parallele.DOUBLONS_SANS_DATE_FIGEE
+    assert attendus <= {e.nom for e in capturer.ecrans_a_capturer("tab5")}
+
+
+@pytest.mark.parametrize("depart, attendu", [("2026-06-16 07:45:00", 1), ("", 0)])
+def test_les_pages_datees_ne_manquent_que_sans_date_figee(monkeypatch, tmp_path, depart, attendu):
+    def jouer(numero, dossier):
+        _ecrire(dossier, {"voitures-1": b"v"} if numero == 1 else {"voitures-charge-1": b"v"})
+        return 0, True
+    monkeypatch.setenv("DEPART", depart)
+    assert _lancer(monkeypatch, tmp_path, jouer, "--doublons-stricts") == attendu
 
 
 @pytest.mark.parametrize("part, attendu", [("1/4", 0), ("1/1", 1)])
