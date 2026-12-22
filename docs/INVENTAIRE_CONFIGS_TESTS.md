@@ -3,10 +3,9 @@
 > **[AI-CONTEXT] RÔLE DE CE FICHIER**
 > Ce document consigne l'emplacement précis des fichiers de configuration YAML
 > (ESPHome et Home Assistant) ainsi que l'arborescence des suites de tests
-> unitaires et d'intégration existantes dans le dépôt `00ProjetTab/`.
+> unitaires et d'intégration existantes dans le dépôt.
 > Il sert de référence pour toute tâche d'inspection, de maintenance ou
-> d'extension du projet. Les chemins sont relatifs à la racine du dépôt
-> `H:\AuxFilsDesIdees\00ProjetTab`.
+> d'extension du projet. Les chemins sont relatifs à la racine du dépôt.
 
 `Généré le 2026-08-01`, **chiffres revérifiés sur `main` le 2026-09-29**, liste des tests et des workflows complétée le 2026-10-08 (114 composants UI dont 40 inclus par `tab5-lvgl.yaml`, 38 services ; tenus par `tests/test_doc_comptes.py`) · Sources vérifiées directement dans l'arborescence du dépôt.
 
