@@ -974,9 +974,10 @@ async def choisir_sources(ha: HA, rapport: Rapport) -> None:
                          f"valeur {valeur!r}")
 
 
-async def attendre_vigilance(ha: HA, globale: str, phenomenes: str, source: str) -> tuple[bool, str]:
+async def attendre_vigilance(ha: HA, globale: str, phenomenes: str, option: str) -> tuple[bool, str]:
     """Attend (30 s au plus) que « Tab5 Weather warnings » dise ce niveau et ces 11 cases, lus dans
-    cette source. Rend (réussi, ce qui a été vu)."""
+    la source de cette option (« none » pour « None »). Rend (réussi, ce qui a été vu)."""
+    source = "none" if option == "None" else option
     fin = time.monotonic() + 30
     vu: tuple = (None, None, None)
     while time.monotonic() < fin:
@@ -1022,9 +1023,11 @@ async def verifier_vigilances(ha: HA, rapport: Rapport) -> None:
         ok, vu = await attendre_vigilance(ha, globale, phenomenes, option)
         rapport.verifier(ok, f"vigilances « {option} » : {globale}, {phenomenes}", vu)
         if option == "Vigie":
-            # Vigie muette (VIGIE_MUETTE) : inconnu, jamais « Vert » ; puis son capteur remis.
-            pose = [(e, a, "unknown", VIGILANCES_VERTES) for e, a in VIGIE_MUETTE]
-            await poser_vigilances(ha, rapport, "Vigie", CAPTEUR_VIGILANCE_VIGIE, pose, (globale, phenomenes))
+            # Vigie muette (VIGIE_MUETTE) : inconnu, jamais « Vert ». Son capteur est remis après
+            # chaque état : le même résultat deux fois de suite ne prouverait rien du second.
+            for etat, attributs in VIGIE_MUETTE:
+                await poser_vigilances(ha, rapport, "Vigie", CAPTEUR_VIGILANCE_VIGIE,
+                                       [(etat, attributs, "unknown", VIGILANCES_VERTES)], (globale, phenomenes))
     # Météo-France est la dernière source choisie : ses mots de HA 2026.12, puis l'état d'avant.
     pose = [(e, a, globale, f"Vert|Vert|{orages}|" + "|".join(["Vert"] * 8))
             for e, a, globale, orages in VIGILANCES_MF]

@@ -47,12 +47,16 @@
     wind, flood (crues), thunderstorm, rain (pluie-inondation), snow-ice, cold,
     coastal (vagues-submersion), heat, avalanche, fog et fire ont chacun leur case ;
     other ne fait que monter le niveau global. Vigie choisit elle-même les vigilances
-    comptées : pas de fenêtre de 24 h ici. Capteur indisponible (Vigie ne répond pas) ou
-    inconnu (aucune source ne répond pour le lieu, ou une vigilance que Vigie ne sait pas
-    classer) : niveau global « unknown », jamais « Vert » (22/12/2026, comme Météo-France
-    dans le package) — tab5_alertes.jinja garde alors une vigilance en cours « dans le
-    doute » ; les 11 cases restent vertes. Seul « none » est un vrai vert. Aucun capteur
-    Vigie trouvé : tout vert, comme sans l'intégration Météo-France.
+    comptées : pas de fenêtre de 24 h ici.
+    Vigie muette (22/12/2026) : capteur indisponible, ou inconnu alors qu'aucune de ses
+    sources ne répond (attribut `sources`, toutes à « unavailable ») : niveau global
+    « unknown », et non « Vert », comme Météo-France dans le package — tab5_alertes.jinja
+    garde alors une vigilance en cours « dans le doute » ; les 11 cases restent vertes.
+    [AI-WARNING] Pas pour tout état inconnu : l'intégration le dit aussi quand une source
+    répond mais liste des vigilances sans zone ou sans niveau, ou quand aucune source ne
+    couvre le lieu. Cela peut durer des mois, et le doute n'a pas de fin : une alerte
+    terminée resterait à l'écran et la suivante, identique, ne s'afficherait pas. Ces
+    cas-là restent « Vert », comme sans aucun capteur Vigie.
 
   Déploiement : ce fichier va dans config/custom_templates/ de Home Assistant, puis
   homeassistant.reload_custom_templates (ou redémarrage). Seules les sources DWD,
@@ -136,7 +140,10 @@
     {%- set cases = {'wind': 0, 'flood': 1, 'thunderstorm': 2, 'rain': 3, 'snow-ice': 4, 'cold': 5,
                      'coastal': 6, 'heat': 7, 'avalanche': 8, 'fog': 9, 'fire': 10} -%}
     {%- set ns.g = rangs.get(states(vigie), 0) -%}
-    {%- set ns.inconnu = states(vigie) not in rangs -%}
+    {%- set sources = state_attr(vigie, 'sources') -%}
+    {%- set repond = sources is sequence and sources is not string
+                     and (sources | count == 0 or sources | rejectattr('status', 'eq', 'unavailable') | list | count > 0) -%}
+    {%- set ns.inconnu = states(vigie) not in rangs and not repond -%}
     {%- set p = state_attr(vigie, 'by_phenomenon') -%}
     {%- for ph, niveau in (p.items() if p is mapping else []) -%}
       {%- set n = rangs.get(niveau, 0) -%}

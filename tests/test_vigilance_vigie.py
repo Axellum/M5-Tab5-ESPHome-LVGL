@@ -45,6 +45,8 @@ ATTRIBUTION = ("Source: Météo-France, Vigilance météorologique (https://vigi
                " (SCHAPI), https://www.vigicrues.gouv.fr. Licence Ouverte 2.0")
 SOURCES = [{"source": "meteofrance", "country": "FR", "status": "ok"},
            {"source": "vigicrues", "country": "FR", "status": "ok"}]
+SOURCES_MUETTES = {"sources": [{**s, "status": "unavailable"} for s in SOURCES]}
+ORANGE = {"vigilances": [("wind", "orange")]}
 
 LIEU, AUTRE_LIEU = "vigie_lieu_test", "vigie_autre_lieu"
 
@@ -199,17 +201,38 @@ def test_capteur_indisponible_niveau_inconnu_et_toujours_trouve():
     assert _rendre(_environnement(etats), action["data"]["payload"]) == "@0,0|Vert|" + TOUT_VERT
 
 
-@pytest.mark.parametrize("vigilances, inconnu", [
-    ([], {"sources": [{**s, "status": "unavailable"} for s in SOURCES]}),
-    ([], {"sources": [], "note": "No source covers this place."}),
-    ([], {"not_matchable": 2}),
-    ([("heat", "green")], {}),
-], ids=["sources muettes", "lieu non couvert", "vigilances sans zone", "vigilance sans niveau"])
-def test_vigie_ne_peut_pas_dire_niveau_inconnu(vigilances, inconnu):
-    """Vigie répond, mais ne peut pas dire le niveau (models.py, max_level : None) : son
-    « unknown » passe tel quel, même à côté d'un phénomène vert. Seul « none » est un vert."""
-    _, v = _maison(vigilances, inconnu=inconnu)
+def test_toutes_les_sources_muettes_niveau_inconnu():
+    """L'API répond, mais aucune de ses sources (models.py, has_data : faux) : rien ne dit que
+    le danger est passé."""
+    _, v = _maison([], inconnu=SOURCES_MUETTES)
     assert (v.state, v.attributes["phenomenes"], v.attributes["source"]) == ("unknown", TOUT_VERT, "Vigie")
+
+
+# Les autres raisons d'un état « unknown » (models.py, max_level : None) : une source répond,
+# ou aucune ne répondra jamais pour ce lieu.
+SANS_NIVEAU = {
+    "lieu non couvert": ([], {"sources": [], "note": "No source covers this place."}),
+    "vigilances sans zone": ([], {"not_matchable": 2}),
+    "vigilance sans niveau": ([("heat", "green")], {}),
+    "une source sur deux": ([], {"not_matchable": 1, "sources": [{**SOURCES[0], "status": "unavailable"}, SOURCES[1]]}),
+    "dernière réponse gardée": ([], {"not_matchable": 1, "sources": [{**s, "status": "stale"} for s in SOURCES]}),
+}
+
+
+@pytest.mark.parametrize("cas", SANS_NIVEAU)
+def test_vigie_repond_sans_niveau_reste_vert(cas):
+    """[AI-WARNING] de la macro : ces états peuvent durer des mois, et une alerte « dans le
+    doute » n'a pas de fin. Une vigilance terminée doit quitter l'écran, et la suivante,
+    identique, s'y afficher même si la première avait été lue."""
+    vigilances, inconnu = SANS_NIVEAU[cas]
+    _, v = _maison(vigilances, inconnu=inconnu)
+    assert (v.state, v.attributes["phenomenes"]) == ("Vert", TOUT_VERT)
+    m = _tick({}, 0, **ORANGE)
+    m = _tick(m, 1, "lue", {"alert_id": "meteo:vigilance#1"}, **ORANGE)
+    for minute in range(2, 10):
+        m = _tick(m, minute, vigilances=vigilances, inconnu=inconnu)
+    assert "meteo:vigilance" not in m["suivi"]
+    assert _affichees(_tick(m, 10, **ORANGE)) == ["meteo:vigilance#1"]
 
 
 def test_etat_illisible_le_pire_des_phenomenes():
@@ -218,37 +241,40 @@ def test_etat_illisible_le_pire_des_phenomenes():
     assert (v.state, v.attributes["phenomenes"]) == ("Orange", _cases({"vent": "Orange", "brouillard": "Jaune"}))
 
 
-@pytest.mark.parametrize("coupure", [{"indisponible": True}, {"inconnu": {}}], ids=["indisponible", "inconnu"])
+def _tick(memoire, minute, evenement="tick", data=None, **maison):
+    """Une minute de « Tab5 Alerts » (tests/test_alertes_ha.py) sur cette maison."""
+    _, v = _maison(**maison)
+    s = alertes.sources([alertes.Etat("sensor.tab5_vigilance", v.state, v.attributes)], memoire.get("suivi", {}))
+    return alertes.logique(memoire, s, evenement, alertes.T0 + 60 * minute, data=data)
+
+
+def _affichees(memoire):
+    return [a["i"] for a in memoire["affichees"]]
+
+
+@pytest.mark.parametrize("coupure", [{"indisponible": True}, {"inconnu": SOURCES_MUETTES}],
+                         ids=["Vigie muette", "ses sources muettes"])
 def test_une_coupure_de_vigie_garde_l_alerte_en_cours(coupure):
     """De bout en bout : orange, une heure sans Vigie, orange de nouveau. L'alerte reste
     affichée pendant la coupure et ne revient pas comme une nouvelle ; un vrai « none » y met
     fin. Avant le 22/12/2026, la coupure valait « Vert » : l'alerte quittait l'écran, puis
     revenait même déjà lue."""
-    def tick(memoire, minute, evenement="tick", data=None, **maison):
-        _, v = _maison(**maison)
-        s = alertes.sources([alertes.Etat("sensor.tab5_vigilance", v.state, v.attributes)], memoire.get("suivi", {}))
-        return alertes.logique(memoire, s, evenement, alertes.T0 + 60 * minute, data=data)
-
-    def affichees(memoire):
-        return [a["i"] for a in memoire["affichees"]]
-
-    orange = {"vigilances": [("wind", "orange")]}
-    m = tick({}, 0, **orange)
-    assert affichees(m) == ["meteo:vigilance#1"]
+    m = _tick({}, 0, **ORANGE)
+    assert _affichees(m) == ["meteo:vigilance#1"]
     for minute in range(1, 61):
-        m = tick(m, minute, **coupure)
-        assert affichees(m) == ["meteo:vigilance#1"], minute
-    m = tick(m, 61, **orange)
-    assert affichees(m) == ["meteo:vigilance#1"] and len(m["historique"]) == 1
+        m = _tick(m, minute, **coupure)
+        assert _affichees(m) == ["meteo:vigilance#1"], minute
+    m = _tick(m, 61, **ORANGE)
+    assert _affichees(m) == ["meteo:vigilance#1"] and len(m["historique"]) == 1
     # Lue, puis une autre coupure : elle ne revient pas.
-    m = tick(m, 62, "lue", {"alert_id": "meteo:vigilance#1"}, **orange)
+    m = _tick(m, 62, "lue", {"alert_id": "meteo:vigilance#1"}, **ORANGE)
     for minute in range(63, 73):
-        m = tick(m, minute, **coupure)
-    m = tick(m, 73, **orange)
-    assert affichees(m) == [] and len(m["historique"]) == 1
+        m = _tick(m, minute, **coupure)
+    m = _tick(m, 73, **ORANGE)
+    assert _affichees(m) == [] and len(m["historique"]) == 1
     # La vraie fin.
     for minute in range(74, 81):
-        m = tick(m, minute)
+        m = _tick(m, minute)
     assert "meteo:vigilance" not in m["suivi"] and m["historique"][0]["f"] > 0
 
 
