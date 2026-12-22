@@ -45,8 +45,6 @@ namespace Chess {
 static constexpr int HUD_H    = 40;
 static constexpr int CELL     = 84;
 static constexpr int BOARD_SZ = CELL * 8;          // 672
-static constexpr int BOARD_X  = 20;
-static constexpr int BOARD_Y  = 44;
 static constexpr int PANEL_X  = 708;
 static constexpr int PANEL_Y  = 44;
 static constexpr int PANEL_W  = 552;

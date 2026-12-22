@@ -112,7 +112,6 @@ namespace Pinball {
 // L'ecran complet fait 720x1280. Ne pas melanger les deux reperes.
 
 static constexpr int   SCR_W  = 720;
-static constexpr int   SCR_H  = 1280;
 static constexpr int   HUD_H  = 140;
 static constexpr int   FW     = 720;    // largeur du terrain
 static constexpr int   FH     = 1140;   // hauteur du terrain

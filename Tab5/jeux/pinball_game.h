@@ -111,7 +111,6 @@ static constexpr uint32_t BALL_SH     = 0x1B2333;  // ombre portée de la bille
 static constexpr uint32_t FLIP_BASE   = 0x3E1B33;  // flanc sombre du flipper
 static constexpr uint32_t FLIP_EDGE   = 0xFF3D8A;  // arête néon du flipper
 static constexpr uint32_t CYAN        = 0x35E6FF;  // néon 1 — bumpers, lanes
-static constexpr uint32_t CYAN_DIM    = 0x11485C;  // néon 1 éteint
 static constexpr uint32_t AMBER       = 0xFFB020;  // néon 2 — score, cibles
 static constexpr uint32_t AMBER_DIM   = 0x53390B;  // néon 2 éteint
 static constexpr uint32_t MAGENTA     = 0xFF3D8A;  // néon 3 — slingshots, multi

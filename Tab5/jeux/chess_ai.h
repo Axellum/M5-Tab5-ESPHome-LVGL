@@ -164,9 +164,6 @@ uint64_t hash_of(const Position& p);
 // `out` doit pouvoir accueillir MAX_MOVES coups. Retourne le nombre de coups.
 int gen_moves(const Position& p, Move* out);
 
-// Captures + promotions uniquement (utilise par la quiescence).
-int gen_captures(const Position& p, Move* out);
-
 // Generation STRICTEMENT legale — utilisee par l'UI (surbrillance des coups),
 // la detection mat/pat et la desambiguisation SAN. Plus lente : ne pas
 // l'appeler dans la recherche.
@@ -235,10 +232,8 @@ bool search_active();
 // Meilleur coup connu a cet instant (valide des la profondeur 1 terminee).
 Move search_best();
 
-// Profondeur reellement terminee, score du meilleur coup (point de vue du
-// joueur au trait a la racine), et nœuds explores — affiches au HUD.
+// Profondeur reellement terminee et nœuds explores — affiches au HUD.
 int      search_depth_done();
-int      search_score();
 uint32_t search_nodes();
 
 // Temps CPU reellement consomme par la reflexion en cours (somme des tranches).
