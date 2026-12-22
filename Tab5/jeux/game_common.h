@@ -15,7 +15,8 @@
  *       recherche non qualifiée. C'est POUR ÇA que tout vit dans `namespace GameCommon`
  *       + `using namespace` : défini dans l'espace global, un helper serait aussi trouvé
  *       par ADL (l'argument `lv_obj_t*` est un type de l'espace global) et l'appel
- *       deviendrait ambigu. N'ajoute ici qu'un helper utilisé par au moins trois jeux.
+ *       deviendrait ambigu. N'ajoute ici qu'un helper utilisé par au moins trois jeux, ou
+ *       recopié à l'identique dans deux (mk_arc).
  */
 #pragma once
 #include "esphome.h"
@@ -136,6 +137,33 @@ static inline lv_obj_t* mk_label(lv_obj_t* parent, const esphome::font::Font* f,
     lv_obj_set_style_text_color(l, lv_color_hex(color), LV_PART_MAIN);
     lv_label_set_text(l, "");
     return l;
+}
+
+// Arc décoratif ou structurel (rail, portail, orbites peintes), de centre (cx, cy) et de
+// rayon r. Le knob et l'anneau de fond sont neutralisés : on ne veut qu'un trait courbe,
+// pas un widget interactif (même recette que mk_wedge() dans trivia_game.cpp). marble, pinball.
+static inline lv_obj_t* mk_arc(lv_obj_t* parent, float cx, float cy, float r,
+                               int a0, int a1, int width, uint32_t color, lv_opa_t opa) {
+    lv_obj_t* a = lv_arc_create(parent);
+    lv_obj_set_clickable(a, false);
+    lv_obj_set_scrollable(a, false);
+    lv_obj_set_style_bg_opa(a, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_style_border_width(a, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(a, 0, LV_PART_MAIN);
+    lv_obj_set_style_arc_opa(a, LV_OPA_TRANSP, LV_PART_MAIN);   // pas d'anneau de fond
+    lv_obj_set_style_bg_opa(a, LV_OPA_TRANSP, LV_PART_KNOB);    // pas de poignee
+    lv_obj_set_style_pad_all(a, 0, LV_PART_KNOB);
+    lv_obj_set_style_arc_width(a, width, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_rounded(a, true, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_color(a, lv_color_hex(color), LV_PART_INDICATOR);
+    lv_obj_set_style_arc_opa(a, opa, LV_PART_INDICATOR);
+    lv_arc_set_rotation(a, 0);
+    lv_arc_set_bg_angles(a, a0, a1);
+    lv_arc_set_angles(a, a0, a1);
+    int d = (int) (r * 2.0f) + width;
+    lv_obj_set_size(a, d, d);
+    lv_obj_set_pos(a, (int) (cx - d / 2.0f), (int) (cy - d / 2.0f));
+    return a;
 }
 
 // Affiche/masque sans invalider si l'état ne change pas (variante du flipper,
