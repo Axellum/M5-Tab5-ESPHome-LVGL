@@ -308,8 +308,8 @@
             en: "Tab5 weather screen: hourly, 10-day forecast, rain next hour"
             fr: "Météo sur le Tab5 : par heure, 10 jours, pluie dans l'heure"
           description:
-            en: "The Tab5 weather window in three pages: the next hours with temperatures and rain, a 10-day forecast, and details: rain in the next hour, humidity, UV, frost."
-            fr: "La fenêtre météo du Tab5 en trois pages : les prochaines heures avec températures et pluie, les 10 jours, et le détail (pluie dans l'heure, humidité, UV, gel)."
+            en: "The Tab5 weather window in graphs: the next hours with temperatures and rain, a 10-day forecast, details (rain in the next hour, UV, frost) and the normals."
+            fr: "La fenêtre météo du Tab5 en graphiques : les prochaines heures (températures, pluie), les 10 jours, le détail (pluie dans l'heure, UV, gel), les normales."
         - en: Music
           fr: Musique
           page: docs/notice/music.md

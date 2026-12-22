@@ -51,7 +51,7 @@ Why this matters on an ESP32-P4 with 768 KB of internal SRAM:
 
 In practice, moving from inline to global styles freed roughly 40 KB of PSRAM in this project.
 
-**Themes.** Every shared style reads the active palette (`UIColor`) through a lambda, and the twenty-one themes swap the palette, the shapes (radius, borders, shadows) and three display fonts while the screen runs ([ADR-0029](decisions/0029-themes-palette.md)). That is why a widget never carries a colour of its own: ESPHome would freeze it at compile time and no theme could change it.
+**Themes.** Every shared style reads the active palette (`UIColor`) through a lambda, and the themes swap the palette, the shapes (radius, borders, shadows) and three display fonts while the screen runs ([ADR-0029](decisions/0029-themes-palette.md)). That is why a widget never carries a colour of its own: ESPHome would freeze it at compile time and no theme could change it.
 
 ---
 
@@ -73,14 +73,9 @@ This is used for the work hours of the central card, early shifts in their own c
 
 When a button or control is unavailable (e.g., the climate control screen when the AC is off), the common approach is to hide the element with `lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN)`. This works but leaves an empty hole in the layout.
 
-This project uses **recolor opacity** instead:
+This project keeps the element in place and only changes its **colour**: the palette has a role for it, `UIColor.INACTIVE`. A tile whose device is offline keeps its icon and its name in that grey, with « Offline » under it.
 
-```cpp
-lv_obj_set_style_img_recolor(obj, lv_color_hex(0x808080), LV_PART_MAIN);
-lv_obj_set_style_img_recolor_opa(obj, 180, LV_PART_MAIN);
-```
-
-This overlays a grey tint on the element without hiding it. The layout stays symmetric, and the visual feedback clearly communicates "inactive" without disrupting the screen geometry.
+The layout stays symmetric, and the visual feedback clearly communicates "inactive" without disrupting the screen geometry. As a palette role, the grey also follows the theme.
 
 ---
 
@@ -151,7 +146,7 @@ Pourquoi ça compte sur un ESP32-P4 avec 768 KB de SRAM interne :
 
 En pratique, le passage des styles inline aux styles globaux a libéré environ 40 KB de PSRAM dans ce projet.
 
-**Thèmes.** Chaque style partagé lit la palette active (`UIColor`) par une lambda, et les vingt et un thèmes changent la palette, les formes (rayons, bordures, ombres) et trois polices d'affichage pendant que l'écran tourne ([ADR-0029](decisions/0029-themes-palette.md)). C'est pourquoi un widget ne porte jamais de couleur à lui : ESPHome la figerait à la compilation et aucun thème ne pourrait la changer.
+**Thèmes.** Chaque style partagé lit la palette active (`UIColor`) par une lambda, et les thèmes changent la palette, les formes (rayons, bordures, ombres) et trois polices d'affichage pendant que l'écran tourne ([ADR-0029](decisions/0029-themes-palette.md)). C'est pourquoi un widget ne porte jamais de couleur à lui : ESPHome la figerait à la compilation et aucun thème ne pourrait la changer.
 
 ---
 
@@ -173,14 +168,9 @@ C'est utilisé pour les horaires de la carte centrale, les postes du matin dans 
 
 Quand un bouton ou contrôle est indisponible, l'approche commune est de le cacher avec `LV_OBJ_FLAG_HIDDEN`. Ça fonctionne mais laisse un trou dans la mise en page.
 
-Ce projet utilise plutôt l'**opacité de recolorisation** :
+Ce projet laisse l'élément en place et ne change que sa **couleur** : la palette a un rôle pour ça, `UIColor.INACTIVE`. Une tuile dont l'appareil est hors ligne garde son icône et son nom dans ce gris, avec « Hors ligne » dessous.
 
-```cpp
-lv_obj_set_style_img_recolor(obj, lv_color_hex(0x808080), LV_PART_MAIN);
-lv_obj_set_style_img_recolor_opa(obj, 180, LV_PART_MAIN);
-```
-
-Ça superpose une teinte grise sur l'élément sans le cacher. La mise en page reste symétrique, et le retour visuel communique clairement "inactif" sans perturber la géométrie de l'écran.
+La mise en page reste symétrique, et le retour visuel dit clairement « inactif » sans perturber la géométrie de l'écran. Comme c'est un rôle de la palette, le gris suit aussi le thème.
 
 ---
 

@@ -102,7 +102,7 @@ Tout dans ce dépôt — le YAML ESPHome, le code C++, les automations Home Assi
 - **Claude** (Anthropic) — architecture, C++, débogage
 - **Cursor** — travail récent (vocal, polish HMI, docs)
 
-L’humain dans la boucle définissait le but, testait, disait « c’est faux » ou « proche mais pas tout à fait », et continuaient à orienter. Aucune ligne écrite à la main — plus architecte qu’auteur.
+L’humain dans la boucle définissait le but, testait, disait « c’est faux » ou « proche mais pas tout à fait », et continuait à orienter. Aucune ligne écrite à la main — plus architecte qu’auteur.
 
 Ce n’est pas une affirmation sur la capacité de l’IA ou l’obsolescence humaine. C’est juste à quoi ressemblait l’expérience en pratique. Certaines choses ont mieux fonctionné que prévu. Certaines ont nécessité beaucoup d’itérations. Quelques-unes ne fonctionnent toujours pas parfaitement. C’est la version honnête.
 
