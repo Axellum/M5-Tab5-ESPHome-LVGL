@@ -48,7 +48,7 @@ Pick the line that looks like what you see; each one links to the incident, with
 
 **Root cause:** the display's `reset_pin` is wired through the `PI4IOE5V6408` I2C GPIO expander, not a native ESP32 GPIO. Right after boot, the expander itself needs a short settle time before it reliably drives its output pins — toggling `reset_pin` too early is a no-op from the display's point of view.
 
-**Fix:** a blocking `delay(1000)` was added in `on_boot: priority: 700` in `tab5-hardware.yaml`, right before the display reset sequence. Confirmed root cause on 2026-07-06 after 5 live reboot tests with the developer watching the screen. This is marked `[AI-WARNING]` in the file — **do not remove this delay** to "optimize boot time" without re-testing across several reboots; a previous permissive `logger: level: VERY_VERBOSE` workaround (kept for weeks as a correlation-only mitigation) was replaced by this confirmed fix. Since 2026-10-17 the length comes from the board (`carte_attente_ecran_ms`, [ADR-0005](decisions/0005-boot-delay-gpio-expander-reset.md)): 1 s on the Tab5, none on the Waveshare 7B, whose display reset is a pin of the P4 itself.
+**Fix:** a blocking `delay(1000)` was added in `on_boot: priority: 700`, now in `tab5-ha-hmi.yaml`, right before the display reset sequence. Confirmed root cause on 2026-07-06 after 5 live reboot tests with the developer watching the screen. This is marked `[AI-WARNING]` in the file — **do not remove this delay** to "optimize boot time" without re-testing across several reboots; a previous permissive `logger: level: VERY_VERBOSE` workaround (kept for weeks as a correlation-only mitigation) was replaced by this confirmed fix. Since 2026-10-17 the length comes from the board (`carte_attente_ecran_ms`, [ADR-0005](decisions/0005-boot-delay-gpio-expander-reset.md)): 1 s on the Tab5, none on the Waveshare 7B, whose display reset is a pin of the P4 itself.
 
 ---
 
@@ -331,9 +331,9 @@ More than 30 minutes since the tablet's start: restart it first (a short press o
 
 **Root cause:** the battery charger. Since 3.6.0 (PR #303, 2026-10-04), the firmware sets CHG_EN (PI4IOE 0x44 P7) to 1 at every boot. Without a battery, the charger charges into nothing: the voltage read by the INA226 swings between 4.2 and 8.39 V, or stays around 5.70–5.76 V, and « Battery charging » says yes. With a trial firmware that exposed CHG_EN, switching the charger off made the hiss go away; the INA226 then read 1.83 to 1.94 V (four readings, 09:55 to 09:58) and the charging status went to « not charging ». One more observation, a single one: during the 2 minutes when the voltage read 8.39 V, the hiss could not be heard; it came back with 5.70 V.
 
-**Fix (next version):** the firmware looks for a battery with the charger switched off, and leaves the charger off when there is none: no more hiss, no more false « charging ». Since 2026-10-10 it does not even switch the charger on while it boots when the previous boot saw no battery. How it decides: [battery](tab5-battery.md#battery-detection).
+**Fix (3.8.0):** the firmware looks for a battery with the charger switched off, and leaves the charger off when there is none: no more hiss, no more false « charging ». Since 2026-10-10 it does not even switch the charger on while it boots when the previous boot saw no battery. How it decides: [battery](tab5-battery.md#battery-detection).
 
-**Workaround from 3.6.0 to the latest published version:** none simple, sorry. These versions have no entity to switch the charger off, and the speaker, the microphone and the volume have nothing to do with it. A fitted battery gives the charger something to charge (whether a tablet with a battery hisses too has not been checked). Otherwise, wait for the next version.
+**From 3.6.0 to the version before 3.8.0:** update the tablet; there is no simple workaround. These versions have no entity to switch the charger off, and the speaker, the microphone and the volume have nothing to do with it. A fitted battery gives the charger something to charge (whether a tablet with a battery hisses too has not been checked).
 
 ---
 
@@ -350,9 +350,9 @@ More than 30 minutes since the tablet's start: restart it first (a short press o
 
 A plain `lambda:` action is still written inside `setup()`, after the includes, and is not affected. Proof: the same `main.cpp` generated with 2026.9.0 and 2026.10.0 (`esphome compile --only-generate`), on this firmware and on a minimal config outside the repository.
 
-**Fix (next version, [#535](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/535)):** those values only name parameters, `id(…)` and the standard library. The startup journal and the « Volet arrêté. » announcement send their event from a script with parameters, called from a `lambda:`; the alarm clock picks its melody, plays its ringtone and sets its volume from a `lambda:`. Same events, same fields; the firmware builds with 2026.9 and 2026.10. `tests/test_includes_esphome.py` fails if such a value names our C++ again (code rule 10, [`Tab5/README.md`](../Tab5/README.md)).
+**Fix (3.9.0, [#535](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/535)):** those values only name parameters, `id(…)` and the standard library. The startup journal and the « Volet arrêté. » announcement send their event from a script with parameters, called from a `lambda:`; the alarm clock picks its melody, plays its ringtone and sets its volume from a `lambda:`. Same events, same fields; the firmware builds with 2026.9 and 2026.10. `tests/test_includes_esphome.py` fails if such a value names our C++ again (code rule 10, [`Tab5/README.md`](../Tab5/README.md)).
 
-**Workaround before that version:** compile with ESPHome 2026.9.x (`pip install esphome==2026.9.1`), or with the Device Builder on 2026.9.x.
+**To compile a version older than 3.9.0:** use ESPHome 2026.9.x (`pip install esphome==2026.9.1`), or the Device Builder on 2026.9.x. `main` needs ESPHome 2026.12.2 or newer.
 
 ---
 
@@ -413,7 +413,7 @@ Prenez la ligne qui ressemble à ce que vous voyez ; chacune renvoie à l'incide
 
 **Cause racine :** le `reset_pin` de l'écran passe par l'expander GPIO I2C `PI4IOE5V6408`, pas un GPIO natif ESP32. Juste après le boot, l'expander a lui-même besoin d'un court délai de stabilisation avant de piloter ses sorties de façon fiable — actionner `reset_pin` trop tôt est un no-op du point de vue de l'écran.
 
-**Correctif :** un `delay(1000)` bloquant a été ajouté dans `on_boot: priority: 700` (`tab5-hardware.yaml`), juste avant la séquence de reset écran. Cause racine confirmée le 06/07/2026 après 5 tests de reboot en direct. Marqué `[AI-WARNING]` dans le fichier — **ne pas retirer ce délai** sans re-tester sur plusieurs reboots. Depuis le 17/10/2026, sa durée vient de la carte (`carte_attente_ecran_ms`, [ADR-0005](decisions/0005-boot-delay-gpio-expander-reset.md)) : 1 s sur le Tab5, aucune sur la Waveshare 7B, dont le reset de l'écran est une broche du P4 lui-même.
+**Correctif :** un `delay(1000)` bloquant a été ajouté dans `on_boot: priority: 700`, aujourd'hui dans `tab5-ha-hmi.yaml`, juste avant la séquence de reset écran. Cause racine confirmée le 06/07/2026 après 5 tests de reboot en direct. Marqué `[AI-WARNING]` dans le fichier — **ne pas retirer ce délai** sans re-tester sur plusieurs reboots. Depuis le 17/10/2026, sa durée vient de la carte (`carte_attente_ecran_ms`, [ADR-0005](decisions/0005-boot-delay-gpio-expander-reset.md)) : 1 s sur le Tab5, aucune sur la Waveshare 7B, dont le reset de l'écran est une broche du P4 lui-même.
 
 ### Météo / planning / clim absents alors que l'appareil est en ligne
 
@@ -651,9 +651,9 @@ Plus de 30 minutes depuis le démarrage de la tablette : redémarrez-la d'abord 
 
 **Cause racine :** le chargeur de la batterie. Depuis la 3.6.0 (PR #303, 04/10/2026), le firmware met CHG_EN (PI4IOE 0x44 P7) à 1 à chaque démarrage. Sans batterie, le chargeur charge dans le vide : la tension lue par l'INA226 oscille entre 4,2 et 8,39 V, ou reste vers 5,70-5,76 V, et « Battery charging » dit oui. Avec un firmware d'essai qui exposait CHG_EN, couper le chargeur a fait disparaître le souffle ; l'INA226 lisait alors 1,83 à 1,94 V (quatre lectures, de 09:55 à 09:58) et l'état de charge est passé à « pas en charge ». Une observation de plus, une seule : pendant les 2 minutes où la tension lue était à 8,39 V, on n'entendait plus le souffle ; il est revenu avec les 5,70 V.
 
-**Correctif (prochaine version) :** le firmware cherche la batterie chargeur coupé, et laisse le chargeur coupé quand il n'y en a pas : plus de souffle, plus de faux « en charge ». Depuis le 10/10/2026, il ne l'allume même plus pendant le démarrage quand le démarrage précédent n'a vu aucune batterie. Comment il décide : [batterie](tab5-battery.md#détection-de-la-batterie).
+**Correctif (3.8.0) :** le firmware cherche la batterie chargeur coupé, et laisse le chargeur coupé quand il n'y en a pas : plus de souffle, plus de faux « en charge ». Depuis le 10/10/2026, il ne l'allume même plus pendant le démarrage quand le démarrage précédent n'a vu aucune batterie. Comment il décide : [batterie](tab5-battery.md#détection-de-la-batterie).
 
-**Contournement de la 3.6.0 à la dernière version publiée :** aucun de simple, désolé. Ces versions n'ont pas d'entité pour couper le chargeur, et le haut-parleur, le micro ou le volume n'y sont pour rien. Une batterie montée donne au chargeur quelque chose à charger (on n'a pas vérifié si une tablette avec batterie souffle aussi). Sinon, attendre la prochaine version.
+**De la 3.6.0 à la version d'avant la 3.8.0 :** mettez la tablette à jour ; il n'y a pas de contournement simple. Ces versions n'ont pas d'entité pour couper le chargeur, et le haut-parleur, le micro ou le volume n'y sont pour rien. Une batterie montée donne au chargeur quelque chose à charger (on n'a pas vérifié si une tablette avec batterie souffle aussi).
 
 ### La compilation échoue avec ESPHome 2026.10.0 : « was not declared in this scope » (21/10/2026)
 
@@ -668,9 +668,9 @@ Plus de 30 minutes depuis le démarrage de la tablette : redémarrez-la d'abord 
 
 Une action `lambda:` ordinaire reste écrite dans `setup()`, après les inclusions, et n'est pas touchée. Preuve : le même `main.cpp` généré avec la 2026.9.0 et la 2026.10.0 (`esphome compile --only-generate`), sur ce firmware et sur une config minimale hors du dépôt.
 
-**Correctif (prochaine version, [#535](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/535)) :** ces valeurs ne nomment plus que des paramètres, des `id(…)` et la bibliothèque standard. Le journal de démarrage et l'annonce « Volet arrêté. » envoient leur événement depuis un script à paramètres, appelé par une `lambda:` ; le réveil choisit sa mélodie, joue sa sonnerie et règle son volume depuis une `lambda:`. Mêmes événements, mêmes champs ; le firmware compile avec la 2026.9 et la 2026.10. `tests/test_includes_esphome.py` échoue si une telle valeur nomme de nouveau notre C++ (règle de code 10, [`Tab5/README.md`](../Tab5/README.md)).
+**Correctif (3.9.0, [#535](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/535)) :** ces valeurs ne nomment plus que des paramètres, des `id(…)` et la bibliothèque standard. Le journal de démarrage et l'annonce « Volet arrêté. » envoient leur événement depuis un script à paramètres, appelé par une `lambda:` ; le réveil choisit sa mélodie, joue sa sonnerie et règle son volume depuis une `lambda:`. Mêmes événements, mêmes champs ; le firmware compile avec la 2026.9 et la 2026.10. `tests/test_includes_esphome.py` échoue si une telle valeur nomme de nouveau notre C++ (règle de code 10, [`Tab5/README.md`](../Tab5/README.md)).
 
-**Contournement avant cette version :** compiler avec ESPHome 2026.9.x (`pip install esphome==2026.9.1`), ou avec le Device Builder en 2026.9.x.
+**Pour compiler une version d'avant la 3.9.0 :** ESPHome 2026.9.x (`pip install esphome==2026.9.1`), ou le Device Builder en 2026.9.x. `main` demande ESPHome 2026.12.2 ou plus récent.
 
 ### Faux positifs à connaître (ne pas re-"corriger")
 

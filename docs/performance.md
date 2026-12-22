@@ -38,7 +38,7 @@ The author's board is mounted upside down, so these measurements ran with `carte
 | Terre cuite | 62.4 | 62.6 |
 | Zen Sumi | 62.2 | 61.9 |
 
-- 18 themes of 21 redraw the whole screen in **62 to 73 ms**. The three slower ones are the shadows, as on the Tab5: from Ardoise, Relief plat +21 ms, Relief doux and Bonbon +14 ms. Light mode stays within 3 ms of dark.
+- 18 themes of the 21 of that version redraw the whole screen in **62 to 73 ms**. The three slower ones are the shadows, as on the Tab5: from Ardoise, Relief plat +21 ms, Relief doux and Bonbon +14 ms. Light mode stays within 3 ms of dark.
 - **About half the Tab5's time** (2026-10-07, 3.8.0-rc.1, older code): Zen Sumi 62 against 126 ms, Relief plat 90 against 168 ms. The 7B has a third fewer pixels (614,400 against 921,600), no rotation here, and runs at 400 MHz instead of 360; the share of each was not measured.
 
 ### Popups (10 runs in Zen Sumi, 5 in Relief doux)
@@ -106,9 +106,9 @@ The other steps (glass buttons, alarm clock, assistant) take less than 3 ms.
 
 What is left of a theme change is the shapes and fonts that really change (a theme with another geometry or another font). Like the table above, these figures cover the switch script only, not the frame drawn after it. The Tab5 reached 657 ms at most on 2026-10-08 ([Theme switch](#theme-switch) below, another method).
 
-### Restarts (10 from the « Redémarrage Système » button)
+### Restarts (10 from the « Restart » button)
 
-10 restarts out of 10, read on the [boot timeline](#boot-timeline-read-in-home-assistant-next-version) (time from ESP-IDF's start):
+10 restarts out of 10, read on the [boot timeline](#boot-timeline-read-in-home-assistant) (time from ESP-IDF's start):
 
 | Step | Fastest | Slowest |
 |---|---|---|
@@ -135,7 +135,7 @@ What is left of a theme change is the shapes and fonts that really change (a the
 
 ## Results
 
-Latest campaign on the Tab5: measured on **2026-10-07** between 22:30 and 00:05, on the published **3.8.0-rc.1** and on measuring builds of the same code (commit `45a0c34`) that were never committed: they log every frame of 2 ms or more (duration, pixels, areas), and one of them also times each step of a theme switch and logs the free internal RAM and PSRAM every 60 s. Driven through the native API (`aioesphomeapi`), never in a minute where the blueprint pushes its 5-minute measurements; whole screen = backlight off then on; popups through the « Aller à l'écran » select; the number kept is the longest frame, median of the runs. Alerts were showing, so the rotating panel of the centre card was turning: idle numbers only compare at equal content, full frames do not depend on it.
+Latest campaign on the Tab5 (before ESPHome 2026.12 and LVGL 9.6; not measured again since): measured on **2026-10-07** between 22:30 and 00:05, on the published **3.8.0-rc.1** and on measuring builds of the same code (commit `45a0c34`) that were never committed: they log every frame of 2 ms or more (duration, pixels, areas), and one of them also times each step of a theme switch and logs the free internal RAM and PSRAM every 60 s. Driven through the native API (`aioesphomeapi`), never in a minute where the blueprint pushes its 5-minute measurements; whole screen = backlight off then on; popups through the « Aller à l'écran » select; the number kept is the longest frame, median of the runs. Alerts were showing, so the rotating panel of the centre card was turning: idle numbers only compare at equal content, full frames do not depend on it.
 
 ### Whole screen, per theme (dark mode, 5 runs)
 
@@ -163,7 +163,7 @@ Latest campaign on the Tab5: measured on **2026-10-07** between 22:30 and 00:05,
 | Pixel | 127.4 | 157.6 |
 | Zen Sumi | 125.7 | 153.4 |
 
-- 18 themes of 21 redraw the whole screen in **126 to 138 ms**. The three slower ones are the **shadows**: Relief plat and Relief doux are the only themes with real shadows (`shadow_width` in their `formes:`; 50 px around the popup window in Relief plat, hence its 196 ms climate popup), Bonbon has a 1 px shadow and the largest radii. Gradients alone cost almost nothing (Capsule, Sorbet: 0 to +3 ms from Ardoise).
+- 18 themes of the 21 of that version redraw the whole screen in **126 to 138 ms**. The three slower ones are the **shadows**: Relief plat and Relief doux are the only themes with real shadows (`shadow_width` in their `formes:`; 50 px around the popup window in Relief plat, hence its 196 ms climate popup), Bonbon has a 1 px shadow and the largest radii. Gradients alone cost almost nothing (Capsule, Sorbet: 0 to +3 ms from Ardoise).
 - A whole screen is **~59 ms of sending** (fixed, see « Where the time goes » below) plus **~75 ms of drawing** in Ardoise; the shadows add +32 ms (Relief plat), +25 ms (Relief doux) and +14 ms (Bonbon) to the drawing.
 - **Light mode** (3 runs): Ardoise 137.6, Relief doux 162.2, Relief plat 172.8, Bonbon 147.4, Capsule 139.1 ms — the same order as dark, within 0-5 ms.
 - **Idle**, no theme is slower: the longest frame stays at 15-19 ms (the rotating panel). Shadows only cost when a large area is redrawn (screen turned back on, popup opened or closed).
@@ -204,7 +204,7 @@ The screen holds **1,593 LVGL objects**, and every `lv_obj_report_style_change()
 
 ### Boot
 
-Restart from the « Redémarrage Système » button, 3 runs per theme. In Ardoise (the compiled palette, nothing to repaint) the first « Loop Time » published after the restart is 10,450 ms and the API is reachable again after 17.2-17.4 s; in another theme (Capsule, repainted at boot) 13,401 ms and 18.9-19.1 s. **Any theme other than Ardoise adds ~2.95 s of blocked loop at boot**, and the API comes back 1.7 s later — the same repaint as the theme switch. These times do not compare with the boot table of 2026-10-01 below (another time zero, another method).
+Restart from the « Restart » button, 3 runs per theme. In Ardoise (the compiled palette, nothing to repaint) the first « Loop Time » published after the restart is 10,450 ms and the API is reachable again after 17.2-17.4 s; in another theme (Capsule, repainted at boot) 13,401 ms and 18.9-19.1 s. **Any theme other than Ardoise adds ~2.95 s of blocked loop at boot**, and the API comes back 1.7 s later — the same repaint as the theme switch. These times do not compare with the boot table of 2026-10-01 below (another time zero, another method).
 
 **Before / after [#478](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/478)** (2026-10-16). The screen stays black until ESPHome's `setup()` ends, and most of `setup()` went into LVGL 9.5: every label waiting for its text subscribed to the display, and each new object walked that whole list; the screen size also came after the widgets were built, which restyled them all. On the **Waveshare 7B**, read on the boot timeline sensors:
 
@@ -282,7 +282,7 @@ A local diagnostic build timed, for every frame of 8 ms or more, the part spent 
 | Pinball (portrait, no rotation) | 1.2 ms | 9.2 ms | 8.7 ms |
 
 - **Sending a whole screen costs a fixed ~59 ms** (1.8 MB rotated then copied in PSRAM), whatever the content.
-- **Drawing on the P4's two cores** (`LV_USE_OS` FreeRTOS, 2 draw units, only through `esphome: platformio_options: build_flags` in ESPHome 2026.9) works, with no visible artefact, but saves only 4 to 11 % of the drawing: not adopted (LVGL 9.5 has known multi-thread drawing bugs, fixed in 9.6; 16 KB more internal RAM).
+- **Drawing on the P4's two cores** (`LV_USE_OS` FreeRTOS, 2 draw units, only through `esphome: platformio_options: build_flags` in ESPHome 2026.9) works, with no visible artefact, but saves only 4 to 11 % of the drawing: not adopted (LVGL 9.5, used then, has known multi-thread drawing bugs, fixed in 9.6; 16 KB more internal RAM). Not tried again with LVGL 9.6.
 - **The main loop only waits for LVGL**: ESPHome's `runtime_stats` shows, idle, a longest iteration of 28 ms, all of it LVGL (one step of the rotating panel); API, Wi-Fi and sensors stay under 0.3 ms. The « Tab5 Loop Time » sensor adds the wait between iterations. The rotating panel only turns when it has two things to show — rain in the next hour is one of them —, which is why the idle numbers change with the weather.
 
 ### Rotating panel: only the text slides (2026-09-29)
@@ -299,7 +299,7 @@ The gain is in sending (proportional to the area); drawing a half-transparent te
 
 ## Boot, phase by phase (2026-10-01)
 
-USB console read without resetting the chip (`tools/capture_serie.py` recipe, each line timestamped when received), restarts from the « Redémarrage Système » button in Home Assistant. Time zero: the tablet closes its API link (`Rebooting safely`), the moment Home Assistant marks it unavailable. Seconds, identical within 0.05 s from one restart to the next.
+USB console read without resetting the chip (`tools/capture_serie.py` recipe, each line timestamped when received), restarts from the « Restart » button in Home Assistant. Time zero: the tablet closes its API link (`Rebooting safely`), the moment Home Assistant marks it unavailable. Seconds, identical within 0.05 s from one restart to the next.
 
 | Step | 3.3.2 (3 restarts) | Since 2026-10-01 (3) |
 |---|---|---|
@@ -315,7 +315,7 @@ USB console read without resetting the chip (`tools/capture_serie.py` recipe, ea
 
 What is left: `setup()` (5 s, including the 1 s wait the screen needs after a software restart, `[AI-WARNING]` in `tab5-ha-hmi.yaml`), the Wi-Fi association through the ESP32-C6 (2.8 s), and Home Assistant's own reconnection (1.4 s after the Wi-Fi is up, not driven by the tablet).
 
-### Boot timeline, read in Home Assistant (next version)
+### Boot timeline, read in Home Assistant
 
 A tablet on a mains charger has no serial log. Two diagnostic entities give, for every boot, the time of fixed steps: **Tab5 Chronologie du démarrage** up to the end of ESPHome's `setup()`, **Tab5 Chronologie du démarrage (suite)** after it (two texts because Home Assistant keeps at most 255 characters in a state). Same format, `name=ms; …`, « - » for a step not reached (yet):
 
@@ -356,7 +356,7 @@ The marks of the first text never publish: both texts are published at the first
 
 - One tablet, one screen revision, one evening per campaign.
 - Not measured: touch latency, voice latency (wake word to answer). Power draw has its own page: [power consumption](consumption.md).
-- Most of the time of a full-screen redraw is software rendering on one core; ESPHome 2026.9 draws with a single buffer and waits for each transfer, and uses the P4's 2D accelerator for rotation only.
+- Most of the time of a full-screen redraw is software rendering on one core; ESPHome 2026.9, the version measured, draws with a single buffer and waits for each transfer, and uses the P4's 2D accelerator for rotation only.
 
 ---
 
@@ -396,7 +396,7 @@ La carte de l'auteur est montée à l'envers : ces mesures tournaient avec `cart
 | Terre cuite | 62,4 | 62,6 |
 | Zen Sumi | 62,2 | 61,9 |
 
-- 18 thèmes sur 21 redessinent l'écran entier en **62 à 73 ms**. Les trois plus lents, ce sont les ombres, comme sur le Tab5 : depuis Ardoise, Relief plat +21 ms, Relief doux et Bonbon +14 ms. Le mode clair reste à 3 ms du sombre.
+- 18 des 21 thèmes d'alors redessinent l'écran entier en **62 à 73 ms**. Les trois plus lents, ce sont les ombres, comme sur le Tab5 : depuis Ardoise, Relief plat +21 ms, Relief doux et Bonbon +14 ms. Le mode clair reste à 3 ms du sombre.
 - **Environ la moitié du temps du Tab5** (07/10/2026, 3.8.0-rc.1, code plus ancien) : Zen Sumi 62 contre 126 ms, Relief plat 90 contre 168 ms. La 7B a un tiers de pixels en moins (614 400 contre 921 600), pas de rotation ici, et tourne à 400 MHz au lieu de 360 ; la part de chacun n'est pas mesurée.
 
 ### Popups (10 passes en Zen Sumi, 5 en Relief doux)
@@ -464,9 +464,9 @@ Les autres étapes (boutons verre, réveil, assistant) prennent moins de 3 ms.
 
 Ce qui reste d'un changement de thème, ce sont les formes et les polices qui changent vraiment (un thème à la géométrie ou à la police différente). Comme le tableau plus haut, ces chiffres couvrent le script de bascule seul, pas l'image dessinée ensuite. Le Tab5 atteignait 657 ms au pire le 08/10/2026 ([Bascule de thème](#bascule-de-thème) plus bas, autre méthode).
 
-### Redémarrages (10 par le bouton « Redémarrage Système »)
+### Redémarrages (10 par le bouton « Restart »)
 
-10 redémarrages réussis sur 10, lus sur la [chronologie du démarrage](#chronologie-du-démarrage-lue-dans-home-assistant-prochaine-version) (temps depuis le démarrage d'ESP-IDF) :
+10 redémarrages réussis sur 10, lus sur la [chronologie du démarrage](#chronologie-du-démarrage-lue-dans-home-assistant) (temps depuis le démarrage d'ESP-IDF) :
 
 | Étape | Le plus rapide | Le plus lent |
 |---|---|---|
@@ -493,7 +493,7 @@ Ce qui reste d'un changement de thème, ce sont les formes et les polices qui ch
 
 ## Résultats
 
-Dernière campagne sur le Tab5 : mesurée le **07/10/2026** entre 22 h 30 et 0 h 05, sur la **3.8.0-rc.1** publiée et sur des builds de mesure du même code (commit `45a0c34`), jamais commités : ils écrivent au journal chaque image de 2 ms ou plus (durée, pixels, zones), et l'un d'eux chronomètre aussi chaque étape d'une bascule de thème et relève la RAM interne et la PSRAM libres toutes les 60 s. Pilotage par l'API native (`aioesphomeapi`), jamais dans une minute où le blueprint pousse ses mesures de 5 minutes ; écran entier = rétroéclairage éteint puis rallumé ; popups par le select « Aller à l'écran » ; chiffre retenu = image la plus longue, en médiane des passes. Des alertes étaient affichées, donc le panneau tournant de la carte centrale tournait : les chiffres au repos ne se comparent qu'à contenu égal, les images pleines n'en dépendent pas.
+Dernière campagne sur le Tab5 (avant ESPHome 2026.12 et LVGL 9.6 ; pas remesuré depuis) : mesurée le **07/10/2026** entre 22 h 30 et 0 h 05, sur la **3.8.0-rc.1** publiée et sur des builds de mesure du même code (commit `45a0c34`), jamais commités : ils écrivent au journal chaque image de 2 ms ou plus (durée, pixels, zones), et l'un d'eux chronomètre aussi chaque étape d'une bascule de thème et relève la RAM interne et la PSRAM libres toutes les 60 s. Pilotage par l'API native (`aioesphomeapi`), jamais dans une minute où le blueprint pousse ses mesures de 5 minutes ; écran entier = rétroéclairage éteint puis rallumé ; popups par le select « Aller à l'écran » ; chiffre retenu = image la plus longue, en médiane des passes. Des alertes étaient affichées, donc le panneau tournant de la carte centrale tournait : les chiffres au repos ne se comparent qu'à contenu égal, les images pleines n'en dépendent pas.
 
 ### Écran entier, par thème (mode sombre, 5 passes)
 
@@ -521,7 +521,7 @@ Dernière campagne sur le Tab5 : mesurée le **07/10/2026** entre 22 h 30 et 0 h
 | Pixel | 127,4 | 157,6 |
 | Zen Sumi | 125,7 | 153,4 |
 
-- 18 thèmes sur 21 redessinent l'écran entier en **126 à 138 ms**. Les trois plus lents, ce sont les **ombres** : Relief plat et Relief doux sont les seuls thèmes à vraies ombres (`shadow_width` dans leurs `formes:` ; 50 px autour de la fenêtre des popups dans Relief plat, d'où son popup clim à 196 ms), Bonbon a une ombre de 1 px et les plus grands rayons. Les dégradés seuls ne coûtent presque rien (Capsule, Sorbet : 0 à +3 ms d'Ardoise).
+- 18 des 21 thèmes d'alors redessinent l'écran entier en **126 à 138 ms**. Les trois plus lents, ce sont les **ombres** : Relief plat et Relief doux sont les seuls thèmes à vraies ombres (`shadow_width` dans leurs `formes:` ; 50 px autour de la fenêtre des popups dans Relief plat, d'où son popup clim à 196 ms), Bonbon a une ombre de 1 px et les plus grands rayons. Les dégradés seuls ne coûtent presque rien (Capsule, Sorbet : 0 à +3 ms d'Ardoise).
 - Un écran entier = **~59 ms d'envoi** (fixes, voir « Où part le temps » plus bas) + **~75 ms de dessin** en Ardoise ; les ombres ajoutent +32 ms (Relief plat), +25 ms (Relief doux) et +14 ms (Bonbon) au dessin.
 - **Mode clair** (3 passes) : Ardoise 137,6 ; Relief doux 162,2 ; Relief plat 172,8 ; Bonbon 147,4 ; Capsule 139,1 ms — le même classement qu'en sombre, à 0-5 ms près.
 - **Au repos**, aucun thème ne ralentit : l'image la plus longue reste de 15 à 19 ms (panneau tournant). Les ombres ne coûtent que lorsqu'une grande surface est redessinée (écran rallumé, popup ouvert ou fermé).
@@ -562,7 +562,7 @@ L'écran compte **1 593 objets LVGL**, et chaque `lv_obj_report_style_change()` 
 
 ### Démarrage
 
-Redémarrage par le bouton « Redémarrage Système », 3 passes par thème. En Ardoise (la palette compilée, rien à repeindre), la première « Loop Time » publiée après le redémarrage vaut 10 450 ms et l'API est de nouveau joignable après 17,2 à 17,4 s ; dans un autre thème (Capsule, repeint au démarrage), 13 401 ms et 18,9 à 19,1 s. **Tout thème autre qu'Ardoise ajoute ~2,95 s de boucle bloquée au démarrage**, et l'API revient 1,7 s plus tard — la même repeinture que la bascule. Ces durées ne se comparent pas au tableau du démarrage du 01/10/2026 plus bas (autre origine, autre méthode).
+Redémarrage par le bouton « Restart », 3 passes par thème. En Ardoise (la palette compilée, rien à repeindre), la première « Loop Time » publiée après le redémarrage vaut 10 450 ms et l'API est de nouveau joignable après 17,2 à 17,4 s ; dans un autre thème (Capsule, repeint au démarrage), 13 401 ms et 18,9 à 19,1 s. **Tout thème autre qu'Ardoise ajoute ~2,95 s de boucle bloquée au démarrage**, et l'API revient 1,7 s plus tard — la même repeinture que la bascule. Ces durées ne se comparent pas au tableau du démarrage du 01/10/2026 plus bas (autre origine, autre méthode).
 
 **Avant / après [#478](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/478)** (16/10/2026). L'écran reste noir jusqu'à la fin du `setup()` d'ESPHome, et l'essentiel de `setup()` partait dans LVGL 9.5 : chaque label en attente de son texte s'abonnait à l'affichage, et chaque nouvel objet parcourait toute cette liste ; la taille de l'écran arrivait en plus après la création des widgets, ce qui refaisait leur style à tous. Sur la **Waveshare 7B**, lu sur les capteurs de chronologie du démarrage :
 
@@ -640,7 +640,7 @@ Un build de diagnostic local a chronométré, pour chaque image de 8 ms ou plus,
 | Flipper (portrait, sans rotation) | 1,2 ms | 9,2 ms | 8,7 ms |
 
 - **Envoyer un écran entier coûte ~59 ms fixes** (1,8 Mo tournés puis copiés en PSRAM), quel que soit le contenu.
-- **Le dessin sur les deux cœurs du P4** (`LV_USE_OS` FreeRTOS, 2 unités de dessin, seulement par `esphome: platformio_options: build_flags` en ESPHome 2026.9) marche, sans défaut visible, mais ne gagne que 4 à 11 % du dessin : pas retenu (LVGL 9.5 a des bugs connus en dessin multi-cœur, corrigés en 9.6 ; 16 Ko de RAM interne en plus).
+- **Le dessin sur les deux cœurs du P4** (`LV_USE_OS` FreeRTOS, 2 unités de dessin, seulement par `esphome: platformio_options: build_flags` en ESPHome 2026.9) marche, sans défaut visible, mais ne gagne que 4 à 11 % du dessin : pas retenu (LVGL 9.5, utilisé alors, a des bugs connus en dessin multi-cœur, corrigés en 9.6 ; 16 Ko de RAM interne en plus). Pas réessayé avec LVGL 9.6.
 - **La boucle principale n'attend que LVGL** : `runtime_stats` d'ESPHome donne, au repos, un tour le plus long de 28 ms, entièrement LVGL (un pas du panneau tournant) ; API, Wi-Fi et capteurs restent sous 0,3 ms. Le capteur « Tab5 Loop Time » y ajoute l'attente entre deux tours. Le panneau tournant ne tourne que s'il a deux choses à montrer — la pluie dans l'heure en est une —, d'où des chiffres au repos qui changent avec la météo.
 
 ### Panneau tournant : seul le texte glisse (29/09/2026)
@@ -657,7 +657,7 @@ Le gain vient de l'envoi (proportionnel à la surface) ; dessiner un texte à de
 
 ## Démarrage, phase par phase (01/10/2026)
 
-Console USB lue sans réinitialiser la puce (recette de `tools/capture_serie.py`, chaque ligne horodatée à sa réception), redémarrages par le bouton « Redémarrage Système » de Home Assistant. Origine : la tablette ferme sa liaison API (`Rebooting safely`), au moment où Home Assistant la marque indisponible. En secondes, identiques à 0,05 s près d'un redémarrage à l'autre.
+Console USB lue sans réinitialiser la puce (recette de `tools/capture_serie.py`, chaque ligne horodatée à sa réception), redémarrages par le bouton « Restart » de Home Assistant. Origine : la tablette ferme sa liaison API (`Rebooting safely`), au moment où Home Assistant la marque indisponible. En secondes, identiques à 0,05 s près d'un redémarrage à l'autre.
 
 | Étape | 3.3.2 (3 redémarrages) | Depuis le 01/10/2026 (3) |
 |---|---|---|
@@ -673,7 +673,7 @@ Console USB lue sans réinitialiser la puce (recette de `tools/capture_serie.py`
 
 Ce qui reste : `setup()` (5 s, dont l'attente de 1 s dont l'écran a besoin après un redémarrage logiciel, `[AI-WARNING]` dans `tab5-ha-hmi.yaml`), l'association Wi-Fi par l'ESP32-C6 (2,8 s) et la reconnexion de Home Assistant elle-même (1,4 s après le Wi-Fi, pas pilotée par la tablette).
 
-### Chronologie du démarrage, lue dans Home Assistant (prochaine version)
+### Chronologie du démarrage, lue dans Home Assistant
 
 Une tablette sur chargeur secteur n'a pas de journal série. Deux entités de diagnostic donnent, à chaque démarrage, l'instant d'étapes fixes : **Tab5 Chronologie du démarrage** jusqu'à la fin du `setup()` d'ESPHome, **Tab5 Chronologie du démarrage (suite)** après (deux textes parce que Home Assistant garde au plus 255 caractères dans un état). Même format, `nom=ms; …`, « - » pour une étape pas (encore) atteinte :
 
@@ -714,4 +714,4 @@ Les marques du premier texte ne publient jamais : les deux textes partent à la 
 
 - Une tablette, une révision d'écran, une soirée par campagne.
 - Pas mesurées : latence tactile, latence vocale (du mot d'activation à la réponse). La consommation a sa page : [consommation](consumption.md#version-française).
-- L'essentiel du temps d'un redessin complet est du rendu logiciel sur un seul cœur ; ESPHome 2026.9 dessine avec un seul tampon, attend chaque envoi, et n'utilise l'accélérateur 2D du P4 que pour la rotation.
+- L'essentiel du temps d'un redessin complet est du rendu logiciel sur un seul cœur ; ESPHome 2026.9, la version mesurée, dessine avec un seul tampon, attend chaque envoi, et n'utilise l'accélérateur 2D du P4 que pour la rotation.
