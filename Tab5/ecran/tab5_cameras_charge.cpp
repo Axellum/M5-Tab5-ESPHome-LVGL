@@ -5,8 +5,22 @@
  *       esp_http_client, décodeur JPEG matériel). Contrat et contraintes :
  *       tab5_cameras_charge.h.
  * @ai_instruction [AI-DEBUG] Une ligne INFO par image (« tab5.cameras ») : taille reçue →
- *       montrée, octets, temps de HA, du décodage et de la réduction en place (cœur 0,
- *       reduire_si_besoin(), en µs). Mesures du 10/10/2026 : ADR-0049.
+ *       montrée, octets, temps de HA, du décodage et de la réduction (reduire_si_besoin(),
+ *       en µs, suivie de « PPA » ou « moyenne »). Une ligne au premier chargement dit si le
+ *       PPA est utilisé. Mesures du 10/10/2026 : ADR-0049.
+ * @architecture_constraint Réduction (22/12/2026) : par le PPA matériel de l'ESP32-P4
+ *       (esp_driver_ppa, opération SRM RGB565 → RGB565, bloquante, dans la tâche du cœur 0),
+ *       la moyenne de zone en entiers restant le REPLI (client PPA impossible à créer,
+ *       opération refusée, tampon de sortie impossible à allouer, réduction de plus de
+ *       16 fois). Le PPA ne réduit pas en place (il lit et écrit par macroblocs de 32 × 32 :
+ *       la sortie écraserait des pixels pas encore lus) : il écrit dans s_ppa_sortie, tampon
+ *       de la tâche aligné sur la ligne de cache (adresse et taille, exigence du pilote),
+ *       grandi au besoin jusqu'à la plus grande sortie demandée et gardé jusqu'à
+ *       camera_charge_liberer() ; le résultat est recopié en tête de s_sortie, si bien que
+ *       la propriété des tampons (ADR-0057) ne change pas. Calcul des facteurs (pas de 1/16) et
+ *       de la fenêtre : camera_local::choisir_reduction() (socle, testé sur PC).
+ *       Le moteur SRM est partagé avec LVGL (LV_USE_PPA posé par ESPHome) : le pilote met
+ *       les opérations en file, une réduction peut retarder un dessin LVGL de sa durée.
  */
 #include "tab5_cameras_charge.h"
 
@@ -16,6 +30,7 @@
 #include "tab5_flux_mjpeg.h"
 #include "esphome/core/log.h"
 #include "driver/jpeg_decode.h"
+#include "driver/ppa.h"
 #include "esp_heap_caps.h"
 #include "esp_http_client.h"
 #include "esp_timer.h"
@@ -74,7 +89,7 @@ CameraImage s_prete;     // décrit s_sortie quand l'état vaut PRETE
 bool s_flux_demande = false;           // le chargement lancé est une image de flux (pas une image fixe)
 bool s_memoire_demande = false;        // le chargement lancé est un JPEG déjà en mémoire (caméra interne)
 bool s_memoire_seule_grille = false;   // décodage pour la grille de mouvement seule (pas d'affichage)
-int s_max_l = 0;                       // borne de réduction en place sur le cœur 0 (0 = aucune)
+int s_max_l = 0;                       // borne de réduction sur le cœur 0 (0 = aucune)
 int s_max_h = 0;
 CameraReduction s_mode = CameraReduction::CONTENIR;   // borne contenue (grand) ou couverte (vignette)
 size_t s_memoire_n = 0;                // taille du JPEG copié dans s_jpeg_recu
@@ -88,8 +103,15 @@ uint32_t s_flux_decodees = 0;          // bilan de la ligne de journal
 uint32_t s_flux_jetees = 0;
 uint32_t s_flux_lecture_ms = 0;
 uint32_t s_flux_decodage_ms = 0;
-uint32_t s_flux_reduction_us = 0;      // réduction en place (cœur 0), à part du décodage
+uint32_t s_flux_reduction_us = 0;      // réduction (PPA ou repli), à part du décodage
 uint32_t s_flux_depuis_ms = 0;
+// PPA (réduction matérielle) : client créé une fois par preparer() et gardé ; nul = repli
+// sur la moyenne de zone. s_ppa_sortie est à la tâche (comme s_sortie), lu et écrit
+// seulement pendant EN_COURS, rendu par camera_charge_liberer().
+ppa_client_handle_t s_ppa = nullptr;
+bool s_ppa_essaye = false;             // création tentée (une seule fois)
+bool s_ppa_tampon_dit = false;         // « mémoire insuffisante » déjà journalisé
+Tampon s_ppa_sortie;
 
 void poser(CameraCharge e) { s_etat.store(static_cast<uint8_t>(e), std::memory_order_release); }
 
@@ -391,30 +413,98 @@ size_t flux_image() {
     }
 }
 
-// Réduction en place sur le cœur 0 d'une image décodée (s_prete), juste après le décodage.
-// Rend sa durée (µs, 0 sans réduction) et la taille reçue AVANT réduction dans recue_l / recue_h.
+// Réduction d'une image décodée (s_prete), sur le cœur 0 juste après le décodage. Rend sa
+// durée (µs, 0 sans réduction), la méthode employée et la taille reçue AVANT réduction dans
+// recue_l / recue_h.
 struct Reduite {
     int recue_l = 0;
     int recue_h = 0;
     uint32_t us = 0;
+    camera_local::MethodeReduction methode = camera_local::MethodeReduction::AUCUNE;
 };
 
+const char* methode_nom(camera_local::MethodeReduction m) {
+    if (m == camera_local::MethodeReduction::PPA) return "PPA";
+    return m == camera_local::MethodeReduction::MOYENNE ? "moyenne" : "aucune";
+}
+
+// s_prete prend la taille de sortie, tassée (pas = largeur × 2), en tête de son tampon.
+void prete_tassee(int l, int h) {
+    s_prete.largeur = l;
+    s_prete.hauteur = h;
+    s_prete.pas = l * 2;
+    s_prete.taille = static_cast<uint32_t>(l) * static_cast<uint32_t>(h) * 2u;
+}
+
+// Le repli : moyenne de zone en place, en entiers (camera_local, socle).
+bool reduire_moyenne(const camera_local::TailleCible& cible) {
+    if (!camera_local::reduire_rgb565_moyenne_en_place(s_prete.pixels, s_prete.largeur, s_prete.hauteur, s_prete.pas,
+                                                       cible.largeur, cible.hauteur))
+        return false;
+    prete_tassee(cible.largeur, cible.hauteur);
+    return true;
+}
+
+// Le PPA : fenêtre `p` de s_prete réduite de p.k / 16 dans s_ppa_sortie (bloquant : la tâche
+// attend la fin de l'opération), puis recopiée en tête de s_prete. Faux : rien n'a changé
+// dans s_prete (l'appelant passe au repli). Un refus du pilote coupe le PPA jusqu'au
+// redémarrage (il refuserait encore, et son journal d'erreur avec) ; un manque de mémoire
+// ne vaut que pour cette image.
+bool reduire_ppa(const camera_local::PlanPpa& p) {
+    const size_t octets = static_cast<size_t>(p.largeur) * static_cast<size_t>(p.hauteur) * 2u;
+    if (!tampon_au_moins(s_ppa_sortie, octets, JPEG_DEC_ALLOC_OUTPUT_BUFFER, 0)) {
+        if (!s_ppa_tampon_dit) {
+            ESP_LOGW(TAG, "réduction : mémoire insuffisante pour le PPA (%u octets), moyenne de zone pour cette image",
+                     static_cast<unsigned>(octets));
+            s_ppa_tampon_dit = true;
+        }
+        return false;
+    }
+    ppa_srm_oper_config_t cfg = {};
+    cfg.in.buffer = s_prete.pixels;
+    cfg.in.pic_w = static_cast<uint32_t>(s_prete.pas / 2);   // pas du décodeur (bloc de 16), en pixels
+    cfg.in.pic_h = static_cast<uint32_t>(s_prete.hauteur);
+    cfg.in.block_w = static_cast<uint32_t>(p.bloc_l);
+    cfg.in.block_h = static_cast<uint32_t>(p.bloc_h);
+    cfg.in.block_offset_x = static_cast<uint32_t>(p.bloc_x);
+    cfg.in.block_offset_y = static_cast<uint32_t>(p.bloc_y);
+    cfg.in.srm_cm = PPA_SRM_COLOR_MODE_RGB565;   // celui de LVGL, sans échange d'octets (comme lv_draw_ppa)
+    cfg.out.buffer = s_ppa_sortie.p;
+    cfg.out.buffer_size = static_cast<uint32_t>(s_ppa_sortie.n);   // arrondi à la ligne de cache par le pilote JPEG
+    cfg.out.pic_w = static_cast<uint32_t>(p.largeur);
+    cfg.out.pic_h = static_cast<uint32_t>(p.hauteur);
+    cfg.out.srm_cm = PPA_SRM_COLOR_MODE_RGB565;
+    cfg.rotation_angle = PPA_SRM_ROTATION_ANGLE_0;
+    // k / 16 est exact en float : le pilote retrouve k (partie entière 0, fraction k).
+    cfg.scale_x = static_cast<float>(p.k) / static_cast<float>(camera_local::kPpaSeiziemes);
+    cfg.scale_y = cfg.scale_x;
+    cfg.mode = PPA_TRANS_MODE_BLOCKING;
+    const esp_err_t err = ppa_do_scale_rotate_mirror(s_ppa, &cfg);
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "réduction : le PPA refuse (%s, %dx%d -> %dx%d), moyenne de zone sur le cœur 0 jusqu'au redémarrage",
+                 esp_err_to_name(err), s_prete.largeur, s_prete.hauteur, p.largeur, p.hauteur);
+        s_ppa = nullptr;   // gardé enregistré (rien à libérer d'utile), simplement plus appelé
+        return false;
+    }
+    std::memcpy(s_prete.pixels, s_ppa_sortie.p, octets);
+    prete_tassee(p.largeur, p.hauteur);
+    return true;
+}
+
 Reduite reduire_si_besoin(int max_l, int max_h, CameraReduction mode) {
-    Reduite r{s_prete.largeur, s_prete.hauteur, 0};
-    if (max_l <= 0 || max_h <= 0) return r;
-    const auto cible = mode == CameraReduction::COUVRIR
-                           ? camera_local::taille_couvrante(s_prete.largeur, s_prete.hauteur, max_l, max_h)
-                           : camera_local::taille_ajustee(s_prete.largeur, s_prete.hauteur, max_l, max_h);
-    if (cible.largeur <= 0 || cible.hauteur <= 0 ||
-        (cible.largeur >= s_prete.largeur && cible.hauteur >= s_prete.hauteur))
-        return r;
+    Reduite r{s_prete.largeur, s_prete.hauteur, 0, camera_local::MethodeReduction::AUCUNE};
+    const bool couvrir = mode == CameraReduction::COUVRIR;
+    const auto choix =
+        camera_local::choisir_reduction(s_prete.largeur, s_prete.hauteur, max_l, max_h, couvrir, s_ppa != nullptr);
+    if (choix.methode == camera_local::MethodeReduction::AUCUNE) return r;
     const int64_t t0 = esp_timer_get_time();
-    if (camera_local::reduire_rgb565_moyenne_en_place(s_prete.pixels, s_prete.largeur, s_prete.hauteur, s_prete.pas,
-                                                      cible.largeur, cible.hauteur)) {
-        s_prete.largeur = cible.largeur;
-        s_prete.hauteur = cible.hauteur;
-        s_prete.pas = cible.largeur * 2;
-        s_prete.taille = static_cast<uint32_t>(cible.largeur) * static_cast<uint32_t>(cible.hauteur) * 2u;
+    if (choix.methode == camera_local::MethodeReduction::PPA && reduire_ppa(choix.ppa)) {
+        r.methode = camera_local::MethodeReduction::PPA;
+    } else {
+        // Repli (ou PPA absent) : même borne, même mode, taille exacte de la moyenne de zone.
+        const auto repli = camera_local::choisir_reduction(s_prete.largeur, s_prete.hauteur, max_l, max_h, couvrir, false);
+        if (repli.methode == camera_local::MethodeReduction::MOYENNE && reduire_moyenne(repli.moyenne))
+            r.methode = camera_local::MethodeReduction::MOYENNE;
     }
     r.us = static_cast<uint32_t>(esp_timer_get_time() - t0);
     return r;
@@ -422,8 +512,8 @@ Reduite reduire_si_besoin(int max_l, int max_h, CameraReduction mode) {
 
 // [AI-DEBUG] Une ligne de bilan toutes les kFluxJournalImages images décodées : débit réel,
 // images jetées (le flux va plus vite que l'écran), taille reçue → montrée de la dernière,
-// temps de lecture (attente de la caméra comprise), de décodage et de réduction (cœur 0)
-// par image.
+// temps de lecture (attente de la caméra comprise), de décodage et de réduction (PPA ou
+// moyenne, cœur 0) par image ; la méthode est celle de la dernière.
 void flux_bilan(uint32_t lecture_ms, uint32_t decodage_ms, const Reduite& red) {
     s_flux_decodees++;
     s_flux_lecture_ms += lecture_ms;
@@ -434,12 +524,12 @@ void flux_bilan(uint32_t lecture_ms, uint32_t decodage_ms, const Reduite& red) {
     const uint32_t dixiemes = duree > 0 ? s_flux_decodees * 10000u / duree : 0;
     ESP_LOGI(TAG,
              "flux : %u images en %u ms (%u,%u par seconde), %u jetées, image %dx%d -> %dx%d, lecture %u ms, "
-             "décodage %u ms et réduction %u µs par image, pile libre %u",
+             "décodage %u ms et réduction %u µs (%s) par image, pile libre %u",
              static_cast<unsigned>(s_flux_decodees), static_cast<unsigned>(duree), static_cast<unsigned>(dixiemes / 10),
              static_cast<unsigned>(dixiemes % 10), static_cast<unsigned>(s_flux_jetees), red.recue_l, red.recue_h,
              s_prete.largeur, s_prete.hauteur, static_cast<unsigned>(s_flux_lecture_ms / s_flux_decodees),
              static_cast<unsigned>(s_flux_decodage_ms / s_flux_decodees),
-             static_cast<unsigned>(s_flux_reduction_us / s_flux_decodees),
+             static_cast<unsigned>(s_flux_reduction_us / s_flux_decodees), methode_nom(red.methode),
              static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
     s_flux_decodees = s_flux_jetees = s_flux_lecture_ms = s_flux_decodage_ms = s_flux_reduction_us = 0;
     s_flux_depuis_ms = ms();
@@ -491,14 +581,15 @@ void tache(void*) {
         const uint32_t t1 = ms();
         const bool ok = n > 0 && decoder(n);
         const uint32_t t2 = ms();
-        // [AI-DEBUG] Taille reçue → montrée (réduite en place sur le cœur 0), temps de la
-        // réduction à part du décodage ; pile restante au plus bas (octets) : la poignée de
+        // [AI-DEBUG] Taille reçue → montrée (réduite par le PPA ou la moyenne de zone), temps
+        // de la réduction à part du décodage ; pile restante au plus bas (octets) : la poignée de
         // main TLS est le pic.
         if (ok) {
             const Reduite red = reduire_si_besoin(max_l, max_h, mode);
-            ESP_LOGI(TAG, "image %dx%d -> %dx%d, %u octets : HA %u ms, décodage %u ms, réduction %u µs, pile libre %u",
+            ESP_LOGI(TAG, "image %dx%d -> %dx%d, %u octets : HA %u ms, décodage %u ms, réduction %u µs (%s), pile libre %u",
                      red.recue_l, red.recue_h, s_prete.largeur, s_prete.hauteur, static_cast<unsigned>(n),
                      static_cast<unsigned>(t1 - t0), static_cast<unsigned>(t2 - t1), static_cast<unsigned>(red.us),
+                     methode_nom(red.methode),
                      static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
         }
         poser(ok ? CameraCharge::PRETE : CameraCharge::ECHEC);
@@ -521,6 +612,20 @@ bool preparer() {
             s_jpeg = nullptr;
             ESP_LOGE(TAG, "décodeur JPEG matériel indisponible");
             return false;
+        }
+    }
+    // Le client PPA de la tâche (réduction), une seule tentative ; sans lui, le repli.
+    if (!s_ppa_essaye) {
+        s_ppa_essaye = true;
+        ppa_client_config_t cfg = {};
+        cfg.oper_type = PPA_OPERATION_SRM;
+        cfg.max_pending_trans_num = 1;   // une opération à la fois, bloquante
+        const esp_err_t err = ppa_register_client(&cfg, &s_ppa);
+        if (err != ESP_OK) {
+            s_ppa = nullptr;
+            ESP_LOGW(TAG, "réduction des images : moyenne de zone sur le cœur 0 (PPA indisponible : %s)", esp_err_to_name(err));
+        } else {
+            ESP_LOGI(TAG, "réduction des images : PPA matériel (pas de 1/16, bilinéaire), repli moyenne de zone");
         }
     }
     if (s_tache == nullptr &&
@@ -639,6 +744,7 @@ bool camera_charge_liberer() {
     tampon_rendre(s_sortie);
     flux_fermer();   // avant le tampon de réception : il en garde l'état
     tampon_rendre(s_jpeg_recu);
+    tampon_rendre(s_ppa_sortie);   // le client PPA reste (quelques centaines d'octets)
     return true;
 }
 
