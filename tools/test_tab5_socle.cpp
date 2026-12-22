@@ -1173,9 +1173,9 @@ static void test_camera_mouvement() {
     const int sl = 32, sh = 18;
     std::vector<uint8_t> img(static_cast<size_t>(sl) * static_cast<size_t>(sh) * 2u, 0);
     remplir_rgb565(img, sl, sh, sl / 2, 0, sl, sh, 255, 255, 255);
-    expect(camera_local::reduire_rgb565_en_place(img.data(), sl, sh, sl * 2, 16, 10),
+    expect(camera_local::reduire_rgb565_moyenne_en_place(img.data(), sl, sh, sl * 2, 16, 10),
            "camera : réduction en place valide");
-    expect(!camera_local::reduire_rgb565_en_place(img.data(), 16, 10, 32, 32, 10),
+    expect(!camera_local::reduire_rgb565_moyenne_en_place(img.data(), 16, 10, 32, 32, 10),
            "camera : agrandissement en place refusé");
     const uint16_t px_g = static_cast<uint16_t>(img[0]) | (static_cast<uint16_t>(img[1]) << 8);
     const uint16_t px_d = static_cast<uint16_t>(img[15 * 2]) | (static_cast<uint16_t>(img[15 * 2 + 1]) << 8);
@@ -1262,6 +1262,185 @@ static void test_camera_mouvement() {
     expect(!r.declenche && r.masque, "mouvement : rebouclage millis() pendant masquage");
 }
 
+// ── Taille couvrante et réduction par moyenne de zone, en place (tab5_camera_mouvement.h) ──
+// Référence HORS place, écrite à part et sans table d'inverses : la moyenne de zone telle que
+// la décrit l'en-tête. La réduction en place doit rendre exactement les mêmes octets.
+static std::vector<uint8_t> reduire_reference(const std::vector<uint8_t>& src, int sl, int sh, int pas, int dl,
+                                              int dh) {
+    std::vector<uint8_t> out(static_cast<size_t>(dl) * static_cast<size_t>(dh) * 2u, 0);
+    for (int dy = 0; dy < dh; dy++) {
+        const int y0 = dy * sh / dh;
+        int y1 = (dy + 1) * sh / dh;
+        if (y1 <= y0) y1 = y0 + 1;
+        for (int dx = 0; dx < dl; dx++) {
+            const int x0 = dx * sl / dl;
+            int x1 = (dx + 1) * sl / dl;
+            if (x1 <= x0) x1 = x0 + 1;
+            uint32_t r = 0, g = 0, b = 0, n = 0;
+            for (int y = y0; y < y1; y++) {
+                for (int x = x0; x < x1; x++) {
+                    const size_t o = static_cast<size_t>(y) * static_cast<size_t>(pas) + static_cast<size_t>(x) * 2u;
+                    const uint32_t v = static_cast<uint32_t>(src[o]) | (static_cast<uint32_t>(src[o + 1]) << 8);
+                    r += v >> 11;
+                    g += (v >> 5) & 0x3Fu;
+                    b += v & 0x1Fu;
+                    n++;
+                }
+            }
+            const uint32_t v = (((r + n / 2) / n) << 11) | (((g + n / 2) / n) << 5) | ((b + n / 2) / n);
+            const size_t o = (static_cast<size_t>(dy) * static_cast<size_t>(dl) + static_cast<size_t>(dx)) * 2u;
+            out[o] = static_cast<uint8_t>(v & 0xFFu);
+            out[o + 1] = static_cast<uint8_t>(v >> 8);
+        }
+    }
+    return out;
+}
+
+// Image pseudo-aléatoire (LCG, reproductible) ; le bourrage de fin de ligne aussi (il ne doit
+// jamais entrer dans une moyenne).
+static std::vector<uint8_t> image_aleatoire(int sl, int sh, int pas, uint32_t graine) {
+    std::vector<uint8_t> img(static_cast<size_t>(pas) * static_cast<size_t>(sh), 0);
+    (void) sl;
+    uint32_t x = graine;
+    for (auto& o : img) {
+        x = x * 1664525u + 1013904223u;
+        o = static_cast<uint8_t>(x >> 24);
+    }
+    return img;
+}
+
+// Réduit en place une copie et compare octet à octet à la référence hors place.
+static bool reduction_conforme(int sl, int sh, int pas, int dl, int dh, uint32_t graine) {
+    std::vector<uint8_t> src = image_aleatoire(sl, sh, pas, graine);
+    const std::vector<uint8_t> attendu = reduire_reference(src, sl, sh, pas, dl, dh);
+    if (!camera_local::reduire_rgb565_moyenne_en_place(src.data(), sl, sh, pas, dl, dh)) return false;
+    return std::memcmp(src.data(), attendu.data(), attendu.size()) == 0;
+}
+
+static void test_camera_reduction() {
+    // 1. Taille couvrante : plus petite homothétique avec largeur >= min ET hauteur >= min.
+    auto t = camera_local::taille_couvrante(1280, 720, 480, 270);
+    expect(t.largeur == 480 && t.hauteur == 270, "couvrante : 16:9 -> 480x270");
+    t = camera_local::taille_couvrante(1280, 960, 480, 270);
+    expect(t.largeur == 480 && t.hauteur == 360, "couvrante : 4:3 -> 480x360 (largeur commande)");
+    t = camera_local::taille_couvrante(2560, 1080, 480, 270);
+    expect(t.largeur == 640 && t.hauteur == 270, "couvrante : 21:9 -> 640x270 (hauteur commande)");
+    t = camera_local::taille_couvrante(640, 270, 480, 270);
+    expect(t.largeur == 640 && t.hauteur == 270, "couvrante : 640x270 garde sa hauteur (case 476x266 couverte)");
+    expect(t.hauteur >= 266, "couvrante : 640x270 au moins aussi haute que la case (kCaseH)");
+    t = camera_local::taille_couvrante(400, 600, 480, 270);
+    expect(t.largeur == 400 && t.hauteur == 600, "couvrante : plus étroite que la borne -> inchangée");
+    t = camera_local::taille_couvrante(320, 180, 480, 270);
+    expect(t.largeur == 320 && t.hauteur == 180, "couvrante : plus petite -> jamais agrandie");
+    t = camera_local::taille_couvrante(1280, 720, 360, 202);
+    expect(t.largeur == 360 && t.hauteur == 204, "couvrante : 7B 1280x720 -> 360x204 (203 arrondi au pair)");
+    t = camera_local::taille_couvrante(1080, 1920, 480, 270);
+    expect(t.largeur == 480 && t.hauteur == 854, "couvrante : portrait 9:16 -> 480x854");
+    t = camera_local::taille_couvrante(0, 720, 480, 270);
+    expect(t.largeur == 0 && t.hauteur == 0, "couvrante : dimensions nulles -> 0x0");
+    // Propriétés sur une grille de tailles : couvre, ne dépasse pas la source, reste homothétique.
+    bool couvre = true;
+    for (int l = 100; l <= 2000; l += 37) {
+        for (int h = 100; h <= 1500; h += 29) {
+            const auto c = camera_local::taille_couvrante(l, h, 480, 270);
+            if (c.largeur > l || c.hauteur > h) couvre = false;
+            if (l > 480 && h > 270) {
+                if (c.largeur < 480 || c.hauteur < 270) couvre = false;
+                // Homothétie : écart de rapport sous 2 px (arrondis au-dessus et au pair).
+                const long ecart = static_cast<long>(c.largeur) * h - static_cast<long>(c.hauteur) * l;
+                if (std::labs(ecart) > 2L * (l > h ? l : h)) couvre = false;
+                // La plus petite : un côté colle à sa borne (à l'arrondi au pair près).
+                if (c.largeur > 481 && c.hauteur > 271) couvre = false;
+            } else if (c.largeur != l || c.hauteur != h) {
+                couvre = false;
+            }
+        }
+    }
+    expect(couvre, "couvrante : couvre la borne, sans agrandir, homothétique, minimale");
+
+    // 2. Moyenne de zone : un damier 1 px noir / blanc réduit de moitié donne un gris uniforme
+    //    (le plus proche voisin rendait un pixel noir ou blanc selon la phase).
+    {
+        const int l = 8, h = 4;
+        std::vector<uint8_t> d(static_cast<size_t>(l) * h * 2u, 0);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < l; x++)
+                if (((x + y) & 1) != 0) remplir_rgb565(d, l, h, x, y, x + 1, y + 1, 255, 255, 255);
+        expect(camera_local::reduire_rgb565_moyenne_en_place(d.data(), l, h, l * 2, 4, 2), "moyenne : damier réduit");
+        bool gris = true;
+        for (int i = 0; i < 4 * 2; i++) {
+            const uint16_t v = static_cast<uint16_t>(d[i * 2]) | (static_cast<uint16_t>(d[i * 2 + 1]) << 8);
+            // (31 + 1) / 2 = 16 ; (63 + 1) / 2 = 32 : moyenne arrondie au-dessus à mi-chemin.
+            if (v != static_cast<uint16_t>((16u << 11) | (32u << 5) | 16u)) gris = false;
+        }
+        expect(gris, "moyenne : damier noir / blanc -> gris moyen");
+    }
+    // Blanc pur aux bornes de la somme « étalée » (32 pixels par zone) et juste après (33, 64,
+    // 96 : trois canaux séparés) : aucun canal ne déborde sur son voisin.
+    {
+        const int tailles[][4] = {{32, 1, 1, 1}, {33, 1, 1, 1}, {8, 4, 1, 1}, {64, 32, 8, 8}, {64, 33, 8, 1}, {96, 96, 12, 12}, {96, 96, 1, 1}};
+        bool blanc = true;
+        for (const auto& c : tailles) {
+            std::vector<uint8_t> w(static_cast<size_t>(c[0]) * c[1] * 2u, 0xFF);
+            if (!camera_local::reduire_rgb565_moyenne_en_place(w.data(), c[0], c[1], c[0] * 2, c[2], c[3])) blanc = false;
+            for (int i = 0; i < c[2] * c[3] * 2; i++)
+                if (w[static_cast<size_t>(i)] != 0xFF) blanc = false;
+        }
+        expect(blanc, "moyenne : blanc pur reste blanc (zones de 8 à 9216 pixels)");
+    }
+
+    // 3. En place == hors place sur les formats réels (exactement les mêmes octets).
+    expect(reduction_conforme(1280, 720, 1280 * 2, 960, 540, 1), "moyenne : 16:9 1280x720 -> 960x540 (0,75)");
+    expect(reduction_conforme(1280, 720, 1280 * 2, 480, 270, 2), "moyenne : 16:9 1280x720 -> 480x270");
+    expect(reduction_conforme(1280, 960, 1280 * 2, 480, 360, 3), "moyenne : 4:3 1280x960 -> 480x360");
+    expect(reduction_conforme(640, 480, 640 * 2, 540, 405, 4), "moyenne : 4:3 640x480 -> 540x405");
+    expect(reduction_conforme(2560, 1080, 2560 * 2, 640, 270, 5), "moyenne : 21:9 2560x1080 -> 640x270");
+    expect(reduction_conforme(1279, 719, 1279 * 2, 959, 539, 6), "moyenne : largeur et hauteur impaires");
+    expect(reduction_conforme(641, 360, 641 * 2, 480, 270, 7), "moyenne : largeur impaire");
+    expect(reduction_conforme(640, 480, 640 * 2, 640, 360, 8), "moyenne : hauteur seule réduite");
+    expect(reduction_conforme(640, 480, 640 * 2, 480, 480, 9), "moyenne : largeur seule réduite");
+    expect(reduction_conforme(1280, 720, 1280 * 2 + 64, 960, 540, 10), "moyenne : pas > largeur x 2 (bourrage)");
+    expect(reduction_conforme(1270, 720, 1280 * 2, 960, 540, 11), "moyenne : pas du décodeur (bloc de 16)");
+    expect(reduction_conforme(320, 180, 320 * 2 + 32, 320, 180, 12), "moyenne : même taille, pas > l x 2 -> tassée");
+    expect(reduction_conforme(1280, 736, 1280 * 2, 120, 69, 13), "moyenne : réduction > 8 fois (vraie division)");
+    {
+        // Image déjà à la taille, tassée : rien ne bouge.
+        std::vector<uint8_t> src = image_aleatoire(64, 36, 128, 14);
+        const std::vector<uint8_t> avant = src;
+        expect(camera_local::reduire_rgb565_moyenne_en_place(src.data(), 64, 36, 128, 64, 36) && src == avant,
+               "moyenne : déjà à la taille -> intacte");
+    }
+    // Refus : destination plus grande, pas trop petit, pointeur nul.
+    {
+        std::vector<uint8_t> src = image_aleatoire(16, 9, 32, 15);
+        expect(!camera_local::reduire_rgb565_moyenne_en_place(src.data(), 16, 9, 30, 8, 4), "moyenne : pas < l x 2 refusé");
+        expect(!camera_local::reduire_rgb565_moyenne_en_place(src.data(), 16, 9, 32, 16, 10), "moyenne : hauteur agrandie refusée");
+        expect(!camera_local::reduire_rgb565_moyenne_en_place(nullptr, 16, 9, 32, 8, 4), "moyenne : pointeur nul refusé");
+    }
+
+    // 4. Toutes les tailles jusqu'à 24 x 14, toutes les destinations, pas tassé et pas bourré :
+    //    la preuve par l'exemple que la lecture ne croise jamais une écriture.
+    int cas = 0, ecarts = 0;
+    for (int l = 1; l <= 24; l++)
+        for (int h = 1; h <= 14; h++)
+            for (int dl = 1; dl <= l; dl++)
+                for (int dh = 1; dh <= h; dh++)
+                    for (int bourrage = 0; bourrage <= 6; bourrage += 6) {
+                        cas++;
+                        if (!reduction_conforme(l, h, l * 2 + bourrage, dl, dh, static_cast<uint32_t>(cas)))
+                            ecarts++;
+                    }
+    std::printf("  réduction en place : %d cas exhaustifs, %d écart(s)\n", cas, ecarts);
+    expect(ecarts == 0, "moyenne : en place == hors place sur toutes les tailles <= 24x14");
+
+    // 5. Table d'inverses : exacte pour toute somme possible (x < 64 n, n <= 64).
+    bool exacte = true;
+    for (uint32_t n = 1; n <= static_cast<uint32_t>(camera_local::kAireInverseMax); n++)
+        for (uint32_t s = 0; s <= 63u * n; s++)
+            if (camera_local::moyenne_zone(s, n) != (s + n / 2u) / n) exacte = false;
+    expect(exacte, "moyenne : table d'inverses exacte (n <= 64)");
+}
+
 int main() {
     setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);  // Europe/Paris, comme le firmware
     tzset();
@@ -1288,6 +1467,7 @@ int main() {
     test_creneau();
     test_plages_charge();
     test_camera_mouvement();
+    test_camera_reduction();
 
     std::printf("=== %s (%d OK, %d FAIL) ===\n", g_fail ? "FAILED" : "ALL PASSED", g_ok, g_fail);
     return g_fail ? 1 : 0;

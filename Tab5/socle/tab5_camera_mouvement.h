@@ -1,14 +1,23 @@
 /**
  * [AI-CONTEXT]
  * @file tab5_camera_mouvement.h
- * @role Fonctions pures de la caméra interne (réduction d'échelle RGB565 en place,
- *       grille de luminance 16×9 et détecteur de mouvement insensible aux dérives
- *       globales d'exposition). Sans dépendance ESPHome ni LVGL : compilé et testé
- *       sur PC par tools/test_tab5_socle.cpp.
+ * @role Fonctions pures des caméras (tailles cibles « contenue » et « couvrante »,
+ *       réduction d'échelle RGB565 en place par moyenne de zone, grille de luminance
+ *       16×9 et détecteur de mouvement insensible aux dérives globales d'exposition).
+ *       Sans dépendance ESPHome ni LVGL : compilé et testé sur PC par
+ *       tools/test_tab5_socle.cpp.
  * @architecture_constraint
- *   - reduire_rgb565_en_place() parcourt destination (dy, dx) de manière monotone
- *     croissante avec dst <= src : la lecture (sy, sx) ne lit jamais un pixel déjà
- *     écrasé.
+ *   - reduire_rgb565_moyenne_en_place() parcourt la destination (dy, dx) dans l'ordre
+ *     (lignes puis colonnes) avec dst <= src sur les deux côtés : la zone source d'un
+ *     pixel commence toujours à une adresse >= celle où il est écrit, et les zones des
+ *     pixels suivants plus loin encore ; la zone est lue en entier avant l'écriture.
+ *     Aucun pixel lu n'a donc été écrasé (tools/test_tab5_socle.cpp le vérifie contre
+ *     une référence hors place, sur toutes les tailles jusqu'à 24 × 14 et pas > l × 2).
+ *   - Moyenne en entiers seulement (aucun flottant, aucune allocation, aucun appel de
+ *     bibliothèque sur l'ESP32-P4) : les trois canaux sont sommés d'une seule addition
+ *     (rgb565_etale, 32 pixels au plus), la division par l'aire passe par un décalage
+ *     (puissance de deux) ou une table d'inverses exacte jusqu'à 64 pixels. Chemin
+ *     rapide sans branche par pixel pour une réduction de moins de 2 fois (vue en grand).
  *   - DetecteurMouvement n'utilise que des entiers (aucun flottant) et gère le
  *     rebouclage de millis() par soustraction signée.
  * @ai_instruction Ne pas ajouter d'allocation dynamique ni d'appel ESPHome/LVGL ici.
@@ -47,23 +56,187 @@ inline TailleCible taille_ajustee(int src_l, int src_h, int max_l, int max_h) {
     return {dst_l, dst_h};
 }
 
-// Réduction RGB565 (2 octets/pixel petit-boutiste) en place, au plus proche voisin.
-inline bool reduire_rgb565_en_place(uint8_t* pixels, int src_l, int src_h, int src_pas, int dst_l, int dst_h) {
+// Plus petite taille homothétique qui COUVRE (min_l, min_h) — largeur >= min_l ET hauteur
+// >= min_h —, sans agrandir : vignette de la mosaïque, que LVGL recadre ensuite au centre
+// de sa case. Une source qui n'excède pas la borne sur un côté reste telle quelle (la
+// réduire ferait passer ce côté sous la borne). Dimensions arrondies au pair au-dessus
+// quand la source le permet.
+inline TailleCible taille_couvrante(int src_l, int src_h, int min_l, int min_h) {
+    if (src_l <= 0 || src_h <= 0 || min_l <= 0 || min_h <= 0) return {0, 0};
+    if (src_l <= min_l || src_h <= min_h) return {src_l, src_h};
+    int dst_l = 0;
+    int dst_h = 0;
+    // Le côté dont le rapport min / src est le plus grand commande ; l'autre, arrondi au-dessus.
+    if (static_cast<int64_t>(min_l) * src_h >= static_cast<int64_t>(min_h) * src_l) {
+        dst_l = min_l;
+        dst_h = static_cast<int>((static_cast<int64_t>(src_h) * min_l + src_l - 1) / src_l);
+    } else {
+        dst_h = min_h;
+        dst_l = static_cast<int>((static_cast<int64_t>(src_l) * min_h + src_h - 1) / src_h);
+    }
+    if ((dst_l & 1) != 0 && dst_l < src_l) dst_l++;
+    if ((dst_h & 1) != 0 && dst_h < src_h) dst_h++;
+    return {dst_l, dst_h};
+}
+
+// Inverses de l'aire d'une zone (1 … kAireInverseMax pixels) en virgule fixe, 2^24 / n
+// arrondi au-dessus : (x * inverse) >> 24 == x / n (division entière) tant que x · n < 2^24.
+// Ici x = somme d'un canal (6 bits au plus) + n / 2 < 64 n et n <= 64 : x · n < 2^18, et
+// x * inverse < 2^31 (pas de débordement). Au-delà de 64 pixels (réduction de plus de
+// 8 fois), une vraie division.
+constexpr int kAireInverseMax = 64;
+struct InversesAire {
+    uint32_t v[kAireInverseMax + 1];
+    constexpr InversesAire() : v{} {
+        for (int n = 1; n <= kAireInverseMax; n++) v[n] = ((1u << 24) + static_cast<uint32_t>(n) - 1u) / static_cast<uint32_t>(n);
+    }
+};
+inline constexpr InversesAire kInversesAire{};
+
+// Moyenne arrondie (somme + n / 2) / n, sans division pour n <= kAireInverseMax.
+inline uint32_t moyenne_zone(uint32_t somme, uint32_t n) {
+    const uint32_t x = somme + n / 2u;
+    return n <= static_cast<uint32_t>(kAireInverseMax) ? (x * kInversesAire.v[n]) >> 24 : x / n;
+}
+
+// Un pixel RGB565 (petit-boutiste) « étalé » sur 32 bits : B en 0-4, R en 11-15, G en 21-26.
+// Chaque canal a des bits libres au-dessus de lui, donc la somme de kAirePaquetMax pixels au
+// plus se fait d'une seule addition par pixel, arrondi n / 2 compris : B tient en 0-10
+// (31 × 32 + 16 < 2^11), R en 11-20 (31 × 32 + 16 < 2^10), G en 21-31 (63 × 32 + 16 < 2^11).
+// Lu d'un seul accès 16 bits : `p` est aligné sur 2 (tampon aligné, pas pair, vérifié par
+// l'appelant) et les cibles sont petit-boutistes (ESP32-P4, PC), comme le RGB565 de LVGL.
+#if defined(__BYTE_ORDER__) && defined(__ORDER_LITTLE_ENDIAN__)
+static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "RGB565 lu en petit-boutiste natif");
+#endif
+constexpr uint32_t kAirePaquetMax = 32;
+// log2(n) des aires en puissance de deux jusqu'à kAirePaquetMax (sans __builtin_ctz, qui
+// est un appel de bibliothèque sur l'ESP32-P4 sans l'extension Zbb).
+struct Log2Aire {
+    uint8_t k[kAirePaquetMax + 1];
+    constexpr Log2Aire() : k{} {
+        for (uint32_t n = 1, e = 0; n <= kAirePaquetMax; n *= 2, e++) k[n] = static_cast<uint8_t>(e);
+    }
+};
+inline constexpr Log2Aire kLog2Aire{};
+inline uint32_t rgb565_etale(const uint8_t* p) {
+    uint16_t v16 = 0;
+    std::memcpy(&v16, __builtin_assume_aligned(p, 2), 2);
+    const uint32_t v = v16;
+    return (v | (v << 16)) & 0x07E0F81Fu;
+}
+
+// Réduction RGB565 (2 octets/pixel petit-boutiste) en place, par moyenne de zone (box
+// filter) : chaque pixel de sortie vaut la moyenne de R, G et B (séparément) du rectangle
+// source [sx0, sx1) × [sy0, sy1) qu'il recouvre (au moins un pixel). Les zones pavent la
+// source : chaque pixel source est lu une fois. Sortie tassée (pas = dst_l × 2).
+// Faux (rien n'est touché) si la destination dépasse la source sur un côté, si le pas est
+// trop petit ou impair, si le tampon n'est pas aligné sur 2 ou si une taille dépasse 16 384.
+inline bool reduire_rgb565_moyenne_en_place(uint8_t* pixels, int src_l, int src_h, int src_pas, int dst_l,
+                                            int dst_h) {
     if (pixels == nullptr || src_l <= 0 || src_h <= 0 || dst_l <= 0 || dst_h <= 0) return false;
-    if (dst_l > src_l || dst_h > src_h || src_pas < src_l * 2) return false;
+    if (dst_l > src_l || dst_h > src_h || src_pas < src_l * 2 || (src_pas & 1) != 0) return false;
+    if ((reinterpret_cast<uintptr_t>(pixels) & 1u) != 0) return false;
+    if (src_l > 16384 || src_h > 16384) return false;
     if (dst_l == src_l && dst_h == src_h && src_pas == dst_l * 2) return true;
-    const size_t dst_pas = static_cast<size_t>(dst_l) * 2u;
-    for (int dy = 0; dy < dst_h; dy++) {
-        const int sy = static_cast<int>((static_cast<int64_t>(dy) * src_h) / dst_h);
-        const uint8_t* ligne_src = pixels + static_cast<size_t>(sy) * static_cast<size_t>(src_pas);
-        uint8_t* ligne_dst = pixels + static_cast<size_t>(dy) * dst_pas;
-        for (int dx = 0; dx < dst_l; dx++) {
-            const int sx = static_cast<int>((static_cast<int64_t>(dx) * src_l) / dst_l);
-            const size_t off_s = static_cast<size_t>(sx) * 2u;
-            const size_t off_d = static_cast<size_t>(dx) * 2u;
-            ligne_dst[off_d] = ligne_src[off_s];
-            ligne_dst[off_d + 1] = ligne_src[off_s + 1];
+    const uint32_t sl = static_cast<uint32_t>(src_l), sh = static_cast<uint32_t>(src_h);
+    const uint32_t dl = static_cast<uint32_t>(dst_l), dh = static_cast<uint32_t>(dst_h);
+    const size_t pas = static_cast<size_t>(src_pas);
+    // Bornes des zones sans division par pixel : s1 = floor((d + 1) · src / dst) avancé par
+    // quotient + reste (Bresenham). src >= dst : chaque zone fait au moins un pixel.
+    const uint32_t qx = sl / dl, rx = sl % dl, qy = sh / dh, ry = sh % dh;
+    uint8_t* sortie = pixels;   // avance de 2 octets par pixel écrit, dans l'ordre
+    uint32_t sy0 = 0, ey = 0;
+    if (qx == 1 && qy == 1) {
+        // Chemin rapide : réduction de moins de 2 fois sur chaque côté (1280 × 720 → 960 × 540,
+        // la vue en grand) : zones de 1 ou 2 pixels de côté. Toujours 4 lectures — une colonne
+        // ou une ligne seule est lue deux fois —, donc toujours une moyenne sur 4 : même résultat
+        // exact que la moyenne sur 1 ou 2 (4v + 2 >> 2 = v ; 2(a + b) + 2 >> 2 = (a + b + 1) >> 1),
+        // sans branche par pixel. Les lectures restent dans la zone du pixel.
+        for (uint32_t dy = 0; dy < dh; dy++) {
+            uint32_t sy1 = sy0 + 1u;
+            ey += ry;
+            if (ey >= dh) {
+                ey -= dh;
+                sy1++;
+            }
+            const uint8_t* p0 = pixels + static_cast<size_t>(sy0) * pas;
+            const size_t bas = static_cast<size_t>(sy1 - sy0 - 1u) * pas;   // 0 : la même ligne
+            uint32_t ex = 0;
+            for (uint32_t dx = 0; dx < dl; dx++) {
+                ex += rx;
+                const uint32_t deux = ex >= dl ? 1u : 0u;   // zone de 2 colonnes
+                ex -= deux * dl;
+                const size_t c = static_cast<size_t>(deux) * 2u;
+                const uint32_t s = rgb565_etale(p0) + rgb565_etale(p0 + c) + rgb565_etale(p0 + bas) +
+                                   rgb565_etale(p0 + bas + c);
+                const uint32_t m = ((s + 2u * 0x00200801u) >> 2) & 0x07E0F81Fu;
+                const uint16_t v16 = static_cast<uint16_t>(m | (m >> 16));
+                std::memcpy(__builtin_assume_aligned(sortie, 2), &v16, 2);
+                sortie += 2;
+                p0 += 2u + c;
+            }
+            sy0 = sy1;
         }
+        return true;
+    }
+    for (uint32_t dy = 0; dy < dh; dy++) {
+        uint32_t sy1 = sy0 + qy;
+        ey += ry;
+        if (ey >= dh) {
+            ey -= dh;
+            sy1++;
+        }
+        const uint32_t zh = sy1 - sy0;
+        const uint8_t* ligne0 = pixels + static_cast<size_t>(sy0) * pas;
+        uint32_t sx0 = 0, ex = 0;
+        for (uint32_t dx = 0; dx < dl; dx++) {
+            uint32_t sx1 = sx0 + qx;
+            ex += rx;
+            if (ex >= dl) {
+                ex -= dl;
+                sx1++;
+            }
+            const uint32_t zl = sx1 - sx0;
+            const uint32_t n = zh * zl;
+            const uint8_t* ligne = ligne0 + static_cast<size_t>(sx0) * 2u;
+            uint32_t v = 0;
+            if (n <= kAirePaquetMax) {
+                // Les trois canaux sommés d'une seule addition (voir rgb565_etale).
+                uint32_t s = 0;
+                for (uint32_t y = 0; y < zh; y++, ligne += pas) {
+                    const uint8_t* p = ligne;
+                    for (uint32_t x = 0; x < zl; x++, p += 2) s += rgb565_etale(p);
+                }
+                if ((n & (n - 1u)) == 0u) {
+                    // Aire en puissance de deux (1, 2, 4… : toute la réduction 1280 → 960) : les
+                    // trois moyennes d'un seul décalage. n <= 32, donc k <= 5 : le décalage ne
+                    // fait pas entrer les bits d'un canal dans le champ 5 ou 6 bits du voisin.
+                    const uint32_t k = kLog2Aire.k[n];
+                    const uint32_t m = ((s + (n >> 1) * 0x00200801u) >> k) & 0x07E0F81Fu;
+                    v = (m | (m >> 16)) & 0xFFFFu;
+                } else {
+                    v = (moyenne_zone((s >> 11) & 0x3FFu, n) << 11) | (moyenne_zone(s >> 21, n) << 5) |
+                        moyenne_zone(s & 0x7FFu, n);
+                }
+            } else {
+                uint32_t r = 0, g = 0, b = 0;
+                for (uint32_t y = 0; y < zh; y++, ligne += pas) {
+                    const uint8_t* p = ligne;
+                    for (uint32_t x = 0; x < zl; x++, p += 2) {
+                        const uint32_t w = static_cast<uint32_t>(p[0]) | (static_cast<uint32_t>(p[1]) << 8);
+                        r += w >> 11;
+                        g += (w >> 5) & 0x3Fu;
+                        b += w & 0x1Fu;
+                    }
+                }
+                v = (moyenne_zone(r, n) << 11) | (moyenne_zone(g, n) << 5) | moyenne_zone(b, n);
+            }
+            const uint16_t v16 = static_cast<uint16_t>(v);
+            std::memcpy(__builtin_assume_aligned(sortie, 2), &v16, 2);
+            sortie += 2;
+            sx0 = sx1;
+        }
+        sy0 = sy1;
     }
     return true;
 }
