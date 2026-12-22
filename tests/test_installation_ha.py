@@ -619,7 +619,7 @@ def test_syntaxe_actuelle_des_automatisations():
     """Audit du 07/10/2026, HA-14 : la syntaxe de HA 2024.10 et plus partout (`triggers:`,
     `conditions:`, `actions:`, `- trigger: <type>`), plus de `trigger:` / `condition:` /
     `action:` portant une liste ni de `- platform:` dans un déclencheur. Le plancher du projet
-    est HA 2026.8 (hacs.json, `min_version` du blueprint). Les `id:` ne changent jamais : ce
+    est HA 2026.9 (hacs.json, `min_version` du blueprint). Les `id:` ne changent jamais : ce
     sont les entity_id des automatisations déjà installées."""
     racine = os.path.join(REPO, "HomeAssistant_Config")
     fautes = []
