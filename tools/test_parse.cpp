@@ -1280,11 +1280,9 @@ static void test_musique_refs() {
            "ref : rang d'une source");
     expect(std::strcmp(musique_vue_code(MusiqueVue::ARTISTES), "art") == 0 &&
                musique_vue_lire(ch("rec")) == MusiqueVue::RECENTS && musique_vue_lire(ch("")) == MusiqueVue::INCONNUE &&
-               musique_vue_categorie(MusiqueVue::FAVORIS) && musique_vue_categorie(MusiqueVue::RECENTS) &&
-               !musique_vue_categorie(MusiqueVue::DETAIL) && !musique_vue_categorie(MusiqueVue::INCONNUE) &&
                musique_vue_lire(ch("plf")) == MusiqueVue::PLAYLISTS_FAVORITES &&
                std::strcmp(musique_vue_code(MusiqueVue::PLAYLISTS_FAVORITES), "plf") == 0 &&
-               !musique_vue_categorie(MusiqueVue::PLAYLISTS_FAVORITES) && musique_vue_lire(ch("err")) == MusiqueVue::ERREUR,
+               musique_vue_lire(ch("err")) == MusiqueVue::ERREUR,
            "vues : codes de l'événement");
 }
 
@@ -1879,16 +1877,6 @@ static void test_energie_bilan() {
     energie_bilan_lire(ch("|1"), 24, b);
     c = energie_bilan_creneau(2.0f, b, 0);
     expect(proche(c.autoconsomme, 1.0f) && std::isnan(c.consomme), "bilan : sans compteur d'achat, consommé inconnu");
-
-    const float prod[3] = {3.0f, 3.0f, NAN};
-    energie_bilan_lire(ch("€|1;5;|2;0;1|0.5;;"), 24, b);
-    EnergieBilanTotaux t = energie_bilan_totaux(prod, 3, b);
-    expect(proche(t.produit, 6.0f) && proche(t.autoconsomme, 2.0f) && proche(t.vendu, 6.0f) &&
-               proche(t.achete, 3.0f) && proche(t.consomme, 5.0f) && proche(t.gain, 0.5f) &&
-               proche(t.taux, 2.0f / 6.0f),
-           "bilan : totaux et taux d'autoconsommation");
-    t = energie_bilan_totaux(nullptr, 3, b);
-    expect(std::isnan(t.produit) && std::isnan(t.taux) && proche(t.achete, 3.0f), "bilan : sans production, pas de taux");
 
     // ADR-0062 : prod, conso, estime ajoutés en fin.
     expect(energie_bilan_lire(ch("|0;2|1;0||3;4|2;5|1"), 31, b) && b.prod_choisie && b.conso_choisie && b.estime &&

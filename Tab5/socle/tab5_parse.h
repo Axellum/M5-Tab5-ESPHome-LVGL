@@ -668,8 +668,6 @@ constexpr const char* kMusiqueVueCodes[static_cast<int>(MusiqueVue::NB)] = {
     "", "fav", "pl", "alb", "art", "rad", "pod", "rec", "det", "src", "rech", "plf", "err"};
 MusiqueVue musique_vue_lire(const Champ& c);
 const char* musique_vue_code(MusiqueVue v);
-// Les sept catégories de la bibliothèque (FAVORIS à RECENTS) : celles qu'on parcourt.
-bool musique_vue_categorie(MusiqueVue v);
 
 enum class MusiqueElementGenre : uint8_t {
     AUTRE,     // x
@@ -1169,14 +1167,6 @@ struct EnergieEchelle {
     float cumul_haut = 1.0f, cumul_bas = 0.25f, cumul_pas = 0.25f;
 };
 EnergieEchelle energie_echelle(const float* net, const float* cumul, int n, float projection);
-
-// Totaux de la vue sur `n` créneaux (sommes des valeurs connues, NAN si aucune) et taux
-// d'autoconsommation = autoconsommé / produit (0..1, NAN sans production).
-struct EnergieBilanTotaux {
-    float produit = NAN, autoconsomme = NAN, vendu = NAN, achete = NAN, consomme = NAN, gain = NAN;
-    float taux = NAN;
-};
-EnergieBilanTotaux energie_bilan_totaux(const float* produit, int n, const EnergieBilanLu& b);
 
 // Flux de l'instantané (page « Flux ») en W, depuis tab5_maj_energie : solaire ≥ 0, maison,
 // réseau (+ achat, − vente), batterie (+ charge, − décharge) ; NAN = inconnue (0 pour le

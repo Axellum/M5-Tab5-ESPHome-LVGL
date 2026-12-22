@@ -928,8 +928,6 @@ const char* musique_vue_code(MusiqueVue v) {
     return (i >= 0 && i < static_cast<int>(MusiqueVue::NB)) ? kMusiqueVueCodes[i] : "";
 }
 
-bool musique_vue_categorie(MusiqueVue v) { return v >= MusiqueVue::FAVORIS && v <= MusiqueVue::RECENTS; }
-
 bool musique_ref_valide(const Champ& ref, MusiqueElementGenre g) {
     if (ref.p == nullptr || ref.n == 0 || ref.n > kMusiqueRefMax) return false;
     if (g == MusiqueElementGenre::SOURCE) {
@@ -1771,23 +1769,6 @@ EnergieEchelle energie_echelle(const float* net, const float* cumul, int n, floa
     e.cumul_bas = ch * bas / haut;
     e.cumul_pas = energie_pas(ch / 4.0f);
     return e;
-}
-
-EnergieBilanTotaux energie_bilan_totaux(const float* produit, int n, const EnergieBilanLu& b) {
-    EnergieBilanTotaux t;
-    if (n > kEnergieSlotsMax) n = kEnergieSlotsMax;
-    for (int k = 0; k < n; k++) {
-        const EnergieBilanCreneau c = energie_bilan_creneau(produit != nullptr ? produit[k] : NAN, b, k);
-        t.produit = somme_si(t.produit, c.produit);
-        t.autoconsomme = somme_si(t.autoconsomme, c.autoconsomme);
-        t.vendu = somme_si(t.vendu, c.vendu);
-        t.achete = somme_si(t.achete, c.achete);
-        t.consomme = somme_si(t.consomme, c.consomme);
-        t.gain = somme_si(t.gain, c.gain);
-    }
-    if (std::isfinite(t.produit) && t.produit > 0.0f && std::isfinite(t.autoconsomme))
-        t.taux = std::min(t.autoconsomme / t.produit, 1.0f);
-    return t;
 }
 
 EnergieFlux energie_flux_calculer(float solaire, float maison, float reseau, float batterie,
