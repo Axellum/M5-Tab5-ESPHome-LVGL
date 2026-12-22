@@ -763,7 +763,8 @@ template:
         # d'avant (Vert, Jaune, Orange, Rouge). État illisible : le pire des phénomènes ;
         # capteur indisponible : « unknown », et non « Vert » — tab5_alertes.jinja garde
         # alors une vigilance en cours « dans le doute ». La poussée envoie toujours Vert à
-        # la tablette dans ce cas : son contrat n'a pas de niveau inconnu.
+        # la tablette dans ce cas : son contrat n'a pas de niveau inconnu. Vigie : pareil,
+        # dans la macro.
         state: >
           {% set source = states('input_select.tab5_source_vigilance') %}
           {% set alerte = state_attr('sensor.tab5_sources_meteo', 'meteoalarm') or '' %}

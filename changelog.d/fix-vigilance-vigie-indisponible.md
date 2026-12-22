@@ -1,0 +1,3 @@
+### Corrigé
+
+- **Vigilances par Vigie : une coupure n'est plus lue comme « Vert »** : quand Vigie ne répond pas, ou ne peut pas dire le niveau pour le lieu, `sensor.tab5_vigilance` vaut désormais `unknown`, comme avec Météo-France depuis la 3.12.1. Une vigilance déjà présente dans les alertes de l'écran y reste pendant la coupure ; avant, elle disparaissait, puis revenait comme une nouvelle alerte si la coupure durait plus de 5 minutes, même déjà lue. La couleur de la date et les icônes reviennent toujours à « aucune vigilance » en attendant le retour de Vigie. Un seul fichier de Home Assistant change vraiment : `custom_templates/tab5_vigilance.jinja` ; aucun firmware à mettre à jour.

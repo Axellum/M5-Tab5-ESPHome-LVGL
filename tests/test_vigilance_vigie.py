@@ -19,7 +19,8 @@ import os
 
 import pytest
 
-from tests.test_meteo_sans_meteo_france import MODELES, Etat, Etats, _environnement, _paquet, _rendre
+from tests import test_alertes_ha as alertes
+from tests.test_meteo_sans_meteo_france import MODELES, Etat, Etats, _action, _environnement, _paquet, _rendre
 
 LISTE = "input_select.tab5_source_vigilance"
 CASES = ["vent", "inondation", "orages", "pluie-inondation", "neige-verglas", "grand froid",
@@ -103,15 +104,18 @@ def _lieu(lieu, etat, attributs):
     ]
 
 
-def _maison(vigilances=(), indisponible=False, source="Vigie", choix=f"weather.{LIEU}", autre_lieu=False,
+def _maison(vigilances=(), indisponible=False, inconnu=None, source="Vigie", choix=f"weather.{LIEU}", autre_lieu=False,
             integration=True, format_meteo_france=False, met_no=False):
     """La maison, « Tab5 · weather sources » puis « Tab5 Weather warnings » rendus dans
-    l'ordre où HA les calcule. Rend (états, capteur des vigilances rendu)."""
+    l'ordre où HA les calcule. `inconnu` : les attributs qui expliquent un niveau que Vigie
+    ne peut pas dire (état « unknown »). Rend (états, capteur des vigilances rendu)."""
     if indisponible:
         etat, attributs = "unavailable", {"options": OPTIONS, "device_class": "enum",
                                           "friendly_name": f"Vigie {LIEU} Niveau maximal"}
     else:
         etat, attributs = _attributs(list(vigilances))
+        if inconnu is not None:
+            etat, attributs = "unknown", {**attributs, **inconnu}
     entites = _lieu(LIEU, etat, attributs)
     if autre_lieu:
         entites += _lieu(AUTRE_LIEU, *_attributs([("wind", "red")], AUTRE_LIEU))
@@ -160,7 +164,7 @@ def _cases(niveaux):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Les quatre cas demandés : tout vert, un jaune, un orange, capteur indisponible
+# Les quatre cas demandés : tout vert, un jaune, un orange, capteur muet
 # ─────────────────────────────────────────────────────────────────────────────
 
 def test_tout_vert():
@@ -182,13 +186,70 @@ def test_un_phenomene_orange():
     assert v.attributes["phenomenes"] == _cases({"pluie-inondation": "Orange", "vagues-submersion": "Jaune"})
 
 
-def test_capteur_indisponible_tout_vert_et_toujours_trouve():
-    """Indisponible (API muette, intégration en panne) : tout vert, comme un capteur
-    Météo-France absent ; le capteur reste trouvé à ses options, donc les vigilances
-    reviennent seules quand il répond de nouveau."""
+def test_capteur_indisponible_niveau_inconnu_et_toujours_trouve():
+    """Indisponible (API muette, intégration en panne) : « unknown », jamais « Vert »
+    (22/12/2026, comme Météo-France) ; le capteur reste trouvé à ses options, donc les
+    vigilances reviennent seules quand il répond de nouveau. La tablette reçoit toujours un
+    payload de son contrat, qui n'a pas de niveau inconnu."""
     etats, v = _maison(indisponible=True)
     assert etats.attr("sensor.tab5_sources_meteo", "vigie") == _niveau(LIEU)
-    assert (v.state, v.attributes["phenomenes"]) == ("Vert", TOUT_VERT)
+    assert (v.state, v.attributes["phenomenes"]) == ("unknown", TOUT_VERT)
+    etats.ajouter(Etat("sensor.tab5_pluie_dans_l_heure", "@0,0"))
+    action = _action(_paquet("tab5_push.yaml"), "esphome.{{ tablette }}_tab5_maj_alerte_meteo_france")
+    assert _rendre(_environnement(etats), action["data"]["payload"]) == "@0,0|Vert|" + TOUT_VERT
+
+
+@pytest.mark.parametrize("vigilances, inconnu", [
+    ([], {"sources": [{**s, "status": "unavailable"} for s in SOURCES]}),
+    ([], {"sources": [], "note": "No source covers this place."}),
+    ([], {"not_matchable": 2}),
+    ([("heat", "green")], {}),
+], ids=["sources muettes", "lieu non couvert", "vigilances sans zone", "vigilance sans niveau"])
+def test_vigie_ne_peut_pas_dire_niveau_inconnu(vigilances, inconnu):
+    """Vigie répond, mais ne peut pas dire le niveau (models.py, max_level : None) : son
+    « unknown » passe tel quel, même à côté d'un phénomène vert. Seul « none » est un vert."""
+    _, v = _maison(vigilances, inconnu=inconnu)
+    assert (v.state, v.attributes["phenomenes"], v.attributes["source"]) == ("unknown", TOUT_VERT, "Vigie")
+
+
+def test_etat_illisible_le_pire_des_phenomenes():
+    """État inconnu mais un phénomène coloré : on montre ce qu'on sait, au moins ce niveau."""
+    _, v = _maison([("wind", "orange"), ("fog", "yellow")], inconnu={})
+    assert (v.state, v.attributes["phenomenes"]) == ("Orange", _cases({"vent": "Orange", "brouillard": "Jaune"}))
+
+
+@pytest.mark.parametrize("coupure", [{"indisponible": True}, {"inconnu": {}}], ids=["indisponible", "inconnu"])
+def test_une_coupure_de_vigie_garde_l_alerte_en_cours(coupure):
+    """De bout en bout : orange, une heure sans Vigie, orange de nouveau. L'alerte reste
+    affichée pendant la coupure et ne revient pas comme une nouvelle ; un vrai « none » y met
+    fin. Avant le 22/12/2026, la coupure valait « Vert » : l'alerte quittait l'écran, puis
+    revenait même déjà lue."""
+    def tick(memoire, minute, evenement="tick", data=None, **maison):
+        _, v = _maison(**maison)
+        s = alertes.sources([alertes.Etat("sensor.tab5_vigilance", v.state, v.attributes)], memoire.get("suivi", {}))
+        return alertes.logique(memoire, s, evenement, alertes.T0 + 60 * minute, data=data)
+
+    def affichees(memoire):
+        return [a["i"] for a in memoire["affichees"]]
+
+    orange = {"vigilances": [("wind", "orange")]}
+    m = tick({}, 0, **orange)
+    assert affichees(m) == ["meteo:vigilance#1"]
+    for minute in range(1, 61):
+        m = tick(m, minute, **coupure)
+        assert affichees(m) == ["meteo:vigilance#1"], minute
+    m = tick(m, 61, **orange)
+    assert affichees(m) == ["meteo:vigilance#1"] and len(m["historique"]) == 1
+    # Lue, puis une autre coupure : elle ne revient pas.
+    m = tick(m, 62, "lue", {"alert_id": "meteo:vigilance#1"}, **orange)
+    for minute in range(63, 73):
+        m = tick(m, minute, **coupure)
+    m = tick(m, 73, **orange)
+    assert affichees(m) == [] and len(m["historique"]) == 1
+    # La vraie fin.
+    for minute in range(74, 81):
+        m = tick(m, minute)
+    assert "meteo:vigilance" not in m["suivi"] and m["historique"][0]["f"] > 0
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -269,7 +330,7 @@ def test_sans_l_integration_reconnu_a_ses_attributs():
 
 def test_aucun_capteur_vigie_tout_vert():
     etats, v = _maison([("wind", "red")], indisponible=True, integration=False)
-    # Indisponible ET sans intégration : rien à reconnaître.
+    # Indisponible ET sans intégration : rien à reconnaître, donc rien d'inconnu à signaler.
     assert etats.attr("sensor.tab5_sources_meteo", "vigie") == ""
     assert "Vigie" not in etats("sensor.tab5_sources_meteo")
     assert (v.state, v.attributes["phenomenes"]) == ("Vert", TOUT_VERT)

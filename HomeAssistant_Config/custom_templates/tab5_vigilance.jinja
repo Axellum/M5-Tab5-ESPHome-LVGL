@@ -8,7 +8,8 @@
   neige-verglas, grand froid, vagues-submersion, canicule, avalanches, brouillard,
   feux de forêt), chacun Vert, Jaune, Orange ou Rouge. L'état du capteur prend le
   premier champ, son attribut `phenomenes` les 11 autres : une seule logique pour les
-  deux (un capteur ordinaire ne partage pas de variables entre ses modèles).
+  deux (un capteur ordinaire ne partage pas de variables entre ses modèles). Le niveau
+  global, lui seul, peut aussi valoir « unknown » (source Vigie, plus bas).
 
   Ne comptent que les alertes en cours ou qui commencent dans les 24 h : ces sources
   publient des alertes datées, pas une carte du jour comme Météo-France. Le niveau
@@ -46,8 +47,12 @@
     wind, flood (crues), thunderstorm, rain (pluie-inondation), snow-ice, cold,
     coastal (vagues-submersion), heat, avalanche, fog et fire ont chacun leur case ;
     other ne fait que monter le niveau global. Vigie choisit elle-même les vigilances
-    comptées : pas de fenêtre de 24 h ici. Indisponible ou inconnu : tout vert, comme
-    un capteur Météo-France absent.
+    comptées : pas de fenêtre de 24 h ici. Capteur indisponible (Vigie ne répond pas) ou
+    inconnu (aucune source ne répond pour le lieu, ou une vigilance que Vigie ne sait pas
+    classer) : niveau global « unknown », jamais « Vert » (22/12/2026, comme Météo-France
+    dans le package) — tab5_alertes.jinja garde alors une vigilance en cours « dans le
+    doute » ; les 11 cases restent vertes. Seul « none » est un vrai vert. Aucun capteur
+    Vigie trouvé : tout vert, comme sans l'intégration Météo-France.
 
   Déploiement : ce fichier va dans config/custom_templates/ de Home Assistant, puis
   homeassistant.reload_custom_templates (ou redémarrage). Seules les sources DWD,
@@ -55,7 +60,7 @@
 -#}
 {%- macro tab5_vigilance(source, dwd, cap, vigie='') -%}
   {%- set mots = ['Vert', 'Jaune', 'Orange', 'Rouge'] -%}
-  {%- set ns = namespace(g=0, l=[0] * 11) -%}
+  {%- set ns = namespace(g=0, l=[0] * 11, inconnu=false) -%}
   {%- set t = now().timestamp() -%}
   {%- set limite = t + 24 * 3600 -%}
   {%- if source == 'DWD' and dwd -%}
@@ -131,6 +136,7 @@
     {%- set cases = {'wind': 0, 'flood': 1, 'thunderstorm': 2, 'rain': 3, 'snow-ice': 4, 'cold': 5,
                      'coastal': 6, 'heat': 7, 'avalanche': 8, 'fog': 9, 'fire': 10} -%}
     {%- set ns.g = rangs.get(states(vigie), 0) -%}
+    {%- set ns.inconnu = states(vigie) not in rangs -%}
     {%- set p = state_attr(vigie, 'by_phenomenon') -%}
     {%- for ph, niveau in (p.items() if p is mapping else []) -%}
       {%- set n = rangs.get(niveau, 0) -%}
@@ -141,5 +147,5 @@
       {%- endif -%}
     {%- endfor -%}
   {%- endif -%}
-  {{- mots[ns.g] -}}{%- for n in ns.l -%}|{{ mots[n] }}{%- endfor -%}
+  {{- 'unknown' if ns.inconnu and ns.g == 0 else mots[ns.g] -}}{%- for n in ns.l -%}|{{ mots[n] }}{%- endfor -%}
 {%- endmacro -%}
