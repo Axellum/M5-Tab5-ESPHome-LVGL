@@ -11,21 +11,24 @@ utilisent l'intégration **Météo-France** : depuis Home Assistant 2026.12, une
 s'affichait en vert sur la tablette. Cette version part de la 3.12.0 et ne contient rien d'autre ; les
 changements de `main` arrivés entre-temps (ESPHome 2026.12, caméras) attendent la version suivante.
 
-**Le firmware n'a pas besoin d'être mis à jour** : son code est celui de la 3.12.0. La tablette proposera
-quand même la 3.12.1, parce que chaque version publie aussi ses binaires (compilés avec les mêmes versions
-d'ESPHome que ceux de la 3.12.0) ; l'installer ne change que le numéro affiché.
+**Le firmware n'a pas besoin d'être mis à jour** : son code est celui de la 3.12.0. Comme à chaque version,
+des binaires sont quand même publiés, compilés avec les mêmes versions d'ESPHome que ceux de la 3.12.0 :
+la tablette proposera donc la 3.12.1, et l'intégration l'installera à la suite des fichiers si « Mettre
+ensuite la tablette à jour » est coché (réglage par défaut). Seul le numéro affiché change.
 
 **À faire en mettant à jour depuis la 3.12.0** (contrat HA ↔ firmware : compatible dans les deux sens).
 
 *Avec l'intégration* (« Tab5 — fichiers HA · HA files » dans Paramètres → Mises à jour) :
 - Mises à jour → Tab5 → Installer, puis redémarrer Home Assistant (apporte `packages/tab5_meteo_sources.yaml`) — facultatif.
 - Recharger le YAML — fait par l'intégration.
+- Firmware : rien à faire, même code que la 3.12.0 ; enchaîné par l'intégration si « Mettre ensuite la tablette à jour » est coché — facultatif.
 - Gestes : 0 pour le requis, 0 avec le recommandé, 2 avec tout (facultatif compris).
 
 *À la main* (`tab5_home_assistant.zip`) :
 - Télécharger `tab5_home_assistant.zip` et copier ses dossiers dans `config/` (apporte `packages/tab5_meteo_sources.yaml`) — facultatif.
 - Recharger : Outils de développement → YAML → Toute la configuration YAML, puis l'action `homeassistant.reload_custom_templates` (ou redémarrer Home Assistant) — requis si vous copiez les fichiers.
-- Gestes : 0 pour le requis, 0 avec le recommandé, 4 avec tout (facultatif compris).
+- Firmware : rien à faire, même code que la 3.12.0 — facultatif.
+- Gestes : 0 pour le requis, 0 avec le recommandé, 5 avec tout (facultatif compris).
 
 `tab5_hacs.zip` n'est pas à télécharger : c'est le fichier que lit HACS.
 Le détail des étapes : `docs/installation/updates.md`.
@@ -41,8 +44,9 @@ vigilance jaune), en 2026.11.3 puis après sa mise à jour en 2026.12.3, et des 
 tout cela n'a été regardé sur un écran réel.
 
 **Problèmes connus** :
-- Installation neuve de Home Assistant 2026.12 dans une autre langue que le français ou l'anglais : les risques de gel et de neige de
-  Météo-France ne sont pas trouvés seuls ; les choisir dans la section « Météo · Weather » du blueprint
+- Installation neuve de Home Assistant 2026.12 dans une autre langue que le français ou l'anglais : les
+  risques de gel et de neige de Météo-France ne sont pas trouvés seuls ; les choisir dans la section
+  « Météo · Weather » du blueprint
   ([docs/installation/weather.md](docs/installation/weather.md)).
 - Les problèmes connus de la 3.12.0 sont inchangés.
 
