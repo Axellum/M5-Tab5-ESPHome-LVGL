@@ -141,6 +141,19 @@ VIGILANCES = (
     ("None", "Vert", "|".join(["Vert"] * 11)),
     ("Météo-France", "Jaune", "Vert|Vert|Jaune|Vert|Vert|Vert|Vert|Vert|Vert|Vert|Vert"),
 )
+# Capteur de vigilance de Météo-France depuis HA 2026.12 (état anglais, options, phénomènes en
+# français) : posé par l'API à la place de l'état « Jaune » (HA d'avant) de donnees_test.yaml,
+# puis indisponible ; donnees_test.yaml est remis à la fin. (état, attributs, niveau attendu,
+# case des orages) ; « unknown » : un capteur muet n'est pas un vrai « Vert ».
+CAPTEUR_VIGILANCE_MF = "sensor.99_weather_alert"
+OPTIONS_MF = {"options": ["green", "yellow", "orange", "red"], "device_class": "enum"}
+VIGILANCES_MF = (
+    ("green", {**OPTIONS_MF, "Orages": "Vert"}, "Vert", "Vert"),
+    ("yellow", {**OPTIONS_MF, "Orages": "Jaune"}, "Jaune", "Jaune"),
+    ("orange", {**OPTIONS_MF, "Orages": "Orange"}, "Orange", "Orange"),
+    ("red", {**OPTIONS_MF, "Orages": "Rouge"}, "Rouge", "Rouge"),
+    ("unavailable", OPTIONS_MF, "unknown", "Vert"),
+)
 # Pluie dans l'heure par les services sans clé (rest_command.tab5_pluie), essayés pour de vrai
 # dans cet ordre (option de la liste, hôte appelé) : Vigie, la source d'un HA sans
 # Météo-France depuis le 24/11/2026 (ADR-0084), qui couvre le domicile par défaut d'un HA neuf
@@ -955,7 +968,8 @@ async def verifier_vigilances(ha: HA, rapport: Rapport) -> None:
     """Les vigilances DWD et CAP Alerts trouvées (DEDUITS_LISTES), puis chaque source de
     VIGILANCES choisie comme à la souris et ce qu'en tire « Tab5 Weather warnings » (état et
     `phenomenes`). DWD, CAP Alerts et Vigie passent par la macro importée de custom_templates/ :
-    c'est aussi la preuve que l'import marche dans un HA neuf."""
+    c'est aussi la preuve que l'import marche dans un HA neuf. Enfin les états du capteur
+    Météo-France depuis HA 2026.12 (VIGILANCES_MF), lus par le vrai moteur de HA."""
     for (entity_id, attribut), attendu in DEDUITS_LISTES.items():
         fin = time.monotonic() + 30
         valeur: Any = None
@@ -982,6 +996,24 @@ async def verifier_vigilances(ha: HA, rapport: Rapport) -> None:
                          f"vigilances « {option} » : {globale}, {phenomenes}",
                          f"état {etat.get('state')!r}, phenomenes {attributs.get('phenomenes')!r}, "
                          f"source {attributs.get('source')!r}")
+    # Météo-France est la dernière source choisie : ses mots de HA 2026.12, puis l'état d'avant.
+    avant = (await ha.etats()).get(CAPTEUR_VIGILANCE_MF) or {}
+    pose = [(e, a, globale, f"Vert|Vert|{orages}|" + "|".join(["Vert"] * 8))
+            for e, a, globale, orages in VIGILANCES_MF]
+    pose.append((avant.get("state"), avant.get("attributes") or {}, *VIGILANCES[-1][1:]))
+    for etat_mf, attributs_mf, globale, phenomenes in pose:
+        await ha.post(f"/api/states/{CAPTEUR_VIGILANCE_MF}", {"state": etat_mf, "attributes": attributs_mf})
+        fin = time.monotonic() + 30
+        etat = {}
+        while time.monotonic() < fin:
+            etat = (await ha.etats()).get("sensor.tab5_vigilance") or {}
+            if etat.get("state") == globale and (etat.get("attributes") or {}).get("phenomenes") == phenomenes:
+                break
+            await asyncio.sleep(0.5)
+        attributs = etat.get("attributes") or {}
+        rapport.verifier(etat.get("state") == globale and attributs.get("phenomenes") == phenomenes,
+                         f"capteur Météo-France « {etat_mf} » : {globale}, {phenomenes}",
+                         f"état {etat.get('state')!r}, phenomenes {attributs.get('phenomenes')!r}")
 
 
 def releve_de(etat: dict, source: str) -> bool:
