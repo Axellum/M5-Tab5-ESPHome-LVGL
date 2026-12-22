@@ -2,8 +2,10 @@
  * [AI-CONTEXT]
  * @file tab5_camera_mouvement.h
  * @role Fonctions pures des caméras (tailles cibles « contenue » et « couvrante »,
- *       réduction d'échelle RGB565 en place par moyenne de zone, grille de luminance
- *       16×9 et détecteur de mouvement insensible aux dérives globales d'exposition).
+ *       ce qu'on demande au PPA de l'ESP32-P4 — facteur au 1/16, fenêtre, choix de la
+ *       méthode —, réduction d'échelle RGB565 en place par moyenne de zone (le repli),
+ *       grille de luminance 16×9 et détecteur de mouvement insensible aux dérives
+ *       globales d'exposition).
  *       Sans dépendance ESPHome ni LVGL : compilé et testé sur PC par
  *       tools/test_tab5_socle.cpp.
  * @architecture_constraint
@@ -77,6 +79,116 @@ inline TailleCible taille_couvrante(int src_l, int src_h, int min_l, int min_h) 
     if ((dst_l & 1) != 0 && dst_l < src_l) dst_l++;
     if ((dst_h & 1) != 0 && dst_h < src_h) dst_h++;
     return {dst_l, dst_h};
+}
+
+// ─── Réduction par le PPA de l'ESP32-P4 (opération SRM, pilote esp_driver_ppa) ───────────
+// Ce que fait le matériel (ESP-IDF 6.1.1, ppa_srm.c et docs/.../ppa.rst) : le facteur
+// d'échelle a 4 bits de fraction (PPA_LL_SRM_SCALING_FRAG_MAX = 16), il est TRONQUÉ au
+// 1/16 ; une réduction vaut donc k / 16, k de 1 à 15. La sortie n'est pas réglable : le
+// pilote la calcule, floor(bloc × k / 16) sur chaque côté (exact aussi bloc par bloc : un
+// macrobloc de 32 ou 16 pixels donne 2k ou k pixels). Interpolation bilinéaire (ppa.rst).
+// Ici : le calcul pur de ce qu'on demande au PPA, testé sur PC ; l'appel est dans
+// tab5_cameras_charge.cpp.
+constexpr int kPpaSeiziemes = 16;
+
+// Côté de sortie du PPA pour un bloc d'entrée de `bloc` pixels réduit de k / 16.
+inline int ppa_cote_sortie(int bloc, int k) {
+    return static_cast<int>((static_cast<int64_t>(bloc) * k) / kPpaSeiziemes);
+}
+
+struct PlanPpa {
+    int k = 0;                       // facteur k / 16 (1 … 15) ; 0 : rien à demander au PPA
+    int bloc_x = 0, bloc_y = 0;      // fenêtre lue dans la source (décalage, pixels)
+    int bloc_l = 0, bloc_h = 0;      // … et sa taille
+    int largeur = 0, hauteur = 0;    // taille de sortie (celle que le pilote écrira)
+};
+
+// CONTENIR (vue en grand) : le plus grand k dont la sortie TIENT dans max_l × max_h, image
+// entière (rien n'est coupé). Le pas de 1/16 la laisse un peu plus petite que la borne quand
+// le rapport n'est pas un seizième (1152 × 648 → 936 × 526 dans 960 × 540) ; 1280 × 720 →
+// 960 × 540 et 1920 × 1080 → 960 × 540 tombent juste. k = 0 si la source tient déjà ou si
+// même 1/16 dépasse.
+inline PlanPpa plan_ppa_contenir(int src_l, int src_h, int max_l, int max_h) {
+    PlanPpa p;
+    if (src_l <= 0 || src_h <= 0 || max_l <= 0 || max_h <= 0) return p;
+    if (src_l <= max_l && src_h <= max_h) return p;
+    for (int k = kPpaSeiziemes - 1; k >= 1; k--) {
+        const int l = ppa_cote_sortie(src_l, k), h = ppa_cote_sortie(src_h, k);
+        if (l <= max_l && h <= max_h) {
+            if (l <= 0 || h <= 0) return p;
+            p = {k, 0, 0, src_l, src_h, l, h};
+            return p;
+        }
+    }
+    return p;
+}
+
+// COUVRIR (vignette) : le plus petit k dont la sortie COUVRE min_l × min_h, puis la fenêtre
+// CENTRÉE la plus petite qui la couvre encore : la sortie fait min_l × min_h, à un pixel près
+// au-dessus. LVGL recadrait déjà l'image au centre de sa case : ce qui est coupé ici est ce
+// qu'il aurait caché, et l'image arrive presque à la taille de la case (pas de mise à
+// l'échelle LVGL sur le cœur 1, kSansEchelleMin de tab5_cameras.cpp). Même règle que
+// taille_couvrante() : une source qui ne dépasse pas la borne sur un côté reste telle quelle
+// (k = 0), et jamais d'agrandissement (k = 16 : rien à réduire, k = 0).
+inline PlanPpa plan_ppa_couvrir(int src_l, int src_h, int min_l, int min_h) {
+    PlanPpa p;
+    if (src_l <= 0 || src_h <= 0 || min_l <= 0 || min_h <= 0) return p;
+    if (src_l <= min_l || src_h <= min_h) return p;
+    for (int k = 1; k < kPpaSeiziemes; k++) {
+        if (ppa_cote_sortie(src_l, k) < min_l || ppa_cote_sortie(src_h, k) < min_h) continue;
+        // Plus petit bloc b tel que floor(b · k / 16) >= min : b = ceil(min · 16 / k) <= src.
+        const int bl = (min_l * kPpaSeiziemes + k - 1) / k;
+        const int bh = (min_h * kPpaSeiziemes + k - 1) / k;
+        p = {k, (src_l - bl) / 2, (src_h - bh) / 2, bl, bh, ppa_cote_sortie(bl, k), ppa_cote_sortie(bh, k)};
+        return p;
+    }
+    return p;
+}
+
+// Octets du tampon de sortie du PPA : largeur × hauteur × 2, arrondis à `alignement` (ligne
+// de cache : adresse ET taille du tampon de sortie doivent l'être, ppa_check_buffer_alignment).
+inline size_t ppa_octets_sortie(int largeur, int hauteur, size_t alignement) {
+    if (largeur <= 0 || hauteur <= 0) return 0;
+    const size_t n = static_cast<size_t>(largeur) * static_cast<size_t>(hauteur) * 2u;
+    if (alignement <= 1) return n;
+    return (n + alignement - 1u) / alignement * alignement;
+}
+
+// Comment réduire une image décodée : rien (elle tient), par le PPA, ou par la moyenne de
+// zone du cœur 0 (reduire_rgb565_moyenne_en_place, le repli : PPA indisponible ou refusé,
+// réduction de plus de 16 fois).
+enum class MethodeReduction : uint8_t {
+    AUCUNE,
+    PPA,
+    MOYENNE,
+};
+
+struct ChoixReduction {
+    MethodeReduction methode = MethodeReduction::AUCUNE;
+    PlanPpa ppa;            // methode == PPA
+    TailleCible moyenne;    // methode == MOYENNE : taille_ajustee() ou taille_couvrante()
+};
+
+// `couvrir` : vignette (COUVRIR), sinon vue en grand (CONTENIR). `ppa` : le PPA est prêt et
+// n'a pas encore refusé ; faux, c'est le repli (même borne, même mode, taille exacte).
+inline ChoixReduction choisir_reduction(int src_l, int src_h, int max_l, int max_h, bool couvrir, bool ppa) {
+    ChoixReduction c;
+    if (src_l <= 0 || src_h <= 0 || max_l <= 0 || max_h <= 0) return c;
+    const TailleCible cible =
+        couvrir ? taille_couvrante(src_l, src_h, max_l, max_h) : taille_ajustee(src_l, src_h, max_l, max_h);
+    if (cible.largeur <= 0 || cible.hauteur <= 0 || (cible.largeur >= src_l && cible.hauteur >= src_h)) return c;
+    if (ppa) {
+        const PlanPpa p = couvrir ? plan_ppa_couvrir(src_l, src_h, max_l, max_h)
+                                  : plan_ppa_contenir(src_l, src_h, max_l, max_h);
+        if (p.k > 0) {
+            c.methode = MethodeReduction::PPA;
+            c.ppa = p;
+            return c;
+        }
+    }
+    c.methode = MethodeReduction::MOYENNE;
+    c.moyenne = cible;
+    return c;
 }
 
 // Inverses de l'aire d'une zone (1 … kAireInverseMax pixels) en virgule fixe, 2^24 / n

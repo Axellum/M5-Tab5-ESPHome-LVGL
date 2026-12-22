@@ -1441,6 +1441,128 @@ static void test_camera_reduction() {
     expect(exacte, "moyenne : table d'inverses exacte (n <= 64)");
 }
 
+// Réduction par le PPA (calcul pur ; l'opération matérielle ne tourne que sur l'ESP32-P4).
+static void test_camera_ppa() {
+    using camera_local::MethodeReduction;
+    // 1. Pas de 1/16 : la sortie est celle du pilote, floor(bloc × k / 16).
+    expect(camera_local::ppa_cote_sortie(1280, 12) == 960 && camera_local::ppa_cote_sortie(720, 12) == 540,
+           "ppa : 1280x720 x 12/16 = 960x540");
+    expect(camera_local::ppa_cote_sortie(648, 13) == 526, "ppa : 648 x 13/16 = 526 (tronqué)");
+
+    // 2. CONTENIR (vue en grand) : le plus grand k qui tient, image entière.
+    auto p = camera_local::plan_ppa_contenir(1280, 720, 960, 540);
+    expect(p.k == 12 && p.largeur == 960 && p.hauteur == 540, "ppa contenir : caméra interne 1280x720 -> 960x540");
+    expect(p.bloc_x == 0 && p.bloc_y == 0 && p.bloc_l == 1280 && p.bloc_h == 720, "ppa contenir : image entière");
+    p = camera_local::plan_ppa_contenir(1920, 1080, 960, 540);
+    expect(p.k == 8 && p.largeur == 960 && p.hauteur == 540, "ppa contenir : 1920x1080 -> 960x540 (1/2)");
+    p = camera_local::plan_ppa_contenir(1152, 648, 960, 540);
+    expect(p.k == 13 && p.largeur == 936 && p.hauteur == 526, "ppa contenir : 1152x648 -> 936x526 (pas de 1/16)");
+    p = camera_local::plan_ppa_contenir(960, 540, 720, 405);
+    expect(p.k == 12 && p.largeur == 720 && p.hauteur == 405, "ppa contenir : 7B 960x540 -> 720x405");
+    p = camera_local::plan_ppa_contenir(1280, 960, 960, 540);
+    expect(p.k == 9 && p.largeur == 720 && p.hauteur == 540, "ppa contenir : 4:3 1280x960 -> 720x540");
+    p = camera_local::plan_ppa_contenir(640, 480, 960, 540);
+    expect(p.k == 0, "ppa contenir : source qui tient -> rien");
+    p = camera_local::plan_ppa_contenir(16000, 9000, 960, 540);
+    expect(p.k == 0, "ppa contenir : plus de 16 fois -> rien (repli)");
+
+    // 3. COUVRIR (vignette) : le plus petit k qui couvre, fenêtre centrée minimale.
+    p = camera_local::plan_ppa_couvrir(1280, 720, 480, 270);
+    expect(p.k == 6 && p.largeur == 480 && p.hauteur == 270 && p.bloc_l == 1280 && p.bloc_h == 720,
+           "ppa couvrir : caméra interne 1280x720 -> 480x270 sans coupe");
+    p = camera_local::plan_ppa_couvrir(1152, 648, 480, 270);
+    expect(p.k == 7 && p.largeur == 480 && p.hauteur == 270, "ppa couvrir : 1152x648 -> 480x270");
+    expect(p.bloc_l == 1098 && p.bloc_h == 618 && p.bloc_x == 27 && p.bloc_y == 15,
+           "ppa couvrir : 1152x648 fenêtre 1098x618 centrée");
+    p = camera_local::plan_ppa_couvrir(480, 270, 360, 202);
+    expect(p.k == 12 && p.largeur == 360 && p.hauteur == 202, "ppa couvrir : 7B 480x270 -> 360x202");
+    p = camera_local::plan_ppa_couvrir(2560, 1080, 480, 270);
+    expect(p.k == 4 && p.largeur == 480 && p.hauteur == 270 && p.bloc_h == 1080,
+           "ppa couvrir : 21:9 -> hauteur commande, côtés coupés");
+    p = camera_local::plan_ppa_couvrir(640, 270, 480, 270);
+    expect(p.k == 0, "ppa couvrir : hauteur déjà à la borne -> rien");
+    p = camera_local::plan_ppa_couvrir(500, 280, 480, 270);
+    expect(p.k == 0, "ppa couvrir : moins d'un seizième au-dessus -> rien du PPA");
+
+    // 4. Propriétés sur une grille de tailles (sources jusqu'au plafond du décodeur).
+    const int bornes[][2] = {{960, 540}, {480, 270}, {720, 405}, {360, 202}};
+    bool contenir_ok = true, couvrir_ok = true;
+    int contenir_n = 0, couvrir_n = 0;
+    for (const auto& b : bornes) {
+        for (int l = 64; l <= 2400; l += 31) {
+            for (int h = 64; h <= 1500; h += 23) {
+                const auto c = camera_local::plan_ppa_contenir(l, h, b[0], b[1]);
+                if (c.k > 0) {
+                    contenir_n++;
+                    if (c.k >= 16 || c.largeur > b[0] || c.hauteur > b[1] || c.largeur <= 0 || c.hauteur <= 0)
+                        contenir_ok = false;
+                    if (c.largeur != camera_local::ppa_cote_sortie(l, c.k) || c.bloc_l != l || c.bloc_h != h)
+                        contenir_ok = false;
+                    // Le plus grand k : k + 1 ne tiendrait plus (ou ne réduirait plus).
+                    if (c.k + 1 < 16 && camera_local::ppa_cote_sortie(l, c.k + 1) <= b[0] &&
+                        camera_local::ppa_cote_sortie(h, c.k + 1) <= b[1])
+                        contenir_ok = false;
+                } else if ((l > b[0] || h > b[1]) && l <= 16 * b[0] && h <= 16 * b[1]) {
+                    contenir_ok = false;   // une réduction possible n'a pas été proposée
+                }
+                const auto v = camera_local::plan_ppa_couvrir(l, h, b[0], b[1]);
+                if (v.k > 0) {
+                    couvrir_n++;
+                    if (v.k >= 16 || v.largeur < b[0] || v.hauteur < b[1] || v.largeur > b[0] + 1 || v.hauteur > b[1] + 1)
+                        couvrir_ok = false;
+                    if (v.bloc_x < 0 || v.bloc_y < 0 || v.bloc_x + v.bloc_l > l || v.bloc_y + v.bloc_h > h)
+                        couvrir_ok = false;
+                    // Centrée (à un pixel près) et la sortie est bien celle du pilote.
+                    if (std::abs((l - v.bloc_l) - 2 * v.bloc_x) > 1 || std::abs((h - v.bloc_h) - 2 * v.bloc_y) > 1)
+                        couvrir_ok = false;
+                    if (v.largeur != camera_local::ppa_cote_sortie(v.bloc_l, v.k) ||
+                        v.hauteur != camera_local::ppa_cote_sortie(v.bloc_h, v.k))
+                        couvrir_ok = false;
+                    // Le plus petit k : k - 1 ne couvrirait plus.
+                    if (v.k > 1 && camera_local::ppa_cote_sortie(l, v.k - 1) >= b[0] &&
+                        camera_local::ppa_cote_sortie(h, v.k - 1) >= b[1])
+                        couvrir_ok = false;
+                } else if (l > b[0] && h > b[1] && camera_local::ppa_cote_sortie(l, 15) >= b[0] &&
+                           camera_local::ppa_cote_sortie(h, 15) >= b[1]) {
+                    couvrir_ok = false;
+                }
+            }
+        }
+    }
+    std::printf("  ppa : %d plans contenir, %d plans couvrir vérifiés\n", contenir_n, couvrir_n);
+    expect(contenir_ok && contenir_n > 0, "ppa contenir : tient, plus grand k, image entière, sortie du pilote");
+    expect(couvrir_ok && couvrir_n > 0, "ppa couvrir : couvre à 1 px près, plus petit k, fenêtre centrée dans la source");
+
+    // 5. Tampon de sortie : arrondi à la ligne de cache (adresse et taille, exigence du pilote).
+    expect(camera_local::ppa_octets_sortie(960, 540, 64) == 1036800u, "ppa : 960x540 x 2 déjà multiple de 64");
+    expect(camera_local::ppa_octets_sortie(936, 526, 64) == 984704u, "ppa : 936x526 x 2 = 984672 -> 984704");
+    expect(camera_local::ppa_octets_sortie(3, 3, 128) == 128u, "ppa : petit tampon arrondi à 128");
+    expect(camera_local::ppa_octets_sortie(0, 540, 64) == 0u, "ppa : taille nulle -> 0");
+
+    // 6. Choix de la méthode, et repli sur la moyenne de zone (même borne, taille exacte).
+    auto c = camera_local::choisir_reduction(1280, 720, 960, 540, false, true);
+    expect(c.methode == MethodeReduction::PPA && c.ppa.k == 12, "choix : grand, PPA prêt -> PPA");
+    c = camera_local::choisir_reduction(1280, 720, 960, 540, false, false);
+    expect(c.methode == MethodeReduction::MOYENNE && c.moyenne.largeur == 960 && c.moyenne.hauteur == 540,
+           "choix : PPA absent -> moyenne 960x540");
+    c = camera_local::choisir_reduction(1152, 648, 480, 270, true, false);
+    expect(c.methode == MethodeReduction::MOYENNE && c.moyenne.largeur == 480 && c.moyenne.hauteur == 270,
+           "choix : repli vignette -> taille_couvrante");
+    c = camera_local::choisir_reduction(1152, 648, 480, 270, true, true);
+    expect(c.methode == MethodeReduction::PPA && c.ppa.k == 7, "choix : vignette, PPA prêt -> PPA");
+    c = camera_local::choisir_reduction(960, 540, 960, 540, false, true);
+    expect(c.methode == MethodeReduction::AUCUNE, "choix : déjà à la taille -> rien");
+    c = camera_local::choisir_reduction(640, 270, 480, 270, true, true);
+    expect(c.methode == MethodeReduction::AUCUNE, "choix : vignette à la hauteur de la borne -> rien");
+    c = camera_local::choisir_reduction(1280, 720, 0, 0, false, true);
+    expect(c.methode == MethodeReduction::AUCUNE, "choix : sans borne -> rien");
+    c = camera_local::choisir_reduction(500, 280, 480, 270, true, true);
+    expect(c.methode == MethodeReduction::MOYENNE && c.moyenne.largeur == 484 && c.moyenne.hauteur == 270,
+           "choix : vignette à moins d'un seizième -> moyenne (le PPA ne sait pas)");
+    c = camera_local::choisir_reduction(16000, 9000, 960, 540, false, true);
+    expect(c.methode == MethodeReduction::MOYENNE, "choix : plus de 16 fois -> moyenne");
+}
+
 int main() {
     setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);  // Europe/Paris, comme le firmware
     tzset();
@@ -1468,6 +1590,7 @@ int main() {
     test_plages_charge();
     test_camera_mouvement();
     test_camera_reduction();
+    test_camera_ppa();
 
     std::printf("=== %s (%d OK, %d FAIL) ===\n", g_fail ? "FAILED" : "ALL PASSED", g_ok, g_fail);
     return g_fail ? 1 : 0;
