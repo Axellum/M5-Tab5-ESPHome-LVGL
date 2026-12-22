@@ -14,12 +14,13 @@ body:
   - type: dropdown
     id: display_chip
     attributes:
-      label: "Tab5 display chip · Puce écran du Tab5"
+      label: "Board or display chip · Carte ou puce d'écran"
       description: "Printed on the sticker on the back, just above the Espressif logo. See [hardware revisions](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/blob/main/docs/hardware.md#hardware-revisions). · Inscrite sur l'autocollant au dos, juste au-dessus du logo Espressif."
       options:
         - "ST7123"
         - "ST7121"
         - "ILI9881C (+ GT911 touch)"
+        - "Waveshare ESP32-P4 7B"
         - "I don't know · Je ne sais pas"
     validations:
       required: true
@@ -34,14 +35,14 @@ body:
     id: esphome_version
     attributes:
       label: "ESPHome version · Version d'ESPHome"
-      placeholder: "2026.9.0"
+      placeholder: "2026.12.2"
     validations:
       required: true
   - type: input
     id: ha_version
     attributes:
       label: "Home Assistant version · Version de Home Assistant"
-      placeholder: "2026.9.2"
+      placeholder: "2026.12.0"
   - type: textarea
     id: what_happened
     attributes:
@@ -59,7 +60,7 @@ body:
     id: logs
     attributes:
       label: "Logs"
-      description: "`esphome logs tab5-ha-hmi.yaml`, or the device page in Home Assistant. · ou la page de l'appareil dans Home Assistant."
+      description: "`python tools/tab5_logs.py --host <tablet IP> --config-ha <config folder>` (`esphome logs` has had no key since 3.0), or the device page in Home Assistant. · ou la page de l'appareil dans Home Assistant."
       render: text
   - type: textarea
     id: screenshots

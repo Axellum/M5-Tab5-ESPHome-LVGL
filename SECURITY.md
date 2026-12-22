@@ -21,8 +21,9 @@ what an attacker could do with it. Strip your own secrets from logs before sendi
 
 ### Scope
 
-In scope: the firmware (`tab5-ha-hmi.yaml`, `Tab5/`), the Home Assistant examples
-(`HomeAssistant_Config/`) and the tools (`tools/`).
+In scope: the firmware (`tab5-ha-hmi.yaml`, `Tab5/`), the Home Assistant files
+(`HomeAssistant_Config/`), the « Tab5 » integration that installs them (`custom_components/tab5/`)
+and the tools (`tools/`).
 
 Out of scope — please report these upstream:
 [ESPHome](https://github.com/esphome/esphome/security),
@@ -41,9 +42,11 @@ Out of scope — please report these upstream:
   lets someone flash it over the network: keep it off git, with a copy outside your computer.
   If it leaks, create a new one and reflash over USB.
 - Published firmware (web flasher, updates from Home Assistant) is signed in GitHub Actions with
-  the project key, kept in a repository secret. Before signing, the workflow checks the key's
-  public digest (SBv2, written in `.github/workflows/publication.yml`); the download itself is
-  protected by that signature, not by the HTTPS certificate ([ADR-0022](docs/decisions/0022-published-firmware-pages-channels.md)).
+  the project key, kept in a protected environment: read only from `main` or a `v*` tag, after
+  the maintainer's approval. Before signing, the workflow checks the key's public digest (SBv2,
+  written in `.github/workflows/publication.yml`); the download itself is protected by that
+  signature, not by the HTTPS certificate ([ADR-0022](docs/decisions/0022-published-firmware-pages-channels.md)).
+  Release tags (`v*`) can be neither deleted nor moved.
 - The fallback access point (« Tab5 Fallback AP », used to set the Wi-Fi) is open. Someone
   within range can change the network of a tablet that lost its own; they can neither flash it
   nor talk to its API.
@@ -74,8 +77,9 @@ qu'un attaquant pourrait en faire. Retirez vos propres secrets des logs avant de
 
 ### Périmètre
 
-Dans le périmètre : le firmware (`tab5-ha-hmi.yaml`, `Tab5/`), les exemples Home Assistant
-(`HomeAssistant_Config/`) et les outils (`tools/`).
+Dans le périmètre : le firmware (`tab5-ha-hmi.yaml`, `Tab5/`), les fichiers Home Assistant
+(`HomeAssistant_Config/`), l'intégration « Tab5 » qui les installe (`custom_components/tab5/`)
+et les outils (`tools/`).
 
 Hors périmètre — à signaler aux projets concernés :
 [ESPHome](https://github.com/esphome/esphome/security),
