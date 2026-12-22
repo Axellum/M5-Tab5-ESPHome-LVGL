@@ -91,6 +91,29 @@ inline int32_t ui_largeur_texte(lv_obj_t* lbl, const char* txt) {
                      LV_TEXT_FLAG_NONE);
     return p.x;
 }
+// Hauteur en px d'une ligne dans la police du label (26 sans label ni police).
+inline int32_t ui_hauteur_ligne(lv_obj_t* lbl) {
+    const lv_font_t* f = lbl != nullptr ? lv_obj_get_style_text_font(lbl, LV_PART_MAIN) : nullptr;
+    return f != nullptr ? lv_font_get_line_height(f) : 26;
+}
+// Place un objet et le montre, sans toucher à sa taille (ui_poser(), plus bas, la fixe).
+inline void ui_placer(lv_obj_t* obj, int32_t x, int32_t y) {
+    ui_x(obj, x);
+    ui_y(obj, y);
+    ui_hidden(obj, false);
+}
+// Taille utile d'une carte : sa largeur ou sa hauteur moins bordure et padding (LVGL 9
+// place les enfants dans la bordure et le padding). Lue dans les styles, donc pour une carte
+// dont la largeur et la hauteur sont posées en px (ui_poser), pas en % ni « contenu ».
+inline int32_t ui_taille_utile(lv_obj_t* carte, bool largeur) {
+    const int32_t b = lv_obj_get_style_border_width(carte, LV_PART_MAIN);
+    if (largeur) {
+        return lv_obj_get_style_width(carte, LV_PART_MAIN) - 2 * b - lv_obj_get_style_pad_left(carte, LV_PART_MAIN) -
+               lv_obj_get_style_pad_right(carte, LV_PART_MAIN);
+    }
+    return lv_obj_get_style_height(carte, LV_PART_MAIN) - 2 * b - lv_obj_get_style_pad_top(carte, LV_PART_MAIN) -
+           lv_obj_get_style_pad_bottom(carte, LV_PART_MAIN);
+}
 
 // --- Tracés construits en C++ (tab5_anim.cpp, 09/10/2026) ---
 // Briques d'un tracé (popups Température et Météo) : un rectangle sans style (opacité,

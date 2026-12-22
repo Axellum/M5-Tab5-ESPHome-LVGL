@@ -1893,15 +1893,6 @@ void peindre_soleil() {
 
 // --- Page Bilan (ADR-0062) ----------------------------------------------------------------
 
-// Largeur d'un texte dans la police de son label (l'unité posée après le grand nombre, les
-// libellés de l'axe qui se chevaucheraient).
-int32_t largeur_texte(lv_obj_t* l, const char* t) {
-    if (l == nullptr || t == nullptr || t[0] == '\0') return 0;
-    lv_point_t sz;
-    lv_text_get_size(&sz, t, lv_obj_get_style_text_font(l, LV_PART_MAIN), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-    return sz.x;
-}
-
 // Production du créneau k d'un bilan : son champ prod (HA de l'ADR-0062), sinon la série de
 // l'historique de la même vue (HA d'avant : les mêmes fenêtres glissantes). Jamais pour une
 // vue civile des jours ou des mois : ses créneaux ne sont pas ceux de l'historique.
@@ -1986,7 +1977,7 @@ void peindre_heros() {
     ui_hidden(o.grand_unite, !ok);
     if (ok) {
         ui_text_color(o.grand_unite, teinte);
-        ui_x(o.grand_unite, kHerosX + largeur_texte(o.grand, x) + 10);
+        ui_x(o.grand_unite, kHerosX + ui_largeur_texte(o.grand, x) + 10);
     }
     const char* sous = !b.recu        ? tr("En attente de Home Assistant")
                        : !ok          ? tr("Aucun historique")
@@ -2030,7 +2021,7 @@ void peindre_heros() {
         snprintf(buf, sizeof(buf), "~ %s", x);
         ui_text(o.fin_valeur, buf);
         ui_text_color(o.fin_valeur, m.fin < 0.0f ? UIColor.WARNING : UIColor.SUCCESS);
-        const int32_t lv = largeur_texte(o.fin_valeur, buf);
+        const int32_t lv = ui_largeur_texte(o.fin_valeur, buf);
         ui_x(o.fin_valeur, kHerosX + kHerosW - lv);
         snprintf(buf, sizeof(buf), tr("Fin du mois (rythme %d j)"), m.n_rythme);
         texte_ha_coupe(o.fin_titre, buf, kHerosW - lv - kFinEcart);
@@ -2275,7 +2266,7 @@ void peindre_graphique_bilan() {
     char courant[24];
     bool regulier = false;
     axe_bilan(b, n, dernier, courant, sizeof(courant), regulier);
-    const int32_t l_courant = largeur_texte(o.axe[0], courant);
+    const int32_t l_courant = ui_largeur_texte(o.axe[0], courant);
     int a = 0;
     for (int k = 0; k < n && a < kAxeMax; k++) {
         axe_bilan(b, n, k, x, sizeof(x), regulier);
@@ -2283,7 +2274,7 @@ void peindre_graphique_bilan() {
         if (!est_courant) {
             if (!regulier) continue;
             const int32_t ecart = std::abs(centre(k) - px);
-            if (ecart < (largeur_texte(o.axe[0], x) + l_courant) / 2 + 8) continue;
+            if (ecart < (ui_largeur_texte(o.axe[0], x) + l_courant) / 2 + 8) continue;
         }
         lv_obj_t* lbl = o.axe[a++];
         ui_text(lbl, x);
@@ -2396,7 +2387,7 @@ void peindre_voitures_bilan() {
     if (soleil_kwh) {
         kwh(t, sizeof(t), tot.soleil_kwh);
         ui_text(o.soleil_kwh, t);
-        ui_x(o.soleil_kwh, kBvGPad + largeur_texte(o.soleil_valeur, x) + 10);
+        ui_x(o.soleil_kwh, kBvGPad + ui_largeur_texte(o.soleil_valeur, x) + 10);
     }
     texte_ha_coupe(o.reseau_titre, tr_ctx("energie", "Réseau"), kBvGL);
     kwh(x, sizeof(x), tot.reseau);
@@ -2428,14 +2419,14 @@ void peindre_voitures_bilan() {
         texte_ha_coupe(c.nom, t, cw - kBvIconeL - 2 * kBvPad);
         nombre_kwh(x, sizeof(x), v.kwh);
         ui_text(c.grand, x);
-        ui_x(c.grand_unite, kBvPad + largeur_texte(c.grand, x) + 10);
+        ui_x(c.grand_unite, kBvPad + ui_largeur_texte(c.grand, x) + 10);
         texte_ha_coupe(c.legende, tr("chargés ce mois-ci"), bw);
         const bool soleil = std::isfinite(v.soleil);
         pourcent(x, sizeof(x), v.soleil);
         ui_text(c.soleil_pct, x);
         // Le titre prend ce que le pourcentage laisse (« 26 % » est plus étroit que « 100 % ») : une largeur fixe
         // coupait « Part du soleil » dès qu'elle passait sous ses 150 px.
-        texte_ha_coupe(c.soleil_titre, tr("Part du soleil"), bw - largeur_texte(c.soleil_pct, x) - 6);
+        texte_ha_coupe(c.soleil_titre, tr("Part du soleil"), bw - ui_largeur_texte(c.soleil_pct, x) - 6);
         ui_text_color(c.soleil_pct, soleil ? UIColor.GOLD : UIColor.TEXT_DIM);
         // Le réseau en fond, le soleil devant, comme la page Charges ; sans part connue, une piste vide.
         ui_poser(c.piste, kBvPad, kBvBarreY, bw, kBvBarreH);
