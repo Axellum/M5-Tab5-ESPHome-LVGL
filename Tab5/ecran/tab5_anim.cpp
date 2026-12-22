@@ -819,6 +819,38 @@ lv_obj_t* ui_ligne(lv_obj_t* parent, int32_t epaisseur) {
     return o;
 }
 
+// Mesurer et poser (contrats dans tab5_internal.h) : ici et non `inline`, pour une seule copie
+// dans le firmware.
+int32_t ui_largeur_texte(lv_obj_t* lbl, const char* txt) {
+    const lv_font_t* f = lbl != nullptr ? lv_obj_get_style_text_font(lbl, LV_PART_MAIN) : nullptr;
+    if (f == nullptr || txt == nullptr) return 0;
+    lv_point_t p;
+    lv_text_get_size(&p, txt, f, lv_obj_get_style_text_letter_space(lbl, LV_PART_MAIN), 0, LV_COORD_MAX,
+                     LV_TEXT_FLAG_NONE);
+    return p.x;
+}
+
+int32_t ui_hauteur_ligne(lv_obj_t* lbl) {
+    const lv_font_t* f = lbl != nullptr ? lv_obj_get_style_text_font(lbl, LV_PART_MAIN) : nullptr;
+    return f != nullptr ? lv_font_get_line_height(f) : 26;
+}
+
+void ui_placer(lv_obj_t* obj, int32_t x, int32_t y) {
+    ui_x(obj, x);
+    ui_y(obj, y);
+    ui_hidden(obj, false);
+}
+
+int32_t ui_taille_utile(lv_obj_t* carte, bool largeur) {
+    const int32_t b = lv_obj_get_style_border_width(carte, LV_PART_MAIN);
+    if (largeur) {
+        return lv_obj_get_style_width(carte, LV_PART_MAIN) - 2 * b - lv_obj_get_style_pad_left(carte, LV_PART_MAIN) -
+               lv_obj_get_style_pad_right(carte, LV_PART_MAIN);
+    }
+    return lv_obj_get_style_height(carte, LV_PART_MAIN) - 2 * b - lv_obj_get_style_pad_top(carte, LV_PART_MAIN) -
+           lv_obj_get_style_pad_bottom(carte, LV_PART_MAIN);
+}
+
 // Place, taille, et montre (chaque écriture comparée d'abord).
 void ui_poser(lv_obj_t* o, int32_t x, int32_t y, int32_t w, int32_t h) {
     if (o == nullptr) return;

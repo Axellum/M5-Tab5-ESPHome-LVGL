@@ -142,8 +142,9 @@ static inline lv_obj_t* mk_label(lv_obj_t* parent, const esphome::font::Font* f,
 // Arc décoratif ou structurel (rail, portail, orbites peintes), de centre (cx, cy) et de
 // rayon r. Le knob et l'anneau de fond sont neutralisés : on ne veut qu'un trait courbe,
 // pas un widget interactif (même recette que mk_wedge() dans trivia_game.cpp). marble, pinball.
-static inline lv_obj_t* mk_arc(lv_obj_t* parent, float cx, float cy, float r,
-                               int a0, int a1, int width, uint32_t color, lv_opa_t opa) {
+// `noinline` : une copie par jeu, pas une par appel (flash).
+__attribute__((noinline)) static inline lv_obj_t* mk_arc(lv_obj_t* parent, float cx, float cy, float r,
+                                                         int a0, int a1, int width, uint32_t color, lv_opa_t opa) {
     lv_obj_t* a = lv_arc_create(parent);
     lv_obj_set_clickable(a, false);
     lv_obj_set_scrollable(a, false);
