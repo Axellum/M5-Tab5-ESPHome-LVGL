@@ -50,8 +50,9 @@
 #       une ancienne garde ses noms anglais (`_uv`, `_weather_alert`…) ;
 #       OpenWeatherMap = l'entité météo choisie si elle en est, sinon la première ;
 #       MeteoAlarm = le binary_sensor signé « Information provided by MeteoAlarm »
-#       (attribution fixe de l'intégration ; plateforme YAML sans unique_id, donc
-#       absente du registre des entités et d'integration_entities()) ; DWD = les
+#       (attribution fixe de l'intégration, gardée quand il est indisponible ; en YAML
+#       jusqu'à HA 2026.11, sans unique_id, donc absent du registre des entités ; ajouté
+#       depuis l'interface depuis HA 2026.12) ; DWD = les
 #       capteurs de l'intégration (la macro lit la première région et écarte les
 #       préavis) ; CAP Alerts = tous les capteurs de l'intégration (la macro garde ceux
 #       qui portent incident_platform_version, donc les alertes) ; Vigie = le capteur
@@ -763,8 +764,13 @@ template:
         # d'avant (Vert, Jaune, Orange, Rouge). État illisible : le pire des phénomènes ;
         # capteur indisponible : « unknown », et non « Vert » — tab5_alertes.jinja garde
         # alors une vigilance en cours « dans le doute ». La poussée envoie toujours Vert à
-        # la tablette dans ce cas : son contrat n'a pas de niveau inconnu. Vigie : pareil,
-        # dans la macro.
+        # la tablette dans ce cas : son contrat n'a pas de niveau inconnu. Vigie, DWD et
+        # CAP Alerts : pareil, dans la macro. MeteoAlarm (binary_sensor.py et coordinator.py
+        # de HA 2026.12.3) : indisponible dès qu'une lecture échoue, « off » sans alerte ;
+        # avant 2026.12, il gardait son dernier état pendant la coupure.
+        # [AI-WARNING] « unknown » pour une source MUETTE seulement, jamais pour « pas
+        # d'alerte » ni pour une source sans entité : le doute de tab5_alertes.jinja n'a pas
+        # de fin (tests/test_vigilance_sources_muettes.py).
         state: >
           {% set source = states('input_select.tab5_source_vigilance') %}
           {% set alerte = state_attr('sensor.tab5_sources_meteo', 'meteoalarm') or '' %}
@@ -789,6 +795,8 @@ template:
                la carte HACS MeteoalarmCard. #}
             {% set n = (state_attr(alerte, 'awareness_level') | string).split(';')[0] | int(0) %}
             {{ 'Rouge' if n >= 4 else 'Orange' if n == 3 else 'Jaune' }}
+          {% elif source == 'MeteoAlarm' and alerte and not has_value(alerte) %}
+            unknown
           {% elif source in ['DWD', 'CAP Alerts', 'Vigie'] %}
             {% from 'tab5_vigilance.jinja' import tab5_vigilance %}
             {{ tab5_vigilance(source, state_attr('sensor.tab5_sources_meteo', 'dwd') or [],
@@ -818,11 +826,14 @@ template:
               {# awareness_type « 8; forest-fire » → case de la tablette. Codes
                  MeteoAlarm : 1 vent, 2 neige-verglas, 3 orages, 4 brouillard,
                  5 canicule, 6 grand froid, 7 submersion, 8 feux de forêt,
-                 9 avalanches, 10 pluie, 12 inondation, 13 pluie-inondation. #}
+                 9 avalanches, 10 pluie, 12 inondation, 13 pluie-inondation,
+                 14 marin (case de la submersion). Même table que `types` de
+                 tab5_vigilance.jinja (CAP Alerts), recopiée pour que MeteoAlarm marche
+                 sans ce fichier ; un test compare les deux. #}
               {% set n = (state_attr(alerte, 'awareness_level') | string).split(';')[0] | int(0) %}
               {% set niveau = 'Rouge' if n >= 4 else 'Orange' if n == 3 else 'Jaune' %}
               {% set t = (state_attr(alerte, 'awareness_type') | string).split(';')[0] | int(0) %}
-              {% set case = {1: 0, 2: 4, 3: 2, 4: 9, 5: 7, 6: 5, 7: 6, 8: 10, 9: 8, 10: 3, 12: 1, 13: 3} %}
+              {% set case = {1: 0, 2: 4, 3: 2, 4: 9, 5: 7, 6: 5, 7: 6, 8: 10, 9: 8, 10: 3, 12: 1, 13: 3, 14: 6} %}
               {% set ns = namespace(l=['Vert'] * 11) %}
               {% if t in case %}
                 {% set i = case[t] %}

@@ -9,7 +9,7 @@
   feux de forêt), chacun Vert, Jaune, Orange ou Rouge. L'état du capteur prend le
   premier champ, son attribut `phenomenes` les 11 autres : une seule logique pour les
   deux (un capteur ordinaire ne partage pas de variables entre ses modèles). Le niveau
-  global, lui seul, peut aussi valoir « unknown » (source Vigie, plus bas).
+  global, lui seul, peut aussi valoir « unknown » (source muette, plus bas).
 
   Ne comptent que les alertes en cours ou qui commencent dans les 24 h : ces sources
   publient des alertes datées, pas une carte du jour comme Météo-France. Le niveau
@@ -25,12 +25,17 @@
     jaune, orange, rouge, violet). Codes rangés d'après la table du DWD
     (warning_codes_pdf, état 01.02.2024) ; 98 et 99 (essais) et 246 (UV, qu'aucune
     autre source n'émet) ignorés.
+    DWD muet (22/12/2026) : tous ses capteurs indisponibles (sensor.py et coordinator.py de
+    HA 2026.12.3 : `available` = la dernière réponse du DWD était bonne ; les alertes
+    quittent alors les attributs) : niveau global « unknown ». Sans alerte, un DWD qui
+    répond dit 0 : « Vert ».
   - source « CAP Alerts » : `cap` = les capteurs de l'intégration HACS cap_alerts
     (v0.5.1 : une entité par alerte, reconnue à l'attribut incident_platform_version).
     Niveau : l'awareness_level de MeteoAlarm quand il est là (2 jaune, 3 orange,
     4 rouge), sinon l'état, sévérité normalisée (minor et moderate → Jaune, severe →
     Orange, extreme → Rouge, unknown ignoré). Case : l'awareness_type de MeteoAlarm
-    (même table que la branche MeteoAlarm du package, plus 14 marin), sinon l'icône que
+    (même table que la branche MeteoAlarm du package, comparées par
+    tests/test_vigilance_sources_muettes.py), sinon l'icône que
     l'intégration déduit du phénomène (icons.py de cap_alerts). GDACS (séismes,
     volcans…), les alertes d'essai et celles qui ne sont plus en cours sont ignorées.
     BBK (Allemagne, v0.6.0) mêle à la météo (canal `dwd`) et aux crues (`lhp`) la
@@ -38,6 +43,10 @@
     ces trois canaux ne comptent que si la catégorie CAP de l'alerte est « Met ». Le
     canal est lu dans parameters.bbk_channel, la catégorie dans `category` (« Met,
     Safety » quand il y en a plusieurs).
+    CAP Alerts muette (22/12/2026) : toutes ses entités indisponibles (sensor.py et
+    coordinator.py de la v0.9.1 : une lecture en échec les rend toutes indisponibles) :
+    niveau global « unknown ». Sans alerte, il reste son compteur, à 0 : « Vert ». Avec
+    plusieurs entrées (deux pays, deux services), une seule qui répond suffit au « Vert ».
   - source « Vigie » (23/11/2026) : `vigie` = le capteur « niveau maximal » de
     l'intégration vigie (dépôt Axellum/vigie-api, custom_components/vigie, v0.7.0 :
     sensor.py VigieMaxLevelSensor, models.py build_attributes). État none, yellow,
@@ -71,6 +80,8 @@
     {#- Région du premier capteur de la liste (ordre du registre ; expand() trierait par
         identifiant). -#}
     {%- set r = namespace(id=none) -%}
+    {%- set ns.inconnu = true -%}
+    {%- for e in dwd if has_value(e) -%}{%- set ns.inconnu = false -%}{%- endfor -%}
     {%- for e in dwd if r.id is none -%}{%- set r.id = state_attr(e, 'region_id') -%}{%- endfor -%}
     {%- for e in dwd if r.id is not none and state_attr(e, 'region_id') == r.id -%}
     {%- for i in range(1, (state_attr(e, 'warning_count') | int(0)) + 1) -%}
@@ -113,6 +124,10 @@
                       'mdi:tsunami': 6, 'mdi:weather-sunny-alert': 7, 'mdi:weather-fog': 9,
                       'mdi:fire': 10} -%}
     {%- set severites = {'minor': 1, 'moderate': 1, 'severe': 2, 'extreme': 3} -%}
+    {#- « unavailable » seulement : « dernier changement » est « unknown » tant qu'il n'y a
+        rien eu, alors que la source répond. -#}
+    {%- set ns.inconnu = true -%}
+    {%- for e in cap if states(e) != 'unavailable' -%}{%- set ns.inconnu = false -%}{%- endfor -%}
     {%- for s in expand(cap) if s.attributes.incident_platform_version is defined -%}
       {%- set a = s.attributes -%}
       {%- set p = a.parameters if a.parameters is mapping else {} -%}
