@@ -34,6 +34,7 @@
  *       PSRAM (une écriture en flash, NVS par exemple, coupe le cache pendant que la tâche
  *       tourne).
  */
+#include "tab5_camera_mouvement.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -68,6 +69,18 @@ bool camera_charge_lancer(const char* url);
 bool camera_charge_lancer_flux(const char* url);
 // Un flux est-il ouvert (connexion à HA gardée) ?
 bool camera_flux_ouvert();
+// Décode un JPEG déjà en mémoire (caméra interne MIPI-CSI, zéro réseau) dans la tâche
+// de décodage matériel, avec le même contrat LIBRE → EN_COURS → PRETE / ECHEC.
+// Si max_l/max_h > 0, réduit l'image RGB565 en place sur le cœur 0 (zéro transformation
+// logicielle LVGL sur le cœur 1).
+bool camera_charge_decoder_jpeg(const uint8_t* data, size_t n, int max_l = 0, int max_h = 0);
+// Décode un JPEG en mémoire sur le cœur 0 uniquement pour extraire sa grille 16×9 de
+// luminance (détection de mouvement), sans transmettre d'image à LVGL. Ne touche jamais
+// à un flux HTTP ouvert.
+bool camera_charge_analyser_mouvement(const uint8_t* data, size_t n);
+// Récupère la dernière grille 16×9 prête (faux si aucune nouvelle grille depuis la
+// dernière lecture).
+bool camera_charge_prendre_grille(uint8_t out[camera_local::kGrilleN]);
 // Ferme le flux ouvert, et avec lui le travail de HA pour la caméra. Faux pendant EN_COURS
 // (rien n'est fait : l'appelant réessaie à la fin du chargement).
 bool camera_flux_fermer();

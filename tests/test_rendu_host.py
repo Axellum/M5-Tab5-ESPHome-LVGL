@@ -61,7 +61,7 @@ def test_rendu_sans_materiel_de_la_tablette():
 # (tab5-imu.yaml sur le Tab5, tab5-imu-absente.yaml ailleurs) ; la géométrie de la carte, elle,
 # est reprise (geometrie-<carte>.yaml, voir test_geometrie_de_la_meme_carte).
 MATERIEL = ("Tab5/paquets/tab5-hardware.yaml", "Tab5/paquets/ecran-", "Tab5/paquets/tab5-sensors-diagnostics.yaml", "Tab5/paquets/tab5-imu",
-            "Tab5/paquets/publication-", "Tab5/paquets/carte-")
+            "Tab5/paquets/publication-", "Tab5/paquets/carte-", "Tab5/paquets/tab5-camera-interne")
 CARTE = "${ tab5_carte | default('tab5') | lower }"
 
 

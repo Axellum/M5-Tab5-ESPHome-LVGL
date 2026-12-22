@@ -1,0 +1,186 @@
+# ============================================================================
+# [AI-CONTEXT]
+# @file tab5-camera-interne.yaml
+# @role Paquet OPTIONNEL (exploration) : caméra frontale intégrée du M5Stack Tab5
+#       (capteur SmartSens SC2356, 2 Mpx, 1600×1200, MIPI-CSI 1 voie) via le
+#       composant officiel ESPHome `mipi_csi` (ESPHome >= 2026.12.x, ESP-IDF).
+#       Inactif par défaut (`tab5_camera_interne: non` dans tab5-ha-hmi.yaml).
+#       Activer pour un essai : `-s tab5_camera_interne oui`.
+# @architecture_constraint
+#   - Pilote capteur : `SC2356` n'est pas listé sous ce nom dans `SENSOR_FORMATS`
+#     d'ESPHome 2026.12.2 (`espressif/esp_cam_sensor` 2.7.0). Espressif renvoie
+#     officiellement vers le pilote compatible `SC202CS` (issue
+#     espressif/esp-video-components#54 et BSP espressif/esp-bsp bsp/m5stack_tab5
+#     v1.3.4, PID 0xeb52, adresse SCCB 0x36, 1 voie MIPI-CSI, horloge 24 MHz,
+#     profil ISP `sc202cs_default.json` livré dans esp_cam_sensor).
+#   - Brochage (docs/tab5-pinout.md + bsp/m5stack_tab5) :
+#       * I²C/SCCB partagé : `bsp_bus` (GPIO31 SDA, GPIO32 SCL, 400 kHz)
+#       * Horloge externe XCLK : GPIO36 à 24 MHz (`CONFIG_CAMERA_XCLK_USE_ESP_CLOCK_ROUTER`)
+#       * Reset / enable : `pi4ioe1` (0x43), P6 (`BSP_CAMERA_EN` dans esp-bsp)
+#       * Alimentation D-PHY : `esp_ldo` canal 3 à 2,5 V, déjà déclaré dans
+#         tab5-hardware.yaml (`mipi_csi` détecte automatiquement le canal 3 et
+#         pose `USE_MIPI_CSI_EXTERNAL_LDO` -> `dont_init_ldo = true`).
+#   - Cohabitation `mipi_dsi` : `mipi_csi` exige `execute_from_psram: true` et
+#     `CONFIG_LCD_DSI_ISR_CACHE_SAFE` désactivé (les deux sont déjà respectés par
+#     tab5-hardware.yaml).
+#   - Cohabitation JPEG matériel : `mipi_csi` utilise l'encodeur JPEG matériel
+#     (`driver/jpeg_encode.h`), tandis que `Tab5/ecran/tab5_cameras_charge.cpp`
+#     utilise le décodeur JPEG matériel (`driver/jpeg_decode.h`).
+#   - Consommation / ISP : `idle_framerate: 0 fps` évite d'encoder en JPEG tant
+#     que personne ne regarde, mais `mipi_csi.cpp` maintient le flux V4L2 actif
+#     en permanence (`capture_task`) pour garder la convergence AE/AWB de l'ISP.
+#   - `rtsp_server` (ESPHome 2026.12.2) : son C++ (`rtsp_server.cpp`) passe déjà
+#     par `camera::Camera::instance()`, mais son schéma Python
+#     (`rtsp_server/__init__.py`) exige encore un bloc `esp32_camera:` dans
+#     `_final_validate()`. Tant que ce verrou n'est pas levé en amont dans
+#     ESPHome, `rtsp_server:` ne passe pas la validation avec `mipi_csi:` seul.
+# @ai_instruction Ne pas activer par défaut ni fusionner sans essai matériel sur
+#       un vrai M5Stack Tab5 (détection SCCB 0x36/0xeb52, cohabitation I2S/Wi-Fi,
+#       température, RAM interne et latence LVGL).
+# ============================================================================
+mipi_csi:
+  id: tab5_camera_sc2356
+  name: "Tab5 Camera"
+  # Pilote compatible officiel du SC2356 sur M5Stack Tab5 (esp_cam_sensor 2.7.0).
+  sensor: SC202CS
+  i2c_id: bsp_bus
+  sccb_frequency: 400kHz
+  external_clock:
+    pin: GPIO36
+    frequency: 24MHz
+  reset_pin:
+    pi4ioe5v6408: pi4ioe1
+    number: 6
+  # Formats SC202CS dans esp_cam_sensor 2.7.0 : 1280x720 (RAW8, défaut Kconfig)
+  # ou 1600x1200 (RAW8/RAW10) ou 1600x900 (RAW10). 1280x720 limite la PSRAM
+  # (RGB565 : ~1,8 Mio/tampon) et la bande passante CSI/JPEG.
+  # Test YUV422 (au lieu de RGB565) pour diagnostiquer la dominante magenta vue sur SC2356/SC202CS.
+  resolution: ${ tab5_camera_resolution | default('1280x720') }
+  pixel_format: YUV422
+  jpeg_quality: ${ tab5_camera_jpeg_quality | default('40') }
+  # 5 ips par défaut (au lieu de 10) : réduit la charge CSI/JPEG et l'échauffement du P4.
+  framerate: ${ tab5_camera_framerate | default('5 fps') }
+  # Pas d'encodage JPEG hors demande HA / flux / analyse de mouvement.
+  idle_framerate: 0 fps
+  frame_buffer_count: 2
+  on_image:
+    - lambda: 'cameras_locale_jpeg_recu(image.data, image.length);'
+
+switch:
+  - platform: template
+    id: tab5_camera_apercu_local
+    name: "Tab5 Caméra Aperçu local"
+    icon: mdi:cctv
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state:
+      - lambda: 'cameras_locale_apercu_actif(x);'
+
+  - platform: template
+    id: tab5_camera_mouvement_actif
+    name: "Tab5 Caméra Détection mouvement"
+    icon: mdi:motion-sensor
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+
+  - platform: template
+    id: tab5_camera_reveil_ecran
+    name: "Tab5 Caméra Réveil écran"
+    icon: mdi:monitor-eye
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+number:
+  - platform: template
+    id: tab5_camera_sensibilite
+    name: "Tab5 Caméra Sensibilité mouvement"
+    icon: mdi:tune
+    entity_category: config
+    min_value: 10
+    max_value: 100
+    step: 5
+    initial_value: 50
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+
+binary_sensor:
+  - platform: template
+    id: tab5_camera_mouvement
+    name: "Tab5 Caméra Mouvement"
+    device_class: motion
+
+sensor:
+  - platform: template
+    id: tab5_camera_score_mouvement
+    name: "Tab5 Caméra Score mouvement"
+    icon: mdi:motion-sensor
+    entity_category: diagnostic
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: never
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            cameras_locale_configurer(
+                [] { id(tab5_camera_sc2356).request_image(esphome::camera::WEB_REQUESTER); },
+                [] { id(tab5_camera_sc2356).start_stream(esphome::camera::WEB_REQUESTER); },
+                [] { id(tab5_camera_sc2356).stop_stream(esphome::camera::WEB_REQUESTER); });
+            cameras_locale_apercu_actif(id(tab5_camera_apercu_local).state);
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (!id(boot_complete)) return;
+          const EtatCameraMouvement e = cameras_mouvement_tic(
+              id(tab5_camera_mouvement_actif).state,
+              economie_sur_batterie(),
+              id(backlight).remote_values.is_on(),
+              id(tab5_nuit_ecran).state,
+              id(tab5_camera_reveil_ecran).state,
+              (int) lroundf(id(tab5_camera_sensibilite).state));
+          if (!id(tab5_camera_mouvement).has_state() || id(tab5_camera_mouvement).state != e.actif) {
+              id(tab5_camera_mouvement).publish_state(e.actif);
+          }
+          if (!id(tab5_camera_score_mouvement).has_state() ||
+              fabsf(id(tab5_camera_score_mouvement).state - (float) e.score_pct) >= 5.0f ||
+              (e.score_pct == 0 && id(tab5_camera_score_mouvement).state != 0.0f)) {
+              id(tab5_camera_score_mouvement).publish_state((float) e.score_pct);
+          }
+          if (e.reveiller_ecran) {
+              auto call = id(backlight).turn_on();
+              call.perform();
+          } else if (e.maintenir_activite) {
+              ui_mark_activity();
+          }
+
+# ----------------------------------------------------------------------------
+# Option future : serveur RTSP intégré (ESPHome 2026.12.2).
+# NON ACTIVABLE tel quel avec `mipi_csi:` seul en 2026.12.2 :
+# `rtsp_server/__init__.py` ligne 86 appelle `fv.full_config.get().get("esp32_camera")`
+# et rejette la config sans bloc `esp32_camera:` (bien que `rtsp_server.cpp` utilise
+# déjà l'interface générique `camera::Camera::instance()`).
+#
+# À noter pour l'audio RTSP : le micro du Tab5 (`tab5_microphone`, ES7210) est
+# configuré à 16 000 Hz 16 bits (`tab5-hardware.yaml`). Or `rtsp_server` exige
+# 8 000 Hz pour G.711 (PCMU/PCMA) ; seul `L16` (non compressé, ~256 kbit/s)
+# accepte 16 000 Hz sans modifier `tab5_microphone` (et donc `micro_wake_word` /
+# `voice_assistant`). De plus, `rtsp_server` appelle `microphone_source_->start()`
+# et `stop()` selon les clients RTSP, ce qui entre en concurrence directe avec
+# `micro_wake_word` / `voice_assistant` / `tab5_speaker` sur le bus I2S partagé
+# `mic_bus` (ADR-0010).
+#
+# rtsp_server:
+#   port: 554
+#   max_connections: 1
+#   # audio_codec: L16
+#   # microphone:
+#   #   microphone: tab5_microphone
+# ----------------------------------------------------------------------------

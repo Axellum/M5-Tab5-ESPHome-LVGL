@@ -130,6 +130,8 @@ esphome:
     # Images d'un flux MJPEG de HA (popup Caméras en vidéo, ADR-0073) : en-tête seul et pur,
     # testé sur PC par tools/test_tab5_socle.cpp.
     - Tab5/socle/tab5_flux_mjpeg.h
+    # Réduction d'échelle RGB565 et détection de mouvement 16×9 de la caméra interne.
+    - Tab5/socle/tab5_camera_mouvement.h
     - Tab5/socle/tab5_creneau.h
     # Géométrie partagée des popups construits en C++ (écran, carte modale, pièces) :
     # en-tête seul, inclus par les .cpp qui s'en servent (lot L5).
@@ -579,6 +581,10 @@ packages:
   tab5_musique: !include Tab5/paquets/tab5-musique.yaml
   # Popup Caméras (ADR-0049) : APRES tab5_lvgl (widgets), ouvert par HA ou par un geste.
   tab5_cameras: !include Tab5/paquets/tab5-cameras.yaml
+  # Caméra frontale interne du Tab5 (SC2356 via pilote compatible SC202CS, mipi_csi) :
+  # exploration optionnelle, désactivée par défaut (`tab5_camera_interne: non`).
+  # Activer avec `-s tab5_camera_interne oui` (ESPHome >= 2026.12).
+  tab5_camera_interne: !include Tab5/paquets/tab5-camera-interne${ '' if (tab5_camera_interne | default('non') | lower) == 'oui' else '-absente' }.yaml
   # Capteurs suivis (ADR-0054) : APRES tab5_lvgl (widgets), poussés par HA, ouverts par la
   # carte de la zone à gauche de l'horloge, un geste ou HA.
   tab5_suivi: !include Tab5/paquets/tab5-suivi.yaml

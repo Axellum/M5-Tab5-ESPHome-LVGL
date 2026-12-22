@@ -227,9 +227,13 @@ def constantes_cpp(texte: str, carte: str | None = None) -> dict[str, int]:
 
 def vue_tab5(chemins) -> list[Path]:
     """`chemins` sans les packages des autres cartes (`carte-<x>.yaml`, `geometrie-<x>.yaml`
-    et `tab5-imu-absente.yaml`, ADR-0061) : le firmware tel que le Tab5 le compile, pour les
-    gardes qui comptent une marque ou une broche par firmware."""
-    autres = {f"{p}-{c}.yaml" for c in CARTES[1:] for p in ("carte", "geometrie")} | {"tab5-imu-absente.yaml"}
+    et `tab5-imu-absente.yaml`, ADR-0061) ni les explorations inactives par défaut
+    (`tab5-camera-interne.yaml`, `tab5_camera_interne: non`) : le firmware tel que le Tab5
+    le compile, pour les gardes qui comptent une marque ou une broche par firmware."""
+    autres = (
+        {f"{p}-{c}.yaml" for c in CARTES[1:] for p in ("carte", "geometrie")}
+        | {"tab5-imu-absente.yaml", "tab5-camera-interne.yaml"}
+    )
     return [c for c in chemins if Path(c).name not in autres]
 
 

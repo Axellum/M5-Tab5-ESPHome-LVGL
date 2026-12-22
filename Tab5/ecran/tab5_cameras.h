@@ -93,3 +93,24 @@ void cameras_cadre_touche();
 // API : adresse du client « Home Assistant » (on_client_connected, tab5-api-logic.yaml),
 // base des chemins relatifs quand le blueprint n'en donne pas.
 void cameras_hote_ha(const std::string& adresse);
+// Caméra interne MIPI-CSI (tab5-camera-interne.yaml) : enregistre les commandes locales
+// (une image pour la mosaïque ou l'analyse mouvement, flux continu en grand) sans passer
+// par Home Assistant.
+void cameras_locale_configurer(void (*image_unique)(), void (*flux_debut)(), void (*flux_fin)());
+// Active ou coupe l'aperçu local dans le popup Caméras (interrupteur HA).
+void cameras_locale_apercu_actif(bool actif);
+// Image JPEG reçue de la caméra interne (mipi_csi: on_image:). Ignorée hors affichage
+// et hors demande d'analyse de mouvement.
+void cameras_locale_jpeg_recu(const uint8_t* data, size_t n);
+// Décision retournée chaque seconde par le détecteur de mouvement local.
+struct EtatCameraMouvement {
+    bool actif = false;
+    bool reveiller_ecran = false;
+    bool maintenir_activite = false;
+    uint8_t score_pct = 0;
+};
+// Exécuté chaque seconde par tab5-camera-interne.yaml : gère le masquage après
+// changement de rétroéclairage, l'évaluation des grilles 16×9 et la demande périodique
+// d'image hors flux continu.
+EtatCameraMouvement cameras_mouvement_tic(bool active, bool sur_batterie, bool ecran_allume, bool nuit_active,
+                                          bool reveil_autorise, int sensibilite);
