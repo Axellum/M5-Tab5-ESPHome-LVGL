@@ -155,6 +155,12 @@ tab5_dashboard: {{ dict(a, macro=macro, version=v) | tojson }}
   ('tension', 'sensor', '(tab5_tension_batterie|battery_voltage)'), ('en_charge', 'binary_sensor', '(tab5_batterie_en_charge|battery_charging)'),
   ('batterie_detectee', 'binary_sensor', '(tab5_batterie_detectee|battery_detected)'),
   ('securite_chargeur', 'binary_sensor', '(tab5_securite_chargeur|charger_safety)'),
+  ('cam_apercu', 'switch', 'tab5_camera_apercu_local'),
+  ('cam_mouvement_actif', 'switch', 'tab5_camera_detection_mouvement'),
+  ('cam_reveil_ecran', 'switch', 'tab5_camera_reveil_ecran'),
+  ('cam_sensibilite', 'number', 'tab5_camera_sensibilite_mouvement'),
+  ('cam_mouvement', 'binary_sensor', 'tab5_camera_mouvement'),
+  ('cam_score', 'sensor', 'tab5_camera_score_mouvement'),
 ] -%}
 {#- « (_[0-9]+)? » : HA ajoute « _2 », « _3 »… à l'entity_id déjà pris par un autre appareil.
     Un second écran (ADR-0063), ou un écran qui en remplace un resté dans HA, a des entités
@@ -855,6 +861,53 @@ views:
           - type: heading
             heading: "{{ t("Upside down : carte montée à l'envers ; l'image et le tactile tournent aussitôt", 'Upside down: board mounted upside down; the picture and the touch turn at once') }}"
             heading_style: subtitle
+{%- endif %}
+{#- Caméra interne optionnelle (tab5-camera-interne.yaml, -s tab5_camera_interne oui). -#}
+{%- if T.cam_apercu or T.cam_mouvement_actif or T.cam_reveil_ecran or T.cam_sensibilite or T.cam_mouvement or T.cam_score %}
+          - type: heading
+            heading: "{{ t('Caméra interne', 'Built-in camera') }}"
+            heading_style: subtitle
+            icon: mdi:camera-front-variant
+{%- for cle, fr_, en_, icone in [('cam_apercu', 'Aperçu local caméra', 'Local camera preview', 'mdi:cctv'),
+                                  ('cam_mouvement_actif', 'Détection de mouvement', 'Motion detection', 'mdi:motion-sensor'),
+                                  ('cam_reveil_ecran', "Réveil de l'écran par caméra", 'Wake screen on motion', 'mdi:monitor-eye')] %}
+{%- if T[cle] %}
+          - type: tile
+            entity: {{ T[cle] }}
+            name: "{{ t(fr_, en_) }}"
+            icon: {{ icone }}
+            features_position: inline
+            features:
+              - type: toggle
+{%- endif %}
+{%- endfor %}
+{%- if T.cam_sensibilite %}
+          - type: tile
+            entity: {{ T.cam_sensibilite }}
+            name: "{{ t('Sensibilité mouvement', 'Motion sensitivity') }}"
+            icon: mdi:tune
+            features:
+              - type: numeric-input
+                style: slider
+            grid_options:
+              columns: 12
+{%- endif %}
+{%- if T.cam_mouvement %}
+          - type: tile
+            entity: {{ T.cam_mouvement }}
+            name: "{{ t('Mouvement caméra', 'Camera motion') }}"
+            icon: mdi:motion-sensor
+            grid_options:
+              columns: 6
+{%- endif %}
+{%- if T.cam_score %}
+          - type: tile
+            entity: {{ T.cam_score }}
+            name: "{{ t('Score de mouvement', 'Motion score') }}"
+            icon: mdi:gauge
+            grid_options:
+              columns: 6
+{%- endif %}
 {%- endif %}
 {#- Économie d'énergie (firmware du 06/10/2026) : « Sur batterie » d'après le courant de l'INA226. #}
 {%- if T.economie %}
@@ -3635,5 +3688,47 @@ views:
     'nl': 'Geen meldingen',
     'es': 'Sin alertas',
     'it': 'Nessun avviso',
-    'tr': 'Uyarı yok'}
+    'tr': 'Uyarı yok'},
+  'Caméra interne': {
+    'de': 'Interne Kamera',
+    'nl': 'Interne camera',
+    'es': 'Cámara interna',
+    'it': 'Fotocamera interna',
+    'tr': 'Dahili kamera'},
+  'Aperçu local caméra': {
+    'de': 'Lokale Kameravorschau',
+    'nl': 'Lokale cameravoorvertoning',
+    'es': 'Vista previa local de cámara',
+    'it': 'Anteprima locale fotocamera',
+    'tr': 'Yerel kamera önizlemesi'},
+  'Détection de mouvement': {
+    'de': 'Bewegungserkennung',
+    'nl': 'Bewegingsdetectie',
+    'es': 'Detección de movimiento',
+    'it': 'Rilevamento movimento',
+    'tr': 'Hareket algılama'},
+  "Réveil de l'écran par caméra": {
+    'de': 'Bildschirm bei Bewegung wecken',
+    'nl': 'Scherm wekken bij beweging',
+    'es': 'Despertar pantalla por movimiento',
+    'it': 'Riattiva schermo su movimento',
+    'tr': 'Hareketle ekranı uyandır'},
+  'Sensibilité mouvement': {
+    'de': 'Bewegungsempfindlichkeit',
+    'nl': 'Bewegingsgevoeligheid',
+    'es': 'Sensibilidad de movimiento',
+    'it': 'Sensibilità movimento',
+    'tr': 'Hareket hassasiyeti'},
+  'Mouvement caméra': {
+    'de': 'Kamerabewegung',
+    'nl': 'Camerabeweging',
+    'es': 'Movimiento de cámara',
+    'it': 'Movimento fotocamera',
+    'tr': 'Kamera hareketi'},
+  'Score de mouvement': {
+    'de': 'Bewegungswert',
+    'nl': 'Bewegingsscore',
+    'es': 'Puntuación de movimiento',
+    'it': 'Punteggio movimento',
+    'tr': 'Hareket skoru'}
 } -%}

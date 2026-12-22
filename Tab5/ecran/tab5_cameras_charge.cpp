@@ -4,8 +4,9 @@
  * @role Chargeur d'images du popup Caméras hors de la boucle principale (tâche FreeRTOS,
  *       esp_http_client, décodeur JPEG matériel). Contrat et contraintes :
  *       tab5_cameras_charge.h.
- * @ai_instruction [AI-DEBUG] Une ligne INFO par image (« tab5.cameras ») : taille, octets,
- *       temps de HA et du décodage. Mesures du 10/10/2026 : ADR-0049.
+ * @ai_instruction [AI-DEBUG] Une ligne INFO par image (« tab5.cameras ») : taille reçue →
+ *       montrée, octets, temps de HA, du décodage et de la réduction en place (cœur 0,
+ *       reduire_si_besoin(), en µs). Mesures du 10/10/2026 : ADR-0049.
  */
 #include "tab5_cameras_charge.h"
 
@@ -73,8 +74,9 @@ CameraImage s_prete;     // décrit s_sortie quand l'état vaut PRETE
 bool s_flux_demande = false;           // le chargement lancé est une image de flux (pas une image fixe)
 bool s_memoire_demande = false;        // le chargement lancé est un JPEG déjà en mémoire (caméra interne)
 bool s_memoire_seule_grille = false;   // décodage pour la grille de mouvement seule (pas d'affichage)
-int s_memoire_max_l = 0;               // borne de réduction en place sur le cœur 0 (0 = aucune)
-int s_memoire_max_h = 0;
+int s_max_l = 0;                       // borne de réduction en place sur le cœur 0 (0 = aucune)
+int s_max_h = 0;
+CameraReduction s_mode = CameraReduction::CONTENIR;   // borne contenue (grand) ou couverte (vignette)
 size_t s_memoire_n = 0;                // taille du JPEG copié dans s_jpeg_recu
 uint8_t s_grille_mvt[camera_local::kGrilleN] = {};
 std::atomic<bool> s_grille_prete{false};
@@ -86,6 +88,7 @@ uint32_t s_flux_decodees = 0;          // bilan de la ligne de journal
 uint32_t s_flux_jetees = 0;
 uint32_t s_flux_lecture_ms = 0;
 uint32_t s_flux_decodage_ms = 0;
+uint32_t s_flux_reduction_us = 0;      // réduction en place (cœur 0), à part du décodage
 uint32_t s_flux_depuis_ms = 0;
 
 void poser(CameraCharge e) { s_etat.store(static_cast<uint8_t>(e), std::memory_order_release); }
@@ -293,7 +296,7 @@ bool flux_ouvrir() {
     std::snprintf(s_flux_cle, sizeof(s_flux_cle), "%.*s", static_cast<int>(flux_chemin_longueur(s_url)), s_url);
     s_flux_ouvert.store(true);
     s_flux_depuis_ms = ms();
-    s_flux_decodees = s_flux_jetees = s_flux_lecture_ms = s_flux_decodage_ms = 0;
+    s_flux_decodees = s_flux_jetees = s_flux_lecture_ms = s_flux_decodage_ms = s_flux_reduction_us = 0;
     return true;
 }
 
@@ -388,23 +391,57 @@ size_t flux_image() {
     }
 }
 
+// Réduction en place sur le cœur 0 d'une image décodée (s_prete), juste après le décodage.
+// Rend sa durée (µs, 0 sans réduction) et la taille reçue AVANT réduction dans recue_l / recue_h.
+struct Reduite {
+    int recue_l = 0;
+    int recue_h = 0;
+    uint32_t us = 0;
+};
+
+Reduite reduire_si_besoin(int max_l, int max_h, CameraReduction mode) {
+    Reduite r{s_prete.largeur, s_prete.hauteur, 0};
+    if (max_l <= 0 || max_h <= 0) return r;
+    const auto cible = mode == CameraReduction::COUVRIR
+                           ? camera_local::taille_couvrante(s_prete.largeur, s_prete.hauteur, max_l, max_h)
+                           : camera_local::taille_ajustee(s_prete.largeur, s_prete.hauteur, max_l, max_h);
+    if (cible.largeur <= 0 || cible.hauteur <= 0 ||
+        (cible.largeur >= s_prete.largeur && cible.hauteur >= s_prete.hauteur))
+        return r;
+    const int64_t t0 = esp_timer_get_time();
+    if (camera_local::reduire_rgb565_moyenne_en_place(s_prete.pixels, s_prete.largeur, s_prete.hauteur, s_prete.pas,
+                                                      cible.largeur, cible.hauteur)) {
+        s_prete.largeur = cible.largeur;
+        s_prete.hauteur = cible.hauteur;
+        s_prete.pas = cible.largeur * 2;
+        s_prete.taille = static_cast<uint32_t>(cible.largeur) * static_cast<uint32_t>(cible.hauteur) * 2u;
+    }
+    r.us = static_cast<uint32_t>(esp_timer_get_time() - t0);
+    return r;
+}
+
 // [AI-DEBUG] Une ligne de bilan toutes les kFluxJournalImages images décodées : débit réel,
-// images jetées (le flux va plus vite que l'écran), temps de lecture (attente de la caméra
-// comprise) et de décodage par image.
-void flux_bilan(uint32_t lecture_ms, uint32_t decodage_ms) {
+// images jetées (le flux va plus vite que l'écran), taille reçue → montrée de la dernière,
+// temps de lecture (attente de la caméra comprise), de décodage et de réduction (cœur 0)
+// par image.
+void flux_bilan(uint32_t lecture_ms, uint32_t decodage_ms, const Reduite& red) {
     s_flux_decodees++;
     s_flux_lecture_ms += lecture_ms;
     s_flux_decodage_ms += decodage_ms;
+    s_flux_reduction_us += red.us;
     if (s_flux_decodees < kFluxJournalImages) return;
     const uint32_t duree = ms() - s_flux_depuis_ms;
     const uint32_t dixiemes = duree > 0 ? s_flux_decodees * 10000u / duree : 0;
-    ESP_LOGI(TAG, "flux : %u images en %u ms (%u,%u par seconde), %u jetées, lecture %u ms et décodage %u ms par image, pile libre %u",
+    ESP_LOGI(TAG,
+             "flux : %u images en %u ms (%u,%u par seconde), %u jetées, image %dx%d -> %dx%d, lecture %u ms, "
+             "décodage %u ms et réduction %u µs par image, pile libre %u",
              static_cast<unsigned>(s_flux_decodees), static_cast<unsigned>(duree), static_cast<unsigned>(dixiemes / 10),
-             static_cast<unsigned>(dixiemes % 10), static_cast<unsigned>(s_flux_jetees),
-             static_cast<unsigned>(s_flux_lecture_ms / s_flux_decodees),
+             static_cast<unsigned>(dixiemes % 10), static_cast<unsigned>(s_flux_jetees), red.recue_l, red.recue_h,
+             s_prete.largeur, s_prete.hauteur, static_cast<unsigned>(s_flux_lecture_ms / s_flux_decodees),
              static_cast<unsigned>(s_flux_decodage_ms / s_flux_decodees),
+             static_cast<unsigned>(s_flux_reduction_us / s_flux_decodees),
              static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
-    s_flux_decodees = s_flux_jetees = s_flux_lecture_ms = s_flux_decodage_ms = 0;
+    s_flux_decodees = s_flux_jetees = s_flux_lecture_ms = s_flux_decodage_ms = s_flux_reduction_us = 0;
     s_flux_depuis_ms = ms();
 }
 
@@ -412,14 +449,17 @@ void tache(void*) {
     for (;;) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
         const uint32_t t0 = ms();
+        const int max_l = s_max_l;
+        const int max_h = s_max_h;
+        const CameraReduction mode = s_mode;
         if (s_memoire_demande) {
             const bool seule_grille = s_memoire_seule_grille;
-            const int max_l = s_memoire_max_l;
-            const int max_h = s_memoire_max_h;
             s_memoire_demande = false;
             s_memoire_seule_grille = false;
             const bool ok = s_memoire_n > 0 && decoder(s_memoire_n);
+            const uint32_t t1 = ms();
             if (ok) {
+                // Grille de mouvement sur l'image pleine, AVANT la réduction.
                 camera_local::extraire_grille_luma_rgb565(s_prete.pixels, s_prete.largeur, s_prete.hauteur,
                                                           s_prete.pas, s_grille_mvt);
                 s_grille_prete.store(true, std::memory_order_release);
@@ -429,19 +469,7 @@ void tache(void*) {
                 poser(CameraCharge::LIBRE);
                 continue;
             }
-            if (ok && max_l > 0 && max_h > 0) {
-                const auto cible = camera_local::taille_ajustee(s_prete.largeur, s_prete.hauteur, max_l, max_h);
-                if (cible.largeur > 0 && cible.hauteur > 0 &&
-                    (cible.largeur < s_prete.largeur || cible.hauteur < s_prete.hauteur) &&
-                    camera_local::reduire_rgb565_en_place(s_prete.pixels, s_prete.largeur, s_prete.hauteur,
-                                                          s_prete.pas, cible.largeur, cible.hauteur)) {
-                    s_prete.largeur = cible.largeur;
-                    s_prete.hauteur = cible.hauteur;
-                    s_prete.pas = cible.largeur * 2;
-                    s_prete.taille = static_cast<uint32_t>(cible.largeur) * static_cast<uint32_t>(cible.hauteur) * 2u;
-                }
-            }
-            if (ok) flux_bilan(0, ms() - t0);
+            if (ok) flux_bilan(0, t1 - t0, reduire_si_besoin(max_l, max_h, mode));
             poser(ok ? CameraCharge::PRETE : CameraCharge::ECHEC);
             continue;
         }
@@ -449,8 +477,12 @@ void tache(void*) {
             const size_t octets = flux_image();
             const uint32_t t1 = ms();
             const bool ok = octets > 0 && decoder(octets);
-            if (ok) flux_bilan(t1 - t0, ms() - t1);
-            else flux_fermer();   // le flux rate : l'écran passe aux images fixes
+            const uint32_t t2 = ms();
+            if (ok) {
+                flux_bilan(t1 - t0, t2 - t1, reduire_si_besoin(max_l, max_h, mode));
+            } else {
+                flux_fermer();   // le flux rate : l'écran passe aux images fixes
+            }
             poser(ok ? CameraCharge::PRETE : CameraCharge::ECHEC);
             continue;
         }
@@ -458,11 +490,17 @@ void tache(void*) {
         const size_t n = telecharger();
         const uint32_t t1 = ms();
         const bool ok = n > 0 && decoder(n);
-        // [AI-DEBUG] Pile restante au plus bas (octets) : la poignée de main TLS est le pic.
-        if (ok)
-            ESP_LOGI(TAG, "image %dx%d, %u octets : HA %u ms, décodage %u ms, pile libre %u", s_prete.largeur,
-                     s_prete.hauteur, static_cast<unsigned>(n), static_cast<unsigned>(t1 - t0),
-                     static_cast<unsigned>(ms() - t1), static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
+        const uint32_t t2 = ms();
+        // [AI-DEBUG] Taille reçue → montrée (réduite en place sur le cœur 0), temps de la
+        // réduction à part du décodage ; pile restante au plus bas (octets) : la poignée de
+        // main TLS est le pic.
+        if (ok) {
+            const Reduite red = reduire_si_besoin(max_l, max_h, mode);
+            ESP_LOGI(TAG, "image %dx%d -> %dx%d, %u octets : HA %u ms, décodage %u ms, réduction %u µs, pile libre %u",
+                     red.recue_l, red.recue_h, s_prete.largeur, s_prete.hauteur, static_cast<unsigned>(n),
+                     static_cast<unsigned>(t1 - t0), static_cast<unsigned>(t2 - t1), static_cast<unsigned>(red.us),
+                     static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
+        }
         poser(ok ? CameraCharge::PRETE : CameraCharge::ECHEC);
     }
 }
@@ -495,10 +533,13 @@ bool preparer() {
 }
 
 // Réveille la tâche sur `url` : une image fixe, ou la suivante du flux.
-bool lancer(const char* url, bool flux) {
+bool lancer(const char* url, bool flux, int max_l, int max_h, CameraReduction mode) {
     if (camera_charge_etat() == CameraCharge::EN_COURS) return false;
     if (!preparer()) return false;
     std::snprintf(s_url, sizeof(s_url), "%s", url);
+    s_max_l = max_l;
+    s_max_h = max_h;
+    s_mode = mode;
     s_flux_demande = flux;
     poser(CameraCharge::EN_COURS);
     xTaskNotifyGive(s_tache);
@@ -507,19 +548,24 @@ bool lancer(const char* url, bool flux) {
 
 }  // namespace
 
-bool camera_charge_lancer(const char* url) { return lancer(url, false); }
+bool camera_charge_lancer(const char* url, int max_l, int max_h, CameraReduction mode) {
+    return lancer(url, false, max_l, max_h, mode);
+}
 
-bool camera_charge_lancer_flux(const char* url) { return lancer(url, true); }
+bool camera_charge_lancer_flux(const char* url, int max_l, int max_h, CameraReduction mode) {
+    return lancer(url, true, max_l, max_h, mode);
+}
 
-bool camera_charge_decoder_jpeg(const uint8_t* data, size_t n, int max_l, int max_h) {
+bool camera_charge_decoder_jpeg(const uint8_t* data, size_t n, int max_l, int max_h, CameraReduction mode) {
     if (data == nullptr || n == 0 || n > kJpegMax || camera_charge_etat() != CameraCharge::LIBRE) return false;
     if (!preparer()) return false;
     if (s_flux_ouvert.load()) flux_fermer();
     if (!tampon_au_moins(s_jpeg_recu, n, JPEG_DEC_ALLOC_INPUT_BUFFER, 0)) return false;
     std::memcpy(s_jpeg_recu.p, data, n);
     s_memoire_n = n;
-    s_memoire_max_l = max_l;
-    s_memoire_max_h = max_h;
+    s_max_l = max_l;
+    s_max_h = max_h;
+    s_mode = mode;
     s_memoire_seule_grille = false;
     s_memoire_demande = true;
     s_flux_demande = false;
@@ -535,8 +581,9 @@ bool camera_charge_analyser_mouvement(const uint8_t* data, size_t n) {
     if (!tampon_au_moins(s_jpeg_recu, n, JPEG_DEC_ALLOC_INPUT_BUFFER, 0)) return false;
     std::memcpy(s_jpeg_recu.p, data, n);
     s_memoire_n = n;
-    s_memoire_max_l = 0;
-    s_memoire_max_h = 0;
+    s_max_l = 0;
+    s_max_h = 0;
+    s_mode = CameraReduction::CONTENIR;
     s_memoire_seule_grille = true;
     s_memoire_demande = true;
     s_flux_demande = false;
@@ -627,7 +674,7 @@ int parametre(const char* url, const char* cle, int defaut, int max) {
 
 CameraCharge camera_charge_etat() { return s_etat_hote; }
 
-bool camera_charge_lancer(const char* url) {
+bool camera_charge_lancer(const char* url, int, int, CameraReduction) {
     if (s_etat_hote == CameraCharge::EN_COURS) return false;
     int l = parametre(url, "width=", 0, 1920);
     int h = parametre(url, "height=", 0, 1080);
@@ -669,11 +716,13 @@ bool camera_charge_lancer(const char* url) {
 }
 
 // Vidéo : la même mire (640 × 360, le flux n'a pas de width / height), une image par appel.
-bool camera_charge_lancer_flux(const char* url) { return camera_charge_lancer(url); }
+bool camera_charge_lancer_flux(const char* url, int max_l, int max_h, CameraReduction mode) {
+    return camera_charge_lancer(url, max_l, max_h, mode);
+}
 
 bool camera_flux_ouvert() { return false; }
 
-bool camera_charge_decoder_jpeg(const uint8_t*, size_t, int, int) { return false; }
+bool camera_charge_decoder_jpeg(const uint8_t*, size_t, int, int, CameraReduction) { return false; }
 
 bool camera_charge_analyser_mouvement(const uint8_t*, size_t) { return false; }
 
