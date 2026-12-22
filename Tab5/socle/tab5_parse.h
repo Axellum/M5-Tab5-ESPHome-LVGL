@@ -29,7 +29,7 @@
 #include "tab5_core.h"
 #include "tab5_geometrie.h"
 
-// ─── 1. Prévisions (tab5_maj_meteo_heures_bulk / tab5_maj_meteo_jours_bulk) ───
+// ─── 1. Prévisions (tab5_maj_previsions_heures_bulk / tab5_maj_previsions_jours_bulk) ───
 // Payloads « idx|heure|condition|temp|pluvio;… » et
 // « jour|nom|condition|tmin|tmax|repos|dimanche|passé|heures;… », un enregistrement par
 // « ; ». Lus dans un tampon de pile de kPrevisionsMax octets : l'appelant refuse avant un
