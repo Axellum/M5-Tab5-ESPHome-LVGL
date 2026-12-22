@@ -22,6 +22,7 @@ que relire son verdict. Ils lisent le C++/YAML réel du dépôt : une salle ou u
 map cassée fait échouer la suite avant tout flash."""
 import shutil
 
+import pytest
 from tests.commun import sources
 
 
@@ -39,6 +40,58 @@ from tools import (  # noqa: E402
 
 def test_modal_chrome_adr_0009():
     assert check_tab5_modal_chrome.scan() == []
+
+
+# Le cadre d'un popup, tel que l'écrit Tab5/ui_components/ ; chaque cas témoin n'en change
+# qu'une ligne.
+_POPUP = """obj:
+  id: essai_popup
+  widgets:
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "70", popup_id: essai_popup } }
+    - obj:
+        id: essai_carte
+        width: ${modal_card_w}
+        height: ${modal_card_h}
+        styles: style_modal_card
+        widgets:
+          - !include { file: modal_header.yaml, vars: { title: "Essai", popup_id: essai_popup } }
+          - label: { text: "", width: 1230 }
+"""
+_LARGEUR, _HAUTEUR = "        width: ${modal_card_w}\n", "        height: ${modal_card_h}\n"
+_STYLE, _LISTE = "styles: style_modal_card\n", "styles: [style_modal_card, style_autre]\n"
+_ENTETE = '          - !include { file: modal_header.yaml, vars: { title: "Essai", popup_id: essai_popup } }\n'
+
+
+@pytest.mark.parametrize("ancien, nouveau, attendu", [
+    (_LARGEUR, "        width: 900\n", "width de la carte modale (essai_carte) en dur (900)"),
+    (_LARGEUR, "        width: 1230\n", "width de la carte modale (essai_carte) en dur (1230)"),
+    (_LARGEUR, '        width: "${ 1100 }"\n', "width de la carte modale (essai_carte) en dur (${ 1100 })"),
+    (_LARGEUR, "", "width de la carte modale (essai_carte) en dur (None)"),
+    (_HAUTEUR, "        height: 600\n", "height de la carte modale (essai_carte) en dur (600)"),
+    (_ENTETE, "", "carte modale (essai_carte) sans include modal_header.yaml"),
+    ('scrim_opa: "70", ', "", "include modal_scrim.yaml sans var scrim_opa"),
+    ('title: "Essai"', 'title: "\\U000F0156"', "croix de fermeture inline"),
+])
+@pytest.mark.parametrize("styles", [_STYLE, _LISTE, "styles:\n          - style_autre\n          - style_modal_card\n",
+                                    "styles: style_modal_card_verre\n"])
+def test_modal_chrome_voit_chaque_ecart(tmp_path, styles, ancien, nouveau, attendu):
+    """22/12/2026 : une largeur en dur autre que 1230 / 1250 / 1180 et tout popup dont les
+    styles sont une liste passaient. Un enfant de la carte, lui, a la largeur qu'il veut."""
+    popup = tmp_path / "essai_popup.yaml"
+    conforme = _POPUP.replace(_STYLE, styles)
+    popup.write_text(conforme, encoding="utf-8")
+    assert check_tab5_modal_chrome.scan(tmp_path, cartes_min=1) == []
+    assert ancien in conforme
+    popup.write_text(conforme.replace(ancien, nouveau), encoding="utf-8")
+    problemes = check_tab5_modal_chrome.scan(tmp_path, cartes_min=1)
+    assert len(problemes) == 1 and attendu in problemes[0], problemes
+
+
+def test_modal_chrome_sans_popup_n_est_pas_conforme(tmp_path):
+    """Dossier vide, ou popups que la garde ne reconnaît plus (style renommé)."""
+    assert ["0 carte(s)" in p for p in check_tab5_modal_chrome.scan(tmp_path)] == [True]
+    (tmp_path / "essai_popup.yaml").write_text(_POPUP.replace("style_modal_card", "style_renomme"), encoding="utf-8")
+    assert ["0 carte(s)" in p for p in check_tab5_modal_chrome.scan(tmp_path)] == [True]
 
 
 def test_registry_adr_0013():
