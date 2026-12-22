@@ -901,7 +901,12 @@ void charger(int i, bool mini) {
     s_en_cours = i;
     s_en_cours_mini = mini;
     s_en_cours_video = video;
-    if (!(video ? camera_charge_lancer_flux(url) : camera_charge_lancer(url))) {
+    // Réduction RGB565 en place sur le cœur 0 (flux MJPEG et images fixes) : en grand,
+    // bornes exactes du cadre ; en mosaïque (mode COVER), borne carrée kVignetteL pour garder
+    // la largeur exacte en 16:9 comme en 4:3 sans transformation logicielle LVGL.
+    const int max_l = mini ? kVignetteL : kImageL;
+    const int max_h = mini ? kVignetteL : kImageH;
+    if (!(video ? camera_charge_lancer_flux(url, max_l, max_h) : camera_charge_lancer(url, max_l, max_h))) {
         image_erreur(i);
         return;
     }

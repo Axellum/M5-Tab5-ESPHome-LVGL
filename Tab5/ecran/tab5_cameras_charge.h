@@ -57,8 +57,9 @@ enum class CameraCharge : uint8_t {
 
 // Lance le téléchargement et le décodage de `url` (http:// ou https://) dans la tâche.
 // Faux si un chargement est déjà en cours ou si la tâche ou le décodeur n'ont pas pu
-// être créés (à traiter comme un échec).
-bool camera_charge_lancer(const char* url);
+// être créés (à traiter comme un échec). Si max_l/max_h > 0, réduit l'image RGB565 en
+// place sur le cœur 0 avant de la rendre à LVGL.
+bool camera_charge_lancer(const char* url, int max_l = 0, int max_h = 0);
 // Vidéo (ADR-0073) : `url` est un flux MJPEG de Home Assistant (camera_flux_url()). Même
 // contrat que camera_charge_lancer() — EN_COURS puis PRETE ou ECHEC —, mais la connexion
 // reste ouverte d'une image à l'autre : le premier appel (ou une autre caméra) ouvre le
@@ -66,7 +67,8 @@ bool camera_charge_lancer(const char* url);
 // (les plus anciennes sont lues et jetées, sans décodage : pas de retard qui s'accumule).
 // Le jeton de l'URL ne sert qu'à l'ouverture : un flux ouvert continue à son changement.
 // ECHEC ferme le flux (flux fini, pas du JPEG, image trop grande, décodage refusé).
-bool camera_charge_lancer_flux(const char* url);
+// Si max_l/max_h > 0, réduit l'image RGB565 en place sur le cœur 0.
+bool camera_charge_lancer_flux(const char* url, int max_l = 0, int max_h = 0);
 // Un flux est-il ouvert (connexion à HA gardée) ?
 bool camera_flux_ouvert();
 // Décode un JPEG déjà en mémoire (caméra interne MIPI-CSI, zéro réseau) dans la tâche

@@ -38,12 +38,6 @@ SANS_CARTE = {
     ("number", "volume"): "doublon du volume du lecteur multimédia (« inconnu » tant qu'il n'a pas bougé)",
     ("sensor", "tab5_prefixe_des_actions"): "lu par les poussées de HA (ADR-0063), rien à régler ni à surveiller",
     ("switch", "tab5_nuit_ecran_eteint"): "tenu par HA d'après « Tab5 · night screen off », qui a sa carte",
-    ("binary_sensor", "tab5_camera_mouvement"): "caméra interne optionnelle (tab5_camera_interne: non par défaut, exploration)",
-    ("number", "tab5_camera_sensibilite_mouvement"): "caméra interne optionnelle (tab5_camera_interne: non par défaut, exploration)",
-    ("sensor", "tab5_camera_score_mouvement"): "caméra interne optionnelle (tab5_camera_interne: non par défaut, exploration)",
-    ("switch", "tab5_camera_apercu_local"): "caméra interne optionnelle (tab5_camera_interne: non par défaut, exploration)",
-    ("switch", "tab5_camera_detection_mouvement"): "caméra interne optionnelle (tab5_camera_interne: non par défaut, exploration)",
-    ("switch", "tab5_camera_reveil_ecran"): "caméra interne optionnelle (tab5_camera_interne: non par défaut, exploration)",
 }
 # Aides de l'auteur hors packages : une carte seulement si elles existent.
 HORS_PACKAGES = {"input_text.tab5_annonce_vocale", "script.tab5_annonce_vocale"}

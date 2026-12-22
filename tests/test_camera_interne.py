@@ -36,3 +36,11 @@ def test_camera_interne_entites_et_gardes():
 def test_module_camera_mouvement_inclus_partout():
     for fichier in ("tab5-ha-hmi.yaml", "tab5-rendu-host.yaml"):
         assert "Tab5/socle/tab5_camera_mouvement.h" in lire(fichier), fichier
+
+
+def test_reduction_coeur0_cameras_externes():
+    charge = lire("Tab5", "ecran", "tab5_cameras_charge.cpp")
+    cameras = lire("Tab5", "ecran", "tab5_cameras.cpp")
+    assert charge.count("reduire_si_besoin(max_l, max_h);") == 3
+    assert "camera_charge_lancer_flux(url, max_l, max_h)" in cameras
+    assert "camera_charge_lancer(url, max_l, max_h)" in cameras
