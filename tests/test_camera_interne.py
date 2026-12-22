@@ -41,6 +41,20 @@ def test_module_camera_mouvement_inclus_partout():
 def test_reduction_coeur0_cameras_externes():
     charge = lire("Tab5", "ecran", "tab5_cameras_charge.cpp")
     cameras = lire("Tab5", "ecran", "tab5_cameras.cpp")
-    assert charge.count("reduire_si_besoin(max_l, max_h);") == 3
-    assert "camera_charge_lancer_flux(url, max_l, max_h)" in cameras
-    assert "camera_charge_lancer(url, max_l, max_h)" in cameras
+    # Les trois chemins (JPEG en mémoire, flux MJPEG, image fixe) réduisent après décodage.
+    assert charge.count("reduire_si_besoin(max_l, max_h, mode)") == 3
+    # Moyenne de zone (plus de plus proche voisin) ; vignettes couvrantes, grand contenu.
+    assert "reduire_rgb565_moyenne_en_place(" in charge
+    assert "reduire_rgb565_en_place(" not in charge
+    assert "camera_local::taille_couvrante(" in charge
+    assert "camera_charge_lancer_flux(url, max_l, max_h, mode)" in cameras
+    assert "camera_charge_lancer(url, max_l, max_h, mode)" in cameras
+    assert "mini ? CameraReduction::COUVRIR : CameraReduction::CONTENIR" in cameras
+    assert "const int max_h = mini ? kVignetteH : kImageH;" in cameras
+    assert "kVignetteL, kVignetteH, CameraReduction::COUVRIR" in cameras
+    # La grille de mouvement est extraite sur l'image pleine, avant la réduction.
+    memoire = charge[charge.index("if (s_memoire_demande) {"):charge.index("if (s_flux_demande) {")]
+    assert memoire.index("extraire_grille_luma_rgb565(") < memoire.index("reduire_si_besoin(")
+    # Journal : taille reçue avant réduction, réduction mesurée à part du décodage.
+    assert "image %dx%d -> %dx%d" in charge
+    assert "réduction %u µs" in charge

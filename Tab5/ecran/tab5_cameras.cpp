@@ -20,8 +20,10 @@
  *           vignettes au plus par page, 2 ou 3 cases disposées pour remplir le cadre) et la
  *           caméra EN GRAND. Tap sur une vignette → en grand ; tap sur l'image → mosaïque.
  *           Vignettes demandées à 480 × 270 (kVignetteL/H), montrées « couvrantes » dans
- *           leur case de 476 × 266 : recadrées sans mise à l'échelle quand elles y tiennent
- *           presque, réduites sinon (echelle_couvrir()).
+ *           leur case de 476 × 266 : une image plus grande est d'abord réduite sur le cœur 0
+ *           à la plus petite taille qui couvre 480 × 270 (CameraReduction::COUVRIR, moyenne
+ *           de zone), puis recadrée sans mise à l'échelle quand elle y tient presque,
+ *           réduite par LVGL sinon (echelle_couvrir()).
  *         - Image : téléchargée et décodée HORS de la boucle principale par le chargeur
  *           (tab5_cameras_charge.h : tâche FreeRTOS, décodeur JPEG matériel), une à la
  *           fois ; URL construite par camera_url() (tab5_parse.h, section 9). La boucle
@@ -122,7 +124,8 @@ constexpr lv_opa_t kOpaHorsLigne = LV_OPA_40;   // dernière image d'une caméra
 // d'écart (cameras_vignette.yaml). Une vignette est demandée à 480 × 270 : une caméra
 // 1920 × 1080 arrive à cette taille (HA réduit par 1/8 … 7/8, jamais sous la demande),
 // recadrée de 2 px par côté, sans transformation. Sur la 7B (lot 4) : cases de 356 × 198,
-// vignettes demandées à 360 × 202 (une image 1920 × 1080 y arrive réduite par echelle_couvrir()).
+// vignettes demandées à 360 × 202 (une image 1920 × 1080 y arrive en 480 × 270, réduite sur
+// le cœur 0 à 360 × 204 qui la couvre, puis recadrée).
 constexpr int32_t kCaseEcart = 8;
 constexpr int32_t kCaseL = (kImageL - kCaseEcart) / 2;
 constexpr int32_t kCaseH = (kImageH - kCaseEcart) / 2;
@@ -901,12 +904,14 @@ void charger(int i, bool mini) {
     s_en_cours = i;
     s_en_cours_mini = mini;
     s_en_cours_video = video;
-    // Réduction RGB565 en place sur le cœur 0 (flux MJPEG et images fixes) : en grand,
-    // bornes exactes du cadre ; en mosaïque (mode COVER), borne carrée kVignetteL pour garder
-    // la largeur exacte en 16:9 comme en 4:3 sans transformation logicielle LVGL.
+    // Réduction RGB565 en place sur le cœur 0 (flux MJPEG et images fixes), par moyenne de
+    // zone : en grand, la plus grande taille CONTENUE dans le cadre kImageL × kImageH ; en
+    // mosaïque, la plus petite qui COUVRE kVignetteL × kVignetteH (une image très large,
+    // 640 × 270, reste à sa hauteur et LVGL la recadre dans sa case au lieu de l'agrandir).
     const int max_l = mini ? kVignetteL : kImageL;
-    const int max_h = mini ? kVignetteL : kImageH;
-    if (!(video ? camera_charge_lancer_flux(url, max_l, max_h) : camera_charge_lancer(url, max_l, max_h))) {
+    const int max_h = mini ? kVignetteH : kImageH;
+    const CameraReduction mode = mini ? CameraReduction::COUVRIR : CameraReduction::CONTENIR;
+    if (!(video ? camera_charge_lancer_flux(url, max_l, max_h, mode) : camera_charge_lancer(url, max_l, max_h, mode))) {
         image_erreur(i);
         return;
     }
@@ -1412,7 +1417,7 @@ void cameras_locale_jpeg_recu(const uint8_t* data, size_t n) {
     if (visible() && s_locale_attente_mini && en_mosaique()) {
         if (!s_charge) {
             const int loc = trouver_locale();
-            if (loc >= 0 && camera_charge_decoder_jpeg(data, n, kVignetteL, kVignetteH)) {
+            if (loc >= 0 && camera_charge_decoder_jpeg(data, n, kVignetteL, kVignetteH, CameraReduction::COUVRIR)) {
                 s_locale_attente_mini = false;
                 s_charge = true;
                 s_en_cours = loc;
