@@ -112,6 +112,9 @@ esphome:
     # Langue de l'écran (lot 4, 27/09/2026) : tr() pur, compilé aussi sur PC par les
     # tests du réveil, et ses tables générées par tools/gen_i18n.py depuis
     # Tab5/lang/*.yaml. Avant tab5_core, qui s'en sert pour les dates.
+    # Diagnostic temporaire du blocage de loopTask (build d'essai, diag/blocage-boucle).
+    - Tab5/ecran/tab5_diag_blocage.h
+    - Tab5/ecran/tab5_diag_blocage.cpp
     - Tab5/socle/tab5_i18n_data.h
     - Tab5/socle/tab5_i18n.h
     - Tab5/socle/tab5_i18n.cpp
@@ -585,6 +588,7 @@ packages:
   # exploration optionnelle, désactivée par défaut (`tab5_camera_interne: non`).
   # Activer avec `-s tab5_camera_interne oui` (ESPHome >= 2026.12).
   tab5_camera_interne: !include Tab5/paquets/tab5-camera-interne${ '' if (tab5_camera_interne | default('non') | lower) == 'oui' else '-absente' }.yaml
+  diag_blocage: !include Tab5/paquets/diag-blocage.yaml
   # Capteurs suivis (ADR-0054) : APRES tab5_lvgl (widgets), poussés par HA, ouverts par la
   # carte de la zone à gauche de l'horloge, un geste ou HA.
   tab5_suivi: !include Tab5/paquets/tab5-suivi.yaml
