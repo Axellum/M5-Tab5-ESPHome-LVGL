@@ -1,0 +1,10 @@
+# [AI-CONTEXT] Build d'essai seulement (branche diag/blocage-boucle) : bouton qui bloque
+# volontairement la boucle principale pour vérifier le relevé du chien de garde
+# (Tab5/ecran/tab5_diag_blocage.cpp). La tablette redémarre ~15 s après l'appui.
+button:
+  - platform: template
+    name: "Diag test blocage boucle"
+    id: tab5_diag_blocage_test
+    entity_category: diagnostic
+    on_press:
+      - lambda: tab5_diag_blocage_tester();
