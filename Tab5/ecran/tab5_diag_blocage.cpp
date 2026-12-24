@@ -20,6 +20,7 @@
 #include "freertos/freertos_debug.h"
 #include "soc/soc.h"
 #include "esphome/core/log.h"
+#include "lvgl.h"
 
 extern "C" char _instruction_reserved_start;
 extern "C" char _instruction_reserved_end;
@@ -32,6 +33,21 @@ constexpr int DIAG_ADRESSES_BOUCLE = 48;      // loopTask : on veut toute la cha
 constexpr int DIAG_ADRESSES_AUTRES = 12;      // les autres : le haut de la chaîne suffit
 
 TaskSnapshot_t s_instantanes[DIAG_MAX_TACHES];  // statique : pas d'allocation dans l'ISR
+
+// Dernière zone envoyée à l'écran (x1, y1, x2, y2 compris) : LV_EVENT_FLUSH_START part juste
+// avant flush_cb, donc avant la rotation PPA. Un blocage là-dedans donne la zone fautive.
+volatile int32_t s_zone[4] = {-1, -1, -1, -1};
+volatile uint32_t s_zones_envoyees = 0;
+
+void diag_zone_envoyee(lv_event_t* e) {
+    const auto* a = static_cast<const lv_area_t*>(lv_event_get_param(e));
+    if (a == nullptr) return;
+    s_zone[0] = a->x1;
+    s_zone[1] = a->y1;
+    s_zone[2] = a->x2;
+    s_zone[3] = a->y2;
+    s_zones_envoyees = s_zones_envoyees + 1;
+}
 
 bool diag_dans_code(uint32_t debut, uint32_t fin) {
     const auto irom_debut = reinterpret_cast<uint32_t>(&_instruction_reserved_start);
@@ -87,6 +103,9 @@ extern "C" void esp_task_wdt_isr_user_handler(void) {
     UBaseType_t taille_tcb = 0;
     const UBaseType_t n = uxTaskGetSnapshotAll(s_instantanes, DIAG_MAX_TACHES, &taille_tcb);
     esp_rom_printf("DIAG-BLOCAGE debut, %u taches\n", (unsigned) n);
+    esp_rom_printf("DIAG-BLOCAGE derniere zone x=%d..%d y=%d..%d (%d x %d), zones envoyees=%u\n", (int) s_zone[0],
+                   (int) s_zone[2], (int) s_zone[1], (int) s_zone[3], (int) (s_zone[2] - s_zone[0] + 1),
+                   (int) (s_zone[3] - s_zone[1] + 1), (unsigned) s_zones_envoyees);
     // loopTask d'abord : si la sortie est coupée, c'est elle qu'on veut.
     for (UBaseType_t i = 0; i < n; i++) {
         const char* nom = pcTaskGetName(static_cast<TaskHandle_t>(s_instantanes[i].pxTCB));
@@ -99,6 +118,15 @@ extern "C" void esp_task_wdt_isr_user_handler(void) {
             diag_tache(s_instantanes[i]);
     }
     esp_rom_printf("DIAG-BLOCAGE fin\n");
+}
+
+void tab5_diag_zone_brancher() {
+    static bool branche = false;
+    lv_display_t* d = lv_display_get_default();
+    if (branche || d == nullptr) return;
+    lv_display_add_event_cb(d, diag_zone_envoyee, LV_EVENT_FLUSH_START, nullptr);
+    branche = true;
+    ESP_LOGI("tab5.diag", "Releve de la derniere zone envoyee a l'ecran : actif");
 }
 
 void tab5_diag_blocage_tester() {

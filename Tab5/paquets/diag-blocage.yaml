@@ -8,3 +8,7 @@ button:
     entity_category: diagnostic
     on_press:
       - lambda: tab5_diag_blocage_tester();
+interval:
+  - interval: 5s
+    then:
+      - lambda: tab5_diag_zone_brancher();

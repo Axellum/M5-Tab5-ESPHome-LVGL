@@ -8,3 +8,6 @@
 // Bloque la boucle principale sur un sémaphore jamais donné : sert à vérifier le relevé
 // (le chien de garde redémarre la tablette au bout de CONFIG_ESP_TASK_WDT_TIMEOUT_S).
 void tab5_diag_blocage_tester();
+
+// Note chaque zone envoyée à l'écran, pour que le relevé donne celle du blocage (une seule fois).
+void tab5_diag_zone_brancher();
