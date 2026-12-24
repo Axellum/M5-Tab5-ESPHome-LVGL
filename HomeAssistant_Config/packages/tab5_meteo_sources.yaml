@@ -763,14 +763,15 @@ template:
         # Météo-France (22/12/2026) : mots de HA 2026.12 (green, yellow, orange, red) ou
         # d'avant (Vert, Jaune, Orange, Rouge). État illisible : le pire des phénomènes ;
         # capteur indisponible : « unknown », et non « Vert » — tab5_alertes.jinja garde
-        # alors une vigilance en cours « dans le doute ». La poussée envoie toujours Vert à
+        # alors une vigilance en cours « dans le doute », 24 h au plus. La poussée envoie toujours Vert à
         # la tablette dans ce cas : son contrat n'a pas de niveau inconnu. Vigie, DWD et
         # CAP Alerts : pareil, dans la macro. MeteoAlarm (binary_sensor.py et coordinator.py
         # de HA 2026.12.3) : indisponible dès qu'une lecture échoue, « off » sans alerte ;
         # avant 2026.12, il gardait son dernier état pendant la coupure.
         # [AI-WARNING] « unknown » pour une source MUETTE seulement, jamais pour « pas
-        # d'alerte » ni pour une source sans entité : le doute de tab5_alertes.jinja n'a pas
-        # de fin (tests/test_vigilance_sources_muettes.py).
+        # d'alerte » ni pour une source sans entité : tab5_alertes.jinja garde alors 24 h une
+        # vigilance finie, puis dit que la source ne répond plus
+        # (tests/test_vigilance_sources_muettes.py).
         state: >
           {% set source = states('input_select.tab5_source_vigilance') %}
           {% set alerte = state_attr('sensor.tab5_sources_meteo', 'meteoalarm') or '' %}

@@ -155,8 +155,8 @@ RESTE_VERT = {
 
 @pytest.mark.parametrize("cas", RESTE_VERT)
 def test_une_source_qui_repond_ou_absente_reste_verte(cas):
-    """[AI-WARNING] du package : le doute n'a pas de fin. Un de ces états, qui peut durer des
-    mois, garderait à l'écran une alerte terminée."""
+    """[AI-WARNING] du package : un de ces états peut durer des mois. Il garderait 24 h à l'écran
+    une alerte terminée, puis dirait muette une source qui répond."""
     source, entites = RESTE_VERT[cas]
     assert _niveaux(source, entites) == ("Vert", TOUT_VERT)
 
@@ -202,6 +202,110 @@ def _tick(memoire, minute, source, cas, evenement="tick", data=None):
 
 def _affichees(memoire):
     return [a["i"] for a in memoire["affichees"]]
+
+
+VIGILANCE, MUETTE = "meteo:vigilance", "ha:vigilance_muette"
+
+
+class _Carte:
+    """Le capteur « Tab5 Alerts » suivi dans le temps, une minute à la fois ou d'un saut, avec
+    l'heure du dernier changement de « Tab5 Weather warnings » comme HA la tient (un redémarrage
+    la remet à l'heure du démarrage)."""
+
+    def __init__(self, source="DWD", abonnement="Yellow"):
+        self.source, self.abonnement, self.m = source, abonnement, {}
+        self.minute, self.niveau, self.change = 0, None, 0
+
+    def __call__(self, minute, cas, evenement="tick", data=None):
+        self.minute = minute
+        _, v = _maison(self.source, SOURCES[self.source][cas])
+        if evenement == "demarrage" or v.state != self.niveau:
+            self.niveau, self.change = v.state, minute
+        t = alertes.T0 + 60 * minute
+        depuis = dt.datetime.fromtimestamp(alertes.T0 + 60 * self.change, dt.timezone.utc)
+        s = alertes.sources([alertes.Etat("sensor.tab5_vigilance", v.state, v.attributes, depuis=depuis),
+                             alertes.Etat("input_select.tab5_alertes_vigilance", self.abonnement)],
+                            self.m.get("suivi", {}), maintenant=t)
+        self.m = alertes.logique(self.m, s, evenement, t, data=data)
+        return _affichees(self.m)
+
+    def texte(self):
+        return next(a["t"] for a in self.m["affichees"] if a["i"].startswith(MUETTE))
+
+
+JOUR = 24 * 60
+
+
+@pytest.mark.parametrize("source", SOURCES)
+def test_le_doute_dure_24_heures_au_plus(source):
+    """Une vigilance finit d'elle-même : au bout de 24 h sans réponse, elle quitte l'écran et la
+    carte centrale dit que la source ne répond plus, et depuis quand."""
+    carte = _Carte(source)
+    assert carte(0, "alerte") == [f"{VIGILANCE}#1"]
+    assert carte(1, "muette") == [f"{VIGILANCE}#1"]
+    assert carte(JOUR, "muette") == [f"{VIGILANCE}#1"]  # 23 h 59 min de doute
+    assert carte(JOUR + 1, "muette") == [f"{MUETTE}#1"]
+    assert carte.texte() == f"Vigilances : {source} ne répond plus depuis le 21/09 à 16 h 14"
+    assert VIGILANCE not in carte.m["suivi"]
+    assert [h["f"] > 0 for h in carte.m["historique"] if h["i"] == VIGILANCE] == [True]
+    # Le jour suivant : le même message, pas un nouveau ; il part au retour de la source.
+    assert carte(2 * JOUR + 1, "muette") == [f"{MUETTE}#1"]
+    assert carte(2 * JOUR + 2, "vide") == []
+
+
+def test_apres_une_longue_coupure_un_nouvel_episode_s_affiche():
+    """Orange lue, trois jours de coupure, puis une vigilance au même niveau et pour les mêmes
+    phénomènes : c'en est une autre. Sans limite au doute, elle passait pour déjà lue."""
+    carte = _Carte()
+    carte(0, "alerte")
+    assert carte(1, "alerte", "lue", {"alert_id": f"{VIGILANCE}#1"}) == []
+    for minute in range(2, 3 * JOUR, 60):
+        carte(minute, "muette")
+    assert carte(3 * JOUR, "alerte") == [f"{VIGILANCE}#1"]
+    assert [h["i"] for h in carte.m["historique"]].count(VIGILANCE) == 2
+
+
+def test_le_doute_repart_de_zero_quand_la_source_repond():
+    """Vingt heures muette, une réponse, vingt heures muette : jamais 24 h de suite."""
+    carte = _Carte()
+    carte(0, "alerte")
+    for debut, cas in ((1, "muette"), (20 * 60, "alerte"), (20 * 60 + 1, "muette"), (40 * 60, "muette")):
+        assert carte(debut, cas) == [f"{VIGILANCE}#1"], debut
+    assert carte(44 * 60 + 1, "muette") == [f"{MUETTE}#1"]
+
+
+def test_un_redemarrage_ne_remet_pas_le_doute_a_zero():
+    """HA redémarre pendant la coupure : l'heure du début est dans la mémoire des alertes, celle
+    de l'état repart du démarrage. Rien ne finit pendant les 15 min de grâce."""
+    carte = _Carte()
+    carte(0, "alerte")
+    carte(1, "muette")
+    carte(20 * 60, "muette", "demarrage")
+    assert carte(JOUR, "muette") == [f"{VIGILANCE}#1"]
+    assert carte(JOUR + 1, "muette") == [f"{MUETTE}#1"]
+    assert carte.texte().endswith("depuis le 21/09 à 16 h 14")
+    carte(JOUR + 2, "muette", "lue", {"alert_id": f"{MUETTE}#1"})
+    # Lue, elle ne revient pas après un redémarrage de plus.
+    assert carte(JOUR + 30, "muette", "demarrage") == []
+    assert carte(JOUR + 50, "muette") == [] and carte(3 * JOUR, "muette") == []
+    # Redémarrage plus de 24 h après le début : la source a 15 min pour répondre.
+    carte = _Carte()
+    carte(0, "alerte")
+    carte(1, "muette")
+    assert carte(2 * JOUR, "muette", "demarrage") == [f"{VIGILANCE}#1"]
+    assert carte(2 * JOUR + 5, "alerte") == [f"{VIGILANCE}#1"]
+
+
+def test_source_muette_sans_vigilance_en_cours():
+    """Muette depuis 24 h : dit aussi quand aucune vigilance n'était à l'écran, sauf à qui n'en
+    veut aucune. Une source qui répond, ou choisie sans entité, n'en dit rien."""
+    carte = _Carte()
+    assert carte(0, "vide") == [] and carte(1, "muette") == [] and carte(JOUR, "muette") == []
+    assert carte(JOUR + 1, "muette") == [f"{MUETTE}#1"]
+    sans = _Carte(abonnement="None")
+    assert sans(0, "muette") == [] and sans(2 * JOUR, "muette") == []
+    vide = _Carte()
+    assert vide(0, "vide") == [] and vide(2 * JOUR, "vide") == []
 
 
 @pytest.mark.parametrize("source", SOURCES)

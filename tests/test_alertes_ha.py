@@ -27,6 +27,7 @@ HA = RACINE / "HomeAssistant_Config"
 MACROS = HA / "custom_templates"
 
 T0 = 1_790_000_000  # une heure quelconque (epoch), loin de tout démarrage
+PARIS = dt.timezone(dt.timedelta(hours=2))  # l'heure de Paris à T0 (21/09/2026, 16 h 13)
 TOUT = {"maj": "toutes", "probleme": True, "indispo": True, "vigilance": "Jaune"}
 
 
@@ -98,7 +99,9 @@ def _env(etats=(), maintenant=T0):
         now=lambda: dt.datetime.fromtimestamp(maintenant, dt.timezone.utc),
         state_attr=lambda e, a: etats[e].attributes.get(a) if etats[e] else None,
     )
-    env.filters.update(to_json=lambda v: json.dumps(v, ensure_ascii=False), from_json=json.loads)
+    # timestamp_custom de HA : heure locale (ici celle de Paris, un jour d'été à T0).
+    env.filters.update(to_json=lambda v: json.dumps(v, ensure_ascii=False), from_json=json.loads,
+                       timestamp_custom=lambda v, f: dt.datetime.fromtimestamp(v, PARIS).strftime(f))
     env.tests["is_number"] = _est_un_nombre
     return env
 
@@ -420,10 +423,12 @@ def test_rien_ne_change_quand_rien_ne_change():
 
 # ─── Les états de HA ─────────────────────────────────────────────────────────────
 
-def sources(etats, suivi_ids=(), anciennes=(), seuil=20):
-    gabarit = _env(etats).from_string(
+def sources(etats, suivi_ids=(), anciennes=(), seuil=20, maintenant=T0):
+    """`suivi_ids` : des ids, ou le `suivi` entier de la mémoire (heures du doute)."""
+    suivi = suivi_ids if isinstance(suivi_ids, dict) else {i: {} for i in suivi_ids}
+    gabarit = _env(etats, maintenant).from_string(
         "{% from 'tab5_alertes.jinja' import tab5_alertes_sources %}{{ tab5_alertes_sources(i, a, s) }}")
-    return json.loads(gabarit.render(i={i: {} for i in suivi_ids}, a=list(anciennes), s=seuil))
+    return json.loads(gabarit.render(i=suivi, a=list(anciennes), s=seuil))
 
 
 def test_sources_lues_dans_les_etats_de_ha():

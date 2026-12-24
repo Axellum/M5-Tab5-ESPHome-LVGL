@@ -65,9 +65,9 @@
     garde alors une vigilance en cours « dans le doute » ; les 11 cases restent vertes.
     [AI-WARNING] Pas pour tout état inconnu : l'intégration le dit aussi quand une source
     répond mais liste des vigilances sans zone ou sans niveau, ou quand aucune source ne
-    couvre le lieu. Cela peut durer des mois, et le doute n'a pas de fin : une alerte
-    terminée resterait à l'écran et la suivante, identique, ne s'afficherait pas. Ces
-    cas-là restent « Vert », comme sans aucun capteur Vigie.
+    couvre le lieu. Cela peut durer des mois : une alerte terminée resterait à l'écran
+    24 h dans le doute, et « Vigie ne répond plus » s'afficherait alors qu'elle répond.
+    Ces cas-là restent « Vert », comme sans aucun capteur Vigie.
 
   Déploiement : ce fichier va dans config/custom_templates/ de Home Assistant, puis
   homeassistant.reload_custom_templates (ou redémarrage). Seules les sources DWD,
