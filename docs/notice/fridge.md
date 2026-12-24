@@ -27,7 +27,7 @@ One or two appliances sit on one row; three or four on two rows of two.
 | Serious (red) | above 8 °C for 30 minutes, or 10 °C reached | above -12 °C for 30 minutes, or -10 °C reached |
 | Door open? (orange) | +2 °C since the lowest of the last 30 minutes | +4 °C |
 | Door not closed (red) | the same rise still there after 20 minutes, without cooling down | |
-| Sensor silent (orange) | no reading for 30 minutes | |
+| Sensor silent (orange, or still red if it was serious) | no reading for 30 minutes | |
 
 **On the home screen**, each problem is an alert of the central card (orange or red), like the others: a tap marks it as read; it comes back only if it gets worse (another cause or level). A serious problem also makes a red fridge icon blink in the clock's top-right corner, as long as it lasts; a tap on it opens this window.
 
@@ -64,7 +64,7 @@ Un ou deux appareils tiennent sur une rangée ; trois ou quatre sur deux rangée
 | Grave (rouge) | au-dessus de 8 °C pendant 30 min, ou 10 °C atteints | au-dessus de -12 °C pendant 30 min, ou -10 °C atteints |
 | Porte ouverte ? (orange) | +2 °C depuis le plus bas des 30 dernières minutes | +4 °C |
 | Porte mal fermée (rouge) | la même montée encore là après 20 min, sans redescendre | |
-| Capteur muet (orange) | aucune mesure depuis 30 min | |
+| Capteur muet (orange, ou toujours rouge si c'était grave) | aucune mesure depuis 30 min | |
 
 **Sur l'écran d'accueil**, chaque problème est une alerte de la carte centrale (orange ou rouge), comme les autres : un tap la marque comme lue ; elle ne revient que si elle s'aggrave (autre cause ou autre niveau). Un problème grave fait aussi clignoter une icône rouge de réfrigérateur dans le coin haut droit de l'horloge, tant qu'il dure ; un tap dessus ouvre cette fenêtre.
 

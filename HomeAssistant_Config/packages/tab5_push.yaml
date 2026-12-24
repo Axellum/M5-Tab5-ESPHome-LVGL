@@ -1098,10 +1098,11 @@ script:
                 tablette: "{{ repeat.item }}"
             - action: "esphome.{{ tablette }}_tab5_maj_meteo_actuelle"
               continue_on_error: true
+              # nan = inconnu, « -- » dans le popup Météo ; jamais un 0 inventé.
               data:
                 condition: "{{ states('sensor.tab5_meteo') }}"
-                temperature: "{{ state_attr('sensor.tab5_meteo', 'temperature') | float(0) }}"
-                humidite: "{{ state_attr('sensor.tab5_meteo', 'humidite') | float(0) }}"
+                temperature: "{{ state_attr('sensor.tab5_meteo', 'temperature') | float('nan') }}"
+                humidite: "{{ state_attr('sensor.tab5_meteo', 'humidite') | float('nan') }}"
       - repeat:
           for_each: >-
             {%- from 'tab5_tablette.jinja' import tab5_destinataires -%}
@@ -1112,9 +1113,9 @@ script:
             - action: "esphome.{{ tablette }}_tab5_maj_probabilites"
               continue_on_error: true
               data:
-                uv: "{{ state_attr('sensor.tab5_meteo', 'uv') | int(0) }}"
-                gel: "{{ state_attr('sensor.tab5_meteo', 'gel') | int(0) }}"
-                neige: "{{ state_attr('sensor.tab5_meteo', 'neige') | int(0) }}"
+                uv: "{{ state_attr('sensor.tab5_meteo', 'uv') | int('nan') }}"
+                gel: "{{ state_attr('sensor.tab5_meteo', 'gel') | int('nan') }}"
+                neige: "{{ state_attr('sensor.tab5_meteo', 'neige') | int('nan') }}"
 
   tab5_push_volet:
     alias: "Tab5 — push the greenhouse shutter state"

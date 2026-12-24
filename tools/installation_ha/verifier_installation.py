@@ -50,7 +50,8 @@ matériel, comme un nouvel utilisateur, puis vérifier que tout marche.
       rouvre le flux ; tools/tab5_redonner_cle.py puis « Recharger » reconnectent aussi. Ce que
       montre l'écran entre la création de l'automatisation et le redémarrage est
       rapporté (capture 1), sans faire échouer. Avec --interface : les captures de
-      l'interface de HA du guide d'installation (captures_ha.py). En dernier, la mémoire
+      l'interface de HA du guide d'installation (captures_ha.py). L'agenda de travail mis
+      en panne puis revenu (verifier_agenda_muet) : aucun jour de repos inventé. En dernier, la mémoire
       des alertes lues (packages/tab5_alerts.yaml) après un plantage de HA (`docker
       kill`) puis un redémarrage propre, avec une contre-épreuve : une valeur posée sans
       sauvegarde est bien perdue au plantage.
@@ -103,6 +104,8 @@ PREFIXE_ENTITES = "m5stack_tab5_home_assistant_hmi"
 # Agenda de travail (Calendrier local), choisi dans « Tab5 · work calendar » (SOURCES).
 NOM_AGENDA = "Travail CI"
 AGENDA = "calendar.travail_ci"
+# Son fichier (local_calendar, STORAGE_PATH), remplacé un moment pour le mettre en panne.
+FICHIER_AGENDA = "/config/.storage/local_calendar.travail_ci.ics"
 
 # Sources choisies dans les listes « Tab5 · … » (ADR-0024 : plus de placeholder, tout se
 # règle à la souris), comme le fait docs/installation.md, étape 4. Le reste (téléphone,
@@ -933,6 +936,99 @@ async def creer_agenda(ha: HA, rapport: Rapport) -> None:
             "start_date_time": f"{jour} 09:00:00", "end_date_time": f"{jour} 17:30:00",
         })
     rapport.ok(f"agenda de travail {AGENDA} (Calendrier local) avec deux journées « Travail »")
+
+
+async def entree_de_l_agenda(ha: HA) -> str:
+    return next(e["entry_id"] for e in await ha.ws.commande("config_entries/get", domain="local_calendar")
+                if e.get("title") == NOM_AGENDA)
+
+
+async def panne_de_l_agenda(ha: HA, en_panne: bool) -> None:
+    """L'agenda de travail tombe en panne ou revient : son fichier remplacé par un dossier,
+    le Calendrier local ne peut plus le lire (OSError → ConfigEntryNotReady, HA réessaie).
+    La vraie intégration, sans rien simuler."""
+    commande = (f"mv {FICHIER_AGENDA} {FICHIER_AGENDA}.garde && mkdir {FICHIER_AGENDA}" if en_panne
+                else f"rmdir {FICHIER_AGENDA} && mv {FICHIER_AGENDA}.garde {FICHIER_AGENDA}")
+    proc = await asyncio.create_subprocess_exec("docker", "exec", ha.conteneur, "sh", "-c", commande)
+    if await proc.wait() != 0:
+        raise Echec(f"docker exec sh -c « {commande} » a échoué")
+    await recharger_entree(ha, await entree_de_l_agenda(ha))
+
+
+async def jours_pousses(ha: HA, apres: float, muet: bool, delai: float = 60.0) -> tuple[bool, str | None, str]:
+    """Poussée complète relancée par le changement de l'agenda (sensor.tab5_agendas) depuis
+    `apres`, celle dont agenda_muet vaut `muet` : (trouvée ?, payload des jours ou None s'ils
+    ne sont pas partis, ce qui a été vu)."""
+    fin = time.monotonic() + delai
+    vu: list = []
+    while time.monotonic() < fin:
+        vu = []
+        for t in await ha.traces(ID_POUSSEE):
+            if (t.get("script_execution") != "finished" or "tab5_agendas" not in (t.get("trigger") or "")
+                    or horodatage((t.get("timestamp") or {}).get("start")) < apres):
+                continue
+            trace = await ha.trace(ID_POUSSEE, t["run_id"])
+            valeur = variables_de_trace(trace).get("agenda_muet")
+            vu.append(valeur)
+            if valeur is muet:
+                jours = [a["service_data"].get("payload") for a in appels_de_trace(trace)
+                         if a["service"].endswith("_tab5_maj_previsions_jours_bulk")]
+                return True, (jours[0] if jours else None), f"{len(jours)} envoi(s) des jours"
+        await asyncio.sleep(1)
+    return False, None, f"aucun passage de {ID_POUSSEE} avec agenda_muet = {muet} (vus : {vu})"
+
+
+async def verifier_agenda_muet(ha: HA, rapport: Rapport) -> None:
+    """Un agenda de travail en panne n'est pas un agenda vide (24/12/2026) : ses jours
+    partaient en « repos » et le réveil ne sonnait pas. Constaté dans un vrai HA : ce que
+    calendar.get_events répond pour un agenda indisponible, seul puis avec un autre qui
+    marche, et ce que la tablette reçoit (tests/test_agenda_muet.py, sans HA)."""
+    rendu = str(await ha.post("/api/template", {
+        "template": "{{ none | int('nan') }}|{{ none | float('nan') }}|{{ 'x' | int(none) }}"}))
+    rapport.verifier(rendu == "nan|nan|None", "filtres int et float de HA : une valeur inconnue donne nan (« -- »)",
+                     f"rendu {rendu!r}")
+
+    async def demander(*agendas: str) -> Any:
+        jour = dt.date.today()
+        try:
+            reponse = await ha.post("/api/services/calendar/get_events?return_response", {
+                "entity_id": list(agendas), "start_date_time": f"{jour} 00:00:00",
+                "end_date_time": f"{jour + dt.timedelta(days=5)} 00:00:00"})
+        except Echec as exc:
+            return str(exc)
+        return sorted(reponse["service_response"])
+
+    autre = next((e for e, x in sorted((await ha.etats()).items())
+                  if e.startswith("calendar.") and e != AGENDA and x["state"] != "unavailable"), "")
+    rapport.verifier(await demander(AGENDA, autre) == sorted([AGENDA, autre]),
+                     f"contre-épreuve : {AGENDA} et {autre} répondent tous les deux", "un des deux manque")
+
+    panne = time.time()
+    await panne_de_l_agenda(ha, True)
+    try:
+        etat = await attendre_attribut(ha, AGENDA, None, "unavailable")
+        rapport.verifier(etat == "unavailable", f"{AGENDA} en panne : unavailable", f"état {etat!r}")
+        seul, deux = await demander(AGENDA), await demander(AGENDA, autre)
+        rapport.verifier(isinstance(seul, str), "get_events d'un agenda indisponible : HA refuse, aucune réponse",
+                         f"réponse {seul!r}")
+        rapport.info(f"réponse de HA pour l'agenda indisponible seul : {seul}")
+        rapport.verifier(deux == [autre], "avec un autre agenda : HA ne répond que pour l'autre", f"réponse {deux!r}")
+        vu, jours, detail = await jours_pousses(ha, panne, True)
+        rapport.verifier(vu and jours is None,
+                         "agenda muet : la poussée passe, les jours ne partent pas (la tablette garde les siens)", detail)
+        rdv = [t for t in await ha.traces("tab5_rdv_prochains", "script")
+               if horodatage((t.get("timestamp") or {}).get("start")) >= panne]
+        envois = [a["service"] for t in rdv for a in appels_de_trace(await ha.trace("tab5_rdv_prochains", t["run_id"], "script"))
+                  if a["service"].endswith("_tab5_maj_rdv_prochains")]
+        rapport.verifier(rdv != [] and envois == [], "agenda muet : les rendez-vous de la tablette ne sont pas effacés",
+                         f"{len(rdv)} passage(s), envois {envois}")
+    finally:
+        retour = time.time()
+        await panne_de_l_agenda(ha, False)
+    vu, jours, detail = await jours_pousses(ha, retour, False)
+    demain = (jours or "").split(";")[1:2]
+    rapport.verifier(vu and demain != [] and demain[0].split("|")[5] == "0",
+                     "agenda revenu : les jours repartent tout de suite, demain est travaillé", f"{detail}, demain = {demain}")
 
 
 async def attendre_attribut(ha: HA, entity_id: str, attribut: str | None, attendu: str,
@@ -2354,6 +2450,8 @@ async def scenario(args, rapport: Rapport) -> None:
                     ha, rapport, args.interface, client_id=CLIENT_ID,
                     entite_tablette=f"binary_sensor.{PREFIXE_ENTITES}_ha_api_status",
                     automatisation=ID_AUTOMATISATION, alias=ALIAS_AUTOMATISATION, modele=APPEL_TABLEAU)
+            # Agenda de travail en panne puis revenu : ses erreurs de HA sont voulues.
+            await verifier_agenda_muet(ha, rapport)
             # Réinstallation AVEC effacement (docs/troubleshooting.md), après le journal jugé :
             # les refus de clé qu'elle provoque y sont voulus. La tablette en ressort reconnectée.
             await reinstallation_effacee(ha, tablette, entry_id, cle, args, rapport)

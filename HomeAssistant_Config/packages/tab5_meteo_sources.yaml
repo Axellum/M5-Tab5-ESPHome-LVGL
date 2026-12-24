@@ -918,19 +918,20 @@ template:
             {%- from 'tab5_meteo.jinja' import tab5_meteo_effective -%}
             {{ (state_attr(tab5_meteo_effective(), 'supported_features') | int(0)) | bitwise_and(2) > 0 }}
           # Probabilités : capteurs Météo-France s'ils existent (même ville), sinon ce
-          # que donne l'entité effective. La neige ne sert qu'à l'icône flocon (≥ 5) :
-          # sans capteur, 100 si la condition du moment est neigeuse.
+          # que donne l'entité effective. Inconnu = none, jamais 0 (24/12/2026) : le popup
+          # Météo montre « -- », pas « Gel 0 % » chez qui n'a aucun capteur de gel. Neige
+          # sans capteur : 100 si la condition du moment est neigeuse (icône flocon, ≥ 5).
           uv: >-
             {%- from 'tab5_meteo.jinja' import tab5_meteo_effective -%}
             {% set e = tab5_meteo_effective() %}
             {% set u = state_attr('sensor.tab5_sources_meteo', 'mf_uv') or '' %}
-            {{ states(u) | int(0) if has_value(u) else state_attr(e, 'uv_index') | int(0) }}
-          gel: "{{ states(state_attr('sensor.tab5_sources_meteo', 'mf_gel') or '') | int(0) }}"
+            {{ states(u) | int(none) if has_value(u) else state_attr(e, 'uv_index') | int(none) }}
+          gel: "{{ states(state_attr('sensor.tab5_sources_meteo', 'mf_gel') or '') | int(none) }}"
           neige: >-
             {%- from 'tab5_meteo.jinja' import tab5_meteo_effective -%}
             {% set e = tab5_meteo_effective() %}
             {% set n = state_attr('sensor.tab5_sources_meteo', 'mf_neige') or '' %}
-            {{ states(n) | int(0) if has_value(n) else (100 if states(e) in ['snowy', 'snowy-rainy'] else 0) }}
+            {{ states(n) | int(none) if has_value(n) else (100 if states(e) in ['snowy', 'snowy-rainy'] else none) }}
 
   # ──────────────────────────────────────────────────────────────────────────
   # Page « Normale » du popup Météo (ADR-0087, 29/11/2026) : aujourd'hui face aux

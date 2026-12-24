@@ -6553,9 +6553,11 @@ actions:
                     tablette: "{{ repeat.item }}"
                 - &maj_clim
                   action: "esphome.{{ tablette }}_tab5_maj_clim"
+                  # nan = inconnue, « -- » à l'écran (comme les clims des tuiles) : 20 °C
+                  # s'affichait pour une clim qui ne donne pas sa température (24/12/2026).
                   data:
-                    target: "{{ state_attr(clim, 'temperature') | float(20) }}"
-                    current: "{{ state_attr(clim, 'current_temperature') | float(20) }}"
+                    target: "{{ state_attr(clim, 'temperature') | float('nan') }}"
+                    current: "{{ state_attr(clim, 'current_temperature') | float('nan') }}"
                     mode: "{{ states(clim) }}"
                     preset: "{{ state_attr(clim, 'preset_mode') | default('none', true) }}"
                     fan: "{{ state_attr(clim, 'fan_mode') | default('auto', true) }}"
