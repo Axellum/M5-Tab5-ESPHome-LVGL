@@ -12,9 +12,11 @@ vérifie sans conteneur ni tablette.
   chaîne « Zones masquées » attendue est celle que la tablette écrira ;
 - la tablette virtuelle porte le nom de la vraie (préfixe des actions des packages) ;
 - les fonctions pures de verifier_installation.py (clé, traces, horodatages)."""
+import json
 import os
 import re
 import sys
+from pathlib import Path
 
 import yaml
 from tests.commun import ChargeurSansBalises as _Chargeur, lire as _lire
@@ -37,6 +39,10 @@ def test_preparer_ecrit_une_installation_complete(tmp_path):
     for source in (preparer.HA_DIR / "packages").glob("*.yaml"):
         assert (sortie / "packages" / source.name).read_bytes() == source.read_bytes(), source.name
     assert (sortie / "custom_templates" / "tab5_calendar.jinja").exists()
+    # La fausse intégration Vigie : son domaine, et le fichier de panne que pose le vérificateur.
+    vigie = sortie / "custom_components" / "vigie"
+    assert json.loads((vigie / "manifest.json").read_text(encoding="utf-8"))["domain"] == "vigie"
+    assert f'PANNE = "{Path(verifier.PANNE_VIGIE).name}"' in (vigie / "__init__.py").read_text(encoding="utf-8")
     copie = sortie / "blueprints" / "automation" / preparer.CHEMIN_BLUEPRINT
     assert copie.read_bytes() == preparer.BLUEPRINT.read_bytes()
     assert (sortie / "automations.yaml").read_text(encoding="utf-8").strip() == "[]"

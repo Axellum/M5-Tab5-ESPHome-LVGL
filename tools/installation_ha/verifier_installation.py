@@ -53,7 +53,9 @@ matériel, comme un nouvel utilisateur, puis vérifier que tout marche.
       l'interface de HA du guide d'installation (captures_ha.py). En dernier, la mémoire
       des alertes lues (packages/tab5_alerts.yaml) après un plantage de HA (`docker
       kill`) puis un redémarrage propre, avec une contre-épreuve : une valeur posée sans
-      sauvegarde est bien perdue au plantage.
+      sauvegarde est bien perdue au plantage. Puis HA redémarré pendant que la source des
+      vigilances ne répond pas (verifier_source_pas_chargee, fausse intégration Vigie de
+      vigie_essai/) : niveau « unknown » pendant la coupure, l'alerte dès le retour.
 @contraintes Le mot de passe du compte est tiré au hasard ici et n'est jamais affiché ;
       la clé API est lue dans .storage par `docker exec` (fichiers de root dans le
       conteneur) et n'est jamais affichée non plus, seulement sa longueur.
@@ -174,6 +176,13 @@ MUETTES = {
     "DWD": DEDUITS_LISTES[("sensor.tab5_sources_meteo", "dwd")],
     "CAP Alerts": DEDUITS_LISTES[("sensor.tab5_sources_meteo", "cap")],
 }
+# HA redémarré pendant une coupure (24/12/2026) : fausse intégration Vigie (vigie_essai/, un
+# capteur, vent orange) qui refuse de se charger tant que ce fichier existe. HA réessaie
+# après 5, 10, 20, 40 puis 80 s (config_entries.py) : le retour se voit en 80 s au plus.
+CAPTEUR_VIGIE_ESSAI = "sensor.vigie_essai_niveau_maximal"
+PANNE_VIGIE = "/config/ci_vigie_en_panne"
+VENT_ORANGE = "|".join(["Orange"] + ["Vert"] * 10)
+ATTENTE_RETOUR_VIGIE = 150
 # Pluie dans l'heure par les services sans clé (rest_command.tab5_pluie), essayés pour de vrai
 # dans cet ordre (option de la liste, hôte appelé) : Vigie, la source d'un HA sans
 # Météo-France depuis le 24/11/2026 (ADR-0084), qui couvre le domicile par défaut d'un HA neuf
@@ -984,11 +993,12 @@ async def choisir_sources(ha: HA, rapport: Rapport) -> None:
                          f"valeur {valeur!r}")
 
 
-async def attendre_vigilance(ha: HA, globale: str, phenomenes: str, option: str) -> tuple[bool, str]:
-    """Attend (30 s au plus) que « Tab5 Weather warnings » dise ce niveau et ces 11 cases, lus dans
-    la source de cette option (« none » pour « None »). Rend (réussi, ce qui a été vu)."""
+async def attendre_vigilance(ha: HA, globale: str, phenomenes: str, option: str,
+                             delai: float = 30.0) -> tuple[bool, str]:
+    """Attend (`delai` au plus) que « Tab5 Weather warnings » dise ce niveau et ces 11 cases, lus
+    dans la source de cette option (« none » pour « None »). Rend (réussi, ce qui a été vu)."""
     source = "none" if option == "None" else option
-    fin = time.monotonic() + 30
+    fin = time.monotonic() + delai
     vu: tuple = (None, None, None)
     while time.monotonic() < fin:
         etat = (await ha.etats()).get("sensor.tab5_vigilance") or {}
@@ -2043,6 +2053,39 @@ async def verifier_alertes(ha: HA, rapport: Rapport) -> None:
     await verifier_abonnements(ha, lue, rapport)
 
 
+async def verifier_source_pas_chargee(ha: HA, rapport: Rapport) -> None:
+    """HA redémarré pendant que la source des vigilances ne répond pas : l'intégration n'est pas
+    chargée, integration_entities() n'en voit rien. Le niveau dit « unknown », pas « Vert », et
+    l'alerte revient avec la source sans que rien d'autre ne change
+    (tests/test_vigilance_redemarrage.py pour les cinq sources, sans HA)."""
+    async def panne(commande: str) -> None:
+        proc = await asyncio.create_subprocess_exec("docker", "exec", ha.conteneur, commande, PANNE_VIGIE)
+        if await proc.wait() != 0:
+            raise Echec(f"docker exec {commande} {PANNE_VIGIE} a échoué")
+
+    resultat = await ha.flux("/api/config/config_entries/flow", "vigie")
+    if not rapport.verifier(resultat.get("type") == "create_entry", "fausse intégration Vigie ajoutée",
+                            f"flux terminé en {resultat.get('type')!r} ({resultat.get('reason')!r})"):
+        return
+    await choisir(ha, LISTE_VIGILANCES, "Vigie")
+    ok, vu = await attendre_vigilance(ha, "Orange", VENT_ORANGE, "Vigie")
+    rapport.verifier(ok, "vigilance de la fausse intégration Vigie : Orange", vu)
+
+    await panne("touch")
+    await redemarrer_ha(ha, brutal=False)
+    # La liste des sources est recalculée quand HA a fini de démarrer : juger après.
+    await asyncio.sleep(10)
+    etat = (await ha.etats()).get(CAPTEUR_VIGIE_ESSAI) or {}
+    rapport.verifier(etat.get("state") == "unavailable" and (etat.get("attributes") or {}).get("restored") is True,
+                     "contre-épreuve : l'intégration en panne au démarrage n'est pas chargée",
+                     f"{CAPTEUR_VIGIE_ESSAI} = {etat!r}")
+    ok, vu = await attendre_vigilance(ha, "unknown", VIGILANCES_VERTES, "Vigie")
+    rapport.verifier(ok, "HA redémarré pendant la coupure : vigilance unknown, pas « Vert »", vu)
+    await panne("rm")
+    ok, vu = await attendre_vigilance(ha, "Orange", VENT_ORANGE, "Vigie", ATTENTE_RETOUR_VIGIE)
+    rapport.verifier(ok, "la source revenue toute seule, sa vigilance orange est lue", vu)
+
+
 def sources_affichees(attributs: dict) -> set[str]:
     return {str(a.get("s")) for a in attributs.get("affichees") or []}
 
@@ -2386,6 +2429,7 @@ async def scenario(args, rapport: Rapport) -> None:
             await reinstallation_effacee(ha, tablette, entry_id, cle, args, rapport)
             # En dernier : HA est tué puis redémarré (journal déjà jugé, captures faites).
             await verifier_alertes(ha, rapport)
+            await verifier_source_pas_chargee(ha, rapport)
     finally:
         await tablette.arreter()
 
