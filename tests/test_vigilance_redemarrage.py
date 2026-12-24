@@ -227,6 +227,25 @@ def test_changer_de_meteo_change_de_vigilance(source):
     assert maison(alerte + autre, reglage=(CHOIX_METEO, "")) == ORANGE
 
 
+@pytest.mark.parametrize("source", ["Vigie", "Météo-France", "MeteoAlarm"])
+def test_une_meteo_d_une_autre_integration_ne_change_pas_de_vigilance(source):
+    """Le lieu lu n'est plus le premier de la liste ; choisir la météo d'une autre intégration
+    (pour MeteoAlarm : n'importe laquelle, et l'effacer) le garde."""
+    if source == "MeteoAlarm":
+        vide, alerte = _meteoalarm("off"), _meteoalarm("on", **_alerte_meteoalarm())
+        autre = [Etat("binary_sensor.autre_region", "off", **vide[0].attributes)]
+    else:
+        vide, alerte, autre, _ = _deux_lieux(source)
+    maison = _Maison(source)
+    maison.autres = [Etat("weather.ailleurs", "sunny")]
+    assert maison(vide + autre) == VERT
+    assert maison(autre + alerte, recalculer=True) == ORANGE
+    assert maison(autre + alerte, reglage=(CHOIX_METEO, "weather.ailleurs")) == ORANGE
+    assert maison(autre + alerte, recalculer=True) == ORANGE
+    if source == "MeteoAlarm":
+        assert maison(autre + alerte, reglage=(CHOIX_METEO, "")) == ORANGE
+
+
 def test_meteoalarm_zone_choisie_puis_effacee():
     """Le capteur choisi à la main, puis le champ vidé : retour à la première zone."""
     premiere = _meteoalarm("on", **_alerte_meteoalarm())
