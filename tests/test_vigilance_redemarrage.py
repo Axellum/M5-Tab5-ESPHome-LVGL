@@ -365,6 +365,29 @@ def test_l_inconnu_reste_inconnu_avec_la_meteo_d_une_autre_integration():
     assert maison([], recalculer=True) == VERT
 
 
+def test_la_ville_sans_capteur_supprimee_de_ha():
+    """Le texte du choix est resté : l'alerte de la ville restante est lue."""
+    villes = _trois_villes()
+    maison = _maison_trois_villes(**{VOISINE: "Maison"})
+    assert maison(villes[VILLE] + villes[VOISINE], reglage=(CHOIX_METEO, f"weather.{VOISINE}")) == INCONNU
+    assert maison(villes[VILLE], recalculer=True) == ORANGE
+
+
+def test_le_message_sans_capteur_puis_une_autre_source_en_panne():
+    """« Pas de capteur » lu, puis Vigie choisie alors qu'elle ne répond pas : sa panne est dite après 24 h."""
+    jour = 24 * 60
+    maison = _maison_trois_villes(**{VOISINE: "Maison"})
+    maison([e for v in _trois_villes().values() for e in v], reglage=(CHOIX_METEO, f"weather.{VOISINE}"))
+    m = _tick(maison, _tick(maison, {}, 0), jour + 1)
+    m = _tick(maison, m, jour + 2, "lue", {"alert_id": m["affichees"][0]["i"]})
+    vigie = _Maison("Vigie")
+    assert vigie([], CAS["Vigie"][1]) == INCONNU
+    m = _tick(vigie, m, jour + 3)
+    assert _affichees(m) == []
+    m = _tick(vigie, m, 2 * jour + 4)
+    assert [a["t"].split(" depuis")[0] for a in m["affichees"]] == ["Vigilances : Vigie ne répond plus"]
+
+
 def test_le_message_sans_capteur_puis_une_vraie_panne():
     """« Pas de capteur » après 24 h ; lu, il ne cache pas la panne d'une autre ville, datée de
     son vrai début."""

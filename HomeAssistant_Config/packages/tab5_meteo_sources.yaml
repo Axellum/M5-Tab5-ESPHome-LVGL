@@ -371,7 +371,8 @@ template:
         {%- else -%}
           {%- set avant = state_attr('sensor.tab5_sources_meteo', 'mf_vigilance') -%}
           {%- set l = ([avant] if vigilance_gardee and avant in ns.v else []) + ns.v -%}
-          {%- if vigilance_gardee and state_attr('sensor.tab5_sources_meteo', 'mf_sans_vigilance')
+          {#- `choix in meteos` : pas pour une ville supprimée de HA, dont le choix est resté. -#}
+          {%- if vigilance_gardee and choix in meteos and state_attr('sensor.tab5_sources_meteo', 'mf_sans_vigilance')
                 and (mf_meteos or non_chargees.get('meteo_france')) -%}
             {{ dict(ns.d, sans_vigilance=true) }}
           {%- else -%}
@@ -944,11 +945,12 @@ template:
             {% endif %}
           # « none » pour « None » (« Aucune » avant le 24/10/2026) : un rendu « None »
           # serait relu par HA comme le None de Python.
-          # Capteur lu, pour Météo-France : « » si aucun. tab5_alertes.jinja ne garde pas dans le
+          # Capteur lu, pour Météo-France : « » si aucun ; sinon le nom de la source. tab5_alertes.jinja ne garde pas dans le
           # doute une vigilance lue sur un autre capteur, donc celle d'une autre ville.
           capteur: >-
             {{ (state_attr('sensor.tab5_sources_meteo', 'mf_vigilance') or '')
-               if states('input_select.tab5_source_vigilance') == 'Météo-France' else '' }}
+               if states('input_select.tab5_source_vigilance') == 'Météo-France'
+               else states('input_select.tab5_source_vigilance') }}
           source: >-
             {%- set s = states('input_select.tab5_source_vigilance') -%}
             {{ 'none' if s in ['None', 'Aucune'] else s }}
