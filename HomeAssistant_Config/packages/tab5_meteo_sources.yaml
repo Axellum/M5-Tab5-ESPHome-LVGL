@@ -322,8 +322,14 @@ template:
       # français. Gel et neige, deux pourcentages sans autre signe, n'ont que leur nom : dans
       # une autre langue, ils se choisissent dans le blueprint.
       # Une entité pas chargée ne sert qu'à la vigilance : sa pluie dirait « temps sec » là où
-      # une autre source répond. La vigilance : la ville choisie, chargée ou non, puis celle
-      # lue avant, puis la première.
+      # une autre source répond.
+      # La vigilance, quand une ville de Météo-France est choisie (chargée ou non) : son
+      # capteur, sinon celui de son département, sinon aucun, et le niveau est « unknown »
+      # (`sans_vigilance`) : jamais celui d'un autre département. HA ne crée qu'un capteur par
+      # département, sur l'appareil d'une seule ville ; le département se lit dans le titre des
+      # deux entrées, « Ville - Région (NN) - FR » (config_flow.py et meteofrance_api, lus le
+      # 25/12/2026). Titre renommé ou ville hors de France : pas sûr, donc aucun.
+      # Sans ville de Météo-France choisie : le capteur lu avant, puis le premier.
       # [AI-WARNING] Seulement dans l'intégration `meteo_france` : celle de Vigie a des
       # capteurs au même format (« Prochaine pluie », « Vigilance météo ») et d'autres aux
       # mêmes options (« Vigilance demain »).
@@ -348,10 +354,24 @@ template:
             {%- set ns.d = dict(ns.d, **{role: e}) -%}
           {%- endif -%}
         {%- endfor -%}
-        {%- set choisie = ns.v | select('in', device_entities(device_id(choix)) if choix in meteos else []) | list -%}
-        {%- set avant = state_attr('sensor.tab5_sources_meteo', 'mf_vigilance') -%}
-        {%- set l = choisie + ([avant] if vigilance_gardee and avant in ns.v else []) + ns.v -%}
-        {{ dict(ns.d, vigilance=l[0]) if l else ns.d }}
+        {%- if choix in mf_meteos + non_chargees.get('meteo_france', []) -%}
+          {%- set titre = "[(]([0-9AB]+)[)] - FR$" -%}
+          {%- set entree = config_entry_id(choix) -%}
+          {%- set dep = (config_entry_attr(entree, 'title') or '') | regex_findall(titre) if entree else [] -%}
+          {%- set du_dep = namespace(l=[]) -%}
+          {%- for e in ns.v if dep -%}
+            {%- set entree = config_entry_id(e) -%}
+            {%- if entree and (config_entry_attr(entree, 'title') or '') | regex_findall(titre) == dep -%}
+              {%- set du_dep.l = du_dep.l + [e] -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {%- set l = (ns.v | select('in', device_entities(device_id(choix))) | list) + du_dep.l -%}
+          {{ dict(ns.d, vigilance=l[0]) if l else dict(ns.d, sans_vigilance=true) }}
+        {%- else -%}
+          {%- set avant = state_attr('sensor.tab5_sources_meteo', 'mf_vigilance') -%}
+          {%- set l = ([avant] if vigilance_gardee and avant in ns.v else []) + ns.v -%}
+          {{ dict(ns.d, vigilance=l[0]) if l else ns.d }}
+        {%- endif -%}
       # Sans intégration Météo-France, une entité météo et ses capteurs nommés comme
       # elle (weather.<ville>, sensor.<ville>_next_rain…) : ceux du test « HA neuf ».
       meme_nom: "{{ 'sensor.' ~ meteo.split('.', 1)[1] if meteo else '' }}"
@@ -456,8 +476,12 @@ template:
                or (meme_nom ~ '_next_rain' if meme_nom and expand(meme_nom ~ '_next_rain') | count > 0 else '') }}
           mf_vigilance: >-
             {{ (force.vigilance if force_vigilance == 'meteo_france' else '') or mf_trouves.get('vigilance')
-               or (states.sensor | map(attribute='entity_id') | select('match', 'sensor[.].*_weather_alert$')
+               or ('' if mf_trouves.get('sans_vigilance') else
+                   states.sensor | map(attribute='entity_id') | select('match', 'sensor[.].*_weather_alert$')
                    | first | default('')) }}
+          # Ville de Météo-France choisie sans capteur de vigilance sûr : le niveau est
+          # « unknown », pas « Vert ».
+          mf_sans_vigilance: "{{ mf_trouves.get('sans_vigilance', false) }}"
           mf_uv: >-
             {{ force.uv or mf_trouves.get('uv')
                or (meme_nom ~ '_uv' if meme_nom and expand(meme_nom ~ '_uv') | count > 0 else '') }}
@@ -828,7 +852,8 @@ template:
         # CAP Alerts : pareil, dans la macro. MeteoAlarm (binary_sensor.py et coordinator.py
         # de HA 2026.12.3) : indisponible dès qu'une lecture échoue, « off » sans alerte ;
         # avant 2026.12, il gardait son dernier état pendant la coupure.
-        # [AI-WARNING] « unknown » pour une source MUETTE seulement, jamais pour « pas
+        # [AI-WARNING] « unknown » pour une source MUETTE seulement (ou une ville de
+        # Météo-France choisie dont le département n'est pas sûr), jamais pour « pas
         # d'alerte » ni pour une source sans entité : tab5_alertes.jinja garde alors 24 h une
         # vigilance finie, puis dit que la source ne répond plus
         # (tests/test_vigilance_sources_muettes.py).
@@ -840,7 +865,9 @@ template:
             {% set mots = {'green': 'Vert', 'yellow': 'Jaune', 'red': 'Rouge',
                            'vert': 'Vert', 'jaune': 'Jaune', 'orange': 'Orange', 'rouge': 'Rouge'} %}
             {% set v = states(ent) | lower if ent else 'vert' %}
-            {% if v in mots %}
+            {% if not ent and state_attr('sensor.tab5_sources_meteo', 'mf_sans_vigilance') %}
+              unknown
+            {% elif v in mots %}
               {{ mots[v] }}
             {% else %}
               {% set ns = namespace(l=[]) %}
@@ -911,6 +938,11 @@ template:
             {% endif %}
           # « none » pour « None » (« Aucune » avant le 24/10/2026) : un rendu « None »
           # serait relu par HA comme le None de Python.
+          # Capteur lu, pour Météo-France : « » si aucun. tab5_alertes.jinja ne garde pas dans le
+          # doute une vigilance lue sur un autre capteur, donc celle d'une autre ville.
+          capteur: >-
+            {{ (state_attr('sensor.tab5_sources_meteo', 'mf_vigilance') or '')
+               if states('input_select.tab5_source_vigilance') == 'Météo-France' else '' }}
           source: >-
             {%- set s = states('input_select.tab5_source_vigilance') -%}
             {{ 'none' if s in ['None', 'Aucune'] else s }}

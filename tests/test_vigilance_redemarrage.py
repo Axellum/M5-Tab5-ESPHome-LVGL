@@ -14,6 +14,8 @@ capacités (options), sa classe, son unité et son nom ; ni attribution, ni autr
 entité supprimée ou désactivée n'a pas d'état. Le capteur à déclencheurs retrouve ses attributs
 d'avant (components/template/trigger_entity.py) et se recalcule quand HA a fini de démarrer.
 Lieux, entités et textes inventés."""
+from itertools import permutations
+
 import pytest
 
 from tests import test_alertes_ha as alertes
@@ -26,6 +28,7 @@ from tests.test_vigilance_vigie import AUTRE_LIEU, LIEU, _attributs, _lieu
 
 GARDES = ("options", "device_class", "unit_of_measurement", "friendly_name", "supported_features", "state_class")
 AUTRE_VILLE = "autre_ville"
+VOISINE = "bourg_voisin"
 CHOIX_METEO, CHOIX_VIGILANCE = "input_text.tab5_meteo_previsions", "input_text.tab5_meteo_vigilance"
 DOMAINES = {"MeteoAlarm": "meteoalarm", "DWD": "dwd_weather_warnings", "CAP Alerts": "cap_alerts",
             "Vigie": "vigie", "Météo-France": "meteo_france"}
@@ -56,6 +59,7 @@ class _Maison:
         self.reglages = [Etat(LISTE, source), Etat("input_select.tab5_source_pluie", "Vigie"),
                          Etat("input_text.tab5_meteo_previsions", "")]
         self.autres = []
+        self.titres = {}  # {ville: titre de son entrée}, une entrée par ville de Météo-France
 
     def __call__(self, chargees, pas_chargees=(), recalculer=False, reglage=None):
         """(niveau, cases) quand HA a `chargees` et connaît `pas_chargees` sans les avoir
@@ -71,13 +75,15 @@ class _Maison:
         ids = [e.entity_id for e in chargees]
         entrees = dict.fromkeys(ids + [e.entity_id for e in pas_chargees], "entree")
         entrees.update({e.entity_id: "autre" for e in self.autres})
+        entrees.update({e: ville for ville in self.titres for e in entrees if ville in e})
         env = _environnement(etats)
         env.globals.update(
             is_state=lambda e, valeur: etats(e) == valeur,
             integration_entities=lambda d: ids if d == self.domaine else [],
-            config_entry_id=entrees.get, config_entry_attr=_config_entry_attr({"entree": self.domaine, "autre": "mqtt"}),
+            config_entry_id=entrees.get, config_entry_attr=_config_entry_attr(
+                {"entree": self.domaine, "autre": "mqtt", **dict.fromkeys(self.titres, self.domaine)}, self.titres),
             # Un appareil par lieu de Vigie, dont le nom est dans l'identifiant de ses entités.
-            device_id=lambda e: next((lieu for lieu in (LIEU, AUTRE_LIEU, VILLE, AUTRE_VILLE) if lieu in (e or "")), None),
+            device_id=lambda e: next((lieu for lieu in (LIEU, AUTRE_LIEU, VILLE, AUTRE_VILLE, VOISINE) if lieu in (e or "")), None),
             device_entities=lambda d: [e for e in entrees if d and d in e],
             expand=lambda e: [etats[x] for x in ([e] if isinstance(e, str) else e) if etats[x]])
         blocs = _paquet("tab5_meteo_sources.yaml")["template"]
@@ -244,6 +250,95 @@ def test_une_meteo_d_une_autre_integration_ne_change_pas_de_vigilance(source):
     assert maison(autre + alerte, recalculer=True) == ORANGE
     if source == "MeteoAlarm":
         assert maison(autre + alerte, reglage=(CHOIX_METEO, "")) == ORANGE
+
+
+# Trois villes de Météo-France : la première a le capteur de son département, la voisine est du
+# même département et n'en a pas (HA n'en crée qu'un par département), l'autre est ailleurs.
+TITRES = {VILLE: "Ville Test - Région Test (98) - FR", VOISINE: "Bourg Voisin - Région Test (98) - FR",
+          AUTRE_VILLE: "Autre Ville - Autre Région (97) - FR"}
+
+
+def _trois_villes(niveau="orange"):
+    return {VILLE: _mf("fr", niveau, **({PHENOMENES[0]: "Orange"} if niveau == "orange" else {})),
+            VOISINE: [Etat(f"weather.{VOISINE}", "sunny")],
+            AUTRE_VILLE: _entites_mf(NOMS["fr"], "green", ville=AUTRE_VILLE)}
+
+
+def _maison_trois_villes(**titres):
+    maison = _Maison("Météo-France")
+    maison.titres = {**TITRES, **titres}
+    return maison
+
+
+@pytest.mark.parametrize("ordre", list(permutations(TITRES)), ids="-".join)
+def test_ville_sans_capteur_celui_de_son_departement(ordre):
+    """On lit l'autre département, puis on choisit la voisine : la vigilance du sien, quel que
+    soit l'ordre de chargement, et encore après un recalcul ou pendant une coupure."""
+    villes = _trois_villes()
+    toutes = [e for v in ordre for e in villes[v]]
+    maison = _maison_trois_villes()
+    assert maison(toutes, reglage=(CHOIX_METEO, f"weather.{AUTRE_VILLE}")) == VERT
+    assert maison(toutes, reglage=(CHOIX_METEO, f"weather.{VOISINE}")) == ORANGE
+    assert maison(toutes, recalculer=True) == ORANGE
+    reste = [e for e in toutes if e not in villes[VILLE]]
+    assert maison(reste, villes[VILLE], recalculer=True) == INCONNU
+    assert maison(toutes) == ORANGE
+    assert maison([], toutes, recalculer=True) == INCONNU
+    assert maison(toutes) == ORANGE
+
+
+@pytest.mark.parametrize("ordre", list(permutations(TITRES)), ids="-".join)
+@pytest.mark.parametrize("titres", [{VOISINE: "Maison"}, {VILLE: "Maison"}, {VOISINE: "Bourg - Quebec - CA"},
+                                    {VILLE: "Maison (1)", VOISINE: "Maison (1)"}],
+                         ids=["voisine renommée", "ville renommée", "hors de France", "numéros"])
+def test_ville_sans_capteur_departement_pas_sur(ordre, titres):
+    """Département pas sûr : « unknown », ni l'ancienne ville, ni « Vert »."""
+    villes = _trois_villes()
+    toutes = [e for v in ordre for e in villes[v]]
+    maison = _maison_trois_villes(**titres)
+    assert maison(toutes, reglage=(CHOIX_METEO, f"weather.{AUTRE_VILLE}")) == VERT
+    assert maison(toutes, reglage=(CHOIX_METEO, f"weather.{VOISINE}")) == INCONNU
+    assert maison(toutes, recalculer=True) == INCONNU
+    # Le capteur choisi à la main prime ; une ville qui a le sien n'a pas besoin du titre.
+    capteur = next(e.entity_id for e in villes[VILLE] if e.attributes.get("options"))
+    assert maison(toutes, reglage=(CHOIX_VIGILANCE, capteur)) == ORANGE
+    assert maison(toutes, reglage=(CHOIX_VIGILANCE, "")) == INCONNU
+    assert maison(toutes, reglage=(CHOIX_METEO, f"weather.{VILLE}")) == ORANGE
+
+
+@pytest.mark.parametrize("coupure", [False, True], ids=["pas de capteur sûr", "capteur du département en panne"])
+def test_la_carte_centrale_ne_garde_pas_l_alerte_de_l_ancienne_ville(coupure):
+    """L'autre ville est en rouge à l'écran ; on choisit la voisine, dont le niveau est inconnu :
+    l'alerte de l'autre s'en va tout de suite, sans fausse panne de la source. Celle du
+    capteur lu, elle, reste pendant une coupure."""
+    villes = _trois_villes()
+    villes[AUTRE_VILLE] = _entites_mf(NOMS["fr"], "red", {PHENOMENES[0]: "Rouge"}, ville=AUTRE_VILLE)
+    maison = _maison_trois_villes(**({} if coupure else {VOISINE: "Maison"}))
+    en_panne = villes[VILLE] if coupure else []
+    chargees = [e for v in villes.values() for e in v if e not in en_panne]
+    assert maison(chargees, en_panne, reglage=(CHOIX_METEO, f"weather.{AUTRE_VILLE}"))[0] == "Rouge"
+    m = _tick(maison, {}, 0)
+    assert _affichees(m) == ["meteo:vigilance#1"]
+    # Une coupure du capteur lu : l'alerte reste.
+    reste = [e for e in chargees if e not in villes[AUTRE_VILLE]]
+    assert maison(reste, [*en_panne, *villes[AUTRE_VILLE]], recalculer=True) == INCONNU
+    m = _tick(maison, m, 1)
+    assert _affichees(m) == ["meteo:vigilance#1"]
+    # L'autre ville choisie, inconnue elle aussi.
+    assert maison(chargees, en_panne, reglage=(CHOIX_METEO, f"weather.{VOISINE}")) == INCONNU
+    for minute in range(2, 12):
+        m = _tick(maison, m, minute)
+        assert _affichees(m) == [], minute
+    assert "meteo:vigilance" not in m["suivi"]
+
+
+def test_ville_sans_aucun_capteur_de_vigilance():
+    """Aucun capteur dans l'intégration (le seul supprimé) : « unknown » pour la ville choisie, même si un
+    capteur d'une autre intégration porte un nom semblable."""
+    maison = _maison_trois_villes()
+    maison.autres = [Etat("sensor.jardin_weather_alert", "Vert")]
+    voisine = _trois_villes()[VOISINE]
+    assert maison(voisine, reglage=(CHOIX_METEO, f"weather.{VOISINE}")) == INCONNU
 
 
 def test_meteoalarm_zone_choisie_puis_effacee():
