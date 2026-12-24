@@ -181,6 +181,7 @@ MUETTES = {
 # après 5, 10, 20, 40 puis 80 s (config_entries.py) : le retour se voit en 80 s au plus.
 CAPTEUR_VIGIE_ESSAI = "sensor.vigie_essai_niveau_maximal"
 PANNE_VIGIE = "/config/ci_vigie_en_panne"
+DONNEES_TEST = "/config/packages/ci_donnees_test.yaml"
 VENT_ORANGE = "|".join(["Orange"] + ["Vert"] * 10)
 ATTENTE_RETOUR_VIGIE = 150
 # Pluie dans l'heure par les services sans clé (rest_command.tab5_pluie), essayés pour de vrai
@@ -2057,11 +2058,13 @@ async def verifier_source_pas_chargee(ha: HA, rapport: Rapport) -> None:
     """HA redémarré pendant que la source des vigilances ne répond pas : l'intégration n'est pas
     chargée, integration_entities() n'en voit rien. Le niveau dit « unknown », pas « Vert », et
     l'alerte revient avec la source sans que rien d'autre ne change
-    (tests/test_vigilance_redemarrage.py pour les cinq sources, sans HA)."""
-    async def panne(commande: str) -> None:
-        proc = await asyncio.create_subprocess_exec("docker", "exec", ha.conteneur, commande, PANNE_VIGIE)
+    (tests/test_vigilance_redemarrage.py pour les cinq sources, sans HA). Les données de test
+    partent au redémarrage : reconnu à ses attributs, leur faux capteur Vigie répondait à la
+    place de l'intégration, « Orange » là où un vrai HA disait « Vert » (vu le 24/12/2026)."""
+    async def dans_ha(commande: str, fichier: str) -> None:
+        proc = await asyncio.create_subprocess_exec("docker", "exec", ha.conteneur, commande, fichier)
         if await proc.wait() != 0:
-            raise Echec(f"docker exec {commande} {PANNE_VIGIE} a échoué")
+            raise Echec(f"docker exec {commande} {fichier} a échoué")
 
     resultat = await ha.flux("/api/config/config_entries/flow", "vigie")
     if not rapport.verifier(resultat.get("type") == "create_entry", "fausse intégration Vigie ajoutée",
@@ -2071,7 +2074,8 @@ async def verifier_source_pas_chargee(ha: HA, rapport: Rapport) -> None:
     ok, vu = await attendre_vigilance(ha, "Orange", VENT_ORANGE, "Vigie")
     rapport.verifier(ok, "vigilance de la fausse intégration Vigie : Orange", vu)
 
-    await panne("touch")
+    await dans_ha("touch", PANNE_VIGIE)
+    await dans_ha("rm", DONNEES_TEST)
     await redemarrer_ha(ha, brutal=False)
     # La liste des sources est recalculée quand HA a fini de démarrer : juger après.
     await asyncio.sleep(10)
@@ -2081,7 +2085,7 @@ async def verifier_source_pas_chargee(ha: HA, rapport: Rapport) -> None:
                      f"{CAPTEUR_VIGIE_ESSAI} = {etat!r}")
     ok, vu = await attendre_vigilance(ha, "unknown", VIGILANCES_VERTES, "Vigie")
     rapport.verifier(ok, "HA redémarré pendant la coupure : vigilance unknown, pas « Vert »", vu)
-    await panne("rm")
+    await dans_ha("rm", PANNE_VIGIE)
     ok, vu = await attendre_vigilance(ha, "Orange", VENT_ORANGE, "Vigie", ATTENTE_RETOUR_VIGIE)
     rapport.verifier(ok, "la source revenue toute seule, sa vigilance orange est lue", vu)
 

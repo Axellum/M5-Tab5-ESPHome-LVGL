@@ -43,6 +43,8 @@ def test_preparer_ecrit_une_installation_complete(tmp_path):
     vigie = sortie / "custom_components" / "vigie"
     assert json.loads((vigie / "manifest.json").read_text(encoding="utf-8"))["domain"] == "vigie"
     assert f'PANNE = "{Path(verifier.PANNE_VIGIE).name}"' in (vigie / "__init__.py").read_text(encoding="utf-8")
+    # Le package que le vérificateur retire avant ce redémarrage.
+    assert f"/config/{(sortie / 'packages' / 'ci_donnees_test.yaml').relative_to(sortie).as_posix()}" == verifier.DONNEES_TEST
     copie = sortie / "blueprints" / "automation" / preparer.CHEMIN_BLUEPRINT
     assert copie.read_bytes() == preparer.BLUEPRINT.read_bytes()
     assert (sortie / "automations.yaml").read_text(encoding="utf-8").strip() == "[]"
