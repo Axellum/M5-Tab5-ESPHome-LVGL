@@ -159,14 +159,18 @@
   {%- for id, p in prev.items() if id not in actives and p is mapping -%}
     {%- set vigilance = id == 'meteo:vigilance' -%}
     {%- set doute = p.get('u', 0) | int(0) or maintenant -%}
-    {%- if id in incertains and (not vigilance or en_grace or maintenant - doute < TAB5_DOUTE_S) -%}
+    {#- Vigilance dont la fin avait commencé (la source a dit « Vert », puis s'est tue) : pas de
+        doute, sinon la suivante, identique, passerait pour déjà lue au retour de la source. -#}
+    {%- set finissait = vigilance and (p.f | int(0)) > 0 -%}
+    {%- if id in incertains and not finissait
+          and (not vigilance or en_grace or maintenant - doute < TAB5_DOUTE_S) -%}
       {#- Source indisponible ou inconnue : on ne sait pas, rien ne change (la vigilance note
           depuis quand, jusqu'à ce que la source réponde). -#}
       {%- set ns.suivi = dict(ns.suivi, **{id: dict(p, u=doute) if vigilance else p}) -%}
     {%- else -%}
       {#- Le doute a trop duré : terminée tout de suite, le délai de fin est passé depuis longtemps. -#}
       {%- set fin = p.f | int(0) if (p.f | int(0)) > 0 else maintenant -%}
-      {%- set attente = 0 if id in incertains else 3600 if id in absents else delai -%}
+      {%- set attente = 0 if id in incertains and not finissait else 3600 if id in absents else delai -%}
       {%- if not en_grace and maintenant - fin >= attente -%}
         {#- Vraie fin : oubliée, et sa révision lue avec elle. -#}
         {%- set h = namespace(l=[]) -%}
@@ -364,8 +368,8 @@
   {#- Source des vigilances muette (« unknown ») depuis TAB5_DOUTE_S : rien d'autre ne le dit
       à l'écran, dont la date et les icônes sont celles d'un jour sans vigilance. « Depuis » :
       le début du doute de la vigilance suivie ou l'heure déjà dite, qu'un redémarrage de HA
-      ne remet pas à zéro (last_changed, si). 15 min d'attente après un démarrage, comme la
-      grâce. Pas pour qui ne s'est pas abonné aux vigilances. -#}
+      ne remet pas à zéro ; sans l'une ni l'autre, last_changed, qu'il remet à zéro. 15 min
+      d'attente après un démarrage, comme la grâce. Pas pour qui ne s'est pas abonné aux vigilances. -#}
   {%- set muette = suivi.get('ha:vigilance_muette') if suivi.get('ha:vigilance_muette') is mapping else {} -%}
   {%- set abonne = states('input_select.tab5_alertes_vigilance') not in ['None', 'Aucune'] -%}
   {%- if v == 'unknown' and abonne and states['sensor.tab5_vigilance'] is not none -%}
