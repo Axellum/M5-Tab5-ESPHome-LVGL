@@ -14,6 +14,7 @@ capacités (options), sa classe, son unité et son nom ; ni attribution, ni autr
 entité supprimée ou désactivée n'a pas d'état. Le capteur à déclencheurs retrouve ses attributs
 d'avant (components/template/trigger_entity.py) et se recalcule quand HA a fini de démarrer.
 Lieux, entités et textes inventés."""
+import datetime as dt
 from itertools import permutations
 
 import pytest
@@ -332,6 +333,62 @@ def test_la_carte_centrale_ne_garde_pas_l_alerte_de_l_ancienne_ville(coupure):
     assert "meteo:vigilance" not in m["suivi"]
 
 
+def test_alerte_lue_puis_la_meme_dans_une_autre_ville():
+    """Vent orange dans les deux départements : lue pour l'un, l'alerte de l'autre s'affiche quand même.
+    Pas pour la voisine, qui lit le même capteur."""
+    villes = _trois_villes()
+    villes[AUTRE_VILLE] = _entites_mf(NOMS["fr"], "orange", {PHENOMENES[0]: "Orange"}, ville=AUTRE_VILLE)
+    toutes = [e for v in villes.values() for e in v]
+    maison = _maison_trois_villes()
+    maison(toutes, reglage=(CHOIX_METEO, f"weather.{VILLE}"))
+    m = _tick(maison, {}, 0)
+    m = _tick(maison, m, 1, "lue", {"alert_id": "meteo:vigilance#1"})
+    assert _affichees(m) == []
+    maison(toutes, reglage=(CHOIX_METEO, f"weather.{VOISINE}"))
+    m = _tick(maison, m, 2)
+    assert _affichees(m) == []
+    maison(toutes, reglage=(CHOIX_METEO, f"weather.{AUTRE_VILLE}"))
+    assert _affichees(_tick(maison, m, 3)) == ["meteo:vigilance#2"]
+
+
+def test_l_inconnu_reste_inconnu_avec_la_meteo_d_une_autre_integration():
+    toutes = [e for v in _trois_villes().values() for e in v]
+    maison = _maison_trois_villes(**{VOISINE: "Maison"})
+    maison.autres = [Etat("weather.ailleurs", "sunny")]
+    assert maison(toutes, reglage=(CHOIX_METEO, f"weather.{VOISINE}")) == INCONNU
+    assert maison(toutes, reglage=(CHOIX_METEO, "weather.ailleurs")) == INCONNU
+    assert maison(toutes, recalculer=True) == INCONNU
+    # Le choix effacé remet à plat ; l'intégration supprimée, plus de doute.
+    assert maison(toutes, reglage=(CHOIX_METEO, "")) == ORANGE
+    assert maison(toutes, reglage=(CHOIX_METEO, f"weather.{VOISINE}")) == INCONNU
+    assert maison(toutes, reglage=(CHOIX_METEO, "weather.ailleurs")) == INCONNU
+    assert maison([], recalculer=True) == VERT
+
+
+def test_le_message_sans_capteur_puis_une_vraie_panne():
+    """« Pas de capteur » après 24 h ; lu, il ne cache pas la panne d'une autre ville, datée de
+    son vrai début."""
+    villes = _trois_villes()
+    toutes = [e for v in villes.values() for e in v]
+    maison = _maison_trois_villes(**{VOISINE: "Maison"})
+    maison(toutes, reglage=(CHOIX_METEO, f"weather.{VOISINE}"))
+    jour = 24 * 60
+    m = _tick(maison, _tick(maison, {}, 0), jour + 1)
+    assert [a["t"] for a in m["affichees"]] == ["Vigilances : pas de capteur pour la ville choisie"]
+    m = _tick(maison, m, jour + 2, "lue", {"alert_id": m["affichees"][0]["i"]})
+    assert _affichees(m) == []
+    # La ville choisie a un capteur, en panne à ce moment-là : pas de message avant 24 h.
+    reste = [e for e in toutes if e not in villes[VILLE]]
+    maison(reste, villes[VILLE], reglage=(CHOIX_METEO, f"weather.{VILLE}"))
+    for minute in (jour + 3, jour + 60):
+        m = _tick(maison, m, minute)
+        assert _affichees(m) == [], minute
+    m = _tick(maison, m, 2 * jour + 4)
+    debut = dt.datetime.fromtimestamp(alertes.T0 + 60 * (jour + 3), alertes.PARIS)
+    assert [a["t"] for a in m["affichees"]] == [
+        f"Vigilances : Météo-France ne répond plus depuis le {debut:%d/%m} à {debut.hour} h {debut:%M}"]
+
+
 def test_ville_sans_aucun_capteur_de_vigilance():
     """Aucun capteur dans l'intégration (le seul supprimé) : « unknown » pour la ville choisie, même si un
     capteur d'une autre intégration porte un nom semblable."""
@@ -379,8 +436,14 @@ def test_la_liste_est_aussi_recalculee_tous_les_quarts_d_heure():
 # ─── De bout en bout, avec les alertes de la carte centrale ──────────────────────
 
 def _tick(maison, memoire, minute, evenement="tick", data=None):
+    """Une minute de « Tab5 Alerts » ; `last_updated` suit le niveau et les attributs, comme HA."""
     v = maison.vigilance
-    s = alertes.sources([alertes.Etat("sensor.tab5_vigilance", v.state, v.attributes)], memoire.get("suivi", {}))
+    if (v.state, v.attributes) != getattr(maison, "ecrit", None):
+        maison.ecrit, maison.depuis = (v.state, v.attributes), minute
+    t = alertes.T0 + 60 * minute
+    depuis = dt.datetime.fromtimestamp(alertes.T0 + 60 * maison.depuis, dt.timezone.utc)
+    s = alertes.sources([alertes.Etat("sensor.tab5_vigilance", v.state, v.attributes, depuis=depuis)],
+                        memoire.get("suivi", {}), maintenant=t)
     return alertes.logique(memoire, s, evenement, alertes.T0 + 60 * minute, data=data)
 
 

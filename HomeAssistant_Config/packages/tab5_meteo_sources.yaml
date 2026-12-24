@@ -329,7 +329,8 @@ template:
       # département, sur l'appareil d'une seule ville ; le département se lit dans le titre des
       # deux entrées, « Ville - Région (NN) - FR » (config_flow.py et meteofrance_api, lus le
       # 25/12/2026). Titre renommé ou ville hors de France : pas sûr, donc aucun.
-      # Sans ville de Météo-France choisie : le capteur lu avant, puis le premier.
+      # Sans ville de Météo-France choisie : ce qui était lu avant (même « aucun »), puis le
+      # premier capteur.
       # [AI-WARNING] Seulement dans l'intégration `meteo_france` : celle de Vigie a des
       # capteurs au même format (« Prochaine pluie », « Vigilance météo ») et d'autres aux
       # mêmes options (« Vigilance demain »).
@@ -370,7 +371,12 @@ template:
         {%- else -%}
           {%- set avant = state_attr('sensor.tab5_sources_meteo', 'mf_vigilance') -%}
           {%- set l = ([avant] if vigilance_gardee and avant in ns.v else []) + ns.v -%}
-          {{ dict(ns.d, vigilance=l[0]) if l else ns.d }}
+          {%- if vigilance_gardee and state_attr('sensor.tab5_sources_meteo', 'mf_sans_vigilance')
+                and (mf_meteos or non_chargees.get('meteo_france')) -%}
+            {{ dict(ns.d, sans_vigilance=true) }}
+          {%- else -%}
+            {{ dict(ns.d, vigilance=l[0]) if l else ns.d }}
+          {%- endif -%}
         {%- endif -%}
       # Sans intégration Météo-France, une entité météo et ses capteurs nommés comme
       # elle (weather.<ville>, sensor.<ville>_next_rain…) : ceux du test « HA neuf ».
