@@ -566,29 +566,104 @@ def test_la_tablette_virtuelle_porte_le_modele_de_la_vraie():
     assert modele == "tab5-ha-hmi"
 
 
+# La garde « tablette connectée » (custom_templates/tab5_tablette.jinja, HA-7) : une tablette
+# (tab5_connectee), ou l'écran `appareil` qu'on sert (tab5_pret, plusieurs écrans, 25/10/2026).
+# Le modèle doit FINIR par cette seule comparaison : « garde or vrai » n'en est pas une.
+_GARDE = re.compile(r"\{\{\s*(tab5_connectee\(\)|tab5_pret\(appareil \| default\(''\)\)) == 'oui'\s*\}\}\s*$")
+_POUSSEE = "_tab5_maj_"
+# Scripts qui répondent à une demande de la tablette : seul le blueprint les lance, sur son
+# événement, avec son préfixe ; « les événements de la tablette prouvent d'eux-mêmes qu'elle
+# est là » (condition du blueprint). Pas de garde, mais aucun autre appelant.
+_REPONSES = {"tab5_energie": "energie", "tab5_historique": "historique"}
+
+
+def _est_garde(etape):
+    return isinstance(etape, dict) and etape.get("condition") == "template" and etape.get("enabled", True) is True \
+        and _GARDE.search(str(etape.get("value_template"))) is not None
+
+
+def _poussees(noeud, garde=False):
+    """Chaque action de la tablette d'une séquence : (action, gardée ?, étape). Gardée = une
+    condition « tablette connectée » la précède dans sa liste d'étapes ou dans celle d'un
+    parent ; une garde au fond d'un `if` ou d'un `repeat` ne protège pas ce qui le suit."""
+    if isinstance(noeud, list):
+        for etape in noeud:
+            yield from _poussees(etape, garde)
+            garde = garde or _est_garde(etape)
+    elif isinstance(noeud, dict):
+        if _POUSSEE in str(noeud.get("action", "")):
+            yield noeud["action"], garde, noeud
+        for valeur in noeud.values():
+            yield from _poussees(valeur, garde)
+
+
+def test_garde_reconnue():
+    """Le lecteur ci-dessus, sur des séquences écrites pour lui : ce qu'il doit refuser."""
+    def gardees(sequence):
+        return [g for _a, g, _e in _poussees(sequence)]
+
+    appel = {"action": "esphome.{{ tablette }}_tab5_maj_x"}
+    garde = {"condition": "template", "value_template": "{%- from 'x' import tab5_connectee -%}\n{{ tab5_connectee() == 'oui' }}"}
+    boucle = {"repeat": {"for_each": [], "sequence": [{"variables": {}}, appel]}}
+    assert gardees([garde, boucle]) == [True]
+    assert gardees([{"variables": {}}, garde, boucle]) == [True]                  # un calcul d'abord
+    assert gardees([boucle]) == [False]                                          # aucune garde
+    assert gardees([boucle, garde]) == [False]                                   # trop tard
+    assert gardees([{"if": "{{ x }}", "then": [garde]}, appel]) == [False]       # ne protège que son `then`
+    assert gardees([{**garde, "value_template": "{{ tab5_connectee() == 'oui' or x }}"}, appel]) == [False]
+    assert gardees([{**garde, "enabled": False}, appel]) == [False]
+    attente = {"wait_template": garde["value_template"], "continue_on_timeout": True}
+    assert gardees([attente, appel]) == [False]                                  # continue sans tablette
+
+
 def test_chaque_poussee_attend_la_tablette():
-    """Défauts 2, 3 et 5 du 28/09/2026 : chaque script qui appelle une action de la
-    tablette commence par la garde « tablette connectée » (trouvée par son modèle), et
-    le blueprint pousse aussi au rechargement des automatisations (défaut 4)."""
-    garde = "tab5_connectee() == 'oui'"  # custom_templates/tab5_tablette.jinja (HA-7)
-    # Depuis le 25/10/2026 (plusieurs écrans), les scripts de poussée attendent l'écran qu'on
-    # leur passe, ou un écran connecté sans lui : tab5_pret() (même fichier).
-    garde_ecran = "tab5_pret(appareil | default('')) == 'oui'"
-    for nom in ("tab5_push", "tab5_calendar", "tab5_reveil", "tab5_serveur_ia"):
-        paquet = yaml.load(_lire("HomeAssistant_Config", "packages", f"{nom}.yaml"), Loader=_Chargeur)
-        for script, corps in (paquet.get("script") or {}).items():
-            if "esphome.tab5_ha_hmi_" not in yaml.dump(corps, allow_unicode=True):
-                continue
-            premiere = corps["sequence"][0]
-            assert premiere.get("condition") == "template" and (garde in premiere["value_template"] or garde_ecran in premiere["value_template"]), \
-                f"{nom}.yaml, script {script} : la garde « tablette connectée » doit ouvrir la séquence"
+    """Défauts 2, 3 et 5 du 28/09/2026 : dans TOUS les packages, une action de la tablette
+    (`esphome.{{ tablette }}_tab5_maj_*`) ne part qu'après la garde « tablette connectée »
+    (trouvée par son modèle), et le blueprint pousse aussi au rechargement des
+    automatisations (défaut 4).
+
+    Jusqu'au 22/12/2026 ce test cherchait « esphome.tab5_ha_hmi_ », que les packages
+    n'écrivent plus depuis ADR-0063 : il n'examinait plus aucun script. D'où les minimums."""
+    examines, appels, dans_le_texte, sans_garde = set(), 0, 0, {}
+    lanceurs = []
+    for chemin in sorted((preparer.HA_DIR / "packages").glob("*.yaml")):
+        texte = chemin.read_text(encoding="utf-8")
+        dans_le_texte += len(re.findall(rf"^[^#\n]*\baction:[^#\n]*{_POUSSEE}", texte, re.M))
+        paquet = yaml.load(texte, Loader=_Chargeur)
+        lanceurs += [chemin.name for n in _noeuds(paquet) for s in _REPONSES
+                     if n.get("action") == f"script.{s}" or f"script.{s}" in str((n.get("target") or {}).get("entity_id", ""))]
+        blocs = {nom: corps["sequence"] for nom, corps in (paquet.get("script") or {}).items()}
+        blocs |= {a["id"]: a["actions"] for a in paquet.get("automation") or []}
+        for nom, sequence in blocs.items():
+            for action, gardee, etape in _poussees(sequence):
+                examines.add(nom)
+                appels += 1
+                if nom in _REPONSES:
+                    assert etape.get("continue_on_error") is True, f"{chemin.name}, {nom} : {action} sans continue_on_error"
+                if not gardee:
+                    sans_garde.setdefault(nom, []).append(f"{chemin.name} : {action}")
+    assert appels == dans_le_texte, "une action de la tablette est écrite hors d'un script ou d'une automatisation"
+    assert len(examines) >= 17 and appels >= 33, f"{len(examines)} scripts et automatisations, {appels} appels : que cherche ce test ?"
+    oublies = {nom: a for nom, a in sans_garde.items() if nom not in _REPONSES}
+    assert not oublies, f"garde « tablette connectée » absente avant l'appel : {oublies}"
+    assert set(sans_garde) == set(_REPONSES), "un script de _REPONSES a maintenant sa garde (ou a disparu) : l'en retirer"
+    assert not lanceurs, f"scripts de réponse lancés par un package, sans la demande d'une tablette : {lanceurs}"
     assert "select('eq', 'tab5-ha-hmi')" in _lire("HomeAssistant_Config", "custom_templates", "tab5_tablette.jinja")
     push = _lire("HomeAssistant_Config", "packages", "tab5_push.yaml")
     assert "entity_id: binary_sensor.m5stack_tab5_home_assistant_hmi_ha_api_status" not in push
     reveil = _lire("HomeAssistant_Config", "packages", "tab5_reveil.yaml")
     assert "not_to: [unavailable, unknown]" in reveil
     blueprint = _lire("HomeAssistant_Config", "blueprints", "automation", "tab5", "tab5_emplacements.yaml")
-    assert "event_type: automation_reloaded" in blueprint and garde in blueprint
+    assert "event_type: automation_reloaded" in blueprint
+    # Le blueprint : tout déclencheur venu de HA attend une tablette ; seuls passent sans elle
+    # ses propres événements (dont ceux de _REPONSES) et la météo, qui n'écrit que dans HA.
+    garde = re.search(r"\{\{ trigger\.id in \[([^\]]*)\] \+ meteo_declencheurs\s+or tab5_connectee\(\) == 'oui' \}\}", blueprint)
+    assert garde, "la condition « tablette connectée » du blueprint a changé"
+    dispenses = set(re.findall(r"'(\w+)'", garde.group(1)))
+    declencheurs = {d["id"]: d for d in yaml.load(blueprint, Loader=_Chargeur)["triggers"] if d.get("id") in dispenses}
+    assert set(_REPONSES.values()) <= dispenses == set(declencheurs), dispenses ^ set(declencheurs)
+    for ident, d in declencheurs.items():
+        assert d["trigger"] == "event" and d["event_type"].startswith("esphome.tab5_"), ident
 
 
 def test_calendrier_chaque_demande_a_sa_reponse():
@@ -619,7 +694,7 @@ def test_syntaxe_actuelle_des_automatisations():
     """Audit du 07/10/2026, HA-14 : la syntaxe de HA 2024.10 et plus partout (`triggers:`,
     `conditions:`, `actions:`, `- trigger: <type>`), plus de `trigger:` / `condition:` /
     `action:` portant une liste ni de `- platform:` dans un déclencheur. Le plancher du projet
-    est HA 2026.8 (hacs.json, `min_version` du blueprint). Les `id:` ne changent jamais : ce
+    est HA 2026.9 (hacs.json, `min_version` du blueprint). Les `id:` ne changent jamais : ce
     sont les entity_id des automatisations déjà installées."""
     racine = os.path.join(REPO, "HomeAssistant_Config")
     fautes = []

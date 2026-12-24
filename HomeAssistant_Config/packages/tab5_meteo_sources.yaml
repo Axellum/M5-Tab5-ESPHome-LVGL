@@ -28,7 +28,9 @@
 #         modèle Open-Meteo), aux coordonnées de zone.home ; depuis le 22/11/2026 aussi
 #         Vigie (PIAF de Météo-France au point GPS, 12 pas de 5 min, France métropolitaine ;
 #         depuis le 24/11/2026 partout : ailleurs, ses 4 pas de 15 min du modèle Open-Meteo) ;
-#       - vigilances : Météo-France (`sensor.<dept>_weather_alert`, 9 phénomènes),
+#       - vigilances : Météo-France (9 phénomènes ; état `green` / `yellow` / `orange` /
+#         `red` depuis HA 2026.12, home-assistant/core#190917, `Vert` / `Jaune` / `Orange` /
+#         `Rouge` avant : les deux sont lus ; attributs par phénomène en français),
 #         MeteoAlarm (39 pays européens, `binary_sensor`, UNE seule alerte : la
 #         bibliothèque s'arrête à la première ; `on` seulement si elle n'a pas expiré),
 #         DWD (Allemagne, intégration `dwd_weather_warnings`, toutes les alertes de la
@@ -42,8 +44,10 @@
 #       chaque fournisseur sont TROUVÉES par `sensor.tab5_sources_meteo` (capteur à
 #       déclencheurs, plus bas) : Météo-France = la ville de l'entité météo choisie
 #       si elle est de Météo-France, sinon la première ville Météo-France, et ses
-#       capteurs sur le même appareil (noms anglais fixes de l'intégration :
-#       `_next_rain`, `_weather_alert`, `_uv`, `_freeze_chance`, `_snow_chance`) ;
+#       capteurs sur le même appareil, reconnus à leur contenu puis à leur nom (variable
+#       `mf_trouves`, 22/12/2026) : depuis HA 2026.12 (home-assistant/core#190721), une
+#       installation neuve les nomme dans la langue de HA (`_indice_uv`, `_alerte_meteo`…),
+#       une ancienne garde ses noms anglais (`_uv`, `_weather_alert`…) ;
 #       OpenWeatherMap = l'entité météo choisie si elle en est, sinon la première ;
 #       MeteoAlarm = le binary_sensor signé « Information provided by MeteoAlarm »
 #       (attribution fixe de l'intégration ; plateforme YAML sans unique_id, donc
@@ -272,6 +276,38 @@ template:
       meteo: "{{ choix if choix in meteos else (mf_meteos | first if mf_meteos else (meteos | first | default(''))) }}"
       mf_ville: "{{ meteo if meteo in mf_meteos else (mf_meteos | first | default('')) }}"
       mf_capteurs: "{{ device_entities(device_id(mf_ville)) | select('match', 'sensor[.]') | list if mf_ville else [] }}"
+      # Capteurs de l'intégration Météo-France, par rôle (22/12/2026) : ceux de la ville
+      # d'abord ; la pluie et la vigilance aussi sur l'appareil d'une autre ville (le
+      # capteur d'un département partagé n'existe qu'une fois), jamais l'UV, le gel et la
+      # neige. Reconnus au contenu, qui ne dépend ni de la langue ni d'un renommage :
+      #   - pluie : attribut `1_hour_forecast`, à défaut sa classe timestamp (la seule de
+      #     l'intégration, gardée quand le capteur est indisponible) ;
+      #   - vigilance : options green / yellow / orange / red (HA 2026.12) ;
+      #   - UV : unité « UV index » ;
+      # et au nom : d'avant HA 2026.12, puis d'une installation neuve en anglais et en
+      # français. Gel et neige, deux pourcentages sans autre signe, n'ont que leur nom : dans
+      # une autre langue, ils se choisissent dans le blueprint.
+      # [AI-WARNING] Seulement dans l'intégration `meteo_france` : celle de Vigie a des
+      # capteurs au même format (« Prochaine pluie », « Vigilance météo ») et d'autres aux
+      # mêmes options (« Vigilance demain »).
+      mf_trouves: >-
+        {%- set ns = namespace(d={}) -%}
+        {%- for e in mf_capteurs + (integration_entities('meteo_france') | select('match', 'sensor[.]')
+                                    | reject('in', mf_capteurs) | list) -%}
+          {%- set a = states[e].attributes if states[e] is not none else {} -%}
+          {%- set role = 'pluie' if '1_hour_forecast' in a or a.get('device_class') == 'timestamp'
+                                    or e is match('.*_(next_rain|prochaine_pluie)$')
+                 else 'vigilance' if (a.get('options') or []) | list == ['green', 'yellow', 'orange', 'red']
+                                     or e is match('.*_(weather_alert|alerte_meteo)$')
+                 else 'uv' if a.get('unit_of_measurement') == 'UV index' or e is match('.*_(uv|uv_index|indice_uv)$')
+                 else 'gel' if e is match('.*_(freeze_chance|frost_probability|risque_de_gel)$')
+                 else 'neige' if e is match('.*_(snow_chance|snow_probability|risque_de_neige)$')
+                 else '' -%}
+          {%- if role and role not in ns.d and (role in ['pluie', 'vigilance'] or e in mf_capteurs) -%}
+            {%- set ns.d = dict(ns.d, **{role: e}) -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ ns.d }}
       # Sans intégration Météo-France, une entité météo et ses capteurs nommés comme
       # elle (weather.<ville>, sensor.<ville>_next_rain…) : ceux du test « HA neuf ».
       meme_nom: "{{ 'sensor.' ~ meteo.split('.', 1)[1] if meteo else '' }}"
@@ -355,33 +391,21 @@ template:
           meteo: "{{ meteo }}"
           meteo_france: "{{ mf_ville }}"
           mf_pluie: >-
-            {%- if force.pluie_mf -%}{{ force.pluie_mf }}{%- else -%}
-            {%- set l = mf_capteurs | select('match', '.*_next_rain$') | list -%}
-            {%- set l = l if l else (integration_entities('meteo_france') | select('match', 'sensor[.].*_next_rain$') | list) -%}
-            {{ l | first if l else (meme_nom ~ '_next_rain' if meme_nom and expand(meme_nom ~ '_next_rain') | count > 0 else '') }}
-            {%- endif -%}
+            {{ force.pluie_mf or mf_trouves.get('pluie')
+               or (meme_nom ~ '_next_rain' if meme_nom and expand(meme_nom ~ '_next_rain') | count > 0 else '') }}
           mf_vigilance: >-
-            {%- if force_vigilance == 'meteo_france' -%}{{ force.vigilance }}{%- else -%}
-            {%- set l = mf_capteurs | select('match', '.*_weather_alert$') | list -%}
-            {%- set l = l if l else (integration_entities('meteo_france') | select('match', 'sensor[.].*_weather_alert$') | list) -%}
-            {%- set l = l if l else (states.sensor | map(attribute='entity_id') | select('match', 'sensor[.].*_weather_alert$') | list) -%}
-            {{ l | first | default('') }}
-            {%- endif -%}
+            {{ (force.vigilance if force_vigilance == 'meteo_france' else '') or mf_trouves.get('vigilance')
+               or (states.sensor | map(attribute='entity_id') | select('match', 'sensor[.].*_weather_alert$')
+                   | first | default('')) }}
           mf_uv: >-
-            {%- if force.uv -%}{{ force.uv }}{%- else -%}
-            {%- set l = mf_capteurs | select('match', '.*_uv$') | list -%}
-            {{ l | first if l else (meme_nom ~ '_uv' if meme_nom and expand(meme_nom ~ '_uv') | count > 0 else '') }}
-            {%- endif -%}
+            {{ force.uv or mf_trouves.get('uv')
+               or (meme_nom ~ '_uv' if meme_nom and expand(meme_nom ~ '_uv') | count > 0 else '') }}
           mf_gel: >-
-            {%- if force.gel -%}{{ force.gel }}{%- else -%}
-            {%- set l = mf_capteurs | select('match', '.*_freeze_chance$') | list -%}
-            {{ l | first if l else (meme_nom ~ '_freeze_chance' if meme_nom and expand(meme_nom ~ '_freeze_chance') | count > 0 else '') }}
-            {%- endif -%}
+            {{ force.gel or mf_trouves.get('gel')
+               or (meme_nom ~ '_freeze_chance' if meme_nom and expand(meme_nom ~ '_freeze_chance') | count > 0 else '') }}
           mf_neige: >-
-            {%- if force.neige -%}{{ force.neige }}{%- else -%}
-            {%- set l = mf_capteurs | select('match', '.*_snow_chance$') | list -%}
-            {{ l | first if l else (meme_nom ~ '_snow_chance' if meme_nom and expand(meme_nom ~ '_snow_chance') | count > 0 else '') }}
-            {%- endif -%}
+            {{ force.neige or mf_trouves.get('neige')
+               or (meme_nom ~ '_snow_chance' if meme_nom and expand(meme_nom ~ '_snow_chance') | count > 0 else '') }}
           owm: "{{ meteo if meteo in owm_meteos else (owm_meteos | first | default('')) }}"
           meteoalarm: "{{ meteoalarm }}"
           dwd: "{{ dwd }}"
@@ -735,12 +759,30 @@ template:
         icon: mdi:alert-outline
         # Niveau global : Vert, Jaune, Orange ou Rouge (codes lus par la tablette
         # et par le bandeau info, jamais traduits).
+        # Météo-France (22/12/2026) : mots de HA 2026.12 (green, yellow, orange, red) ou
+        # d'avant (Vert, Jaune, Orange, Rouge). État illisible : le pire des phénomènes ;
+        # capteur indisponible : « unknown », et non « Vert » — tab5_alertes.jinja garde
+        # alors une vigilance en cours « dans le doute ». La poussée envoie toujours Vert à
+        # la tablette dans ce cas : son contrat n'a pas de niveau inconnu. Vigie : pareil,
+        # dans la macro.
         state: >
           {% set source = states('input_select.tab5_source_vigilance') %}
           {% set alerte = state_attr('sensor.tab5_sources_meteo', 'meteoalarm') or '' %}
           {% if source == 'Météo-France' %}
-            {% set v = states(state_attr('sensor.tab5_sources_meteo', 'mf_vigilance') or '') | capitalize %}
-            {{ v if v in ['Vert', 'Jaune', 'Orange', 'Rouge'] else 'Vert' }}
+            {% set ent = state_attr('sensor.tab5_sources_meteo', 'mf_vigilance') or '' %}
+            {% set mots = {'green': 'Vert', 'yellow': 'Jaune', 'red': 'Rouge',
+                           'vert': 'Vert', 'jaune': 'Jaune', 'orange': 'Orange', 'rouge': 'Rouge'} %}
+            {% set v = states(ent) | lower if ent else 'vert' %}
+            {% if v in mots %}
+              {{ mots[v] }}
+            {% else %}
+              {% set ns = namespace(l=[]) %}
+              {% for ph in ['Vent violent', 'Inondation', 'Orages', 'Pluie-inondation', 'Neige-verglas',
+                            'Grand-froid', 'Vagues-submersion', 'Canicule', 'Avalanches'] %}
+                {% set ns.l = ns.l + [mots.get(state_attr(ent, ph) | string | lower, '')] %}
+              {% endfor %}
+              {{ ['Rouge', 'Orange', 'Jaune', 'Vert'] | select('in', ns.l) | first | default('unknown') }}
+            {% endif %}
           {% elif source == 'MeteoAlarm' and is_state(alerte, 'on') %}
             {# awareness_level « 3; orange; Severe » : 2 jaune, 3 orange, 4 rouge ; un
                1 (vert) alors que l'alerte est active compte comme jaune, comme le fait
@@ -764,10 +806,12 @@ template:
             {% set alerte = state_attr('sensor.tab5_sources_meteo', 'meteoalarm') or '' %}
             {% if source == 'Météo-France' %}
               {% set ent = state_attr('sensor.tab5_sources_meteo', 'mf_vigilance') or '' %}
+              {% set mots = {'yellow': 'Jaune', 'red': 'Rouge',
+                             'jaune': 'Jaune', 'orange': 'Orange', 'rouge': 'Rouge'} %}
               {% set ns = namespace(l=[]) %}
               {% for ph in ['Vent violent', 'Inondation', 'Orages', 'Pluie-inondation', 'Neige-verglas',
                             'Grand-froid', 'Vagues-submersion', 'Canicule', 'Avalanches'] %}
-                {% set ns.l = ns.l + [state_attr(ent, ph) | default('Vert', true) | capitalize] %}
+                {% set ns.l = ns.l + [mots.get(state_attr(ent, ph) | string | lower, 'Vert')] %}
               {% endfor %}
               {{ (ns.l + ['Vert', 'Vert']) | join('|') }}
             {% elif source == 'MeteoAlarm' and is_state(alerte, 'on') %}

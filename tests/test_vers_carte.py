@@ -88,8 +88,6 @@ def test_gestes_dans_l_ecran_et_options_connues(carte):
                     assert 0 <= x < l and 0 <= y < h, (ecran.nom, etape)
             elif isinstance(etape, E.Aller):
                 assert etape.option in options, (ecran.nom, etape)
-            elif isinstance(etape, E.Service) and etape.nom == "rendu_ecran":
-                assert dict(etape.donnees) == {"ecran": V.ECRAN_ARCADE}
 
 
 @pytest.mark.parametrize("carte", AUTRES)

@@ -132,14 +132,37 @@ DEDUITS_LISTES = {
                                            "sensor.cap_ci_vent"],
 }
 LISTE_VIGILANCES = "input_select.tab5_source_vigilance"
+VIGILANCES_VERTES = "|".join(["Vert"] * 11)
 VIGILANCES = (
     # (option, niveau global, 11 cases : vent, inondation, orages, pluie-inondation,
     #  neige-verglas, grand froid, vagues-submersion, canicule, avalanches, brouillard, feux)
     ("DWD", "Orange", "Orange|Vert|Vert|Vert|Jaune|Vert|Vert|Vert|Vert|Vert|Vert"),
     ("CAP Alerts", "Orange", "Orange|Jaune|Jaune|Vert|Vert|Vert|Vert|Vert|Vert|Jaune|Vert"),
     ("Vigie", "Orange", "Vert|Vert|Orange|Vert|Vert|Vert|Jaune|Vert|Vert|Vert|Vert"),
-    ("None", "Vert", "|".join(["Vert"] * 11)),
+    ("None", "Vert", VIGILANCES_VERTES),
     ("Météo-France", "Jaune", "Vert|Vert|Jaune|Vert|Vert|Vert|Vert|Vert|Vert|Vert|Vert"),
+)
+# Capteur de vigilance de Météo-France depuis HA 2026.12 (état anglais, options, phénomènes en
+# français) : posé par l'API à la place de l'état « Jaune » (HA d'avant) de donnees_test.yaml,
+# puis indisponible ; donnees_test.yaml est remis à la fin. (état, attributs, niveau attendu,
+# case des orages) ; « unknown » : un capteur muet n'est pas un vrai « Vert ».
+CAPTEUR_VIGILANCE_MF = "sensor.99_weather_alert"
+OPTIONS_MF = {"options": ["green", "yellow", "orange", "red"], "device_class": "enum"}
+VIGILANCES_MF = (
+    ("green", {**OPTIONS_MF, "Orages": "Vert"}, "Vert", "Vert"),
+    ("yellow", {**OPTIONS_MF, "Orages": "Jaune"}, "Jaune", "Jaune"),
+    ("orange", {**OPTIONS_MF, "Orages": "Orange"}, "Orange", "Orange"),
+    ("red", {**OPTIONS_MF, "Orages": "Rouge"}, "Rouge", "Rouge"),
+    ("unavailable", OPTIONS_MF, "unknown", "Vert"),
+)
+# Le capteur « niveau maximal » de Vigie quand Vigie se tait (22/12/2026), posé de la même
+# façon pendant que Vigie est la source choisie : (état, attributs). Niveau attendu :
+# « unknown », cases vertes.
+CAPTEUR_VIGILANCE_VIGIE = "sensor.vigie_ci_niveau_maximal"
+VIGIE_MUETTE = (
+    ("unknown", {"by_phenomenon": {}, "by_family": {},
+                 "sources": [{"source": "meteofrance", "country": "FR", "status": "unavailable"}]}),
+    ("unavailable", {"options": ["none", "yellow", "orange", "red"], "device_class": "enum"}),
 )
 # Pluie dans l'heure par les services sans clé (rest_command.tab5_pluie), essayés pour de vrai
 # dans cet ordre (option de la liste, hôte appelé) : Vigie, la source d'un HA sans
@@ -951,11 +974,40 @@ async def choisir_sources(ha: HA, rapport: Rapport) -> None:
                          f"valeur {valeur!r}")
 
 
+async def attendre_vigilance(ha: HA, globale: str, phenomenes: str, option: str) -> tuple[bool, str]:
+    """Attend (30 s au plus) que « Tab5 Weather warnings » dise ce niveau et ces 11 cases, lus dans
+    la source de cette option (« none » pour « None »). Rend (réussi, ce qui a été vu)."""
+    source = "none" if option == "None" else option
+    fin = time.monotonic() + 30
+    vu: tuple = (None, None, None)
+    while time.monotonic() < fin:
+        etat = (await ha.etats()).get("sensor.tab5_vigilance") or {}
+        attributs = etat.get("attributes") or {}
+        vu = (etat.get("state"), attributs.get("phenomenes"), attributs.get("source"))
+        if vu == (globale, phenomenes, source):
+            return True, ""
+        await asyncio.sleep(0.5)
+    return False, f"état {vu[0]!r}, phenomenes {vu[1]!r}, source {vu[2]!r}"
+
+
+async def poser_vigilances(ha: HA, rapport: Rapport, source: str, capteur: str, pose: list, origine: tuple) -> None:
+    """Pose par l'API chaque état de `pose` (état, attributs, niveau attendu, cases attendues) sur
+    le capteur de cette source, déjà choisie, puis remet l'état d'avant (`origine` : le niveau et
+    les cases qu'il donne)."""
+    avant = (await ha.etats()).get(capteur) or {}
+    for etat, attributs, globale, phenomenes in [*pose, (avant.get("state"), avant.get("attributes") or {}, *origine)]:
+        await ha.post(f"/api/states/{capteur}", {"state": etat, "attributes": attributs})
+        ok, vu = await attendre_vigilance(ha, globale, phenomenes, source)
+        rapport.verifier(ok, f"capteur {source} « {etat} » : {globale}, {phenomenes}", vu)
+
+
 async def verifier_vigilances(ha: HA, rapport: Rapport) -> None:
     """Les vigilances DWD et CAP Alerts trouvées (DEDUITS_LISTES), puis chaque source de
     VIGILANCES choisie comme à la souris et ce qu'en tire « Tab5 Weather warnings » (état et
     `phenomenes`). DWD, CAP Alerts et Vigie passent par la macro importée de custom_templates/ :
-    c'est aussi la preuve que l'import marche dans un HA neuf."""
+    c'est aussi la preuve que l'import marche dans un HA neuf. Vigie muette (VIGIE_MUETTE) au
+    passage ; enfin les états du capteur Météo-France depuis HA 2026.12 (VIGILANCES_MF), lus par
+    le vrai moteur de HA."""
     for (entity_id, attribut), attendu in DEDUITS_LISTES.items():
         fin = time.monotonic() + 30
         valeur: Any = None
@@ -968,20 +1020,18 @@ async def verifier_vigilances(ha: HA, rapport: Rapport) -> None:
                          f"{entity_id} ({attribut}) = {attendu}, trouvés à leurs attributs", f"valeur {valeur!r}")
     for option, globale, phenomenes in VIGILANCES:
         await ha.post("/api/services/input_select/select_option", {"entity_id": LISTE_VIGILANCES, "option": option})
-        fin = time.monotonic() + 30
-        etat: dict = {}
-        while time.monotonic() < fin:
-            etat = (await ha.etats()).get("sensor.tab5_vigilance") or {}
-            if (etat.get("state") == globale
-                    and (etat.get("attributes") or {}).get("phenomenes") == phenomenes
-                    and (etat.get("attributes") or {}).get("source") == option):
-                break
-            await asyncio.sleep(0.5)
-        attributs = etat.get("attributes") or {}
-        rapport.verifier(etat.get("state") == globale and attributs.get("phenomenes") == phenomenes,
-                         f"vigilances « {option} » : {globale}, {phenomenes}",
-                         f"état {etat.get('state')!r}, phenomenes {attributs.get('phenomenes')!r}, "
-                         f"source {attributs.get('source')!r}")
+        ok, vu = await attendre_vigilance(ha, globale, phenomenes, option)
+        rapport.verifier(ok, f"vigilances « {option} » : {globale}, {phenomenes}", vu)
+        if option == "Vigie":
+            # Vigie muette (VIGIE_MUETTE) : inconnu, jamais « Vert ». Son capteur est remis après
+            # chaque état : le même résultat deux fois de suite ne prouverait rien du second.
+            for etat, attributs in VIGIE_MUETTE:
+                await poser_vigilances(ha, rapport, "Vigie", CAPTEUR_VIGILANCE_VIGIE,
+                                       [(etat, attributs, "unknown", VIGILANCES_VERTES)], (globale, phenomenes))
+    # Météo-France est la dernière source choisie : ses mots de HA 2026.12, puis l'état d'avant.
+    pose = [(e, a, globale, f"Vert|Vert|{orages}|" + "|".join(["Vert"] * 8))
+            for e, a, globale, orages in VIGILANCES_MF]
+    await poser_vigilances(ha, rapport, "Météo-France", CAPTEUR_VIGILANCE_MF, pose, VIGILANCES[-1][1:])
 
 
 def releve_de(etat: dict, source: str) -> bool:
@@ -1310,7 +1360,7 @@ async def capturer(ha: HA, dossier: Path, nom: str, rapport: Rapport) -> None:
 #
 # Depuis HA 2026.11.0 l'heure porte son décalage : « 2026-11-09 11:53:12.873+01:00 ERROR (MainThread) … »
 # (CI du 09/11/2026 : « 0 ligne reconnue » avec l'ancien motif). Le décalage est facultatif, pour garder
-# les HA d'avant (plancher 2026.8.3), et sert à dater la ligne quand il est là.
+# les HA d'avant (plancher 2026.9.4), et sert à dater la ligne quand il est là.
 LIGNE_JOURNAL = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3})([+-]\d\d:\d\d|Z)? "
                            r"(DEBUG|INFO|WARNING|ERROR|CRITICAL) \([^)]*\) \[([^\]]+)\] (.*)$")
 # Couleurs de la console de HA (« \x1b[31m » devant chaque ligne d'erreur).
