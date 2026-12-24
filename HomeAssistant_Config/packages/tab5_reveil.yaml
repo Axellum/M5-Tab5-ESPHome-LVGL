@@ -32,8 +32,8 @@
 #       par packages/tab5_push.yaml (prévisions jours) et gardés par la tablette.
 #       « Tab5 · work calendar » sur « Not set » = tous les jours en repos : le
 #       réveil ne sonne plus que les jours de repos si « Réveil : sonner les jours
-#       de repos » est actif. Agenda choisi mais muet : les jours ne partent pas, la
-#       tablette garde les siens. À régler AVANT de recharger les automatisations lors
+#       de repos » est actif. Agenda choisi mais muet : les derniers jours connus servent
+#       (sensor.tab5_jours_de_travail). À régler AVANT de recharger les automatisations lors
 #       d'une migration depuis les placeholders.
 # @i18n Le briefing parlé suit la langue de l'écran (select « Langue » du firmware,
 #       qui sonne, trouvé par tab5_entite()) : français, anglais, allemand, néerlandais,
@@ -79,15 +79,20 @@ script:
       - variables:
           debut: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
           fin: "{{ (now() + timedelta(hours=24)).strftime('%Y-%m-%d %H:%M:%S') }}"
-      # Agendas choisis dans HA : entity_id, ou '' s'il n'est pas choisi ou n'existe plus.
+      # Agendas choisis dans HA : entity_id, ou '' s'il n'est pas choisi ou n'existe plus ;
+      # lus dans la mémoire de la liste tant qu'elle n'est pas calculée (démarrage de HA).
       - variables: &agendas_reveil
           ag_rdv: >-
-            {%- set a = states('select.tab5_agenda_des_rendez_vous') -%}
+            {%- set l = states('select.tab5_agenda_des_rendez_vous') -%}
+            {%- set a = states('input_text.tab5_choix_agenda_rdv') if l in ['unknown', 'unavailable'] else l -%}
             {{ a if a.startswith('calendar.') and expand(a) | count > 0 else '' }}
           ag_travail: >-
-            {%- set a = states('select.tab5_agenda_de_travail') -%}
+            {%- set l = states('select.tab5_agenda_de_travail') -%}
+            {%- set a = states('input_text.tab5_choix_agenda_travail') if l in ['unknown', 'unavailable'] else l -%}
             {{ a if a.startswith('calendar.') and expand(a) | count > 0 else '' }}
-          travail_choisi: "{{ states('select.tab5_agenda_de_travail').startswith('calendar.') }}"
+          travail_choisi: >-
+            {%- set l = states('select.tab5_agenda_de_travail') -%}
+            {{ (states('input_text.tab5_choix_agenda_travail') if l in ['unknown', 'unavailable'] else l).startswith('calendar.') }}
           agendas: "{{ [ag_rdv, ag_travail] | reject('eq', '') | unique | list }}"
           # Mots des événements de travail, en minuscules (tab5_reglages.yaml) ; liste
           # vide = tout l'agenda de travail est du travail.

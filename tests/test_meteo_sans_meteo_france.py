@@ -218,7 +218,18 @@ def _poussee(etats, env):
         contexte[nom] = _rendre(env, modele, contexte)
     meteo = contexte["meteo"]
     contexte.update(daily_var={meteo: {"forecast": JOURS}}, hourly_var_tab5={meteo: {"forecast": HEURES}})
+    _jours_travail(auto, contexte, env)
     return auto, contexte
+
+
+def _jours_travail(auto, contexte, env):
+    """Ce que la poussée tire de la réponse de l'agenda (`agenda_events`, absente s'il n'a pas
+    répondu) : agenda_muet, puis jours_travail et dernier_jour."""
+    for cle in ("agenda_muet", "jours_travail"):
+        variables = next(n["variables"] for n in _parcourir(auto["actions"])
+                         if isinstance(n.get("variables"), dict) and cle in n["variables"])
+        for nom, modele in variables.items():
+            contexte[nom] = _rendre(env, modele, contexte)
 
 
 def _entrees(payload):

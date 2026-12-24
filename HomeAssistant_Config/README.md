@@ -61,6 +61,8 @@ The assistant-reply example (engine → assistant popup) moved to `snippets/tab5
 
 ---
 
+When the work calendar stops answering, `sensor.tab5_jours_de_travail` (« Tab5 · work days »), written by the full push after each successful read, gives the last known days; a day never read is sent as a work day without hours.
+
 ### `blueprints/automation/tab5/tab5_emplacements.yaml` — pick your devices (since 3.0)
 The Tab5 knows no entity of your home any more ([ADR-0019](../docs/decisions/0019-logical-slots-blueprint.md)): this **blueprint** maps its slots to your entities. Import it (*Settings → Automations & scenes → Blueprints → Import blueprint*, then paste its GitHub URL) or copy it into `config/blueprints/automation/tab5/`, then create **one automation per tablet**. All inputs are optional:
 - **rooms 1 to 5** (firmware 3.2 and later, [ADR-0023](../docs/decisions/0023-rooms-generic-tiles.md)): a name and up to five devices each, in the order of the tiles — one room per page of the bottom row (room 1 = home page). Lights, switches, covers and valves, media players, scenes/scripts/buttons, sensors, binary sensors, people and locks, climate. An optional customisation per device: name, icon, behaviour (on only, confirm, read only);
@@ -423,6 +425,8 @@ Il contient aussi les **scripts de poussée** `tab5_push_alertes` (sections 1, 7
 L'exemple de réponse de l'assistant (moteur → popup Assistant) est passé dans `snippets/tab5_assist_reponse_exemple.yaml` : dans un package, il aurait été actif chez tout le monde.
 
 ---
+
+L'agenda de travail ne répond plus : `sensor.tab5_jours_de_travail` (« Tab5 · work days »), écrit par la poussée complète à chaque lecture réussie, donne les derniers jours connus ; un jour jamais lu part « travaillé, sans horaire ».
 
 ### `blueprints/automation/tab5/tab5_emplacements.yaml` — choisir ses appareils (depuis la 3.0)
 Le Tab5 ne connaît plus aucune entité de votre maison ([ADR-0019](../docs/decisions/0019-logical-slots-blueprint.md)) : ce **blueprint** relie ses emplacements à vos entités. Importez-le (*Paramètres → Automatisations et scènes → Blueprints → Importer un blueprint*, puis collez son URL GitHub) ou copiez-le dans `config/blueprints/automation/tab5/`, puis créez **une automatisation par tablette**. Toutes les entrées sont facultatives :

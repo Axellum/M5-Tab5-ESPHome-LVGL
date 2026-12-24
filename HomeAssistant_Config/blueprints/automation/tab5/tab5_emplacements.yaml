@@ -6145,7 +6145,9 @@ actions:
                   - variables:
                       # HA refuse une consigne hors de min_temp / max_temp.
                       consigne: >-
-                        {%- set t = valeur | float(20) -%}
+                        {#- « nan » (consigne inconnue, « -- » à l'écran, puis − ou +) passe float() :
+                            is_number le refuse, jamais envoyé à la clim. -#}
+                        {%- set t = valeur | float if valeur | is_number else 20 -%}
                         {%- set mn = state_attr(clim_cible, 'min_temp') | float(t) -%}
                         {%- set mx = state_attr(clim_cible, 'max_temp') | float(t) -%}
                         {{ [[t, mn] | max, mx] | min }}

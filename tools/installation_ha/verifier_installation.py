@@ -104,6 +104,8 @@ PREFIXE_ENTITES = "m5stack_tab5_home_assistant_hmi"
 # Agenda de travail (Calendrier local), choisi dans « Tab5 · work calendar » (SOURCES).
 NOM_AGENDA = "Travail CI"
 AGENDA = "calendar.travail_ci"
+# Ses deux journées de travail : {jours après aujourd'hui: heures poussées à la tablette}.
+POSTES_AGENDA = {1: "09:00-17:30", 2: "09:00-17:30"}
 # Son fichier (local_calendar, STORAGE_PATH), remplacé un moment pour le mettre en panne.
 FICHIER_AGENDA = "/config/.storage/local_calendar.travail_ci.ics"
 
@@ -929,7 +931,7 @@ async def creer_agenda(ha: HA, rapport: Rapport) -> None:
     from zoneinfo import ZoneInfo
 
     aujourdhui = dt.datetime.now(ZoneInfo(FUSEAU)).date()
-    for decalage in (1, 2):
+    for decalage in POSTES_AGENDA:
         jour = (aujourdhui + dt.timedelta(days=decalage)).isoformat()
         await ha.post("/api/services/calendar/create_event", {
             "entity_id": AGENDA, "summary": "Travail",
@@ -953,6 +955,12 @@ async def panne_de_l_agenda(ha: HA, en_panne: bool) -> None:
     if await proc.wait() != 0:
         raise Echec(f"docker exec sh -c « {commande} » a échoué")
     await recharger_entree(ha, await entree_de_l_agenda(ha))
+
+
+def postes(payload: str | None) -> dict[int, str]:
+    """{rang du jour: heures} des jours travaillés d'une poussée des jours."""
+    champs = [e.strip().split("|") for e in (payload or "").split(";") if e.strip()]
+    return {int(c[0]): c[8] for c in champs if c[5] == "0"}
 
 
 async def jours_pousses(ha: HA, apres: float, muet: bool, delai: float = 60.0) -> tuple[bool, str | None, str]:
@@ -979,7 +987,7 @@ async def jours_pousses(ha: HA, apres: float, muet: bool, delai: float = 60.0) -
 
 
 async def verifier_agenda_muet(ha: HA, rapport: Rapport) -> None:
-    """Un agenda de travail en panne n'est pas un agenda vide (24/12/2026) : ses jours
+    """Un agenda de travail en panne n'est pas un agenda vide (24/12/2026) : tous ses jours
     partaient en « repos » et le réveil ne sonnait pas. Constaté dans un vrai HA : ce que
     calendar.get_events répond pour un agenda indisponible, seul puis avec un autre qui
     marche, et ce que la tablette reçoit (tests/test_agenda_muet.py, sans HA)."""
@@ -1014,21 +1022,27 @@ async def verifier_agenda_muet(ha: HA, rapport: Rapport) -> None:
         rapport.info(f"réponse de HA pour l'agenda indisponible seul : {seul}")
         rapport.verifier(deux == [autre], "avec un autre agenda : HA ne répond que pour l'autre", f"réponse {deux!r}")
         vu, jours, detail = await jours_pousses(ha, panne, True)
-        rapport.verifier(vu and jours is None,
-                         "agenda muet : la poussée passe, les jours ne partent pas (la tablette garde les siens)", detail)
-        rdv = [t for t in await ha.traces("tab5_rdv_prochains", "script")
-               if horodatage((t.get("timestamp") or {}).get("start")) >= panne]
-        envois = [a["service"] for t in rdv for a in appels_de_trace(await ha.trace("tab5_rdv_prochains", t["run_id"], "script"))
-                  if a["service"].endswith("_tab5_maj_rdv_prochains")]
-        rapport.verifier(rdv != [] and envois == [], "agenda muet : les rendez-vous de la tablette ne sont pas effacés",
-                         f"{len(rdv)} passage(s), envois {envois}")
+        rapport.verifier(vu and postes(jours) == POSTES_AGENDA,
+                         "agenda muet : les postes connus partent toujours, avec leurs heures", f"{detail}, {postes(jours)}")
+        # Rendez-vous : les passages où l'agenda est vu muet (un passage de l'instant d'avant
+        # la panne, encore normal, ne compte pas).
+        fin, muets, envois = time.monotonic() + 30, 0, []
+        while not muets and time.monotonic() < fin:
+            await asyncio.sleep(1)
+            for t in await ha.traces("tab5_rdv_prochains", "script"):
+                trace = await ha.trace("tab5_rdv_prochains", t["run_id"], "script")
+                if t.get("state") == "stopped" and variables_de_trace(trace).get("agenda_muet") is True:
+                    muets += 1
+                    envois += [a["service"] for a in appels_de_trace(trace)
+                               if a["service"].endswith("_tab5_maj_rdv_prochains")]
+        rapport.verifier(muets > 0 and envois == [], "agenda muet : les rendez-vous de la tablette ne sont pas effacés",
+                         f"{muets} passage(s) avec l'agenda muet, envois {envois}")
     finally:
         retour = time.time()
         await panne_de_l_agenda(ha, False)
     vu, jours, detail = await jours_pousses(ha, retour, False)
-    demain = (jours or "").split(";")[1:2]
-    rapport.verifier(vu and demain != [] and demain[0].split("|")[5] == "0",
-                     "agenda revenu : les jours repartent tout de suite, demain est travaillé", f"{detail}, demain = {demain}")
+    rapport.verifier(vu and postes(jours) == POSTES_AGENDA, "agenda revenu : relu tout de suite, mêmes postes",
+                     f"{detail}, {postes(jours)}")
 
 
 async def attendre_attribut(ha: HA, entity_id: str, attribut: str | None, attendu: str,
