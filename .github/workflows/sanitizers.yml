@@ -134,32 +134,34 @@ jobs:
       - name: Tous les écrans ouverts et refermés
         if: always() && env.PROG != ''
         env:
-          ESPHOME_PREFDIR: ${{ runner.temp }}/prefs
+          ESPHOME_PREFDIR: ${{ runner.temp }}/prefs-ecrans
           ESPHOME_SNAPSHOT_DIR: ${{ runner.temp }}/captures
         run: |
-          mkdir -p resultats/ecrans "$ESPHOME_SNAPSHOT_DIR"
-          "$PROG" > resultats/ecrans/tablette.log 2>&1 &
-          pid=$!
-          sleep 10
+          # Des réglages neufs, et leur clé : le fuzzing laisse des gestes choisis au hasard dans les
+          # siens, et l'Arcade, la console et l'assistant ne s'ouvraient plus (22/12/2026).
+          rm -f tools/demo/cle_demo.txt
+          mkdir -p resultats/ecrans
           set +e
-          # Plafond : 55 min. Les écrans prennent ≈ 8 s chacun sous ASan/UBSan, plus ≈ 30 s de
-          # conversion en PNG à la fin : à 275 écrans (09/11/2026) la boucle durait 39 min 39 s,
-          # donc à 21 s des 40 min d'avant, et le lot des voitures (5 écrans de plus) a été
-          # interrompu par le plafond pendant la conversion en PNG, juste après la ligne
-          # « Bilan des captures », sans qu'aucun nouveau rapport ne soit en cause. Chaque écran
-          # ajouté coûte ≈ 9 s : garder de la marge ici.
-          timeout 55m python tools/rendu/capturer.py --dossier "$ESPHOME_SNAPSHOT_DIR" > resultats/ecrans/capturer.log 2>&1
+          # Deux tablettes côte à côte, pas quatre : sous ASan le dessin prend du processeur.
+          # en_parallele.py échoue si une tablette s'arrête ou si un écran ne s'ouvre pas.
+          timeout 55m python tools/rendu/en_parallele.py --programme "$PROG" --dossier "$ESPHOME_SNAPSHOT_DIR" \
+            --parts 2 --journal tablette --ecrans-stricts > resultats/ecrans/capturer.log 2>&1
           cap=$?
-          if kill -0 "$pid" 2>/dev/null; then vivante=oui; kill "$pid"; else vivante=NON; fi
+          cp "$ESPHOME_SNAPSHOT_DIR"/tablette-*.log "$ESPHOME_SNAPSHOT_DIR"/ecrans-*.json resultats/ecrans/
+          # Coupé par le plafond : les journaux des parts, pas encore réunis.
+          for j in "$ESPHOME_SNAPSHOT_DIR"/part-*/capturer.log; do
+            [ -f "$j" ] && { echo "== $j"; cat "$j"; } >> resultats/ecrans/capturer.log
+          done
+          cat resultats/ecrans/tablette-*.log > resultats/ecrans/tablette.log
           python tools/sanitizers/rapports.py resultats/ecrans/tablette.log > resultats/ecrans/rapports.txt
           san=$?
           set -e
           {
             echo ""; echo "## Écrans sous ASan/UBSan"
-            echo "- capturer.py : code $cap ; tablette vivante à la fin : $vivante"
+            echo "- en_parallele.py : code $cap (1 : un script a échoué, une tablette s'est arrêtée ou un écran ne s'est pas ouvert)"
             echo '```'; cat resultats/ecrans/rapports.txt; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          [ "$cap" -eq 0 ] && [ "$vivante" = oui ] && [ "$san" -eq 0 ]
+          [ "$cap" -eq 0 ] && [ "$san" -eq 0 ]
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

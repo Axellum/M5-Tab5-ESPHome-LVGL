@@ -148,10 +148,11 @@ blueprint:
   author: Axellum
   source_url: https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/blob/main/HomeAssistant_Config/blueprints/automation/tab5/tab5_emplacements.yaml
   homeassistant:
-    # Celle que demande le firmware 3.0 (clé API fournie par HA, docs/installation.md).
-    # Elle couvre aussi les sélecteurs des pièces : objet à champs (2025.7) et entités
+    # Celle que demande ESPHome 2026.12, avec lequel le firmware est compilé : un HA plus ancien
+    # prend toutes les entités de la tablette pour des neuves et les recrée
+    # (esphome.io, annonce de la 2026.12). Elle couvre aussi les sélecteurs des pièces : objet à champs (2025.7) et entités
     # réordonnables (2025.8), relevés dans l'historique de homeassistant/helpers/selector.py.
-    min_version: 2026.8.0
+    min_version: 2026.9.0
   input:
     # >>> entrées des pièces (généré par tools/gen_blueprint_emplacements.py, ne pas éditer)
     # Pièce n ↔ page de la rangée du bas, dans l'ordre où un glissement les atteint
