@@ -1,0 +1,4 @@
+### Corrigé
+
+- **Vigilances : une alerte n'est plus manquée quand Home Assistant redémarre pendant une coupure de la source** : `sensor.tab5_vigilance` disait « Vert » pendant la coupure, et le disait encore après le retour de la source, même si elle annonçait alors une alerte, jusqu'à un autre redémarrage ou un changement dans les entités. Les entités que Home Assistant connaît sans les avoir encore chargées sont maintenant reconnues : le niveau est `unknown` pendant la coupure, et l'alerte s'affiche dès que la source répond. Concerne Météo-France (sauf les anciens noms de capteurs, qui n'avaient pas le défaut), Vigie, MeteoAlarm et DWD. La liste des sources est aussi recalculée tous les quarts d'heure. Fichier de Home Assistant à mettre à jour : `packages/tab5_meteo_sources.yaml` ; aucun firmware à mettre à jour.
+- **DWD à plusieurs régions, MeteoAlarm à plusieurs zones** : la région lue ne change plus au hasard des redémarrages de Home Assistant.

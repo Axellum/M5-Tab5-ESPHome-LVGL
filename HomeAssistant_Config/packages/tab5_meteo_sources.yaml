@@ -212,7 +212,9 @@ template:
   # Sources détectées — capteur à DÉCLENCHEURS : il parcourt les capteurs de la
   # maison, ce qu'un modèle ordinaire referait à chaque changement de l'un d'eux.
   # Recalculé au démarrage, au rechargement des modèles, à l'ajout ou au
-  # renommage d'une entité et au changement de l'entité météo choisie.
+  # renommage d'une entité, au changement de l'entité météo choisie, et tous les
+  # quarts d'heure : une entité déjà au registre qui revient après le démarrage
+  # n'annonce rien (pas d'entity_registry_updated).
   # ──────────────────────────────────────────────────────────────────────────
   - triggers:
       - trigger: homeassistant
@@ -221,6 +223,8 @@ template:
         event_type: event_template_reloaded
       - trigger: event
         event_type: entity_registry_updated
+      - trigger: time_pattern
+        minutes: "/15"
       - trigger: state
         entity_id:
           - input_text.tab5_meteo_previsions
@@ -270,6 +274,26 @@ template:
                  or state_attr(e, 'by_phenomenon') is mapping -%}vigie
         {%- else -%}meteo_france
         {%- endif -%}
+      # Entités connues de HA mais pas chargées, par intégration (24/12/2026). HA démarre
+      # pendant une coupure : l'intégration réessaie plus tard, et integration_entities() ne
+      # voit pas encore ses entités. HA les montre quand même, « unavailable », avec
+      # l'attribut `restored`, leurs options et sans attribution (code de HA 2026.8.3 à
+      # 2026.12.3, entity_registry.py : _write_unavailable_states).
+      # [AI-WARNING] À joindre à integration_entities() pour chaque source de vigilances :
+      # sans elles la source passe pour absente, donc « Vert », et le reste après son retour,
+      # même avec une alerte (tests/test_vigilance_redemarrage.py). Une intégration supprimée
+      # ou désactivée n'en laisse aucune.
+      non_chargees: >-
+        {%- set ns = namespace(d={}) -%}
+        {%- for s in states.sensor | list + states.binary_sensor | list + states.weather | list
+              if s.attributes.restored is defined -%}
+          {%- set entree = config_entry_id(s.entity_id) -%}
+          {%- set domaine = config_entry_attr(entree, 'domain') if entree else '' -%}
+          {%- if domaine in ['meteo_france', 'meteoalarm', 'dwd_weather_warnings', 'cap_alerts', 'vigie'] -%}
+            {%- set ns.d = dict(ns.d, **{domaine: ns.d.get(domaine, []) + [s.entity_id]}) -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ ns.d }}
       meteos: "{{ states.weather | map(attribute='entity_id') | list }}"
       choix: "{{ states('input_text.tab5_meteo_previsions') }}"
       mf_meteos: "{{ integration_entities('meteo_france') | select('match', 'weather[.]') | list }}"
@@ -293,8 +317,8 @@ template:
       # mêmes options (« Vigilance demain »).
       mf_trouves: >-
         {%- set ns = namespace(d={}) -%}
-        {%- for e in mf_capteurs + (integration_entities('meteo_france') | select('match', 'sensor[.]')
-                                    | reject('in', mf_capteurs) | list) -%}
+        {%- for e in mf_capteurs + ((integration_entities('meteo_france') | list + non_chargees.get('meteo_france', []))
+                                    | select('match', 'sensor[.]') | reject('in', mf_capteurs) | list) -%}
           {%- set a = states[e].attributes if states[e] is not none else {} -%}
           {%- set role = 'pluie' if '1_hour_forecast' in a or a.get('device_class') == 'timestamp'
                                     or e is match('.*_(next_rain|prochaine_pluie)$')
@@ -312,25 +336,38 @@ template:
       # Sans intégration Météo-France, une entité météo et ses capteurs nommés comme
       # elle (weather.<ville>, sensor.<ville>_next_rain…) : ceux du test « HA neuf ».
       meme_nom: "{{ 'sensor.' ~ meteo.split('.', 1)[1] if meteo else '' }}"
+      # Plusieurs entrées : on garde celle d'avant tant qu'elle existe (l'ordre suit celui
+      # du chargement, qu'une coupure au démarrage change).
       meteoalarm: >-
-        {{ force.vigilance if force_vigilance == 'meteoalarm' else states.binary_sensor
-           | selectattr('attributes.attribution', 'defined')
-           | selectattr('attributes.attribution', 'eq', 'Information provided by MeteoAlarm')
-           | map(attribute='entity_id') | first | default('') }}
-      # DWD : les deux capteurs de chaque région (alertes et préavis), dans l'ordre du
-      # registre. Leur identifiant suit la langue de HA (vérifié le 29/09/2026 sur un HA
-      # en français : sensor.berlin_niveau_d_alerte_actuel / _anticipee) : la macro les
-      # distingue par l'urgence de chaque alerte, pas par le nom.
+        {%- if force_vigilance == 'meteoalarm' -%}{{ force.vigilance }}{%- else -%}
+        {%- set l = states.binary_sensor
+                    | selectattr('attributes.attribution', 'defined')
+                    | selectattr('attributes.attribution', 'eq', 'Information provided by MeteoAlarm')
+                    | map(attribute='entity_id') | list
+                    + (non_chargees.get('meteoalarm', []) | select('match', 'binary_sensor[.]') | list) -%}
+        {%- set avant = state_attr('sensor.tab5_sources_meteo', 'meteoalarm') -%}
+        {{ avant if avant in l else (l | first | default('')) }}
+        {%- endif -%}
+      # DWD : les deux capteurs de chaque région (alertes et préavis). Leur identifiant suit
+      # la langue de HA (vérifié le 29/09/2026 sur un HA en français :
+      # sensor.berlin_niveau_d_alerte_actuel / _anticipee) : la macro les distingue par
+      # l'urgence de chaque alerte, pas par le nom. Elle ne lit que la première région : les
+      # capteurs déjà dans la liste y restent en tête, dans leur ordre, sinon une coupure au
+      # démarrage ferait lire l'autre région.
       dwd: >-
-        {%- set l = integration_entities('dwd_weather_warnings') | select('match', 'sensor[.]') | list -%}
-        {{ l if l else (states.sensor | selectattr('attributes.attribution', 'defined')
-                        | selectattr('attributes.attribution', 'eq', 'Data provided by DWD')
-                        | selectattr('attributes.warning_count', 'defined')
-                        | map(attribute='entity_id') | list) }}
+        {%- set l = (integration_entities('dwd_weather_warnings') | list + non_chargees.get('dwd_weather_warnings', []))
+                    | select('match', 'sensor[.]') | list -%}
+        {%- set l = l if l else (states.sensor | selectattr('attributes.attribution', 'defined')
+                                 | selectattr('attributes.attribution', 'eq', 'Data provided by DWD')
+                                 | selectattr('attributes.warning_count', 'defined')
+                                 | map(attribute='entity_id') | list) -%}
+        {%- set avant = (state_attr('sensor.tab5_sources_meteo', 'dwd') or []) | select('in', l) | list -%}
+        {{ avant + (l | reject('in', avant) | list) }}
       # CAP Alerts : les alertes vont et viennent (entity_registry_updated relance ce
       # capteur) ; les capteurs de diagnostic de la liste sont écartés par la macro.
       cap: >-
-        {%- set l = integration_entities('cap_alerts') | select('match', 'sensor[.]') | list -%}
+        {%- set l = (integration_entities('cap_alerts') | list + non_chargees.get('cap_alerts', []))
+                    | select('match', 'sensor[.]') | list -%}
         {{ l if l else (states.sensor | selectattr('attributes.incident_platform_version', 'defined')
                         | map(attribute='entity_id') | list) }}
       # Vigie (23/11/2026) : un appareil par lieu surveillé, qui porte aussi son entité
@@ -339,7 +376,7 @@ template:
       # severe) ; les options restent dans ses attributs quand il est indisponible.
       vigie: >-
         {%- if force_vigilance == 'vigie' -%}{{ force.vigilance }}{%- else -%}
-        {%- set v = integration_entities('vigie') -%}
+        {%- set v = integration_entities('vigie') | list + non_chargees.get('vigie', []) -%}
         {%- set lieu = device_entities(device_id(meteo)) if meteo and meteo in v else [] -%}
         {%- set l = (lieu + v) | select('match', 'sensor[.]') | list -%}
         {%- set l = l if l else (states.sensor | selectattr('attributes.by_phenomenon', 'defined')
