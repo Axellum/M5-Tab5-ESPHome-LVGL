@@ -26,12 +26,14 @@
 #       rendez-vous, et leurs horaires servent déjà au calcul de l'heure de réveil.
 #       Seuls les événements
 #       HORODATÉS sont retenus — un événement journée entière n'a pas d'heure à
-#       annoncer. Aucun agenda choisi : liste vide poussée (aucun rappel).
+#       annoncer. Aucun agenda choisi : liste vide poussée (aucun rappel). Un agenda
+#       choisi mais indisponible : rien n'est poussé, la tablette garde sa liste.
 # @ai_warning L'HEURE du réveil vient des horaires de l'agenda de travail, poussés
 #       par packages/tab5_push.yaml (prévisions jours) et gardés par la tablette.
 #       « Tab5 · work calendar » sur « Not set » = tous les jours en repos : le
 #       réveil ne sonne plus que les jours de repos si « Réveil : sonner les jours
-#       de repos » est actif. À régler AVANT de recharger les automatisations lors
+#       de repos » est actif. Agenda choisi mais muet : les jours ne partent pas, la
+#       tablette garde les siens. À régler AVANT de recharger les automatisations lors
 #       d'une migration depuis les placeholders.
 # @i18n Le briefing parlé suit la langue de l'écran (select « Langue » du firmware,
 #       qui sonne, trouvé par tab5_entite()) : français, anglais, allemand, néerlandais,
@@ -85,6 +87,7 @@ script:
           ag_travail: >-
             {%- set a = states('select.tab5_agenda_de_travail') -%}
             {{ a if a.startswith('calendar.') and expand(a) | count > 0 else '' }}
+          travail_choisi: "{{ states('select.tab5_agenda_de_travail').startswith('calendar.') }}"
           agendas: "{{ [ag_rdv, ag_travail] | reject('eq', '') | unique | list }}"
           # Mots des événements de travail, en minuscules (tab5_reglages.yaml) ; liste
           # vide = tout l'agenda de travail est du travail.
@@ -105,6 +108,21 @@ script:
             target:
               entity_id: "{{ agendas }}"
             response_variable: ev
+      # Un agenda choisi absent de la réponse (indisponible, appel en erreur) : pousser
+      # effacerait ses rendez-vous de la tablette, sans rappel. Elle garde sa liste, qui
+      # couvre 24 h ; indisponible depuis plus longtemps, il n'y a plus rien de lui à
+      # garder et l'autre agenda repart seul (24/12/2026).
+      - variables:
+          agenda_muet: >-
+            {%- set ns = namespace(muet=false) -%}
+            {%- for a in agendas if ev is not defined or a not in ev -%}
+              {%- if has_value(a) or (now() - states[a].last_changed).total_seconds() < 86400 -%}
+                {%- set ns.muet = true -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {{ ns.muet }}
+      - condition: template
+        value_template: "{{ not agenda_muet }}"
       - repeat:
           for_each: >-
             {%- from 'tab5_tablette.jinja' import tab5_destinataires -%}
@@ -218,6 +236,8 @@ script:
             {% set fr = langue not in phrases %}
             {% set p = ['Bonjour. Il est %s.', ' Vous travaillez de %s à %s.', " Pas de travail aujourd'hui.", ' Rendez-vous : %s, à %s.', ' Il fera %d degrés.'] if fr else phrases[langue] %}
             {% set boulo = ev_jour[ag_travail].events if ev_jour is defined and ag_travail in ev_jour else [] %}
+            {# Agenda de travail choisi mais muet : ne pas dire « pas de travail ». #}
+            {% set travail_muet = travail_choisi and not (ev_jour is defined and ag_travail in ev_jour) %}
             {% set fam = ev_jour[ag_rdv].events if ev_jour is defined and ag_rdv in ev_jour and ag_rdv != ag_travail else [] %}
             {% set ns = namespace(debut='', fin='', rdv='', rdv_h='', best_ts=none) %}
             {% for e in boulo %}
@@ -251,7 +271,7 @@ script:
             {% set maintenant = (now().hour ~ ' heures ' ~ now().minute) if fr else (now().hour ~ ':' ~ '%02d' | format(now().minute)) %}
             {{ p[0] | format(maintenant) }}
             {%- if ns.debut != '' %}{{ p[1] | format(ns.debut, ns.fin) }}
-            {%- else %}{{ p[2] }}
+            {%- elif not travail_muet %}{{ p[2] }}
             {%- endif %}
             {%- if ns.rdv != '' %}{{ p[3] | format(ns.rdv, ns.rdv_h) }}
             {%- endif %}

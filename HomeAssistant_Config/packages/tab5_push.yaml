@@ -245,8 +245,10 @@ automation:
       # Jamais un type non géré : HA lèverait une erreur à chaque passage (rattrapée
       # par continue_on_error, mais écrite dans le journal). Variables AU NIVEAU de la
       # séquence : une variable posée dans un if/then n'en sortirait pas.
-      # Agenda de travail : celui de la liste « Tab5 · work calendar », vide s'il
-      # n'est pas choisi ou n'existe plus (tous les jours en repos, planning vide).
+      # Agenda de travail : celui de la liste « Tab5 · work calendar », ou de sa mémoire
+      # tant que la liste n'est pas calculée (démarrage de HA). « Not set » : aucun, tous
+      # les jours en repos, planning vide. Choisi mais muet (indisponible, disparu, appel
+      # en erreur) : agenda_muet, plus bas, et les jours ne partent pas.
       # Chaque appel est sous un `if` : une cible vide lève une erreur que
       # continue_on_error ne rattrape pas (script.py de HA : NoEntitySpecifiedError).
       # La réponse d'un appel dans un `if` reste lisible après : une variable nouvelle
@@ -262,9 +264,11 @@ automation:
                and (state_attr('sensor.tab5_meteo', 'entite') or '') != '' }}
           type_jours: "{{ state_attr('sensor.tab5_meteo', 'type_jours') or '' }}"
           heures_ok: "{{ state_attr('sensor.tab5_meteo', 'heures_ok') | default(false, true) }}"
-          agenda: >-
-            {%- set a = states('select.tab5_agenda_de_travail') -%}
-            {{ a if a.startswith('calendar.') and expand(a) | count > 0 else '' }}
+          agenda_choisi: >-
+            {%- set l = states('select.tab5_agenda_de_travail') -%}
+            {%- set a = states('input_text.tab5_choix_agenda_travail') if l in ['unknown', 'unavailable'] else l -%}
+            {{ a if a.startswith('calendar.') else '' }}
+          agenda: "{{ agenda_choisi if agenda_choisi != '' and expand(agenda_choisi) | count > 0 else '' }}"
           # Mots des événements de travail (« Tab5 · work event keyword »,
           # tab5_reglages.yaml), en minuscules ; liste vide = tout l'agenda de travail.
           mots_travail: >-
@@ -282,6 +286,16 @@ automation:
             target:
               entity_id: "{{ agenda }}"
             response_variable: agenda_events
+      # Un agenda choisi qui n'a pas répondu n'est pas un agenda vide (24/12/2026) : ses
+      # quinze jours partaient en « repos » et le réveil calé sur le travail ne sonnait
+      # pas. La tablette garde les derniers jours reçus, météo comprise (elle dit de quand
+      # ils datent), et sonne à l'heure fixe quand ils ne couvrent plus le jour. Au retour
+      # de l'agenda, sensor.tab5_agendas change et relance cette poussée. HA ne met pas un
+      # agenda indisponible dans la réponse (tools/installation_ha/, agenda muet).
+      - variables:
+          agenda_muet: >-
+            {{ agenda_choisi != ''
+               and not (agenda_events is defined and agenda != '' and agenda in agenda_events) }}
       - if:
           - condition: template
             value_template: "{{ meteo != '' }}"
@@ -295,7 +309,7 @@ automation:
             response_variable: daily_var
       - if:
           - condition: template
-            value_template: "{{ not meteo_en_panne }}"
+            value_template: "{{ not meteo_en_panne and not agenda_muet }}"
         then:
           - repeat:
               for_each: >-

@@ -63,6 +63,8 @@ The weather providers' own entities (Météo-France rain and warning sensors, Op
 
 The text « Tab5 · work event keyword » holds the words that make an event of the work calendar a work shift: comma-separated, in any case, looked for in the title. **Empty = every event of the work calendar**, for a calendar that holds only your shifts. The author's work calendar also holds his appointments: he types `Travail`.
 
+A work calendar that stops answering is not an empty one: the screen keeps the last days it received (weather included, with their date) and the alarm goes on following them. Deleted for good? Put the list back on « Not set ».
+
 ## School holidays
 
 Any calendar of yours. In France, the ministry publishes one ICS file per zone: *Settings → Devices & services → Add integration → Remote Calendar*, name « Calendrier scolaire » (the list then picks it by itself), URL `https://fr.ftp.opendatasoft.com/openscol/fr-en-calendrier-scolaire/Zone-A.ics` (`Zone-B.ics`, `Zone-C.ics` for the other zones; checked on 2026-09-29, until summer 2028).
@@ -133,6 +135,8 @@ Les entités des fournisseurs météo (capteurs de pluie et de vigilance Météo
 ## Quels événements sont du travail
 
 Le texte « Tab5 · work event keyword » contient les mots qui font d'un événement de l'agenda de travail un poste : séparés par des virgules, sans tenir compte des majuscules, cherchés dans le titre. **Vide = tous les événements de l'agenda de travail**, pour un agenda qui ne contient que vos postes. L'agenda de travail de l'auteur contient aussi ses rendez-vous : il y tape `Travail`.
+
+Un agenda de travail qui ne répond plus n'est pas un agenda vide : l'écran garde les derniers jours reçus (météo comprise, avec leur date) et le réveil continue de les suivre. Agenda supprimé pour de bon ? Remettez la liste sur « Not set ».
 
 ## Vacances scolaires
 
