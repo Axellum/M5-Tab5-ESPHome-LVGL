@@ -19,8 +19,15 @@
  *       camera_charge_liberer() ; le résultat est recopié en tête de s_sortie, si bien que
  *       la propriété des tampons (ADR-0057) ne change pas. Calcul des facteurs (pas de 1/16) et
  *       de la fenêtre : camera_local::choisir_reduction() (socle, testé sur PC).
- *       Le moteur SRM est partagé avec LVGL (LV_USE_PPA posé par ESPHome) : le pilote met
- *       les opérations en file, une réduction peut retarder un dessin LVGL de sa durée.
+ *       Le moteur SRM est partagé avec la rotation de l'écran (`rotation: 270`, composant
+ *       LVGL d'ESPHome) : le pilote met les opérations en file, une réduction retarde donc
+ *       un rafraîchissement de sa durée.
+ * @ai_warning [AI-WARNING] En mode bloquant, le pilote attend la fin SANS LIMITE de temps
+ *       (ESP-IDF 6.1.1, ppa_core.c, portMAX_DELAY ; un TODO y note qu'une erreur de
+ *       paramètre bloquerait l'opération). Une réduction qui ne finirait pas figerait la
+ *       tâche des caméras et la rotation, donc l'écran. Aucun cas trouvé, mais ne pas ajouter
+ *       d'usage du PPA, ni fusionner celui-ci, avant l'explication du redémarrage par chien
+ *       de garde du 22/12/2026.
  */
 #include "tab5_cameras_charge.h"
 
