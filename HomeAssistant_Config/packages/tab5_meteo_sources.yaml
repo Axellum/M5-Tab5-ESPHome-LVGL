@@ -294,6 +294,12 @@ template:
           {%- endif -%}
         {%- endfor -%}
         {{ ns.d }}
+      # Plusieurs villes, zones ou lieux sans choix à la main : la vigilance lue reste celle
+      # d'avant tant qu'elle existe. L'ordre des entités suit celui du chargement, qu'une
+      # coupure au démarrage change : sans cela, l'autre ville dirait « Vert » à la place.
+      # Un réglage que l'on vient de changer remet tout à plat (vide : rien n'a changé).
+      reglage_change: "{{ trigger.entity_id if trigger is defined and trigger.platform == 'state' else '' }}"
+      vigilance_gardee: "{{ reglage_change not in ['input_text.tab5_meteo_previsions', 'input_text.tab5_meteo_vigilance'] }}"
       meteos: "{{ states.weather | map(attribute='entity_id') | list }}"
       choix: "{{ states('input_text.tab5_meteo_previsions') }}"
       mf_meteos: "{{ integration_entities('meteo_france') | select('match', 'weather[.]') | list }}"
@@ -312,13 +318,18 @@ template:
       # et au nom : d'avant HA 2026.12, puis d'une installation neuve en anglais et en
       # français. Gel et neige, deux pourcentages sans autre signe, n'ont que leur nom : dans
       # une autre langue, ils se choisissent dans le blueprint.
+      # Une entité pas chargée ne sert qu'à la vigilance : sa pluie dirait « temps sec » là où
+      # une autre source répond. La vigilance : la ville choisie, chargée ou non, puis celle
+      # lue avant, puis la première.
       # [AI-WARNING] Seulement dans l'intégration `meteo_france` : celle de Vigie a des
       # capteurs au même format (« Prochaine pluie », « Vigilance météo ») et d'autres aux
       # mêmes options (« Vigilance demain »).
       mf_trouves: >-
-        {%- set ns = namespace(d={}) -%}
-        {%- for e in mf_capteurs + ((integration_entities('meteo_france') | list + non_chargees.get('meteo_france', []))
-                                    | select('match', 'sensor[.]') | reject('in', mf_capteurs) | list) -%}
+        {%- set ns = namespace(d={}, v=[]) -%}
+        {%- set charges = mf_capteurs + (integration_entities('meteo_france') | select('match', 'sensor[.]')
+                                         | reject('in', mf_capteurs) | list) -%}
+        {%- for e in charges + (non_chargees.get('meteo_france', []) | select('match', 'sensor[.]')
+                                | reject('in', charges) | list) -%}
           {%- set a = states[e].attributes if states[e] is not none else {} -%}
           {%- set role = 'pluie' if '1_hour_forecast' in a or a.get('device_class') == 'timestamp'
                                     or e is match('.*_(next_rain|prochaine_pluie)$')
@@ -328,16 +339,20 @@ template:
                  else 'gel' if e is match('.*_(freeze_chance|frost_probability|risque_de_gel)$')
                  else 'neige' if e is match('.*_(snow_chance|snow_probability|risque_de_neige)$')
                  else '' -%}
-          {%- if role and role not in ns.d and (role in ['pluie', 'vigilance'] or e in mf_capteurs) -%}
+          {%- if role == 'vigilance' -%}
+            {%- set ns.v = ns.v + [e] -%}
+          {%- elif role and role not in ns.d and (e in mf_capteurs or (role == 'pluie' and e in charges)) -%}
             {%- set ns.d = dict(ns.d, **{role: e}) -%}
           {%- endif -%}
         {%- endfor -%}
-        {{ ns.d }}
+        {%- set choisie = ns.v | select('in', device_entities(device_id(choix)) if choix in meteos else []) | list -%}
+        {%- set avant = state_attr('sensor.tab5_sources_meteo', 'mf_vigilance') -%}
+        {%- set l = choisie + ([avant] if vigilance_gardee and avant in ns.v else []) + ns.v -%}
+        {{ dict(ns.d, vigilance=l[0]) if l else ns.d }}
       # Sans intégration Météo-France, une entité météo et ses capteurs nommés comme
       # elle (weather.<ville>, sensor.<ville>_next_rain…) : ceux du test « HA neuf ».
       meme_nom: "{{ 'sensor.' ~ meteo.split('.', 1)[1] if meteo else '' }}"
-      # Plusieurs entrées : on garde celle d'avant tant qu'elle existe (l'ordre suit celui
-      # du chargement, qu'une coupure au démarrage change).
+      # Plusieurs entrées : on garde celle d'avant tant qu'elle existe (vigilance_gardee).
       meteoalarm: >-
         {%- if force_vigilance == 'meteoalarm' -%}{{ force.vigilance }}{%- else -%}
         {%- set l = states.binary_sensor
@@ -346,7 +361,7 @@ template:
                     | map(attribute='entity_id') | list
                     + (non_chargees.get('meteoalarm', []) | select('match', 'binary_sensor[.]') | list) -%}
         {%- set avant = state_attr('sensor.tab5_sources_meteo', 'meteoalarm') -%}
-        {{ avant if avant in l else (l | first | default('')) }}
+        {{ avant if vigilance_gardee and avant in l else (l | first | default('')) }}
         {%- endif -%}
       # DWD : les deux capteurs de chaque région (alertes et préavis). Leur identifiant suit
       # la langue de HA (vérifié le 29/09/2026 sur un HA en français :
@@ -373,7 +388,9 @@ template:
       # Vigie (23/11/2026) : un appareil par lieu surveillé, qui porte aussi son entité
       # météo. Le capteur « niveau maximal » est le seul de l'intégration aux options
       # none / yellow / orange / red (la préalerte expérimentale : none / watch / strong /
-      # severe) ; les options restent dans ses attributs quand il est indisponible.
+      # severe) ; les options restent dans ses attributs quand il est indisponible. Plusieurs
+      # lieux : celui de la météo choisie, sinon celui lu avant (vigilance_gardee), sinon le
+      # premier.
       vigie: >-
         {%- if force_vigilance == 'vigie' -%}{{ force.vigilance }}{%- else -%}
         {%- set v = integration_entities('vigie') | list + non_chargees.get('vigie', []) -%}
@@ -382,12 +399,14 @@ template:
         {%- set l = l if l else (states.sensor | selectattr('attributes.by_phenomenon', 'defined')
                                  | selectattr('attributes.by_family', 'defined')
                                  | map(attribute='entity_id') | list) -%}
-        {%- set ns = namespace(e='') -%}
-        {%- for e in l if not ns.e and ((state_attr(e, 'options') or []) | list == ['none', 'yellow', 'orange', 'red']
-                                         or state_attr(e, 'by_phenomenon') is mapping) -%}
-          {%- set ns.e = e -%}
+        {%- set ns = namespace(v=[]) -%}
+        {%- for e in l if (state_attr(e, 'options') or []) | list == ['none', 'yellow', 'orange', 'red']
+                          or state_attr(e, 'by_phenomenon') is mapping -%}
+          {%- set ns.v = ns.v + [e] -%}
         {%- endfor -%}
-        {{ ns.e }}
+        {%- set choisi = ns.v | select('in', lieu if choix == meteo else []) | list -%}
+        {%- set avant = state_attr('sensor.tab5_sources_meteo', 'vigie') -%}
+        {{ (choisi + ([avant] if vigilance_gardee and avant in ns.v else []) + ns.v) | first | default('') }}
         {%- endif -%}
       # Vigie (29/11/2026, ADR-0087) : le capteur « Écart à la normale » du même lieu
       # (normales 1991-2020 de la station Météo-France la plus proche, France seulement),

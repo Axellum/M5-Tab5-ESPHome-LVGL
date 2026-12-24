@@ -17,7 +17,7 @@ Lieux, entités et textes inventés."""
 import pytest
 
 from tests import test_alertes_ha as alertes
-from tests.test_meteo_france_integration import NOMS, PHENOMENES, _entites_mf
+from tests.test_meteo_france_integration import NOMS, PHENOMENES, VILLE, _entites_mf
 from tests.test_meteo_sans_meteo_france import Etat, Etats, _config_entry_attr, _environnement, _paquet, _rendre
 from tests.test_vigilance_sources_muettes import (
     ALERTE_DWD, LISTE, TOUT_VERT, _affichees, _alerte_meteoalarm, _cases, _deux_regions, _dwd, _meteoalarm)
@@ -25,6 +25,8 @@ from tests.test_vigilance_sources_muettes import SOURCES as MUETTES
 from tests.test_vigilance_vigie import AUTRE_LIEU, LIEU, _attributs, _lieu
 
 GARDES = ("options", "device_class", "unit_of_measurement", "friendly_name", "supported_features", "state_class")
+AUTRE_VILLE = "autre_ville"
+CHOIX_METEO, CHOIX_VIGILANCE = "input_text.tab5_meteo_previsions", "input_text.tab5_meteo_vigilance"
 DOMAINES = {"MeteoAlarm": "meteoalarm", "DWD": "dwd_weather_warnings", "CAP Alerts": "cap_alerts",
             "Vigie": "vigie", "Météo-France": "meteo_france"}
 
@@ -55,12 +57,15 @@ class _Maison:
                          Etat("input_text.tab5_meteo_previsions", "")]
         self.autres = []
 
-    def __call__(self, chargees, pas_chargees=(), recalculer=False):
+    def __call__(self, chargees, pas_chargees=(), recalculer=False, reglage=None):
         """(niveau, cases) quand HA a `chargees` et connaît `pas_chargees` sans les avoir
-        chargées."""
+        chargées. HA écrit celles-ci à la fin de son démarrage, donc après les autres.
+        `reglage` = (input_text, texte) que l'on vient de changer : la liste est recalculée."""
+        if reglage:
+            self.reglages = [e for e in self.reglages if e.entity_id != reglage[0]] + [Etat(*reglage)]
         restaurees = [Etat(e.entity_id, "unavailable", restored=True,
                            **{k: v for k, v in e.attributes.items() if k in GARDES}) for e in pas_chargees]
-        etats = Etats([*restaurees, *chargees, *self.autres, *self.reglages])
+        etats = Etats([*chargees, *restaurees, *self.autres, *self.reglages])
         if self.liste:
             etats.ajouter(self.liste)
         ids = [e.entity_id for e in chargees]
@@ -72,12 +77,14 @@ class _Maison:
             integration_entities=lambda d: ids if d == self.domaine else [],
             config_entry_id=entrees.get, config_entry_attr=_config_entry_attr({"entree": self.domaine, "autre": "mqtt"}),
             # Un appareil par lieu de Vigie, dont le nom est dans l'identifiant de ses entités.
-            device_id=lambda e: next((lieu for lieu in (LIEU, AUTRE_LIEU) if lieu in (e or "")), None),
+            device_id=lambda e: next((lieu for lieu in (LIEU, AUTRE_LIEU, VILLE, AUTRE_VILLE) if lieu in (e or "")), None),
             device_entities=lambda d: [e for e in entrees if d and d in e],
             expand=lambda e: [etats[x] for x in ([e] if isinstance(e, str) else e) if etats[x]])
         blocs = _paquet("tab5_meteo_sources.yaml")["template"]
-        if recalculer or not self.liste:
+        if recalculer or reglage or not self.liste:
             bloc = _bloc_sources(blocs)
+            env.globals["trigger"] = type("Declencheur", (), {
+                "platform": "state" if reglage else "homeassistant", "entity_id": reglage[0] if reglage else None})()
             variables = {}
             for nom, modele in bloc["variables"].items():
                 variables[nom] = _rendre(env, modele, variables)
@@ -167,6 +174,81 @@ def test_vigie_a_deux_lieux_garde_le_lieu_de_la_meteo():
     maison.reglages[-1] = Etat("input_text.tab5_meteo_previsions", f"weather.{LIEU}")
     assert maison([], autre + ici, recalculer=True) == INCONNU
     assert maison(autre + ici) == ORANGE
+
+
+def _deux_lieux(source):
+    """(ici sans alerte, ici avec un vent orange, l'autre lieu sans alerte) d'une source qui a un
+    appareil par lieu, et le nom d'ici."""
+    if source == "Vigie":
+        return _lieu(LIEU, *_attributs([])), _lieu(LIEU, *_attributs([("wind", "orange")])), \
+            _lieu(AUTRE_LIEU, *_attributs([])), LIEU
+    return _mf("fr", "green"), _mf("fr", "orange", **{PHENOMENES[0]: "Orange"}), \
+        _entites_mf(NOMS["fr"], "green", ville=AUTRE_VILLE), VILLE
+
+
+@pytest.mark.parametrize("choisi", [True, False], ids=["choisi", "sans choix"])
+@pytest.mark.parametrize("source", ["Vigie", "Météo-France"])
+def test_deux_lieux_l_autre_ne_repond_pas_a_la_place(source, choisi):
+    """Le lieu lu pas chargé au démarrage, l'autre si : « unknown », pas son « Vert ». Puis le
+    retour est lu tout de suite, et après un recalcul. Un recalcul pendant la coupure n'y change
+    rien."""
+    vide, alerte, autre, ici = _deux_lieux(source)
+    maison = _Maison(source)
+    if choisi:
+        assert maison(vide + autre, reglage=(CHOIX_METEO, f"weather.{ici}")) == VERT
+    assert maison(vide + autre) == VERT
+    for _ in range(2):
+        assert maison(autre, vide, recalculer=True) == INCONNU
+    assert maison(autre + alerte) == ORANGE
+    assert maison(autre + alerte, recalculer=True) == ORANGE
+    # Supprimé de HA, l'autre prend sa place.
+    assert maison(autre, recalculer=True) == VERT
+
+
+@pytest.mark.parametrize("source", ["Vigie", "Météo-France"])
+def test_deux_lieux_pas_charges_celui_de_la_meteo_choisie(source):
+    """Aucun des deux n'est chargé, l'autre est le premier du registre, et la liste est vide."""
+    vide, alerte, autre, ici = _deux_lieux(source)
+    maison = _Maison(source)
+    maison.reglages = [e for e in maison.reglages if e.entity_id != CHOIX_METEO] + [Etat(CHOIX_METEO, f"weather.{ici}")]
+    assert maison([], autre + vide, recalculer=True) == INCONNU
+    assert maison(autre + alerte) == ORANGE
+
+
+@pytest.mark.parametrize("source", ["Vigie", "Météo-France"])
+def test_changer_de_meteo_change_de_vigilance(source):
+    """Le lieu lu avant ne compte plus dès que l'on choisit, puis que l'on efface le choix."""
+    _, alerte, autre, _ = _deux_lieux(source)
+    maison = _Maison(source)
+    assert maison(alerte + autre) == ORANGE
+    ailleurs = next(e.entity_id for e in autre if e.entity_id.startswith("weather."))
+    assert maison(alerte + autre, reglage=(CHOIX_METEO, ailleurs)) == VERT
+    assert maison(alerte + autre, recalculer=True) == VERT
+    assert maison(alerte + autre, reglage=(CHOIX_METEO, "")) == ORANGE
+
+
+def test_meteoalarm_zone_choisie_puis_effacee():
+    """Le capteur choisi à la main, puis le champ vidé : retour à la première zone."""
+    premiere = _meteoalarm("on", **_alerte_meteoalarm())
+    autre = [Etat("binary_sensor.autre_region", "off", **_meteoalarm("off")[0].attributes)]
+    maison = _Maison("MeteoAlarm")
+    assert maison(premiere + autre, reglage=(CHOIX_VIGILANCE, "binary_sensor.autre_region")) == VERT
+    assert maison(premiere + autre, recalculer=True) == VERT
+    assert maison(premiere + autre, reglage=(CHOIX_VIGILANCE, "")) == ORANGE
+
+
+@pytest.mark.parametrize("langue", NOMS)
+def test_la_pluie_d_une_ville_pas_chargee_ne_dit_pas_temps_sec(langue):
+    """Météo-France pas chargée : la pluie n'est pas trouvée, et une autre source répond. Seule
+    la vigilance garde un capteur qui se tait."""
+    maison = _Maison("Météo-France")
+    maison(_mf(langue, "green"))
+    pluie = maison.liste.attributes["mf_pluie"]
+    assert pluie
+    maison([], _mf(langue, "green"), recalculer=True)
+    # Les noms d'avant HA 2026.12 sont aussi trouvés par leur nom, sans l'intégration (repli).
+    assert maison.liste.attributes["mf_pluie"] in (("", pluie) if pluie.endswith("_next_rain") else ("",))
+    assert maison.liste.attributes["mf_vigilance"]
 
 
 def test_la_liste_est_aussi_recalculee_tous_les_quarts_d_heure():
