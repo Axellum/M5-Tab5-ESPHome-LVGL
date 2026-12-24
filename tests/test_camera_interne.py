@@ -43,10 +43,20 @@ def test_reduction_coeur0_cameras_externes():
     cameras = lire("Tab5", "ecran", "tab5_cameras.cpp")
     # Les trois chemins (JPEG en mémoire, flux MJPEG, image fixe) réduisent après décodage.
     assert charge.count("reduire_si_besoin(max_l, max_h, mode)") == 3
-    # Moyenne de zone (plus de plus proche voisin) ; vignettes couvrantes, grand contenu.
+    # PPA matériel (SRM), la moyenne de zone en repli (plus de plus proche voisin) ;
+    # vignettes couvrantes, grand contenu : le choix est celui du socle, testé sur PC.
+    assert "ppa_register_client(" in charge
+    assert "ppa_do_scale_rotate_mirror(" in charge
+    assert "PPA_TRANS_MODE_BLOCKING" in charge
     assert "reduire_rgb565_moyenne_en_place(" in charge
     assert "reduire_rgb565_en_place(" not in charge
-    assert "camera_local::taille_couvrante(" in charge
+    assert charge.count("camera_local::choisir_reduction(s_prete.largeur") == 2   # le choix, puis le repli
+    reduire = charge[charge.index("Reduite reduire_si_besoin("):]
+    reduire = reduire[:reduire.index("\n}\n")]
+    assert reduire.index("reduire_ppa(") < reduire.index("reduire_moyenne(")
+    # Le tampon de sortie du PPA est rendu avec les autres à la fermeture du popup.
+    liberer = charge[charge.index("bool camera_charge_liberer()"):]
+    assert "tampon_rendre(s_ppa_sortie)" in liberer[:liberer.index("\n}\n")]
     assert "camera_charge_lancer_flux(url, max_l, max_h, mode)" in cameras
     assert "camera_charge_lancer(url, max_l, max_h, mode)" in cameras
     assert "mini ? CameraReduction::COUVRIR : CameraReduction::CONTENIR" in cameras
@@ -58,3 +68,4 @@ def test_reduction_coeur0_cameras_externes():
     # Journal : taille reçue avant réduction, réduction mesurée à part du décodage.
     assert "image %dx%d -> %dx%d" in charge
     assert "réduction %u µs" in charge
+    assert "réduction des images : PPA matériel" in charge

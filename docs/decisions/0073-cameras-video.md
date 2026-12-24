@@ -50,3 +50,11 @@ Tried on the author's Tab5 (ST7121 revision) with the enlarged camera set to vid
 **Not measured, still**: the tablet again after the change on the camera (the Tab5 was no longer running this firmware when the camera was changed); the delay between the scene and the screen; the worst main-loop time while playing; the fallback when the camera drops; the https reverse proxy; the cost of LVGL scaling a 640 × 480 picture; the effect on the author's automation that also uses the camera (the camera was unavailable in Home Assistant for about 45 s at each sending). Figures come from one camera on one network; they say what limited this camera, not what will limit another.
 
 The user-facing version, with the two settings and the table, is in [the Cameras page](../notice/cameras.md).
+
+## Update (2026-12-22): the pixel-processing accelerator now downscales the decoded images
+
+« Rejected » above keeps the ESP32-P4's PPA out, for full-HD images. That part holds: an image over 1280 × 736 is still refused before decoding and falls back to still images. Images under that limit and larger than their frame, downscaled on Core 0 since [#689](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/689), now go through the PPA, with the Core 0 average as a fallback (`Tab5/ecran/tab5_cameras_charge.cpp`).
+
+- **Reason**: the average took about 90 ms per image on the tablet (built-in camera, 1280 × 720 → 960 × 540), against 12 to 13 ms of decoding.
+- **Not measured**: the time with the PPA, and the images per second.
+- **Risk**: the same engine turns the screen (`rotation: 270`), and the driver waits for the end of an operation with no time limit. No case that blocks was found; not to be merged before the watchdog restart of 2026-12-22 is explained.

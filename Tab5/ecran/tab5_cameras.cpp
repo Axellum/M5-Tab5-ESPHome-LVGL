@@ -21,8 +21,9 @@
  *           caméra EN GRAND. Tap sur une vignette → en grand ; tap sur l'image → mosaïque.
  *           Vignettes demandées à 480 × 270 (kVignetteL/H), montrées « couvrantes » dans
  *           leur case de 476 × 266 : une image plus grande est d'abord réduite sur le cœur 0
- *           à la plus petite taille qui couvre 480 × 270 (CameraReduction::COUVRIR, moyenne
- *           de zone), puis recadrée sans mise à l'échelle quand elle y tient presque,
+ *           à la plus petite taille qui couvre 480 × 270 (CameraReduction::COUVRIR, PPA
+ *           matériel, moyenne de zone en repli), puis recadrée sans mise à l'échelle quand
+ *           elle y tient presque,
  *           réduite par LVGL sinon (echelle_couvrir()).
  *         - Image : téléchargée et décodée HORS de la boucle principale par le chargeur
  *           (tab5_cameras_charge.h : tâche FreeRTOS, décodeur JPEG matériel), une à la
@@ -125,7 +126,7 @@ constexpr lv_opa_t kOpaHorsLigne = LV_OPA_40;   // dernière image d'une caméra
 // 1920 × 1080 arrive à cette taille (HA réduit par 1/8 … 7/8, jamais sous la demande),
 // recadrée de 2 px par côté, sans transformation. Sur la 7B (lot 4) : cases de 356 × 198,
 // vignettes demandées à 360 × 202 (une image 1920 × 1080 y arrive en 480 × 270, réduite sur
-// le cœur 0 à 360 × 204 qui la couvre, puis recadrée).
+// le cœur 0 à 360 × 202 qui la couvre, par le PPA, puis recadrée).
 constexpr int32_t kCaseEcart = 8;
 constexpr int32_t kCaseL = (kImageL - kCaseEcart) / 2;
 constexpr int32_t kCaseH = (kImageH - kCaseEcart) / 2;
@@ -904,10 +905,12 @@ void charger(int i, bool mini) {
     s_en_cours = i;
     s_en_cours_mini = mini;
     s_en_cours_video = video;
-    // Réduction RGB565 en place sur le cœur 0 (flux MJPEG et images fixes), par moyenne de
-    // zone : en grand, la plus grande taille CONTENUE dans le cadre kImageL × kImageH ; en
-    // mosaïque, la plus petite qui COUVRE kVignetteL × kVignetteH (une image très large,
-    // 640 × 270, reste à sa hauteur et LVGL la recadre dans sa case au lieu de l'agrandir).
+    // Réduction RGB565 sur le cœur 0 (flux MJPEG et images fixes), par le PPA matériel
+    // (moyenne de zone en repli, tab5_cameras_charge.cpp) : en grand, une taille CONTENUE
+    // dans le cadre kImageL × kImageH (au 1/16 près : un peu plus petite quand le rapport
+    // n'en est pas un) ; en mosaïque, la plus petite qui COUVRE kVignetteL × kVignetteH
+    // (une image très large, 640 × 270, reste à sa hauteur et LVGL la recadre dans sa case
+    // au lieu de l'agrandir).
     const int max_l = mini ? kVignetteL : kImageL;
     const int max_h = mini ? kVignetteH : kImageH;
     const CameraReduction mode = mini ? CameraReduction::COUVRIR : CameraReduction::CONTENIR;

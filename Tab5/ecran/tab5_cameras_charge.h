@@ -55,17 +55,21 @@ enum class CameraCharge : uint8_t {
     ECHEC,
 };
 
-// Réduction en place sur le cœur 0, juste après le décodage, quand max_l et max_h > 0
-// (moyenne de zone, camera_local::reduire_rgb565_moyenne_en_place ; jamais d'agrandissement) :
+// Réduction sur le cœur 0, juste après le décodage, quand max_l et max_h > 0 : par le PPA
+// matériel de l'ESP32-P4 (facteur au 1/16, camera_local::choisir_reduction), la moyenne de
+// zone en entiers (camera_local::reduire_rgb565_moyenne_en_place) en repli ; jamais
+// d'agrandissement. L'image rendue est tassée en tête de son tampon (pas = largeur × 2).
 enum class CameraReduction : uint8_t {
-    CONTENIR,   // la plus grande taille qui TIENT dans max_l × max_h (vue en grand, cadre entier)
-    COUVRIR,    // la plus petite qui COUVRE max_l × max_h (vignette : LVGL la recadre dans sa case)
+    CONTENIR,   // une taille qui TIENT dans max_l × max_h, image entière (vue en grand) : la plus
+                // grande au 1/16 près par le PPA, la plus grande exacte par le repli
+    COUVRIR,    // la plus petite qui COUVRE max_l × max_h (vignette : LVGL la recadre dans sa
+                // case) ; le PPA coupe d'abord au centre ce que LVGL aurait caché
 };
 
 // Lance le téléchargement et le décodage de `url` (http:// ou https://) dans la tâche.
 // Faux si un chargement est déjà en cours ou si la tâche ou le décodeur n'ont pas pu
-// être créés (à traiter comme un échec). Si max_l/max_h > 0, réduit l'image RGB565 en
-// place sur le cœur 0 avant de la rendre à LVGL, selon `mode`.
+// être créés (à traiter comme un échec). Si max_l/max_h > 0, réduit l'image RGB565 sur
+// le cœur 0 avant de la rendre à LVGL, selon `mode`.
 bool camera_charge_lancer(const char* url, int max_l = 0, int max_h = 0,
                           CameraReduction mode = CameraReduction::CONTENIR);
 // Vidéo (ADR-0073) : `url` est un flux MJPEG de Home Assistant (camera_flux_url()). Même
@@ -75,14 +79,14 @@ bool camera_charge_lancer(const char* url, int max_l = 0, int max_h = 0,
 // (les plus anciennes sont lues et jetées, sans décodage : pas de retard qui s'accumule).
 // Le jeton de l'URL ne sert qu'à l'ouverture : un flux ouvert continue à son changement.
 // ECHEC ferme le flux (flux fini, pas du JPEG, image trop grande, décodage refusé).
-// Si max_l/max_h > 0, réduit l'image RGB565 en place sur le cœur 0, selon `mode`.
+// Si max_l/max_h > 0, réduit l'image RGB565 sur le cœur 0, selon `mode`.
 bool camera_charge_lancer_flux(const char* url, int max_l = 0, int max_h = 0,
                                CameraReduction mode = CameraReduction::CONTENIR);
 // Un flux est-il ouvert (connexion à HA gardée) ?
 bool camera_flux_ouvert();
 // Décode un JPEG déjà en mémoire (caméra interne MIPI-CSI, zéro réseau) dans la tâche
 // de décodage matériel, avec le même contrat LIBRE → EN_COURS → PRETE / ECHEC.
-// Si max_l/max_h > 0, réduit l'image RGB565 en place sur le cœur 0 selon `mode` (pas de
+// Si max_l/max_h > 0, réduit l'image RGB565 sur le cœur 0 selon `mode` (pas de
 // transformation logicielle LVGL sur le cœur 1). La grille de mouvement est extraite AVANT.
 bool camera_charge_decoder_jpeg(const uint8_t* data, size_t n, int max_l = 0, int max_h = 0,
                                 CameraReduction mode = CameraReduction::CONTENIR);
