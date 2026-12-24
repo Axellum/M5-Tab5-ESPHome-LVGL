@@ -265,6 +265,21 @@ def test_apres_une_longue_coupure_un_nouvel_episode_s_affiche():
     assert [h["i"] for h in carte.m["historique"]].count(VIGILANCE) == 2
 
 
+@pytest.mark.parametrize("vert", [2, 6], ids=["2 min de Vert", "6 min de Vert"])
+def test_vert_bref_puis_coupure_un_nouvel_episode_s_affiche(vert):
+    """Orange lue, la source dit « Vert » quelques minutes puis se tait vingt heures : la vigilance
+    est finie, le doute ne la garde pas. Au retour, la même vigilance en est une nouvelle."""
+    carte = _Carte()
+    carte(0, "alerte")
+    carte(1, "alerte", "lue", {"alert_id": f"{VIGILANCE}#1"})
+    for minute in range(2, 2 + vert):
+        assert carte(minute, "vide") == []
+    for minute in range(2 + vert, 20 * 60, 30):
+        assert carte(minute, "muette") == [], minute
+    assert VIGILANCE not in carte.m["suivi"]
+    assert carte(20 * 60, "alerte") == [f"{VIGILANCE}#1"]
+
+
 def test_le_doute_repart_de_zero_quand_la_source_repond():
     """Vingt heures muette, une réponse, vingt heures muette : jamais 24 h de suite."""
     carte = _Carte()
