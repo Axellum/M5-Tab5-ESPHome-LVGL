@@ -76,6 +76,9 @@
 
 {#- Une vigilance dans le doute (source muette) est gardée 24 h au plus, en secondes. -#}
 {%- set TAB5_DOUTE_S = 86400 -%}
+{#- « Pas de capteur pour la ville choisie » n'est pas un doute : seul un réglage la corrigera, donc
+    dite après 15 min, le temps d'un démarrage de HA (25/12/2026 ; 24 h avant). -#}
+{%- set TAB5_SANS_CAPTEUR_S = 900 -%}
 
 {#- ── Logique pure ──────────────────────────────────────────────────────────────────── -#}
 {%- macro tab5_alertes_logique(memoire, sources, evenement, maintenant, abonnements) -%}
@@ -371,8 +374,8 @@
           'c': v ~ '|' ~ (state_attr('sensor.tab5_vigilance', 'phenomenes') | default('', true) | string),
           'g': v, 't': '@vigi:' ~ v, 's': 'vigilance'}, **({'e': lu} if lu is string else {}))}) -%}
   {%- endif -%}
-  {#- Source des vigilances muette (« unknown ») depuis TAB5_DOUTE_S : rien d'autre ne le dit
-      à l'écran, dont la date et les icônes sont celles d'un jour sans vigilance. « Depuis » :
+  {#- Source des vigilances muette (« unknown ») depuis TAB5_DOUTE_S : la date et le nuage gris
+      de l'écran ne disent ni pourquoi ni depuis quand. « Depuis » :
       le début du doute de la vigilance suivie ou l'heure déjà dite, qu'un redémarrage de HA
       ne remet pas à zéro ; sans l'une ni l'autre, last_changed, qu'il remet à zéro. 15 min
       d'attente après un démarrage, comme la grâce. Pas pour qui ne s'est pas abonné aux vigilances. -#}
@@ -388,12 +391,13 @@
     {%- set muette = {} if muette.e is string and lu is string and muette.e != lu else muette -%}
     {%- set dite = muette.get('c', 0) | int(0) if (muette.get('f', 0) | int(0)) == 0 else 0 -%}
     {%- set depuis = [change, douteuse.get('u', 0) | int(0) or change, dite or change] | min -%}
-    {%- if t - depuis >= TAB5_DOUTE_S and t - change >= 900 -%}
+    {%- set nom = state_attr('sensor.tab5_vigilance', 'source') or 'la source' -%}
+    {%- set sans_capteur = nom == 'Météo-France' and lu == '' -%}
+    {%- if t - depuis >= (TAB5_SANS_CAPTEUR_S if sans_capteur else TAB5_DOUTE_S) and t - change >= 900 -%}
       {%- set heure = 'le ' ~ (depuis | timestamp_custom('%d/%m')) ~ ' à ' ~ (depuis | timestamp_custom('%H') | int)
                       ~ ' h ' ~ (depuis | timestamp_custom('%M')) -%}
-      {%- set nom = state_attr('sensor.tab5_vigilance', 'source') or 'la source' -%}
       {%- set ns.a = dict(ns.a, **{'ha:vigilance_muette': dict({'c': depuis, 'g': 'Jaune', 's': 'meteo',
-            't': 'Vigilances : pas de capteur pour la ville choisie' if nom == 'Météo-France' and lu == ''
+            't': 'Vigilances : pas de capteur pour la ville choisie' if sans_capteur
                  else _propre('Vigilances : ' ~ nom ~ ' ne répond plus depuis ' ~ heure)[:100]},
             **({'e': lu} if lu is string else {}))}) -%}
     {%- endif -%}

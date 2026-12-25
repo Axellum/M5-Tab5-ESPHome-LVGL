@@ -191,14 +191,14 @@ def test_un_phenomene_orange():
 def test_capteur_indisponible_niveau_inconnu_et_toujours_trouve():
     """Indisponible (API muette, intégration en panne) : « unknown », jamais « Vert »
     (22/12/2026, comme Météo-France) ; le capteur reste trouvé à ses options, donc les
-    vigilances reviennent seules quand il répond de nouveau. La tablette reçoit toujours un
-    payload de son contrat, qui n'a pas de niveau inconnu."""
+    vigilances reviennent seules quand il répond de nouveau. La tablette le reçoit
+    tel quel (25/12/2026)."""
     etats, v = _maison(indisponible=True)
     assert etats.attr("sensor.tab5_sources_meteo", "vigie") == _niveau(LIEU)
     assert (v.state, v.attributes["phenomenes"]) == ("unknown", TOUT_VERT)
     etats.ajouter(Etat("sensor.tab5_pluie_dans_l_heure", "@0,0"))
     action = _action(_paquet("tab5_push.yaml"), "esphome.{{ tablette }}_tab5_maj_alerte_meteo_france")
-    assert _rendre(_environnement(etats), action["data"]["payload"]) == "@0,0|Vert|" + TOUT_VERT
+    assert _rendre(_environnement(etats), action["data"]["payload"]) == "@0,0|unknown|" + TOUT_VERT
 
 
 def test_toutes_les_sources_muettes_niveau_inconnu():

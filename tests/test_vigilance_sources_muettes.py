@@ -127,14 +127,21 @@ def test_pas_d_alerte_reste_vert(source):
 
 @pytest.mark.parametrize("source", SOURCES)
 def test_source_muette_niveau_inconnu(source):
-    """« unknown », jamais « Vert » ; la source reste trouvée, et la tablette reçoit toujours un
-    payload de son contrat, qui n'a pas de niveau inconnu."""
+    """« unknown », jamais « Vert » ; la source reste trouvée, et la tablette le
+    reçoit tel quel (25/12/2026)."""
     etats, v = _maison(source, SOURCES[source]["muette"])
     assert (v.state, v.attributes["phenomenes"], v.attributes["source"]) == ("unknown", TOUT_VERT, source)
     assert source in etats("sensor.tab5_sources_meteo").split(", ")
     etats.ajouter(Etat("sensor.tab5_pluie_dans_l_heure", "@0,0"))
     action = _action(_paquet("tab5_push.yaml"), "esphome.{{ tablette }}_tab5_maj_alerte_meteo_france")
-    assert _rendre(_environnement(etats), action["data"]["payload"]) == "@0,0|Vert|" + TOUT_VERT
+    assert _rendre(_environnement(etats), action["data"]["payload"]) == "@0,0|unknown|" + TOUT_VERT
+
+
+def test_sans_le_capteur_des_vigilances_la_tablette_recoit_vert():
+    """HA dit aussi « unknown » d'une entité qui n'existe pas : ce n'est pas une source muette."""
+    action = _action(_paquet("tab5_push.yaml"), "esphome.{{ tablette }}_tab5_maj_alerte_meteo_france")
+    env = _environnement(Etats([Etat("sensor.tab5_pluie_dans_l_heure", "@0,0")]))
+    assert _rendre(env, action["data"]["payload"]) == "@0,0|Vert|" + TOUT_VERT
 
 
 # ─── Ce qui ressemble à une panne et n'en est pas une ────────────────────────────

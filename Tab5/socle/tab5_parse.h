@@ -85,12 +85,14 @@ struct VigilanceLue {
 };
 void vigilance_lire(const char* payload, VigilanceLue& v);
 
-// Niveau d'un champ, comparaison exacte (casse comprise) : « Jaune », « Orange », « Rouge ».
+// Niveau d'un champ, comparaison exacte (casse comprise) : « Jaune », « Orange », « Rouge »,
+// « unknown » (niveau global seulement, 25/12/2026 : la source ne répond pas).
 enum class NiveauVigilance : uint8_t {
     AUTRE,
     JAUNE,
     ORANGE,
     ROUGE,
+    INCONNU,
 };
 NiveauVigilance vigilance_niveau(const char* s);
 
