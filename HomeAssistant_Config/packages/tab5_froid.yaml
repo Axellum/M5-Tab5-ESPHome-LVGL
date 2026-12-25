@@ -37,7 +37,7 @@
 #       ou non (script.tab5_froid_prevenir). Un seul par épisode : il faut `duree_calme`
 #       (12 h) sans niveau 2 pour en renvoyer un, sinon un appareil qui oscille autour d'un
 #       seuil en enverrait dix par jour. Un rappel, un seul, quand le niveau 2 dure
-#       `duree_rappel` (6 h) sans interruption : la vraie panne d'un appareil qui oscillait.
+#       `duree_rappel` (2 h) sans interruption : la vraie panne d'un appareil qui oscillait.
 #       Destinataire : l'appareil de « Tab5 · phone » (pour une personne, ses appareils),
 #       par son entité notify de l'application mobile, avec de nouveaux essais pendant 12 h
 #       si l'envoi échoue, et une notification dans HA ; sans elle, le canal des gardes
@@ -215,7 +215,7 @@ script:
           duree_porte: 20   # minutes d'écart « porte » avant « porte mal fermée »
           duree_muet: 30    # minutes sans mesure avant « capteur muet »
           duree_calme: 720  # minutes sans niveau 2 avant un nouveau message au téléphone
-          duree_rappel: 360 # minutes de niveau 2 sans interruption avant le rappel
+          duree_rappel: 120 # minutes de niveau 2 sans interruption avant le rappel
           # Les appareils, dans l'ordre : réfrigérateurs puis congélateurs, quatre au plus.
           appareils: >-
             {%- set f = states('input_text.tab5_choix_frigos').split(',') | map('trim')

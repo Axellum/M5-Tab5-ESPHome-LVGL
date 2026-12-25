@@ -58,7 +58,7 @@ DEMANDE = {
     "f": {"bas": 0, "haut": 5, "attention": 5, "gel": 0, "grave": 8, "critique": 10, "porte": 2},
     "c": {"bas": None, "haut": -18, "attention": -15, "gel": None, "grave": -12, "critique": -10, "porte": 4},
 }
-DUREES = {"duree_grave": 30, "duree_porte": 20, "duree_muet": 30, "duree_calme": 720, "duree_rappel": 360}
+DUREES = {"duree_grave": 30, "duree_porte": 20, "duree_muet": 30, "duree_calme": 720, "duree_rappel": 120}
 
 
 def _constante(nom, fichier=PARSE_H):
@@ -439,19 +439,19 @@ def test_telephone_un_message_par_episode_grave():
 
 def test_telephone_rappel_si_le_niveau_grave_dure():
     """Relecture du 25/12/2026 : après des jours d'oscillations, une vraie panne restait sans
-    message. Six heures de niveau 2 sans interruption : un rappel, un seul."""
+    message. Deux heures de niveau 2 sans interruption : un rappel, un seul."""
     maison = Maison(frigos=(), congelateurs=(CONGEL,))
     assert _mesurer(maison, 0, -9.0) == [(CONGEL, "chaud", -9.0)]
     assert maison.prevenus[0]["l"] == 0
     for minute in range(30, 3 * 24 * 60, 60):
         assert _mesurer(maison, minute, -14.0) == [] and _mesurer(maison, minute + 30, -9.0) == []
     debut = minute + 30
-    assert _mesurer(maison, debut + 359, 5.0) == []
-    assert _mesurer(maison, debut + 360, 5.0) == [(CONGEL, "chaud", 5.0)]
+    assert _mesurer(maison, debut + 119, 5.0) == []
+    assert _mesurer(maison, debut + 120, 5.0) == [(CONGEL, "chaud", 5.0)]
     assert maison.prevenus[0]["l"] == 1
     assert maison.prevenus[0]["d"] == int((T0 + dt.timedelta(minutes=debut)).timestamp())
     avant = maison.appareil(CONGEL)
-    for heure in range(7, 48):
+    for heure in range(3, 48):
         assert _mesurer(maison, debut + heure * 60, 5.0) == []
     apres = maison.appareil(CONGEL)
     assert [avant[c] for c in "hrw"] == [apres[c] for c in "hrw"], "rien ne bouge tant que le niveau dure"
