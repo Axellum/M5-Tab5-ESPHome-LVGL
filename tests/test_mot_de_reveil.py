@@ -2,7 +2,8 @@
 """Exigence du mot de réveil (25/12/2026) : le select « Tab5 Exigence du mot de réveil »
 (Tab5/paquets/tab5-assist.yaml) règle à chaud le seuil d'« Okay Nabu ».
 
-Rien ne compile cette règle hors tablette : ce fichier relit le YAML.
+Le rendu hors tablette compile la lambda avec un modèle muet, sans vérifier les seuils : ce
+fichier relit le YAML.
 
 - « Normal » est le défaut et garde le seuil du modèle : rien ne change sans choix ;
 - un seuil par option, dans le même ordre (la tablette garde l'INDEX choisi), de plus en
