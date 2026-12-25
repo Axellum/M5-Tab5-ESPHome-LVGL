@@ -6,7 +6,7 @@
 #       et suivi des commandes envoyees au volet par d'autres chemins.
 # @install OPTIONNEL (ADR-0024) : seulement pour un volet qui ne signale ni sa
 #       position ni sa course. Copier ce fichier dans config/packages/ (a cote des
-#       autres), recharger, puis choisir le volet dans la liste « Tab5 · volet a
+#       autres), redemarrer HA (l'etat de depart se pose au demarrage), puis choisir le volet dans la liste « Tab5 · volet a
 #       course simulee ». Un volet qui signale opening/closing n'en a pas besoin :
 #       le blueprint « Tab5 — emplacements » le pilote et pousse son etat.
 # @ai_warning Pas dans packages/ : le volet nomme dans la liste « Tab5 · volet a
