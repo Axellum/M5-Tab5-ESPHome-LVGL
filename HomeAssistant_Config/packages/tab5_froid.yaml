@@ -36,8 +36,9 @@
 # @telephone Niveau 2 (25/12/2026) : un message part aussi au téléphone, tablette allumée
 #       ou non (script.tab5_froid_prevenir). Un seul par épisode : il faut `duree_calme`
 #       (12 h) sans niveau 2 pour en renvoyer un, sinon un appareil qui oscille autour d'un
-#       seuil en enverrait dix par jour. Un rappel, un seul, quand le niveau 2 dure
-#       `duree_rappel` (2 h) sans interruption : la vraie panne d'un appareil qui oscillait.
+#       seuil en enverrait dix par jour. Un rappel quand le niveau 2 dure
+#       `duree_rappel` (2 h) sans interruption, un au plus par `duree_calme` : la vraie panne
+#       d'un appareil qui oscillait.
 #       Destinataire : l'appareil de « Tab5 · phone » (pour une personne, ses appareils),
 #       par son entité notify de l'application mobile, avec de nouveaux essais pendant 12 h
 #       si l'envoi échoue, et une notification dans HA ; sans elle, le canal des gardes
@@ -65,7 +66,7 @@
 #       de « grave » depuis, p écart « porte » depuis, pm plus haut de l'épisode porte,
 #       u sans mesure depuis, h niveau 2 sans interruption depuis (0 : pas au niveau 2),
 #       r niveau 2 déjà signalé (none : jamais, 0 : en ce moment, sinon quitté depuis),
-#       w rappel envoyé pour ce niveau 2,
+#       w dernier rappel (0 : jamais),
 #       i incident en cours {c, n, d, m}, x dernier incident {c, d, l durée en minutes, m}, mn, mx, pts, bas, haut).
 # @install Avec les autres packages (homeassistant.packages: !include_dir_named
 #       packages), après tab5_reglages.yaml, tab5_health.yaml (message sans téléphone
@@ -378,18 +379,18 @@ script:
                              | replace('\n', ' ') | trim)[:40] -%}
               {%- set ns.niveau = [ns.niveau, q.n] | max -%}
               {#- Téléphone : premier niveau 2 depuis duree_calme, puis un rappel. -#}
-              {%- set k = namespace(h=0, r=p.get('r'), w=false) -%}
+              {%- set k = namespace(h=0, r=p.get('r'), w=p.get('w') or 0) -%}
               {%- if q.n >= 2 -%}
                 {%- set k.h = p.get('h') or maintenant -%}
-                {%- set k.w = (p.get('w') or false) if p.get('h') else false -%}
                 {%- if abonne -%}
                   {%- set debut_k = k.r is none or (k.r and maintenant - k.r >= duree_calme * 60) -%}
-                  {%- set rappel = not debut_k and not k.w and maintenant - k.h >= duree_rappel * 60 -%}
+                  {%- set long = maintenant - k.h >= duree_rappel * 60 -%}
+                  {%- set rappel = not debut_k and long and k.w < k.h and maintenant - k.w >= duree_calme * 60 -%}
                   {%- if debut_k or rappel -%}
                     {%- set ns.prevenir = ns.prevenir + [{'e': e, 'nom': nom, 't': t, 'v': v, 'c': q.c,
                           'd': k.h if rappel else depuis, 'l': 1 if rappel else 0}] -%}
                   {%- endif -%}
-                  {%- set k.w = k.w or rappel -%}
+                  {%- if rappel or (debut_k and long) -%}{%- set k.w = maintenant -%}{%- endif -%}
                   {%- set k.r = 0 -%}
                 {%- endif -%}
               {%- elif k.r == 0 -%}
@@ -485,6 +486,8 @@ script:
               {%- set autre_jour = alerte.d | timestamp_custom('%d/%m') != now().strftime('%d/%m') -%}
               , {{ 'niveau grave ' if alerte.l else '' }}depuis {{ alerte.d | timestamp_custom('le %d/%m à %H:%M' if autre_jour else '%H:%M') }}
             {%- endif %}.
+          quand: "{{ now().strftime('%d/%m à %H:%M') }}"
+          avant_envoi: ""
           cle: "tab5_froid_{{ alerte.e | replace('.', '_') }}"
       - if: "{{ telephone != '' }}"
         then:
@@ -496,20 +499,23 @@ script:
               message: "{{ texte }}"
           # L'état d'une entité notify est l'heure de son dernier envoi réussi : c'est la
           # preuve que le message est parti (une erreur ne se lit pas dans un script).
+          # avant_envoi est déclaré plus haut : la boucle le change, `until` le lit.
           - repeat:
               sequence:
                 - if: "{{ repeat.index > 1 }}"
                   then:
                     - delay:
                         minutes: 5
+                - variables:
+                    avant_envoi: "{{ states(telephone) }}"
                 - action: notify.send_message
                   continue_on_error: true
                   target:
                     entity_id: "{{ telephone }}"
                   data:
                     title: "{{ titre }}"
-                    message: "{{ texte }}"
-              until: "{{ as_timestamp(states(telephone), 0) > as_timestamp(now()) - 15 or repeat.index >= 144 }}"
+                    message: "{{ texte }}{{ ' Message retardé, signalé le ' ~ quand ~ '.' if repeat.index > 1 else '' }}"
+              until: "{{ as_timestamp(states(telephone), 0) > as_timestamp(avant_envoi, 0) or repeat.index >= 144 }}"
         else:
           - action: script.tab5_health_notify
             data:

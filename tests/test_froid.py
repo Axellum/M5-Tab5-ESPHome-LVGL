@@ -457,6 +457,27 @@ def test_telephone_rappel_si_le_niveau_grave_dure():
     assert [avant[c] for c in "hrw"] == [apres[c] for c in "hrw"], "rien ne bouge tant que le niveau dure"
 
 
+def test_telephone_un_rappel_au_plus_par_douze_heures():
+    """7 h de niveau grave, 10 min d'attention, cinq fois : pas un rappel à chaque reprise."""
+    maison = Maison(frigos=(), congelateurs=(CONGEL,))
+    envois = []
+    for minute in range(0, 5 * 430, 10):
+        for a in _mesurer(maison, minute, -14.0 if minute % 430 == 420 else -9.0) and maison.prevenus:
+            envois.append((minute, a["l"]))
+    assert envois[:2] == [(0, 0), (120, 1)]
+    rappels = [m for m, rappel in envois if rappel]
+    assert len(rappels) == 3 and all(b - a >= 720 for a, b in zip(rappels, rappels[1:]))
+
+
+def test_telephone_reabonne_apres_deux_heures_sans_rappel_aussitot():
+    maison = Maison(frigos=(), congelateurs=(CONGEL,))
+    maison.abonnement = "No"
+    for minute in range(0, 421, 60):
+        assert _mesurer(maison, minute, -9.0) == []
+    maison.abonnement = "Yes"
+    assert len(_mesurer(maison, 425, -9.0)) == 1 and _mesurer(maison, 430, -9.0) == []
+
+
 def test_telephone_desabonne():
     maison = Maison(frigos=(), congelateurs=(CONGEL,))
     maison.abonnement = "No"
@@ -490,7 +511,9 @@ def test_telephone_destinataire_et_texte(suivi, entites, attendu):
     assert envoi["if"] == "{{ telephone != '' }}"
     persistante, essais = envoi["then"]
     assert persistante["action"] == "persistent_notification.create" and persistante["continue_on_error"] is True
-    envoyer = essais["repeat"]["sequence"][1]
+    note, envoyer = essais["repeat"]["sequence"][1:]
+    assert note == {"variables": {"avant_envoi": "{{ states(telephone) }}"}}
+    assert "avant_envoi" in variables["variables"], "déclarée hors de la boucle, sinon until ne la voit pas"
     assert envoyer["action"] == "notify.send_message" and envoyer["continue_on_error"] is True
     assert envoyer["target"] == {"entity_id": "{{ telephone }}"}
     assert disque["action"] == "homeassistant.save_persistent_states"
@@ -510,16 +533,17 @@ def test_telephone_rappel_et_debut_d_un_autre_jour():
     assert texte == f"5,0 °C, niveau grave depuis le {jour} à 14:37."
 
 
-@pytest.mark.parametrize("etat, index, fini", [
-    (-1, 1, True),            # parti il y a une seconde
-    (-3600, 1, False),        # échec : l'heure est celle d'un envoi plus ancien
-    ("unavailable", 3, False), ("unknown", 3, False),
-    ("unavailable", 144, True),  # 12 h d'essais
+@pytest.mark.parametrize("avant, etat, index, fini", [
+    (-3600, -1, 1, True),      # parti
+    ("unknown", -1, 1, True),  # parti, le tout premier
+    (-11, -11, 1, False),      # échec, un autre message était parti 11 s plus tôt
+    ("unavailable", "unavailable", 3, False), ("unavailable", "unknown", 3, False),
+    ("unavailable", "unavailable", 144, True),  # 12 h d'essais
 ])
-def test_telephone_reessaie_tant_que_l_envoi_echoue(etat, index, fini):
+def test_telephone_reessaie_tant_que_l_envoi_echoue(avant, etat, index, fini):
     sequence = yaml.safe_load(_lire(PACKAGE))["script"]["tab5_froid_prevenir"]["sequence"]
     until = sequence[1]["then"][1]["repeat"]["until"]
-    valeur = (T0 + dt.timedelta(seconds=etat)).isoformat() if isinstance(etat, int) else etat
+    avant, valeur = ((T0 + dt.timedelta(seconds=x)).isoformat() if isinstance(x, int) else x for x in (avant, etat))
     env = _env([EtatHA("notify.pixel", valeur)], T0)
 
     def as_timestamp(v, defaut=None):
@@ -528,7 +552,7 @@ def test_telephone_reessaie_tant_que_l_envoi_echoue(etat, index, fini):
         except ValueError:
             return defaut
     env.globals["as_timestamp"] = as_timestamp
-    rendu = env.from_string(until).render(telephone="notify.pixel", repeat={"index": index})
+    rendu = env.from_string(until).render(telephone="notify.pixel", avant_envoi=avant, repeat={"index": index})
     assert rendu == str(fini)
 
 
