@@ -53,6 +53,15 @@ def test_une_url_muette_passe_a_la_melodie_dans_le_meme_passage(alarme):
     assert "return id(alarm_url_muette)" in str(melodie["condition"]) and "or" in melodie["condition"]
 
 
+def test_la_melodie_ne_coupe_pas_une_annonce(alarme):
+    """rtttl.stop arrête aussi le haut-parleur : jamais pendant le briefing de HA."""
+    melodie = _si(_cycle(alarme))[1]["then"]
+    assert not any("rtttl.stop" in a for a in melodie), "rtttl.stop sans condition"
+    arret = next(s for s in _si(melodie) if "rtttl.stop" in str(s["then"]))
+    assert arret["condition"] == {"and": [{"rtttl.is_playing": {"id": "alarm_rtttl"}},
+                                          {"not": {"speaker.is_playing": "tab5_speaker"}}]}
+
+
 def test_c_est_le_haut_parleur_qui_dit_si_l_url_joue(alarme):
     """« En annonce » est vrai aussi pour une adresse morte."""
     actions = _si(_cycle(alarme))[0]["then"]

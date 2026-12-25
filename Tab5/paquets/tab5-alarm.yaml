@@ -831,8 +831,19 @@ script:
                   # face avec une commande déjà en vol.
                   - micro_wake_word.stop:
                   # Un passage précédent resté coincé ferait ignorer le play() qui suit.
-                  - rtttl.stop:
-                      id: alarm_rtttl
+                  # [AI-WARNING] Seulement haut-parleur silencieux : rtttl.stop arrête
+                  # aussi le haut-parleur, même quand c'est une annonce qui joue (le
+                  # briefing de HA), et en mangerait jusqu'à 2 s.
+                  - if:
+                      condition:
+                        and:
+                          - rtttl.is_playing:
+                              id: alarm_rtttl
+                          - not:
+                              speaker.is_playing: tab5_speaker
+                      then:
+                        - rtttl.stop:
+                            id: alarm_rtttl
                   # Le mutex n'est rendu qu'à l'arrêt effectif de la tâche micro
                   # (`stop_driver_()`, i2s_audio_microphone.cpp:374), pas au
                   # retour de l'action : jouer sans attendre, c'est la course
