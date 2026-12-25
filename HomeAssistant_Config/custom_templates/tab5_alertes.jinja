@@ -33,7 +33,7 @@
                niveau 1 (Orange) ou 2 (Rouge)      ADR-0055) : niveau plus haut que le pire
                                                     déjà signalé, ou autre genre de problème
                                                     (chaleur = chaud ou porte ; froid ;
-                                                    capteur muet), ou rouge 6 h d'affilée
+                                                    capteur muet), ou rouge 2 h d'affilée
                                                     (`rouge_long`). Le pire est oublié après
                                                     12 h sans y revenir (`calme_froid`) ;
                                                     lue, il redevient le niveau du moment
@@ -97,9 +97,9 @@
       chez l'auteur) repassait au rouge 10 fois par jour, et l'alerte lue revenait à chaque
       fois. Il faut 12 h sans revoir un niveau pour que son retour compte comme nouveau. -#}
   {%- set calme_froid = 12 * 3600 -%}
-  {#- Une vraie panne après des oscillations : le rouge ne redescend plus. Ce frigo-là n'y reste
-      jamais 6 h de suite. -#}
-  {%- set rouge_long = 6 * 3600 -%}
+  {#- Une vraie panne après des oscillations : le rouge ne redescend plus. Ce frigo-là n'y est
+      jamais resté 50 min de suite (81 passages en une semaine). -#}
+  {%- set rouge_long = 2 * 3600 -%}
   {%- set genres_froid = {'chaud': 'chaleur', 'porte': 'chaleur'} -%}
   {%- set ns = namespace(
         suivi={},
