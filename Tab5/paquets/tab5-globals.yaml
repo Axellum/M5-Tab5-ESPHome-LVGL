@@ -191,6 +191,18 @@ globals:
     type: uint32_t
     initial_value: '0'
     restore_value: true
+  # Heure de la répétition armée ou de la sonnerie en cours, miroir NVS de
+  # alarm_reprise() (0 = rien) : sans elle, un redémarrage perdait la répétition.
+  # Lue et écrite par tab5_alarm_memoire seulement.
+  - id: alarm_reprise_nvs
+    type: uint32_t
+    initial_value: '0'
+    restore_value: true
+  # L'URL de sonnerie n'a rien joué : mélodie interne jusqu'à la fin de la sonnerie.
+  - id: alarm_url_muette
+    type: bool
+    initial_value: 'false'
+    restore_value: false
   # Tampons de passage vers les services HA (même motif que temp_dismiss_alert_id) :
   # une lambda remplit, l'événement homeassistant.event qui suit relit (ADR-0025).
   - id: alarm_rdv_speech

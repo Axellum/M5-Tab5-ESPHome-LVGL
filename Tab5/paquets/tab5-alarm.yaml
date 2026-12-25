@@ -400,14 +400,9 @@ script:
   - id: tab5_alarm_refresh
     mode: restart
     then:
+      # Au démarrage, AVANT tout calcul : le moteur reprend ce que NVS a gardé.
+      - script.execute: tab5_alarm_memoire
       - lambda: |-
-          // Boot : le C++ démarre avec s_skip_before=0 alors que NVS peut
-          // encore porter le plancher d'un arrêt récent. Sans cette restauration,
-          // la ligne « miroir → NVS » plus bas écraserait la valeur sauvée et un
-          // redémarrage dans la fenêtre de grâce ferait re-sonner.
-          if (alarm_skip_floor() == 0 && id(alarm_skip_before) > 0)
-            alarm_set_skip_floor(id(alarm_skip_before));
-
           // `number.state` vaut NaN tant que la valeur restaurée n'est pas
           // arrivée : sans ce garde, un cast direct donnerait un délai ou une
           // durée de sonnerie aberrants au tout premier passage.
@@ -445,10 +440,34 @@ script:
       # Le select des jours reflète le masque courant (ou « Custom »), par son INDEX :
       # le texte de l'option est celui de HA (ADR-0070), le firmware ne le lit jamais.
       - lambda: 'id(tab5_alarm_days).publish_state((size_t) alarm_days_preset_index(id(alarm_days_mask)));'
-      - lambda: |-
-          id(tab5_alarm_next_sensor).update();
-          id(alarm_skip_before) = alarm_skip_floor();
+      - lambda: 'id(tab5_alarm_next_sensor).update();'
+      - script.execute: tab5_alarm_memoire
       - script.execute: tab5_alarm_sync_ui
+
+  # ─── Ce que le réveil garde à travers un redémarrage ──────────────────────
+  # Le plancher (sonnerie déjà faite) et l'heure à reprendre (répétition armée ou
+  # sonnerie en cours, 25/12/2026). La restauration passe toujours avant la copie :
+  # sinon le moteur, encore à zéro, effacerait ce que NVS portait.
+  - id: tab5_alarm_memoire
+    mode: restart
+    then:
+      - lambda: |-
+          if (alarm_skip_floor() == 0 && id(alarm_skip_before) > 0)
+            alarm_set_skip_floor(id(alarm_skip_before));
+          alarm_restaurer_reprise(id(alarm_reprise_nvs));
+          id(alarm_skip_before) = alarm_skip_floor();
+          if (id(alarm_reprise_nvs) == alarm_reprise()) return;
+          id(alarm_reprise_nvs) = alarm_reprise();
+          id(tab5_alarm_memoire_ecrire).execute();
+
+  # Écrit en flash sans attendre les 60 s d'ESPHome : un blocage redémarre la tablette
+  # sans prévenir. Quelques écritures par réveil. 1,5 s : le composant `globals`
+  # n'enregistre sa valeur qu'une fois par seconde.
+  - id: tab5_alarm_memoire_ecrire
+    mode: restart
+    then:
+      - delay: 1500ms
+      - lambda: 'global_preferences->sync();'
 
   # ─── Repeinture du popup + de la pastille d'état ──────────────────────────
   # Les pointeurs du popup sont posés une fois, à sa première ouverture
@@ -674,6 +693,7 @@ script:
       - lambda: |-
           if (alarm_snooze_count() == 0) id(alarm_ring_cycle) = 0;
           id(alarm_ring_started) = millis();
+          id(alarm_url_muette) = false;
           id(tab5_alarm_is_ringing).publish_state(true);
           auto t = id(sntp_time).now();
           id(alarm_ring_sub) = t.is_valid() ? alarm_next_detail(t.timestamp) : std::string("");
@@ -731,7 +751,7 @@ script:
             - if:
                 condition:
                   and:
-                    - lambda: 'return !id(tab5_alarm_media_url).state.empty();'
+                    - lambda: 'return !id(alarm_url_muette) && !id(tab5_alarm_media_url).state.empty();'
                     - binary_sensor.is_on: status_ha
                 then:
                   # Sonnerie personnalisée servie par HA. Le volume passe par le
@@ -744,17 +764,57 @@ script:
                           .set_volume(alarm_ring_gain(g_alarm_cfg.volume, id(alarm_ring_cycle) - 1,
                                                       id(tab5_alarm_crescendo).state))
                           .perform();
+                  # Haut-parleur au repos d'abord : c'est lui qui dira si l'adresse joue.
+                  - wait_until:
+                      condition:
+                        speaker.is_stopped: tab5_speaker
+                      timeout: 3s
                   - media_player.play_media:
                       id: speaker_player
                       media_url: !lambda 'return id(tab5_alarm_media_url).state;'
                       announcement: true
+                  # « En annonce » ne prouve rien : le lecteur y passe aussi pour une
+                  # adresse morte, puis redevient libre sans un son. Seul le haut-parleur
+                  # en marche le prouve ; 10 s couvrent les 5 s de connexion au serveur.
                   - wait_until:
                       condition:
-                        not:
-                          media_player.is_announcing:
+                        speaker.is_playing: tab5_speaker
+                      timeout: 10s
+                  - if:
+                      condition:
+                        speaker.is_playing: tab5_speaker
+                      then:
+                        - wait_until:
+                            condition:
+                              not:
+                                media_player.is_announcing:
+                                  id: speaker_player
+                            timeout: 90s
+                      else:
+                        # Muette : la mélodie interne prend le relais, tout de suite et
+                        # jusqu'à la fin de CETTE sonnerie. Avant (25/12/2026), l'adresse
+                        # était retentée toutes les 3 s, sans un son, jusqu'à la durée
+                        # maximale.
+                        - logger.log:
+                            level: WARN
+                            format: "Reveil : l'URL de sonnerie ne joue pas, melodie interne"
+                        - lambda: 'id(alarm_url_muette) = true;'
+                        - media_player.stop:
                             id: speaker_player
-                      timeout: 90s
-                else:
+                            announcement: true
+                        - wait_until:
+                            condition:
+                              not:
+                                media_player.is_announcing:
+                                  id: speaker_player
+                            timeout: 3s
+            - if:
+                condition:
+                  or:
+                    - lambda: 'return id(alarm_url_muette) || id(tab5_alarm_media_url).state.empty();'
+                    - not:
+                        binary_sensor.is_on: status_ha
+                then:
                   # [I2S-BUS] Relais micro -> haut-parleur, AVANT chaque passage.
                   # rtttl écrit dans `tab5_speaker` en dehors du media_player :
                   # il ne profite donc pas du relais que celui-ci fait déjà pour
@@ -897,6 +957,9 @@ script:
       - globals.set:
           id: alarm_ring_scheduled
           value: 'false'
+      # Finie : plus rien à reprendre après un redémarrage, sauf la répétition que
+      # tab5_alarm_snooze_now vient d'armer (tab5_alarm_refresh l'enregistre plus bas).
+      - lambda: 'alarm_sonnerie_finie();'
       # Filet : une URL custom encore en cours après durée max / arrêt partiel.
       - media_player.stop:
           id: speaker_player
@@ -930,9 +993,12 @@ script:
   # l'ES8388 — sans ce retour, la première réponse vocale après une sonnerie
   # sortirait au volume du réveil, et le slider de l'écran mentirait.
   # `system_volume` n'est jamais modifié : on ne fait que le ré-appliquer.
+  # volume_push_ts : le lecteur n'applique le volume qu'au passage suivant, et le
+  # rattrapage de tab5-ha-controls.yaml lirait encore celui du réveil.
   - id: tab5_alarm_restore_volume
     mode: restart
     then:
+      - lambda: 'id(volume_push_ts) = millis();'
       - media_player.volume_set:
           id: speaker_player
           volume: !lambda 'return id(system_muted) ? 0.0f : id(system_volume);'
@@ -1037,12 +1103,16 @@ interval:
             lambda: |-
               auto t = id(sntp_time).now();
               if (!t.is_valid() || id(alarm_ringing)) return false;
+              // L'heure survit à un redémarrage logiciel : une sonnerie reprise partirait
+              // avant que `on_boot` ait posé le volume et allumé l'ampli.
+              if (millis() < 15000) return false;
               return alarm_due((time_t) t.timestamp);
           then:
             # Sonnerie planifiée (ou retour de snooze) : l'arrêt DOIT dismiss.
             - globals.set:
                 id: alarm_ring_scheduled
                 value: 'true'
+            - script.execute: tab5_alarm_memoire
             - script.execute: tab5_alarm_ring_start
             - script.execute: tab5_alarm_speak
       - if:
@@ -1099,4 +1169,4 @@ interval:
   # fenêtre à couvrir est un redémarrage dans les 2 min qui suivent un arrêt.
   - interval: 60s
     then:
-      - lambda: 'id(alarm_skip_before) = alarm_skip_floor();'
+      - script.execute: tab5_alarm_memoire
