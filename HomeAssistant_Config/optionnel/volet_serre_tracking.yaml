@@ -112,8 +112,10 @@ input_boolean:
 input_text:
   volet_serre_etat:
     name: "Greenhouse shutter state"
-    # Repart sur « Ferme » à chaque démarrage : le moteur ne donne pas sa position.
-    initial: "Ferme"
+    # Sans `initial` (25/12/2026) : HA reprend le dernier état connu au démarrage. Avant,
+    # « Ferme » revenait à chaque redémarrage, volet ouvert ou non, jusqu'à la commande
+    # suivante. Démarrage pendant une course, ou premier démarrage : automatisation
+    # tab5_volet_demarrage, plus bas.
   # Mémoire de la liste « Tab5 · shutter with simulated travel » : écrite par la liste.
   tab5_choix_volet:
     name: "Tab5 · memory · shutter with simulated travel"
@@ -228,6 +230,39 @@ automation:
         to: ~
     actions:
       - action: script.tab5_push_volet
+      # HA n'écrit les états restaurés qu'à l'arrêt propre et toutes les 15 min : après un
+      # plantage, le volet reprendrait un état d'avant sa dernière course.
+      - action: homeassistant.save_persistent_states
+        continue_on_error: true
+
+  # HA arrêté pendant la course : le chrono est perdu, et l'état restauré resterait sur
+  # « En_mouvement ». La position n'est plus connue : « Partiel ». Première installation
+  # (rien à restaurer) : « Ferme », comme avant. Une course déjà relancée depuis le
+  # démarrage (lever ou coucher du soleil) n'est pas touchée.
+  - id: tab5_volet_demarrage
+    alias: "Tab5 — shutter: state after a Home Assistant start"
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: script.tab5_volet_course
+        state: "off"
+    actions:
+      - variables:
+          etat: "{{ states('input_text.volet_serre_etat') }}"
+          interrompue: "{{ etat == 'En_mouvement' or is_state('input_boolean.volet_serre_mouvement', 'on') }}"
+      - condition: template
+        value_template: "{{ interrompue or etat not in ['Ouvert', 'Ferme', 'Partiel'] }}"
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.volet_serre_mouvement
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.volet_serre_etat
+        data:
+          value: "{{ 'Partiel' if interrompue else 'Ferme' }}"
 
   # Commandes `cover.*` venues d'ailleurs (interface HA, autre integration,
   # automatisations lever/coucher) : met les helpers a jour comme le ferait

@@ -284,6 +284,8 @@ Everything for a roller shutter whose motor reports **no position and no end-sto
 
 Set the travel time of your own shutter in « Tab5 · shutter travel time » (seconds, 26 by default): one script, `tab5_volet_course`, times the travel for the Tab5 and for the direct-cover automation.
 
+After a Home Assistant restart the shutter keeps its last known state (since 2026-12-25; it used to come back as « closed »). If Home Assistant stopped during a travel, the position is unknown: the screen shows it partly open until the next command.
+
 ### `packages/tab5_micro_absence.yaml`
 Turns the Tab5 wake word (« Ok Nabu ») **off when nobody is home** and back on when someone returns. It listens 24/7 otherwise (10 ms frames, model + voice activity detection: an estimated 5-15 % of a core plus the I2S bus and the microphone ADC), for nothing when the flat is empty.
 
@@ -646,6 +648,8 @@ L'automation « push léger » (`tab5_ha_hmi_alerts_push` dans `packages/tab5_pu
 Tout ce qu'il faut pour un volet dont le moteur ne renvoie **ni position ni fin de course** (module Tuya bas de gamme typique) : les deux helpers (un `input_boolean` armé pendant la durée de course mesurée, un `input_text` qui porte le libellé affiché à l'écran), le script central `tab5_volet_action` appelé par le Tab5, `tab5_volet_updater`, qui pousse le libellé vers `tab5_maj_volet_etat`, et `volet_serre_track_direct_cover`, qui met les helpers à jour quand le volet est commandé autrement (interface HA, automatisation lever/coucher, autre intégration) pour que l'écran suive.
 
 Réglez la durée de course de votre volet dans « Tab5 · shutter travel time » (en secondes, 26 par défaut) : un seul script, `tab5_volet_course`, chronomètre la course pour le Tab5 comme pour l'automatisation de suivi direct.
+
+Après un redémarrage de Home Assistant, le volet garde son dernier état connu (depuis le 25/12/2026 ; avant, il revenait à « fermé »). Si Home Assistant s'est arrêté pendant une course, la position est inconnue : l'écran le montre entrouvert jusqu'à la commande suivante.
 
 ### `packages/tab5_micro_absence.yaml`
 Coupe le mot d'activation du Tab5 (« Ok Nabu ») **quand personne n'est à la maison**, et le rallume au retour. Sinon il écoute 24 h/24 (trames de 10 ms, modèle + détection de voix : 5 à 15 % d'un cœur plus le bus I2S et l'ADC du micro, estimation), pour rien quand l'appartement est vide.
