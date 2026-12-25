@@ -33,6 +33,13 @@
 #         5. moyenne des 15 dernières minutes < `gel` (réfrigérateur) : 1, « froid ».
 #       Un incident commence au premier niveau non nul et se termine au retour à 0 : le
 #       dernier terminé (cause la plus grave, début, durée, extrême) suit l'appareil.
+# @telephone Niveau 2 (25/12/2026) : un message part aussi au téléphone, tablette allumée
+#       ou non (script.tab5_froid_prevenir). Un seul par épisode : il faut `duree_calme`
+#       (12 h) sans niveau 2 pour en renvoyer un, sinon un appareil qui oscille autour d'un
+#       seuil en enverrait dix par jour. Destinataire : l'appareil de « Tab5 · phone », par
+#       son entité notify de l'application mobile ; sans elle, le canal des gardes
+#       (script.tab5_health_notify). « Tab5 · alerts: fridges and freezers » sur « No » :
+#       aucun message.
 # @payload_contract tab5_maj_froid (Tab5/paquets/tab5-api-logic.yaml, tab5_parse.h
 #       section 12) : payload = un enregistrement par appareil, séparés par « ; » :
 #       « nom|type|valeur|niveau|cause|depuis|min|max|bas|haut|points|icause|idebut|iduree|imax ».
@@ -53,8 +60,8 @@
 #       redémarrage) : état = niveau le plus grave, attribut `appareils` = l'état de
 #       chaque appareil (e entity_id, nom, t, v, n niveau, c cause, d depuis, g au-dessus
 #       de « grave » depuis, p écart « porte » depuis, pm plus haut de l'épisode porte,
-#       u sans mesure depuis, i incident en cours {c, n, d, m}, x dernier incident
-#       {c, d, l durée en minutes, m}, mn, mx, pts, bas, haut).
+#       u sans mesure depuis, r dernier calcul au niveau 2 (0 : jamais),
+#       i incident en cours {c, n, d, m}, x dernier incident {c, d, l durée en minutes, m}, mn, mx, pts, bas, haut).
 # @install Avec les autres packages (homeassistant.packages: !include_dir_named
 #       packages), après tab5_reglages.yaml, custom_templates/tab5_tablette.jinja et
 #       custom_templates/tab5_alertes.jinja. Rien à renseigner ici.
@@ -202,6 +209,7 @@ script:
           duree_grave: 30   # minutes au-dessus de « grave » avant le niveau 2
           duree_porte: 20   # minutes d'écart « porte » avant « porte mal fermée »
           duree_muet: 30    # minutes sans mesure avant « capteur muet »
+          duree_calme: 720  # minutes sans niveau 2 avant un nouveau message au téléphone
           # Les appareils, dans l'ordre : réfrigérateurs puis congélateurs, quatre au plus.
           appareils: >-
             {%- set f = states('input_text.tab5_choix_frigos').split(',') | map('trim')
@@ -251,7 +259,7 @@ script:
               {%- set prec.d = dict(prec.d, **{a.get('e'): a}) -%}
             {%- endfor -%}
             {%- set d0 = as_datetime(debut_h) -%}
-            {%- set ns = namespace(l=[], niveau=0) -%}
+            {%- set ns = namespace(l=[], niveau=0, prevenir=[]) -%}
             {%- for ap in appareils -%}
               {%- set e = ap.split('|')[0] -%}
               {%- set t = ap.split('|')[1] -%}
@@ -362,12 +370,20 @@ script:
               {%- set nom = ((state_attr(e, 'friendly_name') or '') | string | replace('|', '/') | replace(';', ',')
                              | replace('\n', ' ') | trim)[:40] -%}
               {%- set ns.niveau = [ns.niveau, q.n] | max -%}
+              {#- Téléphone : premier niveau 2 depuis duree_calme. -#}
+              {%- set r = p.get('r') or 0 -%}
+              {%- if q.n >= 2 -%}
+                {%- if maintenant - r >= duree_calme * 60 -%}
+                  {%- set ns.prevenir = ns.prevenir + [{'e': e, 'nom': nom, 't': t, 'v': v, 'c': q.c, 'd': depuis}] -%}
+                {%- endif -%}
+                {%- set r = maintenant -%}
+              {%- endif -%}
               {%- set ns.l = ns.l + [{'e': e, 'nom': nom, 't': t, 'v': v, 'n': q.n, 'c': q.c, 'd': depuis,
-                    'g': q.g, 'p': q.p, 'pm': q.pm, 'u': q.u, 'i': ic, 'x': x,
+                    'g': q.g, 'p': q.p, 'pm': q.pm, 'u': q.u, 'r': r, 'i': ic, 'x': x,
                     'mn': bas24 | min if bas24 else none, 'mx': haut24 | max if haut24 else none,
                     'pts': pts.l, 'bas': s.bas, 'haut': s.haut}] -%}
             {%- endfor -%}
-            {{ {'niveau': ns.niveau, 'appareils': ns.l} }}
+            {{ {'niveau': ns.niveau, 'appareils': ns.l, 'prevenir': ns.prevenir} }}
           payload: >-
             {%- macro f(x) -%}{{ '%.1f' | format(x) if x is number else '' }}{%- endmacro -%}
             {%- set ns = namespace(l=[]) -%}
@@ -388,6 +404,17 @@ script:
         event_data:
           niveau: "{{ bilan.niveau }}"
           appareils: "{{ bilan.appareils }}"
+      # Avant la garde de la tablette : le message part même quand elle est éteinte.
+      # script.turn_on : un envoi en échec n'arrête ni ce calcul ni la poussée.
+      - repeat:
+          for_each: "{{ bilan.prevenir if not is_state('input_select.tab5_alertes_froid', ['No', 'Non']) else [] }}"
+          sequence:
+            - action: script.turn_on
+              target:
+                entity_id: script.tab5_froid_prevenir
+              data:
+                variables:
+                  alerte: "{{ repeat.item }}"
       - condition: template
         value_template: >-
           {%- from 'tab5_tablette.jinja' import tab5_pret -%}
@@ -403,3 +430,44 @@ script:
               continue_on_error: true
               data:
                 payload: "{{ payload }}"
+
+  tab5_froid_prevenir:
+    alias: "Tab5 — cold storage: warn the phone"
+    description: >-
+      Envoie au téléphone de « Tab5 · phone » l'alerte grave d'un réfrigérateur ou d'un
+      congélateur (demandé par tab5_froid_calculer, un message par épisode).
+    mode: parallel
+    max: 4
+    fields:
+      alerte:
+        description: "Appareil : e entity_id, nom, t type (f ou c), v valeur en °C, c cause, d depuis (epoch)"
+        required: true
+        selector:
+          object:
+    sequence:
+      - variables:
+          # L'entité notify du même appareil que le suivi choisi dans « Tab5 · phone ».
+          telephone: >-
+            {%- set suivi = states('select.tab5_telephone') -%}
+            {%- set appareil = device_id(suivi) if suivi.startswith('device_tracker.') else none -%}
+            {{ (device_entities(appareil) | select('match', 'notify[.]') | list | first | default('')) if appareil else '' }}
+          titre: >-
+            {{ alerte.nom or ('Congélateur' if alerte.t == 'c' else 'Réfrigérateur') }} : {{
+               'porte mal fermée' if alerte.c == 'porte' else 'capteur muet' if alerte.c == 'indispo' else 'trop chaud' }}
+          texte: >-
+            {{ ('%.1f' | format(alerte.v) | replace('.', ',') ~ ' °C') if alerte.v is number else 'Température inconnue' }}
+            {%- if alerte.d %}, depuis {{ alerte.d | timestamp_custom('%H:%M') }}{% endif %}.
+      - if: "{{ telephone != '' }}"
+        then:
+          - action: notify.send_message
+            target:
+              entity_id: "{{ telephone }}"
+            data:
+              title: "{{ titre }}"
+              message: "{{ texte }}"
+        else:
+          - action: script.tab5_health_notify
+            data:
+              notification_id: "tab5_froid_{{ alerte.e | replace('.', '_') }}"
+              title: "{{ titre }}"
+              message: "{{ texte }}"
