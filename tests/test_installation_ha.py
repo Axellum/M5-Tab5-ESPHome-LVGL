@@ -784,7 +784,7 @@ def test_volet_simule_garde_son_etat_au_demarrage(etat, mouvement, attendu):
     assert ecriture["target"]["entity_id"] == "input_text.volet_serre_etat"
     # Chaque changement est écrit sur le disque : un plantage ne rend pas un état périmé.
     actions = [a["action"] for a in autos["tab5_volet_updater"]["actions"]]
-    assert actions == ["script.tab5_push_volet", "homeassistant.save_persistent_states"]
+    assert actions == ["homeassistant.save_persistent_states", "script.tab5_push_volet"]
 
 
 def _evenement_registre(action, changes=None):

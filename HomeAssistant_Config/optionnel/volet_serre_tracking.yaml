@@ -229,15 +229,15 @@ automation:
         entity_id: select.tab5_volet_a_course_simulee
         to: ~
     actions:
-      - action: script.tab5_push_volet
       # HA n'écrit les états restaurés qu'à l'arrêt propre et toutes les 15 min : après un
       # plantage, le volet reprendrait un état d'avant sa dernière course.
       - action: homeassistant.save_persistent_states
         continue_on_error: true
+      - action: script.tab5_push_volet
 
   # HA arrêté pendant la course : le chrono est perdu, et l'état restauré resterait sur
-  # « En_mouvement ». La position n'est plus connue : « Partiel ». Première installation
-  # (rien à restaurer) : « Ferme », comme avant. Une course déjà relancée depuis le
+  # « En_mouvement ». La position n'est plus connue : « Partiel ». Rien à restaurer
+  # (premier démarrage après l'installation) : « Ferme », comme avant. Une course déjà relancée depuis le
   # démarrage (lever ou coucher du soleil) n'est pas touchée.
   - id: tab5_volet_demarrage
     alias: "Tab5 — shutter: state after a Home Assistant start"
