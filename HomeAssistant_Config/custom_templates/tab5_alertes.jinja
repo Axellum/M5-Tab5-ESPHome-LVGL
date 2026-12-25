@@ -68,7 +68,7 @@
   demarrage, reglages, affichees (triées : gravité puis la plus ancienne ; i = id#rév).
 
   Source froid, en plus dans suivi : v {genre: [pire niveau signalé (3 : rouge qui dure),
-  quitté depuis (0 = en ce moment)]}, n [genre, niveau du moment], h rouge sans interruption
+  quitté depuis (0 = en ce moment), 1 si lu]}, n [genre, niveau du moment], h rouge sans interruption
   depuis (0 : pas au rouge).
 
   Déploiement : ce fichier va dans config/custom_templates/ de Home Assistant, puis
@@ -142,18 +142,18 @@
       {%- for g_, l in avant.items() if g_ != genre -%}
         {%- set quitte = l[1] or maintenant -%}
         {%- if maintenant - quitte < calme_froid -%}
-          {%- set froid.vus = dict(froid.vus, **{g_: [l[0], quitte]}) -%}
+          {%- set froid.vus = dict(froid.vus, **{g_: [l[0], quitte, l[2] | default(0)]}) -%}
         {%- endif -%}
       {%- endfor -%}
-      {%- set l = avant.get(genre, [0, 0]) -%}
+      {%- set l = avant.get(genre, [0, 0, 0]) -%}
       {%- set quitte = l[1] or maintenant -%}
       {%- set oublie = maintenant - quitte >= calme_froid -%}
       {%- if niveau >= l[0] -%}
         {%- set froid.change = niveau > l[0] or oublie -%}
-        {%- set froid.vus = dict(froid.vus, **{genre: [niveau, 0]}) -%}
+        {%- set froid.vus = dict(froid.vus, **{genre: [niveau, 0, 0 if froid.change else l[2] | default(0)]}) -%}
       {%- else -%}
         {#- Ça va mieux : pas une nouvelle alerte. -#}
-        {%- set froid.vus = dict(froid.vus, **{genre: [niveau, 0] if oublie else [l[0], quitte]}) -%}
+        {%- set froid.vus = dict(froid.vus, **{genre: ([niveau, 0] if oublie else [l[0], quitte]) + [l[2] | default(0)]}) -%}
       {%- endif -%}
       {#- La comparaison des clés, plus bas, suit cette décision : même clé = même révision. -#}
       {%- if p is not none -%}{%- set p = dict(p, c=none if froid.change else a.c) -%}{%- endif -%}
@@ -268,9 +268,14 @@
       {%- if rev > (ns.lues.get(cible, 0) | int(0)) -%}
         {%- set ns.lues = dict(ns.lues, **{cible: rev}) -%}
         {#- Froid : c'est le niveau montré au tap qui est lu. Un rouge jamais lu, redescendu à
-            l'orange avant le tap, doit pouvoir revenir. -#}
+            l'orange avant le tap ou caché par un capteur muet, doit pouvoir revenir : les
+            autres genres ne sont gardés que s'ils ont été lus. -#}
         {%- if e.s == 'froid' and rev == e.r and e.get('n') and e.get('v') is mapping -%}
-          {%- set ns.suivi = dict(ns.suivi, **{cible: dict(e, v=dict(e.v, **{e.n[0]: [e.n[1], 0]}))}) -%}
+          {%- set vus = namespace(d={e.n[0]: [e.n[1], 0, 1]}) -%}
+          {%- for g_, l in e.v.items() if g_ != e.n[0] and l[2] | default(0) -%}
+            {%- set vus.d = dict(vus.d, **{g_: l}) -%}
+          {%- endfor -%}
+          {%- set ns.suivi = dict(ns.suivi, **{cible: dict(e, v=vus.d)}) -%}
         {%- endif -%}
         {%- set h = namespace(l=[]) -%}
         {%- for x in ns.hist -%}

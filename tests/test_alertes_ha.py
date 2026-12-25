@@ -378,6 +378,21 @@ def test_froid_rouge_jamais_lu_revient_apres_un_tap_a_l_orange():
         assert c(froid("chaud", 1), avance=HEURE) == [] and c(froid("chaud", 2), avance=HEURE) == []
 
 
+def test_froid_rouge_jamais_lu_cache_par_un_capteur_muet():
+    """Rouge pas lu, puis capteur muet, lu ; la mesure revient, toujours trop chaud : le rouge
+    n'a jamais été lu, il revient. Lu à son tour, le va-et-vient se tait."""
+    c = Capteur()
+    c(froid("chaud", 2))
+    muet = c(froid("indispo", 1), avance=HEURE)
+    assert muet == ["froid:sensor.frigo#2"]
+    c.tap(muet[0], froid("indispo", 1))
+    rouge = c(froid("chaud", 2), avance=HEURE)
+    assert rouge == ["froid:sensor.frigo#3"]
+    c.tap(rouge[0], froid("chaud", 2))
+    for _ in range(5):
+        assert c(froid("indispo", 1), avance=HEURE) == [] and c(froid("chaud", 2), avance=HEURE) == []
+
+
 def test_froid_rouge_qui_dure_revient_meme_lu():
     """Vraie panne après une journée d'oscillations : deux heures de rouge sans interruption
     la font revenir une fois, pas toutes les heures."""
