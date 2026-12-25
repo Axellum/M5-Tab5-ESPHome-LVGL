@@ -33,8 +33,8 @@
 
 **Software apps and online services**
 
-- [ESPHome](https://esphome.io) ≥ 2026.9.0 (firmware framework)
-- [LVGL](https://lvgl.io) 9.5 (UI, compiled into the firmware)
+- [ESPHome](https://esphome.io) ≥ 2026.12.2 (firmware framework)
+- [LVGL](https://lvgl.io) 9.6 (UI, compiled into the firmware)
 - [Home Assistant](https://www.home-assistant.io) + Wyoming Whisper (STT) + Wyoming Piper (TTS)
 - [vromvrom-engine](https://github.com/Axellum/vromvrom-engine) (optional, multi-agent voice routing)
 
@@ -102,7 +102,7 @@ Wanna find out how it works? Read along. Spoiler: this is **not** a web dashboar
 
 Most DIY wall panels run a browser, reload dashboards, and hammer the server with requests. This project turns that upside down:
 
-- The UI is **LVGL 9.5 compiled into the ESP32-P4 firmware**. Layout is computed once at boot; updates only redraw the label that changed. It renders from a ~1.8 MB framebuffer in PSRAM, over a MIPI-DSI bus with DMA: a changed value in under 10 ms, the whole screen in 133 ms (measured on firmware 3.2.0).
+- The UI is **LVGL 9.6 compiled into the ESP32-P4 firmware**. Layout is computed once at boot; updates only redraw the label that changed. It renders from a ~1.8 MB framebuffer in PSRAM, over a MIPI-DSI bus with DMA: a changed value in under 10 ms, the whole screen in 133 ms (measured on firmware 3.2.0).
 - The Tab5 **never asks Home Assistant for anything**. HA automations detect changes and **push** data to the device through 12 native ESPHome services (`tab5_maj_*`). When nothing changes, the network is silent and the CPU is nearly idle.
 - Complex payloads (a 15-day forecast!) are **packed into one delimited string** on the HA side and parsed by C++ on the device — one network call instead of dozens.
 - If Wi-Fi drops or HA restarts, the screen just keeps showing the last known state. No spinner, no blank page, ever.

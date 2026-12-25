@@ -28,7 +28,7 @@ Rain in the next hour and weather warnings are optional. Their source is chosen 
 | | None | the rain card is hidden |
 | Weather warnings | Météo-France | the Météo-France integration, its « Weather alert » sensor found by itself (the department of the Météo-France city) |
 | | Vigie | the Vigie integration ([installation](https://github.com/Axellum/vigie-api/blob/main/docs/home-assistant.md): Marketplace from Home Assistant 2026.11, HACS custom repository on 2026.10), found by itself: the « maximum level » sensor of the place of the chosen weather entity if it is Vigie's, otherwise of the first place. The official warnings [Vigie](https://vigie.auxfilsdesidees.fr), the open API of the same author, gathers for the place (Météo-France and Vigicrues in France) |
-| | MeteoAlarm | the MeteoAlarm integration (YAML only, 39 European countries, one alert at a time), found by itself (its binary sensor « Information provided by MeteoAlarm ») |
+| | MeteoAlarm | the MeteoAlarm integration (set up from the UI since Home Assistant 2026.12, in YAML before; 39 European countries, one alert at a time), found by itself (its binary sensor « Information provided by MeteoAlarm ») |
 | | DWD | Germany: the *Deutscher Wetterdienst (DWD) Weather Warnings* integration (built in, set up from the UI with the name or ID of your DWD warning cell, or a device tracker). All the warnings of the region, not the pre-warnings (« Vorabinformation ») |
 | | CAP Alerts | the [CAP Alerts](https://github.com/seevee/cap_alerts) integration (HACS, custom repository), one entity per alert: MeteoAlarm (Europe, every alert of your region), NWS (United States), Environment Canada, and about 100 national services through the WMO |
 | | None | no warning icons |
@@ -81,7 +81,7 @@ La pluie dans l'heure et les vigilances sont facultatives. Leur source se choisi
 | | None (aucune) | la carte pluie est masquée |
 | Vigilances | Météo-France | l'intégration Météo-France, son capteur « Alerte météo » trouvé seul (le département de la ville Météo-France) |
 | | Vigie | l'intégration Vigie ([installation](https://github.com/Axellum/vigie-api/blob/main/docs/home-assistant.md) : Marketplace à partir de Home Assistant 2026.11, dépôt personnalisé HACS en 2026.10), trouvée seule : le capteur « niveau maximal » du lieu de l'entité météo choisie si elle est de Vigie, sinon du premier lieu. Les vigilances officielles que [Vigie](https://vigie.auxfilsdesidees.fr), l'API ouverte du même auteur, rassemble pour le lieu (Météo-France et Vigicrues en France) |
-| | MeteoAlarm | l'intégration MeteoAlarm (en YAML seulement, 39 pays européens, une alerte à la fois), trouvée seule (son capteur « Information provided by MeteoAlarm ») |
+| | MeteoAlarm | l'intégration MeteoAlarm (depuis l'interface à partir de Home Assistant 2026.12, en YAML avant ; 39 pays européens, une alerte à la fois), trouvée seule (son capteur « Information provided by MeteoAlarm ») |
 | | DWD | Allemagne : l'intégration *Deutscher Wetterdienst (DWD) Weather Warnings* (fournie avec HA, réglée dans l'interface avec le nom ou le numéro de votre cellule d'alerte DWD, ou un suivi d'appareil). Toutes les alertes de la région, pas les préavis (« Vorabinformation ») |
 | | CAP Alerts | l'intégration [CAP Alerts](https://github.com/seevee/cap_alerts) (HACS, dépôt personnalisé), une entité par alerte : MeteoAlarm (Europe, toutes les alertes de votre région), NWS (États-Unis), Environnement Canada, et une centaine de services nationaux par l'OMM |
 | | None (aucune) | pas d'icônes de vigilance |
