@@ -208,13 +208,42 @@ def test_toutes_les_sources_muettes_niveau_inconnu():
     assert (v.state, v.attributes["phenomenes"], v.attributes["source"]) == ("unknown", TOUT_VERT, "Vigie")
 
 
+ESPAGNE = {"source": "swic", "country": "ES", "status": "ok"}
+SANS_SOURCE_GENERALE = {
+    "Météo-France muette": [{**SOURCES[0], "status": "unavailable"}, SOURCES[1]],
+    "Météo-France trop ancienne": [{**SOURCES[0], "status": "stale"}, SOURCES[1]],
+    "frontière, l'Espagne muette": [*SOURCES, {**ESPAGNE, "status": "unavailable"}],
+    "un pays non dit": [{**SOURCES[0], "status": "unavailable"}, {**ESPAGNE, "country": None}],
+    "un pays où il n'y a que Vigicrues": [{**SOURCES[1], "status": "unavailable"}],
+    "frontière, la France muette": [{**SOURCES[0], "status": "unavailable"}, SOURCES[1], ESPAGNE],
+}
+
+
+@pytest.mark.parametrize("cas", SANS_SOURCE_GENERALE)
+def test_vigicrues_seule_ne_vaut_pas_une_reponse(cas):
+    """vigie-api #504 : l'état devient « unknown » ; il ne doit pas redevenir « Vert » ici, et
+    l'alerte en cours reste affichée."""
+    inconnu = {"sources": SANS_SOURCE_GENERALE[cas]}
+    etats, v = _maison([], inconnu=inconnu)
+    assert (v.state, v.attributes["phenomenes"]) == ("unknown", TOUT_VERT)
+    # La tablette le dit aussi : date et nuage gris.
+    etats.ajouter(Etat("sensor.tab5_pluie_dans_l_heure", "@0,0"))
+    action = _action(_paquet("tab5_push.yaml"), "esphome.{{ tablette }}_tab5_maj_alerte_meteo_france")
+    assert _rendre(_environnement(etats), action["data"]["payload"]) == "@0,0|unknown|" + TOUT_VERT
+    m = _tick({}, 0, **ORANGE)
+    for minute in range(1, 10):
+        m = _tick(m, minute, inconnu=inconnu)
+    assert _affichees(m) == ["meteo:vigilance#1"]
+
+
 # Les autres raisons d'un état « unknown » (models.py, max_level : None) : une source répond,
 # ou aucune ne répondra jamais pour ce lieu.
 SANS_NIVEAU = {
     "lieu non couvert": ([], {"sources": [], "note": "No source covers this place."}),
     "vigilances sans zone": ([], {"not_matchable": 2}),
     "vigilance sans niveau": ([("heat", "green")], {}),
-    "une source sur deux": ([], {"not_matchable": 1, "sources": [{**SOURCES[0], "status": "unavailable"}, SOURCES[1]]}),
+    "Vigicrues seule muette": ([], {"not_matchable": 1, "sources": [SOURCES[0], {**SOURCES[1], "status": "unavailable"}]}),
+    "liste coupée, dernière réponse gardée": ([], {"omitted": 3, "sources": [{**s, "status": "stale"} for s in SOURCES]}),
     "dernière réponse gardée": ([], {"not_matchable": 1, "sources": [{**s, "status": "stale"} for s in SOURCES]}),
 }
 

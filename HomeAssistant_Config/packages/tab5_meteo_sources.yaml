@@ -8,7 +8,7 @@
 #           de pluie composée par la tablette), attribut `barres` = payload des
 #           9 barres « idx|intensité;… » (tab5_maj_pluie_1h_bulk) ;
 #         - sensor.tab5_vigilance : état = niveau global Vert / Jaune / Orange /
-#           Rouge, attribut `phenomenes` = 11 niveaux séparés par « | » (les 9 cases
+#           Rouge, ou unknown (source muette) ; attribut `phenomenes` = 11 niveaux séparés par « | » (les 9 cases
 #           Météo-France, puis Brouillard et Feux de forêt).
 #       La source se choisit dans HA, sans toucher au YAML : input_select
 #       « Tab5 · next-hour rain source » et « Tab5 · weather warnings source ».
