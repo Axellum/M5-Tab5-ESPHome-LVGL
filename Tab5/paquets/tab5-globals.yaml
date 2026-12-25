@@ -189,13 +189,18 @@ globals:
   # miroir NVS est écrasé par un floor C++ encore à 0).
   - id: alarm_skip_before
     type: uint32_t
+    setup_priority: 850
     initial_value: '0'
     restore_value: true
   # Heure de la répétition armée ou de la sonnerie en cours, miroir NVS de
   # alarm_reprise() (0 = rien) : sans elle, un redémarrage perdait la répétition.
   # Lue et écrite par tab5_alarm_memoire seulement.
+  # [AI-WARNING] setup_priority : les réglages du réveil (number, select, datetime) publient
+  # dans leur setup(), à 800, et lancent tab5_alarm_refresh. À 800 aussi, cette globale
+  # chargeait sa valeur APRÈS eux : le moteur lisait 0, et la vraie heure était effacée.
   - id: alarm_reprise_nvs
     type: uint32_t
+    setup_priority: 850
     initial_value: '0'
     restore_value: true
   # L'URL de sonnerie n'a rien joué : mélodie interne jusqu'à la fin de la sonnerie.

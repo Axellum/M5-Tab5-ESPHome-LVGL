@@ -791,7 +791,7 @@ script:
                                   id: speaker_player
                             timeout: 90s
                       else:
-                        # Muette : la mélodie interne prend le relais, tout de suite et
+                        # Muette : la mélodie interne prend le relais, dans ce passage et
                         # jusqu'à la fin de CETTE sonnerie. Avant (25/12/2026), l'adresse
                         # était retentée toutes les 3 s, sans un son, jusqu'à la durée
                         # maximale.
@@ -830,6 +830,9 @@ script:
                   # l'état du micro à cet instant précis, c'est jouer à pile ou
                   # face avec une commande déjà en vol.
                   - micro_wake_word.stop:
+                  # Un passage précédent resté coincé ferait ignorer le play() qui suit.
+                  - rtttl.stop:
+                      id: alarm_rtttl
                   # Le mutex n'est rendu qu'à l'arrêt effectif de la tâche micro
                   # (`stop_driver_()`, i2s_audio_microphone.cpp:374), pas au
                   # retour de l'action : jouer sans attendre, c'est la course
@@ -837,7 +840,10 @@ script:
                   - wait_until:
                       condition:
                         not:
-                          microphone.is_capturing: tab5_microphone
+                          or:
+                            - microphone.is_capturing: tab5_microphone
+                            - rtttl.is_playing:
+                                id: alarm_rtttl
                       timeout: 2s
                   # `is_capturing` retombe dès l'état STOPPING, une poignée de
                   # millisecondes AVANT que `stop_driver_()` ne rende le mutex :
@@ -1104,8 +1110,9 @@ interval:
               auto t = id(sntp_time).now();
               if (!t.is_valid() || id(alarm_ringing)) return false;
               // L'heure survit à un redémarrage logiciel : une sonnerie reprise partirait
-              // avant que `on_boot` ait posé le volume et allumé l'ampli.
-              if (millis() < 15000) return false;
+              // avant que `on_boot` ait posé le volume, allumé l'ampli et rendu le micro
+              // (bus I2S). Il attend HA 30 s au plus ; 60 s, au cas où il n'irait pas au bout.
+              if (!id(boot_complete) && millis() < 60000) return false;
               return alarm_due((time_t) t.timestamp);
           then:
             # Sonnerie planifiée (ou retour de snooze) : l'arrêt DOIT dismiss.
@@ -1164,9 +1171,8 @@ interval:
                 format: "Filet I2S : microWakeWord etait arrete alors que Ok Nabu est actif -> redemarrage"
             - micro_wake_word.start:
 
-  # Le plancher anti-re-sonnerie est sauvegardé en NVS. Écrire à chaque changement
-  # userait la flash pour rien : une fois par minute suffit largement, et la seule
-  # fenêtre à couvrir est un redémarrage dans les 2 min qui suivent un arrêt.
+  # Filet : le plancher peut avancer sans passer par tab5_alarm_refresh. Rien n'est
+  # écrit en flash quand rien n'a changé.
   - interval: 60s
     then:
       - script.execute: tab5_alarm_memoire

@@ -92,6 +92,12 @@ def test_la_memoire_suit_chaque_changement(alarme):
     assert "alarm_due(" in str(tick["condition"]) and memoire in tick["then"]
 
 
+def test_une_sonnerie_reprise_attend_la_fin_du_demarrage(alarme):
+    """on_boot pose le volume, allume l'ampli, puis relance le micro sur le même bus."""
+    tick = next(i for i in alarme["interval"] if i["interval"] == "1s")["then"][0]["if"]["condition"]["lambda"]
+    assert tick.index("!id(boot_complete) && millis() < 60000") < tick.index("alarm_due(")
+
+
 def test_l_ecriture_en_flash_n_attend_pas(alarme):
     attente, ecrire = _script(alarme, "tab5_alarm_memoire_ecrire")
     assert attente == {"delay": "1500ms"}, "le composant globals n'enregistre qu'une fois par seconde"
@@ -101,6 +107,10 @@ def test_l_ecriture_en_flash_n_attend_pas(alarme):
 def test_les_globales_du_reveil():
     globales = {g["id"]: g for g in yaml.load(lire("Tab5", "paquets", "tab5-globals.yaml"), Loader=_Chargeur)["globals"]}
     assert globales["alarm_reprise_nvs"]["restore_value"] is True
+    # Les réglages (number, select, datetime) lancent tab5_alarm_refresh dès leur setup(), à
+    # 800 : la globale doit avoir lu la flash avant, sinon le moteur reçoit 0 et l'efface.
+    for nom in ("alarm_reprise_nvs", "alarm_skip_before"):
+        assert globales[nom]["setup_priority"] > 800, nom
     assert globales["alarm_url_muette"]["restore_value"] is False
 
 

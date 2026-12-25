@@ -319,6 +319,12 @@ static void test_reprise_apres_un_redemarrage() {
     redemarre(0, static_cast<uint32_t>(at(2031, 1, 1, 7, 0)));
     expect(alarm_due(now_is(at(2026, 9, 25, 7, 0, 30))), "reprise absurde (heure fausse) : le réveil du jour sonne");
 
+    // Contrat : seul le premier appel compte, même à 0. Le firmware doit donc avoir relu la
+    // flash avant (setup_priority de alarm_reprise_nvs, tests/test_reveil_fiable.py).
+    redemarre(plancher, 0);
+    alarm_restaurer_reprise(repetition);
+    expect(alarm_reprise() == 0, "restauration : un second appel ne change rien");
+
     redemarre(plancher, repetition);
     g_alarm_cfg.enabled = false;
     expect(!alarm_due(now_is(at(2026, 9, 25, 7, 10, 0))), "réveil éteint : pas de reprise");
