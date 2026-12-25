@@ -71,6 +71,13 @@ class AssistantMuet : public Component {
 // micro_wake_word : rien à lire, seulement un id à référencer.
 class ReveilMuet : public Component {};
 
+// Un modèle de mot de réveil : son seuil, réglé par « Tab5 Exigence du mot de réveil ».
+class ModeleMuet {
+public:
+    uint8_t get_default_probability_cutoff() const { return 247; }
+    void set_probability_cutoff(uint8_t seuil) {}
+};
+
 #ifdef USE_IMAGE
 // Image téléchargée (online_image) : un pixel noir, jamais remplacé.
 class ImageMuette : public image::Image {
