@@ -176,6 +176,12 @@ MUETTES = {
     "DWD": DEDUITS_LISTES[("sensor.tab5_sources_meteo", "dwd")],
     "CAP Alerts": DEDUITS_LISTES[("sensor.tab5_sources_meteo", "cap")],
 }
+# Ces entités sont des modèles (donnees_test.yaml), trouvées à ces attributs et non à leur
+# intégration : muettes, elles les gardent. Sinon une liste des sources recalculée pendant la
+# coupure les perd, et l'alerte ne revient pas (vu une fois sur la CI le 25/12/2026). Les
+# vraies sont trouvées à leur intégration (tests/test_vigilance_sources_muettes.py).
+RECONNUES_A = ("attribution", "warning_count", "incident_platform_version")
+ZONE_CHOISIE = "input_text.tab5_meteo_zone"
 # HA redémarré pendant une coupure (24/12/2026) : fausse intégration Vigie (vigie_essai/, un
 # capteur, vent orange) qui refuse de se charger tant que ce fichier existe. HA réessaie
 # après 5, 10, 20, 40 puis 80 s (config_entries.py) : le retour se voit en 80 s au plus.
@@ -1023,14 +1029,28 @@ async def poser_vigilances(ha: HA, rapport: Rapport, source: str, capteur: str, 
 
 
 async def taire(ha: HA, rapport: Rapport, source: str, origine: tuple) -> None:
-    """Pose « unavailable » sur toutes les entités de cette source, déjà choisie (MUETTES), puis
-    remet leurs états (`origine` : le niveau et les cases qu'ils donnent)."""
+    """Pose « unavailable » sur toutes les entités de cette source, déjà choisie (MUETTES), fait
+    recalculer la liste des sources pendant la coupure, puis remet leurs états (`origine` : le
+    niveau et les cases qu'ils donnent)."""
     etats = await ha.etats()
     avant = {e: etats.get(e) or {} for e in MUETTES[source]}
-    for e in avant:
-        await ha.post(f"/api/states/{e}", {"state": "unavailable", "attributes": {}})
+    for e, etat in avant.items():
+        gardes = {k: v for k, v in (etat.get("attributes") or {}).items() if k in RECONNUES_A}
+        await ha.post(f"/api/states/{e}", {"state": "unavailable", "attributes": gardes})
     ok, vu = await attendre_vigilance(ha, "unknown", VIGILANCES_VERTES, source)
     rapport.verifier(ok, f"source {source} muette : unknown, cases vertes", vu)
+    # Changer la zone recalcule la liste ; son attribut `choisis` dit quand c'est fait.
+    for zone in ("zone.home", ""):
+        await ha.post("/api/services/input_text/set_value", {"entity_id": ZONE_CHOISIE, "value": zone})
+        fin = time.monotonic() + 30
+        lue = None
+        while time.monotonic() < fin and lue != zone:
+            attributs = ((await ha.etats()).get("sensor.tab5_sources_meteo") or {}).get("attributes") or {}
+            lue = (attributs.get("choisis") or {}).get("zone")
+            await asyncio.sleep(0.1)
+        rapport.verifier(lue == zone, f"liste des sources recalculée pendant la coupure (zone « {zone} »)", f"zone {lue!r}")
+    ok, vu = await attendre_vigilance(ha, "unknown", VIGILANCES_VERTES, source)
+    rapport.verifier(ok, f"source {source} muette, liste recalculée : toujours unknown", vu)
     for e, etat in avant.items():
         await ha.post(f"/api/states/{e}", {"state": etat.get("state"), "attributes": etat.get("attributes") or {}})
     ok, vu = await attendre_vigilance(ha, *origine, source)
