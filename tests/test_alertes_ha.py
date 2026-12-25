@@ -332,6 +332,88 @@ def test_vigilance_niveau_ou_phenomenes():
     assert c(vigi("Orange", "Orange|Vert")) == ["meteo:vigilance#3"]
 
 
+def froid(cause, niveau):
+    return {"froid:sensor.frigo": {"c": f"{cause}|{niveau}", "g": "Rouge" if niveau == 2 else "Orange",
+                                   "t": f"@froid:{cause}:{niveau}:8.4:Frigo", "s": "froid"}}
+
+
+HEURE = 3600
+
+
+def test_froid_lue_ne_revient_pas_quand_le_frigo_oscille():
+    """25/12/2026 : un réfrigérateur entre 7,4 et 9 °C passait du rouge à l'orange toutes les
+    heures ; l'alerte lue à la révision 501 en était à la 656e. Trois jours de ce régime : une
+    seule alerte, et l'historique n'en est pas rempli."""
+    c = Capteur()
+    c(froid("chaud", 1))
+    assert c(froid("chaud", 2)) == ["froid:sensor.frigo#2"], "de l'orange au rouge : elle s'aggrave"
+    c.tap("froid:sensor.frigo#2", froid("chaud", 2))
+    for _ in range(36):
+        for cause, niveau in (("chaud", 1), ("porte", 1), ("porte", 2), ("chaud", 2)):
+            assert c(froid(cause, niveau), avance=HEURE // 2) == [], (cause, niveau)
+    e = c.m["suivi"]["froid:sensor.frigo"]
+    assert (e["r"], e["g"], e["c"]) == (2, "Rouge", "chaud|2"), "l'état affiché reste celui du moment"
+    assert len(c.m["historique"]) == 2
+
+
+def test_froid_lue_a_l_orange_revient_au_rouge():
+    c = Capteur()
+    c(froid("porte", 1))
+    c.tap("froid:sensor.frigo#1", froid("porte", 1))
+    assert c(froid("chaud", 1)) == [], "même genre, même niveau"
+    assert c(froid("chaud", 2)) == ["froid:sensor.frigo#2"]
+
+
+def test_froid_autre_genre_de_probleme_revient():
+    """Trop froid ou capteur muet : ce n'est plus le même problème. Un aller-retour ne la
+    fait pas revenir à chaque fois."""
+    c = Capteur()
+    c(froid("chaud", 2))
+    c.tap("froid:sensor.frigo#1", froid("chaud", 2))
+    assert c(froid("indispo", 2)) == ["froid:sensor.frigo#2"]
+    c.tap("froid:sensor.frigo#2", froid("indispo", 2))
+    for _ in range(5):
+        assert c(froid("chaud", 2)) == [] and c(froid("indispo", 2)) == []
+    assert c(froid("froid", 1)) == ["froid:sensor.frigo#3"]
+
+
+def test_froid_rouge_apres_douze_heures_plus_calmes_revient():
+    c = Capteur()
+    c(froid("chaud", 2))
+    c.tap("froid:sensor.frigo#1", froid("chaud", 2))
+    for _ in range(11):
+        assert c(froid("chaud", 1), avance=HEURE) == []
+    assert c(froid("chaud", 2), avance=HEURE // 2) == [], "11 h 30 : encore le même épisode"
+    for _ in range(14):
+        c(froid("chaud", 1), avance=HEURE)
+    assert c(froid("chaud", 2)) == ["froid:sensor.frigo#2"]
+
+
+def test_froid_vraie_fin_puis_retour():
+    c = Capteur()
+    c(froid("chaud", 2))
+    c.tap("froid:sensor.frigo#1", froid("chaud", 2))
+    c({}, avance=60)
+    assert c({}, avance=400) == [] and "froid:sensor.frigo" not in c.m["suivi"]
+    assert c(froid("chaud", 2)) == ["froid:sensor.frigo#1"]
+
+
+def test_froid_memoire_stable_et_reprise_de_l_ancienne():
+    """Rien ne bouge : la mémoire non plus (le capteur n'est pas réécrit chaque minute). Une
+    mémoire écrite avant cette règle (sans `v`) reprend sans faire revenir l'alerte lue."""
+    c = Capteur()
+    c(froid("chaud", 2))
+    c(froid("chaud", 1))
+    avant = json.dumps(c.m, sort_keys=True)
+    c(froid("chaud", 1))
+    assert json.dumps(c.m, sort_keys=True) == avant
+    c = Capteur()
+    c(froid("chaud", 2))
+    c.tap("froid:sensor.frigo#1", froid("chaud", 2))
+    del c.m["suivi"]["froid:sensor.frigo"]["v"]
+    assert c(froid("chaud", 1)) == [] and c(froid("chaud", 2)) == []
+
+
 def test_ordre_gravite_puis_la_plus_ancienne():
     c = Capteur()
     c({"update.b": maj("1")})
