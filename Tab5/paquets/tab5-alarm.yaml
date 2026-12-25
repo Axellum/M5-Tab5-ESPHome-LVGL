@@ -686,7 +686,7 @@ script:
       # Libérer le haut-parleur AVANT de sonner : rtttl attend que le
       # haut-parleur soit à l'arrêt (état INIT), donc une réponse vocale en cours
       # retarderait la sonnerie de toute sa durée.
-      - script.execute: tab5_vocal_interrupt
+      - script.execute: tab5_vocal_couper
       # Crescendo : remis à 0 seulement pour une NOUVELLE sonnerie. Un retour de
       # snooze (snooze_count > 0) reprend au volume déjà atteint — c'est le
       # contrat documenté sur alarm_ring_cycle.
@@ -821,7 +821,7 @@ script:
                   # le TTS (tab5-hardware.yaml, `on_announcement` coupe le micro,
                   # `on_idle` le rend). Il doit le faire lui-même, sinon tout ce
                   # qui rouvre le micro entre deux cycles — le `on_idle` déclenché
-                  # par le `media_player.stop` de `tab5_vocal_interrupt` au
+                  # par le `media_player.stop` de `tab5_vocal_couper` au
                   # démarrage, ou la fenêtre d'écoute ci-dessous — rend la mélodie
                   # muette pour de bon.
                   # Inconditionnel, et pas « si le micro capture » : les ordres

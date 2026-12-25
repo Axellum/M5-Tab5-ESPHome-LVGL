@@ -53,6 +53,20 @@ def test_une_url_muette_passe_a_la_melodie_dans_le_meme_passage(alarme):
     assert "return id(alarm_url_muette)" in str(melodie["condition"]) and "or" in melodie["condition"]
 
 
+def test_l_arret_de_la_voix_ne_revient_pas_couper_la_sonnerie(alarme):
+    """`tab5_voix_stop` fait renvoyer un arrêt du lecteur par HA : reçu pendant la connexion à
+    l'URL, il la couperait, et une bonne adresse passerait pour muette. Le réveil coupe donc
+    la voix sur la tablette seulement."""
+    voix = yaml.load(lire("Tab5", "paquets", "tab5-assist.yaml"), Loader=_Chargeur)
+    lances = [a["script.execute"] for a in _script(alarme, "tab5_alarm_ring_start") if "script.execute" in a]
+    assert "tab5_vocal_couper" in lances and "tab5_vocal_interrupt" not in lances
+    local = str(_script(voix, "tab5_vocal_couper"))
+    assert "voice_assistant.stop" in local and "media_player.stop" in local and "homeassistant.event" not in local
+    # Les autres interruptions préviennent toujours HA.
+    interrompre = str(_script(voix, "tab5_vocal_interrupt"))
+    assert "tab5_vocal_couper" in interrompre and "esphome.tab5_voix_stop" in interrompre
+
+
 def test_la_melodie_ne_coupe_pas_une_annonce(alarme):
     """rtttl.stop arrête aussi le haut-parleur : jamais pendant le briefing de HA."""
     melodie = _si(_cycle(alarme))[1]["then"]
