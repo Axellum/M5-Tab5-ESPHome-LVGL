@@ -214,6 +214,8 @@ SANS_SOURCE_GENERALE = {
     "Météo-France trop ancienne": [{**SOURCES[0], "status": "stale"}, SOURCES[1]],
     "frontière, l'Espagne muette": [*SOURCES, {**ESPAGNE, "status": "unavailable"}],
     "un pays non dit": [{**SOURCES[0], "status": "unavailable"}, {**ESPAGNE, "country": None}],
+    "les tsunamis seuls": [{"source": "noaa_nws", "country": "US", "status": "unavailable"},
+                           {"source": "tsunami", "country": "US", "status": "ok"}],
     "un pays où il n'y a que Vigicrues": [{**SOURCES[1], "status": "unavailable"}],
     "frontière, la France muette": [{**SOURCES[0], "status": "unavailable"}, SOURCES[1], ESPAGNE],
 }
@@ -241,7 +243,9 @@ def test_vigicrues_seule_ne_vaut_pas_une_reponse(cas):
 SANS_NIVEAU = {
     "lieu non couvert": ([], {"sources": [], "note": "No source covers this place."}),
     "vigilances sans zone": ([], {"not_matchable": 2}),
-    "vigilance sans niveau": ([("heat", "green")], {}),
+    # Vigilance.summary() de Vigie ôte les clés vides : pas de clé « level » du tout.
+    "vigilance sans niveau": ([], {"vigilances": [{"id": "x", "source": "meteofrance", "phenomenon": "heat"}],
+                                   "sources": [{**s, "status": "stale"} for s in SOURCES]}),
     "Vigicrues seule muette": ([], {"not_matchable": 1, "sources": [SOURCES[0], {**SOURCES[1], "status": "unavailable"}]}),
     "liste coupée, dernière réponse gardée": ([], {"omitted": 3, "sources": [{**s, "status": "stale"} for s in SOURCES]}),
     "dernière réponse gardée": ([], {"not_matchable": 1, "sources": [{**s, "status": "stale"} for s in SOURCES]}),

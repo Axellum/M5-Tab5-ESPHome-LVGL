@@ -65,7 +65,9 @@
     seuls, ils ne valent pas une réponse (25/12/2026, règle `warnings_read` de vigie-api
     #504). « stale » (dernière réponse gardée) compte comme muette si rien d'autre
     n'explique l'état inconnu : Vigie ne le dit alors qu'au-delà de 3 h. Limite : un service
-    norvégien d'un seul danger (NVE) ne se reconnaît pas, l'attribut ne le nomme pas.
+    norvégien d'un seul danger (NVE) ne se reconnaît pas, l'attribut ne le nomme pas ; et
+    près d'un pays aux vigilances sans zone (Italie), une « stale » de plus de 3 h reste
+    « Vert » : l'âge n'est pas dans les attributs.
     Comme pour Météo-France dans le package, tab5_alertes.jinja
     garde alors une vigilance en cours « dans le doute » ; les 11 cases restent vertes.
     [AI-WARNING] Pas pour tout état inconnu : l'intégration le dit aussi quand une source
@@ -165,7 +167,7 @@
     {%- set lues = sources is sequence and sources is not string -%}
     {#- Une autre raison d'un état inconnu : vigilance sans zone, sans niveau, ou liste coupée. -#}
     {%- set autre = (state_attr(vigie, 'not_matchable') | int(0)) > 0 or (state_attr(vigie, 'omitted') | int(0)) > 0
-                    or (state_attr(vigie, 'vigilances') or []) | selectattr('level', 'none') | list | count > 0 -%}
+                    or (state_attr(vigie, 'vigilances') or []) | selectattr('level', 'undefined') | list | count > 0 -%}
     {%- set vivants = ['ok', 'stale'] if autre else ['ok'] -%}
     {%- set m = namespace(muet=not lues) -%}
     {#- Pas de groupby : un pays peut valoir None, qui ne se trie pas. -#}
