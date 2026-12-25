@@ -349,7 +349,7 @@ def test_froid_lue_ne_revient_pas_quand_le_frigo_oscille():
     assert c(froid("chaud", 2)) == ["froid:sensor.frigo#2"], "de l'orange au rouge : elle s'aggrave"
     c.tap("froid:sensor.frigo#2", froid("chaud", 2))
     for _ in range(36):
-        for cause, niveau in (("chaud", 1), ("porte", 1), ("porte", 2), ("chaud", 2)):
+        for cause, niveau in (("chaud", 1), ("porte", 1), ("porte", 2), ("chaud", 2)):  # 2 h
             assert c(froid(cause, niveau), avance=HEURE // 2) == [], (cause, niveau)
     e = c.m["suivi"]["froid:sensor.frigo"]
     assert (e["r"], e["g"], e["c"]) == (2, "Rouge", "chaud|2"), "l'état affiché reste celui du moment"
@@ -362,6 +362,37 @@ def test_froid_lue_a_l_orange_revient_au_rouge():
     c.tap("froid:sensor.frigo#1", froid("porte", 1))
     assert c(froid("chaud", 1)) == [], "même genre, même niveau"
     assert c(froid("chaud", 2)) == ["froid:sensor.frigo#2"]
+
+
+def test_froid_rouge_jamais_lu_revient_apres_un_tap_a_l_orange():
+    """Rouge la nuit, pas lu ; redescendu à l'orange le matin, lu. Le rouge suivant est une
+    nouvelle pour celui qui a lu : il revient, une fois ; lu au rouge, il se tait."""
+    c = Capteur()
+    c(froid("chaud", 1))
+    c(froid("chaud", 2))
+    assert c(froid("chaud", 1), avance=HEURE) == ["froid:sensor.frigo#2"]
+    assert c.tap("froid:sensor.frigo#2", froid("chaud", 1)) == []
+    assert c(froid("chaud", 2), avance=2 * HEURE) == ["froid:sensor.frigo#3"]
+    c.tap("froid:sensor.frigo#3", froid("chaud", 2))
+    for _ in range(10):
+        assert c(froid("chaud", 1), avance=HEURE) == [] and c(froid("chaud", 2), avance=HEURE) == []
+
+
+def test_froid_rouge_qui_dure_revient_meme_lu():
+    """Vraie panne après une journée d'oscillations : six heures de rouge sans interruption
+    la font revenir une fois, pas toutes les heures."""
+    c = Capteur()
+    c(froid("chaud", 2))
+    c.tap("froid:sensor.frigo#1", froid("chaud", 2))
+    for _ in range(10):
+        c(froid("chaud", 1), avance=HEURE)
+        assert c(froid("chaud", 2), avance=HEURE) == []
+    for _ in range(5):
+        assert c(froid("chaud", 2), avance=HEURE) == []
+    assert c(froid("chaud", 2), avance=HEURE) == ["froid:sensor.frigo#2"]
+    c.tap("froid:sensor.frigo#2", froid("chaud", 2))
+    for _ in range(72):
+        assert c(froid("chaud", 2), avance=HEURE) == []
 
 
 def test_froid_autre_genre_de_probleme_revient():
@@ -410,7 +441,8 @@ def test_froid_memoire_stable_et_reprise_de_l_ancienne():
     c = Capteur()
     c(froid("chaud", 2))
     c.tap("froid:sensor.frigo#1", froid("chaud", 2))
-    del c.m["suivi"]["froid:sensor.frigo"]["v"]
+    for cle in ("v", "n", "h"):
+        del c.m["suivi"]["froid:sensor.frigo"][cle]
     assert c(froid("chaud", 1)) == [] and c(froid("chaud", 2)) == []
 
 
