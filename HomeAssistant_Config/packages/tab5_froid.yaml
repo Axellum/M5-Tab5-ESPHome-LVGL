@@ -21,7 +21,8 @@
 #       en °F est converti). Niveau 0 conforme, 1 attention (bandeau Orange), 2 grave
 #       (bandeau Rouge, icône de l'horloge). Dans l'ordre, la première règle vraie gagne :
 #         1. pas de mesure depuis `duree_muet` (30 min) : 1, « indispo » (capteur muet) ;
-#            moins longtemps : l'état d'avant est gardé ;
+#            moins longtemps : l'état d'avant est gardé. Muet pendant un niveau 2, il y
+#            reste (« indispo », 2) jusqu'à une mesure : le silence ne calme pas une alerte ;
 #         2. valeur ≥ `critique`, ou > `grave` depuis `duree_grave` (30 min) : 2, « chaud »
 #            (coup de chaud) ;
 #         3. montée ≥ `porte` entre le minimum des 30 dernières minutes (statistiques de
@@ -32,6 +33,17 @@
 #         5. moyenne des 15 dernières minutes < `gel` (réfrigérateur) : 1, « froid ».
 #       Un incident commence au premier niveau non nul et se termine au retour à 0 : le
 #       dernier terminé (cause la plus grave, début, durée, extrême) suit l'appareil.
+# @telephone Niveau 2 (25/12/2026) : un message part aussi au téléphone, tablette allumée
+#       ou non (script.tab5_froid_prevenir). Un seul par épisode : il faut `duree_calme`
+#       (12 h) sans niveau 2 pour en renvoyer un, sinon un appareil qui oscille autour d'un
+#       seuil en enverrait dix par jour. Un rappel quand le niveau 2 dure
+#       `duree_rappel` (2 h) sans interruption, un au plus par `duree_calme` : la vraie panne
+#       d'un appareil qui oscillait.
+#       Destinataire : l'appareil de « Tab5 · phone » (pour une personne, ses appareils),
+#       par son entité notify de l'application mobile, avec de nouveaux essais pendant 12 h
+#       si l'envoi échoue, et une notification dans HA ; sans elle, le canal des gardes
+#       (script.tab5_health_notify). « Tab5 · alerts: fridges and freezers » sur « No » :
+#       aucun message ; remis sur « Yes » pendant un niveau 2, le message part.
 # @payload_contract tab5_maj_froid (Tab5/paquets/tab5-api-logic.yaml, tab5_parse.h
 #       section 12) : payload = un enregistrement par appareil, séparés par « ; » :
 #       « nom|type|valeur|niveau|cause|depuis|min|max|bas|haut|points|icause|idebut|iduree|imax ».
@@ -52,11 +64,13 @@
 #       redémarrage) : état = niveau le plus grave, attribut `appareils` = l'état de
 #       chaque appareil (e entity_id, nom, t, v, n niveau, c cause, d depuis, g au-dessus
 #       de « grave » depuis, p écart « porte » depuis, pm plus haut de l'épisode porte,
-#       u sans mesure depuis, i incident en cours {c, n, d, m}, x dernier incident
-#       {c, d, l durée en minutes, m}, mn, mx, pts, bas, haut).
+#       u sans mesure depuis, h niveau 2 sans interruption depuis (0 : pas au niveau 2),
+#       r niveau 2 déjà signalé (none : jamais, 0 : en ce moment, sinon quitté depuis),
+#       w dernier rappel (0 : jamais),
+#       i incident en cours {c, n, d, m}, x dernier incident {c, d, l durée en minutes, m}, mn, mx, pts, bas, haut).
 # @install Avec les autres packages (homeassistant.packages: !include_dir_named
-#       packages), après tab5_reglages.yaml, custom_templates/tab5_tablette.jinja et
-#       custom_templates/tab5_alertes.jinja. Rien à renseigner ici.
+#       packages), après tab5_reglages.yaml, tab5_health.yaml (message sans téléphone
+#       choisi), custom_templates/tab5_tablette.jinja et custom_templates/tab5_alertes.jinja. Rien à renseigner ici.
 # @tests tests/test_froid.py rend ces modèles sur des réponses de get_statistics simulées
 #       et compare à un calcul Python indépendant (seuils, porte, capteur muet, incident).
 # ============================================================================
@@ -201,6 +215,8 @@ script:
           duree_grave: 30   # minutes au-dessus de « grave » avant le niveau 2
           duree_porte: 20   # minutes d'écart « porte » avant « porte mal fermée »
           duree_muet: 30    # minutes sans mesure avant « capteur muet »
+          duree_calme: 720  # minutes sans niveau 2 avant un nouveau message au téléphone
+          duree_rappel: 120 # minutes de niveau 2 sans interruption avant le rappel
           # Les appareils, dans l'ordre : réfrigérateurs puis congélateurs, quatre au plus.
           appareils: >-
             {%- set f = states('input_text.tab5_choix_frigos').split(',') | map('trim')
@@ -250,7 +266,8 @@ script:
               {%- set prec.d = dict(prec.d, **{a.get('e'): a}) -%}
             {%- endfor -%}
             {%- set d0 = as_datetime(debut_h) -%}
-            {%- set ns = namespace(l=[], niveau=0) -%}
+            {%- set ns = namespace(l=[], niveau=0, prevenir=[]) -%}
+            {%- set abonne = not is_state('input_select.tab5_alertes_froid', ['No', 'Non']) -%}
             {%- for ap in appareils -%}
               {%- set e = ap.split('|')[0] -%}
               {%- set t = ap.split('|')[1] -%}
@@ -292,7 +309,7 @@ script:
                 {#- 1. Pas de mesure : capteur muet après duree_muet, sinon l'état d'avant. -#}
                 {%- set q.u = p.get('u') or maintenant -%}
                 {%- if maintenant - q.u >= duree_muet * 60 -%}
-                  {%- set q.n = 1 -%}
+                  {%- set q.n = 2 if p.get('n', 0) | int(0) >= 2 else 1 -%}
                   {%- set q.c = 'indispo' -%}
                 {%- else -%}
                   {%- set q.n = p.get('n', 0) | int(0) -%}
@@ -361,12 +378,30 @@ script:
               {%- set nom = ((state_attr(e, 'friendly_name') or '') | string | replace('|', '/') | replace(';', ',')
                              | replace('\n', ' ') | trim)[:40] -%}
               {%- set ns.niveau = [ns.niveau, q.n] | max -%}
+              {#- Téléphone : premier niveau 2 depuis duree_calme, puis un rappel. -#}
+              {%- set k = namespace(h=0, r=p.get('r'), w=p.get('w') or 0) -%}
+              {%- if q.n >= 2 -%}
+                {%- set k.h = p.get('h') or maintenant -%}
+                {%- if abonne -%}
+                  {%- set debut_k = k.r is none or (k.r and maintenant - k.r >= duree_calme * 60) -%}
+                  {%- set long = maintenant - k.h >= duree_rappel * 60 -%}
+                  {%- set rappel = not debut_k and long and k.w < k.h and maintenant - k.w >= duree_calme * 60 -%}
+                  {%- if debut_k or rappel -%}
+                    {%- set ns.prevenir = ns.prevenir + [{'e': e, 'nom': nom, 't': t, 'v': v, 'c': q.c,
+                          'd': k.h if rappel else depuis, 'l': 1 if rappel else 0}] -%}
+                  {%- endif -%}
+                  {%- if rappel or (debut_k and long) -%}{%- set k.w = maintenant -%}{%- endif -%}
+                  {%- set k.r = 0 -%}
+                {%- endif -%}
+              {%- elif k.r == 0 -%}
+                {%- set k.r = maintenant -%}
+              {%- endif -%}
               {%- set ns.l = ns.l + [{'e': e, 'nom': nom, 't': t, 'v': v, 'n': q.n, 'c': q.c, 'd': depuis,
-                    'g': q.g, 'p': q.p, 'pm': q.pm, 'u': q.u, 'i': ic, 'x': x,
+                    'g': q.g, 'p': q.p, 'pm': q.pm, 'u': q.u, 'h': k.h, 'r': k.r, 'w': k.w, 'i': ic, 'x': x,
                     'mn': bas24 | min if bas24 else none, 'mx': haut24 | max if haut24 else none,
                     'pts': pts.l, 'bas': s.bas, 'haut': s.haut}] -%}
             {%- endfor -%}
-            {{ {'niveau': ns.niveau, 'appareils': ns.l} }}
+            {{ {'niveau': ns.niveau, 'appareils': ns.l, 'prevenir': ns.prevenir} }}
           payload: >-
             {%- macro f(x) -%}{{ '%.1f' | format(x) if x is number else '' }}{%- endmacro -%}
             {%- set ns = namespace(l=[]) -%}
@@ -387,6 +422,17 @@ script:
         event_data:
           niveau: "{{ bilan.niveau }}"
           appareils: "{{ bilan.appareils }}"
+      # Avant la garde de la tablette : le message part même quand elle est éteinte.
+      # script.turn_on : un envoi en échec n'arrête ni ce calcul ni la poussée.
+      - repeat:
+          for_each: "{{ bilan.prevenir }}"
+          sequence:
+            - action: script.turn_on
+              target:
+                entity_id: script.tab5_froid_prevenir
+              data:
+                variables:
+                  alerte: "{{ repeat.item }}"
       - condition: template
         value_template: >-
           {%- from 'tab5_tablette.jinja' import tab5_pret -%}
@@ -402,3 +448,81 @@ script:
               continue_on_error: true
               data:
                 payload: "{{ payload }}"
+
+  tab5_froid_prevenir:
+    alias: "Tab5 — cold storage: warn the phone"
+    description: >-
+      Envoie au téléphone de « Tab5 · phone » l'alerte grave d'un réfrigérateur ou d'un
+      congélateur (demandé par tab5_froid_calculer : un message par épisode, un rappel).
+      Un envoi en échec (Internet coupé, quota) est retenté toutes les cinq minutes
+      pendant 12 h ; la notification de HA, elle, est là tout de suite.
+    mode: parallel
+    max: 8
+    fields:
+      alerte:
+        description: "Appareil : e entity_id, nom, t type (f ou c), v valeur en °C, c cause, d depuis (epoch), l 1 pour le rappel"
+        required: true
+        selector:
+          object:
+    sequence:
+      - variables:
+          # L'entité notify du même appareil que le suivi choisi dans « Tab5 · phone » ; pour
+          # une personne, celle du suivi qui la situe, sinon du premier de ses appareils.
+          telephone: >-
+            {%- set suivi = states('select.tab5_telephone') -%}
+            {%- set suivis = [state_attr(suivi, 'source')] + (state_attr(suivi, 'device_trackers') or []) | list
+                             if suivi.startswith('person.') else [suivi] -%}
+            {%- set ns = namespace(e='') -%}
+            {%- for s in suivis if not ns.e and s is string and s.startswith('device_tracker.') and device_id(s) -%}
+              {%- set ns.e = device_entities(device_id(s)) | select('match', 'notify[.]') | list | first | default('') -%}
+            {%- endfor -%}
+            {{ ns.e }}
+          titre: >-
+            {{ alerte.nom or ('Congélateur' if alerte.t == 'c' else 'Réfrigérateur') }} : {{ 'toujours ' if alerte.l else '' }}{{
+               'porte mal fermée' if alerte.c == 'porte' else 'capteur muet' if alerte.c == 'indispo' else 'trop chaud' }}
+          texte: >-
+            {{ ('%.1f' | format(alerte.v) | replace('.', ',') ~ ' °C') if alerte.v is number else 'Température inconnue' }}
+            {%- if alerte.d -%}
+              {%- set autre_jour = alerte.d | timestamp_custom('%d/%m') != now().strftime('%d/%m') -%}
+              , {{ 'niveau grave ' if alerte.l else '' }}depuis {{ alerte.d | timestamp_custom('le %d/%m à %H:%M' if autre_jour else '%H:%M') }}
+            {%- endif %}.
+          quand: "{{ now().strftime('%d/%m à %H:%M') }}"
+          avant_envoi: ""
+          cle: "tab5_froid_{{ alerte.e | replace('.', '_') }}"
+      - if: "{{ telephone != '' }}"
+        then:
+          - action: persistent_notification.create
+            continue_on_error: true
+            data:
+              notification_id: "{{ cle }}"
+              title: "{{ titre }}"
+              message: "{{ texte }}"
+          # L'état d'une entité notify est l'heure de son dernier envoi réussi : c'est la
+          # preuve que le message est parti (une erreur ne se lit pas dans un script).
+          # avant_envoi est déclaré plus haut : la boucle le change, `until` le lit.
+          - repeat:
+              sequence:
+                - if: "{{ repeat.index > 1 }}"
+                  then:
+                    - delay:
+                        minutes: 5
+                - variables:
+                    avant_envoi: "{{ states(telephone) }}"
+                - action: notify.send_message
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ telephone }}"
+                  data:
+                    title: "{{ titre }}"
+                    message: "{{ texte }}{{ ' Message retardé, signalé le ' ~ quand ~ '.' if repeat.index > 1 else '' }}"
+              until: "{{ as_timestamp(states(telephone), 0) > as_timestamp(avant_envoi, 0) or repeat.index >= 144 }}"
+        else:
+          - action: script.tab5_health_notify
+            data:
+              notification_id: "{{ cle }}"
+              title: "{{ titre }}"
+              message: "{{ texte }}"
+      # « Déjà signalé » n'est écrit sur le disque que toutes les 15 min : sans cela, un
+      # arrêt brutal de HA renverrait le même message.
+      - action: homeassistant.save_persistent_states
+        continue_on_error: true

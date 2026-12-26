@@ -59,6 +59,8 @@ Also the **push scripts** `tab5_push_alertes` (sections 1, 7 and 7b: Météo-Fra
 
 The assistant-reply example (engine → assistant popup) moved to `snippets/tab5_assist_reponse_exemple.yaml`: inside a package it would have been active for everyone.
 
+When the work calendar stops answering, `sensor.tab5_jours_de_travail` (« Tab5 · work days »), written by the full push after each successful read, gives the last known days; a day never read is sent as a work day without hours.
+
 ---
 
 ### `blueprints/automation/tab5/tab5_emplacements.yaml` — pick your devices (since 3.0)
@@ -249,6 +251,7 @@ Without this package, the popup waits (« En attente de Home Assistant ») and t
 Backend of the firmware's **Fridges and freezers popup**, of its central-card alerts and of the icon that blinks on the clock ([ADR-0055](../docs/decisions/0055-fridge-freezer-monitoring.md)). The appliances are the temperature sensors chosen in the lists « Tab5 · fridges » and « Tab5 · freezers » (`packages/tab5_reglages.yaml`, four at most in all, only sensors with `state_class: measurement`; never guessed).
 - `script.tab5_froid_calculer` (`mode: queued`) is where Home Assistant decides: **thresholds in one place**, the `seuils` variable at the top of the script (fridge 0 to 5 °C; attention when the 15-minute mean leaves it; serious above 8 °C for 30 min or at 10 °C; freezer -18 °C at most, attention above -15 °C, serious above -12 °C for 30 min or at -10 °C; a rise of 2 / 4 °C since the lowest of the last 30 minutes is « door open? », still there after 20 minutes without cooling down « door not closed »; no reading for 30 minutes « sensor silent »). It reads `recorder.get_statistics` (5-minute and hourly), keeps the state in `sensor.tab5_froid` (a trigger-based template sensor, restored at restart, updated by the `tab5_froid_bilan` event) and pushes `tab5_maj_froid` when the tablet is connected.
 - Automation `tab5_froid`: on a change of a sensor (the mirror « Tab5 · cold storage signature »), computes at once, then at most once a minute. Automation `tab5_froid_immediat`: every five minutes, when a list changes, when the tablet connects, on « MAJ Écran » and at HA start.
+- `script.tab5_froid_prevenir`: a serious level also sends a message to the phone picked in « Tab5 · phone », tablet on or off; without one, through `script.tab5_health_notify` (`tab5_health.yaml`).
 - Alerts: the source « froid » of `custom_templates/tab5_alertes.jinja` (Orange at attention, Red when serious), subscription « Tab5 · alerts: fridges and freezers ».
 
 Without this package, the popup waits (« En attente de Home Assistant ») and the icon never shows.
@@ -421,6 +424,8 @@ Il contient aussi les **scripts de poussée** `tab5_push_alertes` (sections 1, 7
 **Plus de garde-fou `input_boolean.is_primary_active` (3.8).** Toutes les poussées dépendaient de ce reste d'une ancienne installation à deux instances ([ADR-0008](../docs/decisions/0008-single-ha-instance.md)) ; resté à `off`, il figeait l'écran sans aucune erreur. Il est retiré, avec `force_primary_active_on_boot` et sa garde de santé : plus rien ne conditionne les poussées.
 
 L'exemple de réponse de l'assistant (moteur → popup Assistant) est passé dans `snippets/tab5_assist_reponse_exemple.yaml` : dans un package, il aurait été actif chez tout le monde.
+
+L'agenda de travail ne répond plus : `sensor.tab5_jours_de_travail` (« Tab5 · work days »), écrit par la poussée complète à chaque lecture réussie, donne les derniers jours connus ; un jour jamais lu part « travaillé, sans horaire ».
 
 ---
 
@@ -612,6 +617,7 @@ Sans ce package, le popup attend (« En attente de Home Assistant ») et la roue
 Le côté HA du **popup Frigos et congélateurs** du firmware, de ses alertes de la carte centrale et de l'icône qui clignote sur l'horloge ([ADR-0055](../docs/decisions/0055-fridge-freezer-monitoring.md)). Les appareils sont les capteurs de température choisis dans les listes « Tab5 · fridges » et « Tab5 · freezers » (`packages/tab5_reglages.yaml`, quatre au plus en tout, seulement des capteurs à `state_class: measurement` ; jamais devinés).
 - `script.tab5_froid_calculer` (`mode: queued`) est l'endroit où Home Assistant décide : **seuils à un seul endroit**, la variable `seuils` en tête du script (réfrigérateur 0 à 5 °C ; attention quand la moyenne de 15 min en sort ; grave au-dessus de 8 °C pendant 30 min ou à 10 °C ; congélateur -18 °C au plus, attention au-dessus de -15 °C, grave au-dessus de -12 °C pendant 30 min ou à -10 °C ; une montée de 2 / 4 °C depuis le plus bas des 30 dernières minutes est « porte ouverte ? », encore là après 20 min sans redescendre « porte mal fermée » ; aucune mesure depuis 30 min « capteur muet »). Il lit `recorder.get_statistics` (5 min et horaires), garde l'état dans `sensor.tab5_froid` (capteur de modèle à déclencheur, restauré au redémarrage, mis à jour par l'événement `tab5_froid_bilan`) et pousse `tab5_maj_froid` quand la tablette est connectée.
 - Automatisation `tab5_froid` : à un changement d'un capteur (le miroir « Tab5 · cold storage signature »), calcule tout de suite, puis au plus une fois par minute. Automatisation `tab5_froid_immediat` : toutes les cinq minutes, quand une liste change, à la connexion de la tablette, à « MAJ Écran » et au démarrage de HA.
+- `script.tab5_froid_prevenir` : un niveau grave envoie aussi un message au téléphone choisi dans « Tab5 · phone », tablette allumée ou non ; sans téléphone, par `script.tab5_health_notify` (`tab5_health.yaml`).
 - Alertes : la source « froid » de `custom_templates/tab5_alertes.jinja` (Orange en attention, Rouge au niveau grave), abonnement « Tab5 · alerts: fridges and freezers ».
 
 Sans ce package, le popup attend (« En attente de Home Assistant ») et l'icône ne s'allume jamais.

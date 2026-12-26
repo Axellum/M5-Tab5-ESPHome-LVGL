@@ -27,9 +27,11 @@ One or two appliances sit on one row; three or four on two rows of two.
 | Serious (red) | above 8 °C for 30 minutes, or 10 °C reached | above -12 °C for 30 minutes, or -10 °C reached |
 | Door open? (orange) | +2 °C since the lowest of the last 30 minutes | +4 °C |
 | Door not closed (red) | the same rise still there after 20 minutes, without cooling down | |
-| Sensor silent (orange) | no reading for 30 minutes | |
+| Sensor silent (orange, or still red if it was serious) | no reading for 30 minutes | |
 
 **On the home screen**, each problem is an alert of the central card (orange or red), like the others: a tap marks it as read; it comes back only if it gets worse (another cause or level). A serious problem also makes a red fridge icon blink in the clock's top-right corner, as long as it lasts; a tap on it opens this window.
+
+**On your phone**: a serious problem also sends a message to the phone chosen in « Tab5 · phone » (Home Assistant's mobile app), even when the tablet is off. One message per problem, then nothing until 12 hours have passed without a serious level; only a reminder if it stays serious for 2 hours without a break, one every 12 hours at most. The message is also in Home Assistant's notifications; without Internet, it is sent again later. No phone chosen: the message goes to Home Assistant's notifications and to every device of its mobile app.
 
 **Setting up** in Home Assistant, where to find the lists: *Settings → Devices & services → Entities*, then search « Tab5 · fridges » or « Tab5 · freezers » (entities `select.tab5_refrigerateurs` and `select.tab5_congelateurs`); or the dashboard's *Tab5 settings* view, section *Home*, tiles « Fridges (Cold popup) » and « Freezers (Cold popup) ». Each is a drop-down list: open it, pick an appliance's temperature sensor (« ○ » becomes « ✓ »), then the next one; each entry shows the sensor's name, then its entity ID. Four appliances at most in all; picking a ticked sensor again removes it. Only temperature sensors with statistics are offered (`state_class: measurement`). With no appliance chosen, the window gives this path. The alerts can be turned off with « Tab5 · alerts: fridges and freezers ». This needs the `tab5_froid.yaml` package of this version.
 
@@ -64,9 +66,11 @@ Un ou deux appareils tiennent sur une rangée ; trois ou quatre sur deux rangée
 | Grave (rouge) | au-dessus de 8 °C pendant 30 min, ou 10 °C atteints | au-dessus de -12 °C pendant 30 min, ou -10 °C atteints |
 | Porte ouverte ? (orange) | +2 °C depuis le plus bas des 30 dernières minutes | +4 °C |
 | Porte mal fermée (rouge) | la même montée encore là après 20 min, sans redescendre | |
-| Capteur muet (orange) | aucune mesure depuis 30 min | |
+| Capteur muet (orange, ou toujours rouge si c'était grave) | aucune mesure depuis 30 min | |
 
 **Sur l'écran d'accueil**, chaque problème est une alerte de la carte centrale (orange ou rouge), comme les autres : un tap la marque comme lue ; elle ne revient que si elle s'aggrave (autre cause ou autre niveau). Un problème grave fait aussi clignoter une icône rouge de réfrigérateur dans le coin haut droit de l'horloge, tant qu'il dure ; un tap dessus ouvre cette fenêtre.
+
+**Sur le téléphone** : un problème grave envoie aussi un message au téléphone choisi dans « Tab5 · phone » (application mobile de Home Assistant), même quand la tablette est éteinte. Un message par problème, puis plus rien avant 12 heures sans niveau grave ; seulement un rappel s'il reste grave 2 heures sans interruption, un au plus toutes les 12 heures. Le message est aussi dans les notifications de Home Assistant ; sans Internet, il est renvoyé plus tard. Sans téléphone choisi, le message va dans les notifications de Home Assistant et sur tous les appareils de son application mobile.
 
 **Réglage** dans Home Assistant, où trouver les listes : *Paramètres → Appareils et services → Entités*, puis chercher « Tab5 · fridges » ou « Tab5 · freezers » (entités `select.tab5_refrigerateurs` et `select.tab5_congelateurs`) ; ou la vue *Réglages Tab5* du tableau de bord, section *Maison*, tuiles « Réfrigérateurs (popup Froid) » et « Congélateurs (popup Froid) ». Ce sont des listes déroulantes : en ouvrir une, choisir le capteur de température d'un appareil (« ○ » devient « ✓ »), puis le suivant ; chaque ligne montre le nom du capteur, puis son identifiant. Quatre appareils au plus en tout ; choisir à nouveau un capteur coché le retire. Seuls les capteurs de température qui ont des statistiques sont proposés (`state_class: measurement`). Sans appareil choisi, la fenêtre donne ce chemin. Les alertes se coupent par « Tab5 · alerts: fridges and freezers ». Il faut le package `tab5_froid.yaml` de cette version.
 

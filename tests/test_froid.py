@@ -58,7 +58,7 @@ DEMANDE = {
     "f": {"bas": 0, "haut": 5, "attention": 5, "gel": 0, "grave": 8, "critique": 10, "porte": 2},
     "c": {"bas": None, "haut": -18, "attention": -15, "gel": None, "grave": -12, "critique": -10, "porte": 4},
 }
-DUREES = {"duree_grave": 30, "duree_porte": 20, "duree_muet": 30}
+DUREES = {"duree_grave": 30, "duree_porte": 20, "duree_muet": 30, "duree_calme": 720, "duree_rappel": 120}
 
 
 def _constante(nom, fichier=PARSE_H):
@@ -134,6 +134,7 @@ def _script():
 def _env(etats, maintenant):
     env = _env_historique(etats, maintenant.astimezone(dt.timezone(dt.timedelta(hours=2))))
     env.globals["utcnow"] = lambda: maintenant
+    env.globals["is_state"] = lambda e, v: env.globals["states"](e) in ([v] if isinstance(v, str) else v)
     env.tests["match"] = lambda v, motif: re.match(motif, str(v)) is not None  # test match de HA
     env.filters["regex_replace"] = lambda v, motif="", par="": re.sub(motif, par, str(v))  # filtre de HA
     return env
@@ -146,6 +147,8 @@ class Maison:
         self.frigos, self.congelateurs = list(frigos), list(congelateurs)
         self.memoire = None
         self.capteurs = {}
+        self.prevenus = []
+        self.abonnement = "Yes"
 
     def capteur(self, entite, etat, nom="Frigo cuisine", unite="°C"):
         self.capteurs[entite] = EtatHA(entite, etat, friendly_name=nom, unit_of_measurement=unite)
@@ -155,7 +158,8 @@ class Maison:
         get_statistics (None : l'action a échoué, sa variable n'existe pas)."""
         etats = list(self.capteurs.values()) + [
             EtatHA("input_text.tab5_choix_frigos", ",".join(self.frigos)),
-            EtatHA("input_text.tab5_choix_congelateurs", ",".join(self.congelateurs))]
+            EtatHA("input_text.tab5_choix_congelateurs", ",".join(self.congelateurs)),
+            EtatHA("input_select.tab5_alertes_froid", self.abonnement)]
         if self.memoire is not None:
             etats.append(EtatHA("sensor.tab5_froid", str(self.memoire["niveau"]), appareils=self.memoire["appareils"]))
         env = _env(etats, maintenant)
@@ -181,8 +185,13 @@ class Maison:
         trig = {"event": {"data": donnees}}
         self.memoire = {"niveau": _rendre(tenv, capteur["state"], {"trigger": trig}),
                         "appareils": _rendre(tenv, capteur["attributes"]["appareils"], {"trigger": trig})}
-        assert seq[5]["condition"] == "template" and "tab5_pret(appareil | default('')) == 'oui'" in seq[5]["value_template"]
-        pousse = envoi_tablettes(seq[6])
+        # Le téléphone, avant la garde de la tablette (tablette éteinte : le message part).
+        envoi = seq[5]["repeat"]
+        self.prevenus = _rendre(env, envoi["for_each"], ctx)
+        assert envoi["sequence"] == [{"action": "script.turn_on", "target": {"entity_id": "script.tab5_froid_prevenir"},
+                                      "data": {"variables": {"alerte": "{{ repeat.item }}"}}}]
+        assert seq[6]["condition"] == "template" and "tab5_pret(appareil | default('')) == 'oui'" in seq[6]["value_template"]
+        pousse = envoi_tablettes(seq[7])
         assert pousse["action"] == "esphome.{{ tablette }}_tab5_maj_froid" and pousse["continue_on_error"] is True
         return demandes, str(_rendre(env, pousse["data"]["payload"], ctx))
 
@@ -224,7 +233,7 @@ def _reference(t, v, cinq, prec, maintenant):
     if v is None:
         u = prec.get("u") or ts
         if ts - u >= 30 * 60:
-            return 1, "indispo", (prec["d"] if prec.get("c") == "indispo" else u)
+            return (2 if prec.get("n", 0) >= 2 else 1), "indispo", (prec["d"] if prec.get("c") == "indispo" else u)
         return prec.get("n", 0), prec.get("c", "ok"), prec.get("d", 0)
     moyennes = [moy for m, moy, _ in cinq if m <= 20] + [v]
     m15 = sum(moyennes) / len(moyennes)
@@ -383,6 +392,168 @@ def test_capteur_muet_et_incident_termine():
     _, payload = maison.calculer(T0 + dt.timedelta(minutes=50), {}, _cinq(FRIGO, [(10, 4.0, 3.9)],
                                                                           T0 + dt.timedelta(minutes=50)))
     assert _champs(payload)[11:] == ["indispo", str(t0 + 300), "45", ""]
+
+
+def test_capteur_muet_pendant_un_niveau_grave_reste_grave():
+    """Congélateur trop chaud puis capteur muet (24/12/2026) : l'alerte passait de Rouge à
+    Orange. Elle reste au niveau 2, à chaque calcul, jusqu'à la mesure suivante."""
+    maison = Maison(frigos=(), congelateurs=(CONGEL,))
+    t0 = int(T0.timestamp())
+    a = _suite(maison, CONGEL, "c", [(0, -8.0, [(10, -8.2, -8.4)]), (5, None, [])])
+    assert (a["n"], a["c"]) == (2, "chaud")
+    for minute in (36, 41, 600):
+        a = _suite(maison, CONGEL, "c", [(minute, None, [])])
+        assert (a["n"], a["c"], a["d"]) == (2, "indispo", t0 + 300), minute
+        assert a["i"]["c"] == "chaud" and a["i"]["n"] == 2
+    a = _suite(maison, CONGEL, "c", [(605, -19.0, [(10, -19.0, -19.1)])])
+    assert (a["n"], a["c"], a["x"]["c"]) == (0, "ok", "chaud")
+
+
+def _mesurer(maison, minute, v, entite=CONGEL):
+    """Un calcul sur une valeur stable depuis 30 min ; rend les appareils à signaler."""
+    quand = T0 + dt.timedelta(minutes=minute)
+    maison.capteur(entite, "unavailable" if v is None else str(v), nom="Congélateur")
+    cinq = [] if v is None else [(m, v, v) for m in (30, 25, 20, 15, 10, 5)]
+    maison.calculer(quand, {}, _cinq(entite, cinq, quand))
+    return [(a["e"], a["c"], a["v"]) for a in maison.prevenus]
+
+
+def test_telephone_un_message_par_episode_grave():
+    """Audit de Home Assistant du 25/12/2026, point 2 : une alerte grave restait sur la
+    tablette. Un message au premier niveau 2, pas à chaque aller-retour, un nouveau après
+    12 h sans niveau 2 ; un capteur qui se tait pendant le niveau 2 n'en renvoie pas."""
+    maison = Maison(frigos=(), congelateurs=(CONGEL,))
+    assert _mesurer(maison, 0, -19.0) == []
+    assert _mesurer(maison, 5, -14.0) == [], "attention : pas de message"
+    assert _mesurer(maison, 10, -9.0) == [(CONGEL, "chaud", -9.0)]
+    for minute in range(15, 15 + 24 * 60, 60):  # une journée d'oscillations
+        assert _mesurer(maison, minute, -14.0) == [] and _mesurer(maison, minute + 30, -9.0) == []
+    fin = 15 + 23 * 60 + 30
+    assert _mesurer(maison, fin + 5, None) == [] and _mesurer(maison, fin + 60, None) == []
+    assert maison.appareil(CONGEL)["n"] == 2
+    assert _mesurer(maison, fin + 65, -19.0) == []
+    assert _mesurer(maison, fin + 65 + 719, -9.0) == [], "11 h 59 de calme"
+    assert _mesurer(maison, fin + 65 + 724, -19.0) == []
+    assert _mesurer(maison, fin + 65 + 724 + 720, -9.0) == [(CONGEL, "chaud", -9.0)]
+
+
+def test_telephone_rappel_si_le_niveau_grave_dure():
+    """Relecture du 25/12/2026 : après des jours d'oscillations, une vraie panne restait sans
+    message. Deux heures de niveau 2 sans interruption : un rappel, un seul."""
+    maison = Maison(frigos=(), congelateurs=(CONGEL,))
+    assert _mesurer(maison, 0, -9.0) == [(CONGEL, "chaud", -9.0)]
+    assert maison.prevenus[0]["l"] == 0
+    for minute in range(30, 3 * 24 * 60, 60):
+        assert _mesurer(maison, minute, -14.0) == [] and _mesurer(maison, minute + 30, -9.0) == []
+    debut = minute + 30
+    assert _mesurer(maison, debut + 119, 5.0) == []
+    assert _mesurer(maison, debut + 120, 5.0) == [(CONGEL, "chaud", 5.0)]
+    assert maison.prevenus[0]["l"] == 1
+    assert maison.prevenus[0]["d"] == int((T0 + dt.timedelta(minutes=debut)).timestamp())
+    avant = maison.appareil(CONGEL)
+    for heure in range(3, 48):
+        assert _mesurer(maison, debut + heure * 60, 5.0) == []
+    apres = maison.appareil(CONGEL)
+    assert [avant[c] for c in "hrw"] == [apres[c] for c in "hrw"], "rien ne bouge tant que le niveau dure"
+
+
+def test_telephone_un_rappel_au_plus_par_douze_heures():
+    """7 h de niveau grave, 10 min d'attention, cinq fois : pas un rappel à chaque reprise."""
+    maison = Maison(frigos=(), congelateurs=(CONGEL,))
+    envois = []
+    for minute in range(0, 5 * 430, 10):
+        for a in _mesurer(maison, minute, -14.0 if minute % 430 == 420 else -9.0) and maison.prevenus:
+            envois.append((minute, a["l"]))
+    assert envois[:2] == [(0, 0), (120, 1)]
+    rappels = [m for m, rappel in envois if rappel]
+    assert len(rappels) == 3 and all(b - a >= 720 for a, b in zip(rappels, rappels[1:]))
+
+
+def test_telephone_reabonne_apres_deux_heures_sans_rappel_aussitot():
+    maison = Maison(frigos=(), congelateurs=(CONGEL,))
+    maison.abonnement = "No"
+    for minute in range(0, 421, 60):
+        assert _mesurer(maison, minute, -9.0) == []
+    maison.abonnement = "Yes"
+    assert len(_mesurer(maison, 425, -9.0)) == 1 and _mesurer(maison, 430, -9.0) == []
+
+
+def test_telephone_desabonne():
+    maison = Maison(frigos=(), congelateurs=(CONGEL,))
+    maison.abonnement = "No"
+    assert _mesurer(maison, 0, -9.0) == []
+    assert maison.memoire["niveau"] == 2, "la tablette, elle, garde son niveau"
+    maison.abonnement = "Yes"
+    assert _mesurer(maison, 5, -9.0) == [(CONGEL, "chaud", -9.0)], "réabonné pendant le niveau 2"
+
+
+@pytest.mark.parametrize("suivi, entites, attendu", [
+    ("device_tracker.pixel", ["sensor.pixel_batterie", "notify.pixel"], "notify.pixel"),
+    ("device_tracker.pixel", ["sensor.pixel_batterie"], ""),   # pas d'entité notify : repli
+    ("person.moi", ["notify.pixel"], "notify.pixel"),  # la personne : son téléphone
+    ("person.moi", [], ""), ("Not set", ["notify.pixel"], ""),
+])
+def test_telephone_destinataire_et_texte(suivi, entites, attendu):
+    """Le téléphone de « Tab5 · phone », et lui seul ; sinon le canal des gardes."""
+    script = yaml.safe_load(_lire(PACKAGE))["script"]["tab5_froid_prevenir"]
+    variables, envoi, disque = script["sequence"]
+    env = _env([EtatHA("select.tab5_telephone", suivi),
+                EtatHA("person.moi", "home", source="device_tracker.box", device_trackers=[
+                    "device_tracker.box", "device_tracker.pixel"])], T0)
+    env.globals["device_id"] = lambda e: "appareil" if e == "device_tracker.pixel" else None
+    env.globals["device_entities"] = lambda d: entites if d == "appareil" else []
+    env.filters["timestamp_custom"] = lambda t, f: dt.datetime.fromtimestamp(t, UTC).strftime(f)
+    ctx = {"alerte": {"e": CONGEL, "nom": "", "t": "c", "v": -9.04, "c": "chaud", "d": int(T0.timestamp()), "l": 0}}
+    for nom, modele in variables["variables"].items():
+        ctx[nom] = str(env.from_string(modele).render(**ctx)).strip()
+    assert ctx["telephone"] == attendu
+    assert (ctx["titre"], ctx["texte"]) == ("Congélateur : trop chaud", "-9,0 °C, depuis 14:37.")
+    assert envoi["if"] == "{{ telephone != '' }}"
+    persistante, essais = envoi["then"]
+    assert persistante["action"] == "persistent_notification.create" and persistante["continue_on_error"] is True
+    note, envoyer = essais["repeat"]["sequence"][1:]
+    assert note == {"variables": {"avant_envoi": "{{ states(telephone) }}"}}
+    assert "avant_envoi" in variables["variables"], "déclarée hors de la boucle, sinon until ne la voit pas"
+    assert envoyer["action"] == "notify.send_message" and envoyer["continue_on_error"] is True
+    assert envoyer["target"] == {"entity_id": "{{ telephone }}"}
+    assert disque["action"] == "homeassistant.save_persistent_states"
+    assert envoi["else"][0]["action"] == "script.tab5_health_notify"
+    assert set(envoi["else"][0]["data"]) == {"notification_id", "title", "message"}
+
+
+def test_telephone_rappel_et_debut_d_un_autre_jour():
+    variables = yaml.safe_load(_lire(PACKAGE))["script"]["tab5_froid_prevenir"]["sequence"][0]["variables"]
+    env = _env([], T0)
+    env.filters["timestamp_custom"] = lambda t, f: dt.datetime.fromtimestamp(t, UTC).strftime(f)
+    debut = int((T0 - dt.timedelta(days=3)).timestamp())
+    ctx = {"alerte": {"e": CONGEL, "nom": "Cave", "t": "c", "v": 5, "c": "chaud", "d": debut, "l": 1}}
+    titre, texte = (str(env.from_string(variables[k]).render(**ctx)).strip() for k in ("titre", "texte"))
+    assert titre == "Cave : toujours trop chaud"
+    jour = (T0 - dt.timedelta(days=3)).strftime("%d/%m")
+    assert texte == f"5,0 °C, niveau grave depuis le {jour} à 14:37."
+
+
+@pytest.mark.parametrize("avant, etat, index, fini", [
+    (-3600, -1, 1, True),      # parti
+    ("unknown", -1, 1, True),  # parti, le tout premier
+    (-11, -11, 1, False),      # échec, un autre message était parti 11 s plus tôt
+    ("unavailable", "unavailable", 3, False), ("unavailable", "unknown", 3, False),
+    ("unavailable", "unavailable", 144, True),  # 12 h d'essais
+])
+def test_telephone_reessaie_tant_que_l_envoi_echoue(avant, etat, index, fini):
+    sequence = yaml.safe_load(_lire(PACKAGE))["script"]["tab5_froid_prevenir"]["sequence"]
+    until = sequence[1]["then"][1]["repeat"]["until"]
+    avant, valeur = ((T0 + dt.timedelta(seconds=x)).isoformat() if isinstance(x, int) else x for x in (avant, etat))
+    env = _env([EtatHA("notify.pixel", valeur)], T0)
+
+    def as_timestamp(v, defaut=None):
+        try:
+            return (dt.datetime.fromisoformat(v) if isinstance(v, str) else v).timestamp()
+        except ValueError:
+            return defaut
+    env.globals["as_timestamp"] = as_timestamp
+    rendu = env.from_string(until).render(telephone="notify.pixel", avant_envoi=avant, repeat={"index": index})
+    assert rendu == str(fini)
 
 
 def test_incident_garde_la_cause_la_plus_grave_et_le_plus_haut():
