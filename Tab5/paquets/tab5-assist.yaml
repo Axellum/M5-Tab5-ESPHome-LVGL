@@ -24,7 +24,8 @@ micro_wake_word:
     gain_factor: 1            # [AUDIO-2026] Les 6 dB sont passes en analogique (es7210 mic_gain: 30dB)
   vad:                        # [AUDIO-2026] Voice Activity Detection: reduit faux declenchements
   models:
-    - okay_nabu
+    - model: okay_nabu
+      id: okay_nabu             # réglé par le select « Tab5 Exigence du mot de réveil »
     - model: https://github.com/kahrendt/microWakeWord/releases/download/stop/stop.json
       id: stop
       internal: true
@@ -78,6 +79,37 @@ micro_wake_word:
         // de ce qui a été décidé (le projet tourne à INFO).
         ESP_LOGI("TAB5", "Mot de reveil '%s' -> %s", wake_word.c_str(), WakeWord::action_name(a));
         id(tab5_wake_word_dispatch).execute((int) a, wake_word);
+
+# Exigence du mot de réveil (25/12/2026 : des « OK » de conversation le déclenchaient).
+# Seul le seuil change, à chaud et sans reflasher : la moyenne des 5 dernières
+# probabilités du modèle (5 × 30 ms) doit le dépasser. La taille de cette fenêtre, elle,
+# est figée à la compilation. « Normal » = le seuil du manifeste (0,97), donc rien ne
+# change pour qui ne choisit rien.
+# Mesuré hors tablette (modèle officiel, 180 phrases françaises de synthèse avec « OK »
+# et des « Okay Nabu » enregistrés par les micros du banc) : 9 faux réveils à 247, 5 à
+# 252, 4 à 254 ; en contrepartie, 17, 12 et 6 appels entendus sur 24 dans un bruit de
+# télé. Au-delà de 254 rien ne passerait : une probabilité vaut 255 au plus.
+# La tablette garde l'INDEX choisi : une option nouvelle s'ajoute à la fin, et SEUILS suit
+# le même ordre (tests/test_mot_de_reveil.py). « Stop » n'est pas concerné.
+select:
+  - platform: template
+    id: tab5_exigence_reveil
+    name: "Tab5 Exigence du mot de réveil"
+    icon: mdi:ear-hearing
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Normal"
+      - "Strict"
+      - "Very strict"
+    initial_option: "Normal"
+    on_value:
+      - lambda: |-
+          const uint8_t SEUILS[] = {id(okay_nabu).get_default_probability_cutoff(), 252, 254};
+          if (i >= sizeof(SEUILS)) return;
+          id(okay_nabu).set_probability_cutoff(SEUILS[i]);
+          ESP_LOGI("TAB5", "Mot de reveil : seuil %u/255 (%s)", (unsigned) SEUILS[i], x.c_str());
 
 voice_assistant:
   id: va

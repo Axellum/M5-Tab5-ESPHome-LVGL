@@ -19,6 +19,7 @@ RienAction = rendu_muet_ns.class_("RienAction", automation.Action)
 FauxCondition = rendu_muet_ns.class_("FauxCondition", automation.Condition)
 AssistantMuet = rendu_muet_ns.class_("AssistantMuet", cg.Component)
 ReveilMuet = rendu_muet_ns.class_("ReveilMuet", cg.Component)
+ModeleMuet = rendu_muet_ns.class_("ModeleMuet")
 
 CONFIG_SCHEMA = cv.Schema({})
 
