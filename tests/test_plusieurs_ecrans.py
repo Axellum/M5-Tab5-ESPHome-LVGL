@@ -229,7 +229,8 @@ def test_presence_chaque_ecran():
                  "binary_sensor.m5stack_tab5_home_assistant_hmi_alarm_ringing_2"),
     }
     # Chaque écran a sa garde « réveil qui sonne » : la 7B sonne, elle ne s'éteint pas.
-    eteindre = boucle["repeat"]["sequence"][1]["choose"][1]["conditions"][-1]["value_template"]
+    (eteindre,) = [c["value_template"] for c in boucle["repeat"]["sequence"][1]["choose"][1]["conditions"]
+                   if "reveil" in c.get("value_template", "")]
     assert env.from_string(eteindre).render(reveil=vus["d_7b"][1]).strip() == "False"
     assert env.from_string(eteindre).render(reveil=vus["d_tab5"][1]).strip() == "True"
 
@@ -597,9 +598,8 @@ def test_depart_du_telephone_et_camera_de_la_tablette(mouvement, reveil, eteint)
     assert choix["conditions"][0]["id"] == "eteindre"
     gardes = [c["value_template"] for c in choix["conditions"] if "tab5_voit_bouger" in c.get("value_template", "")]
     assert len(gardes) == 1
-    appel = gardes[0].split("%}", 1)[1]   # sans l'import : la macro est déjà dans TABLETTE
     env = _env(_avec_camera(mouvement, reveil), dict(ECRANS), MAISON_REGLEE)
-    assert _rend(env, appel, repeat={"item": "d_tab5"}) == str(eteint)
+    assert _rend(env, gardes[0], repeat={"item": "d_tab5"}) == str(eteint)
 
 
 @pytest.mark.parametrize("h, attendu", [("03:00", "d_ancien,d_tab5"), ("23:30", "d_7b"), ("12:00", "")])
