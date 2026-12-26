@@ -148,6 +148,16 @@ def _as_timestamp(valeur, defaut=_SANS_DEFAUT):
     return (date if date.tzinfo else date.replace(tzinfo=ISTANBUL)).timestamp()
 
 
+def _config_entry_attr(domaines, titres=None):
+    """config_entry_attr de HA (extensions/config_entries.py) : une erreur sans identifiant
+    d'entrée. `domaines` : {identifiant d'entrée: domaine}, `titres` : {identifiant: titre}."""
+    def attribut(entree, nom):
+        if not isinstance(entree, str):
+            raise TypeError("Must provide a config entry ID")
+        return {"domain": domaines, "title": titres or {}}.get(nom, {}).get(entree)
+    return attribut
+
+
 def _environnement(etats, maintenant=MAINTENANT):
     env = ImmutableSandboxedEnvironment(undefined=jinja2.StrictUndefined,
                                         loader=jinja2.FileSystemLoader(MODELES))
@@ -157,10 +167,12 @@ def _environnement(etats, maintenant=MAINTENANT):
         # Seule Met.no est installée : aucune entité Météo-France, OpenWeatherMap, DWD…
         integration_entities=lambda domaine: [MET_NO] if domaine == "met" else [],
         device_id=lambda e: None, device_entities=lambda d: [],
+        config_entry_id=lambda e: None, config_entry_attr=_config_entry_attr({}),
         expand=lambda e: [etats[e]] if etats[e] else [],
         has_value=lambda e: etats(e) not in ("unknown", "unavailable"),
     )
-    env.filters.update(as_datetime=_as_datetime, as_local=lambda d: d.astimezone(ISTANBUL),
+    env.filters.update(regex_findall=lambda v, motif="", ignorecase=False: re.findall(motif, str(v), re.I if ignorecase else 0),
+                       as_datetime=_as_datetime, as_local=lambda d: d.astimezone(ISTANBUL),
                        as_timestamp=_as_timestamp, bitwise_and=lambda a, b: a & b)
     env.tests.update(match=lambda v, motif: bool(re.match(motif, str(v))))
     return env

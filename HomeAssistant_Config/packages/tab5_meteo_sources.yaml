@@ -8,7 +8,7 @@
 #           de pluie composée par la tablette), attribut `barres` = payload des
 #           9 barres « idx|intensité;… » (tab5_maj_pluie_1h_bulk) ;
 #         - sensor.tab5_vigilance : état = niveau global Vert / Jaune / Orange /
-#           Rouge, attribut `phenomenes` = 11 niveaux séparés par « | » (les 9 cases
+#           Rouge, ou unknown (source muette) ; attribut `phenomenes` = 11 niveaux séparés par « | » (les 9 cases
 #           Météo-France, puis Brouillard et Feux de forêt).
 #       La source se choisit dans HA, sans toucher au YAML : input_select
 #       « Tab5 · next-hour rain source » et « Tab5 · weather warnings source ».
@@ -50,8 +50,9 @@
 #       une ancienne garde ses noms anglais (`_uv`, `_weather_alert`…) ;
 #       OpenWeatherMap = l'entité météo choisie si elle en est, sinon la première ;
 #       MeteoAlarm = le binary_sensor signé « Information provided by MeteoAlarm »
-#       (attribution fixe de l'intégration ; plateforme YAML sans unique_id, donc
-#       absente du registre des entités et d'integration_entities()) ; DWD = les
+#       (attribution fixe de l'intégration, gardée quand il est indisponible ; en YAML
+#       jusqu'à HA 2026.11, sans unique_id, donc absent du registre des entités ; ajouté
+#       depuis l'interface depuis HA 2026.12) ; DWD = les
 #       capteurs de l'intégration (la macro lit la première région et écarte les
 #       préavis) ; CAP Alerts = tous les capteurs de l'intégration (la macro garde ceux
 #       qui portent incident_platform_version, donc les alertes) ; Vigie = le capteur
@@ -211,7 +212,9 @@ template:
   # Sources détectées — capteur à DÉCLENCHEURS : il parcourt les capteurs de la
   # maison, ce qu'un modèle ordinaire referait à chaque changement de l'un d'eux.
   # Recalculé au démarrage, au rechargement des modèles, à l'ajout ou au
-  # renommage d'une entité et au changement de l'entité météo choisie.
+  # renommage d'une entité, au changement de l'entité météo choisie, et tous les
+  # quarts d'heure : une entité déjà au registre qui revient après le démarrage
+  # n'annonce rien (pas d'entity_registry_updated).
   # ──────────────────────────────────────────────────────────────────────────
   - triggers:
       - trigger: homeassistant
@@ -220,6 +223,8 @@ template:
         event_type: event_template_reloaded
       - trigger: event
         event_type: entity_registry_updated
+      - trigger: time_pattern
+        minutes: "/15"
       - trigger: state
         entity_id:
           - input_text.tab5_meteo_previsions
@@ -269,8 +274,37 @@ template:
                  or state_attr(e, 'by_phenomenon') is mapping -%}vigie
         {%- else -%}meteo_france
         {%- endif -%}
+      # Entités connues de HA mais pas chargées, par intégration (24/12/2026). HA démarre
+      # pendant une coupure : l'intégration réessaie plus tard, et integration_entities() ne
+      # voit pas encore ses entités. HA les montre quand même, « unavailable », avec
+      # l'attribut `restored`, leurs options et sans attribution (code de HA 2026.8.3 à
+      # 2026.12.3, entity_registry.py : _write_unavailable_states).
+      # [AI-WARNING] À joindre à integration_entities() pour chaque source de vigilances :
+      # sans elles la source passe pour absente, donc « Vert », et le reste après son retour,
+      # même avec une alerte (tests/test_vigilance_redemarrage.py). Une intégration supprimée
+      # ou désactivée n'en laisse aucune.
+      non_chargees: >-
+        {%- set ns = namespace(d={}) -%}
+        {%- for s in states.sensor | list + states.binary_sensor | list + states.weather | list
+              if s.attributes.restored is defined -%}
+          {%- set entree = config_entry_id(s.entity_id) -%}
+          {%- set domaine = config_entry_attr(entree, 'domain') if entree else '' -%}
+          {%- if domaine in ['meteo_france', 'meteoalarm', 'dwd_weather_warnings', 'cap_alerts', 'vigie'] -%}
+            {%- set ns.d = dict(ns.d, **{domaine: ns.d.get(domaine, []) + [s.entity_id]}) -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ ns.d }}
       meteos: "{{ states.weather | map(attribute='entity_id') | list }}"
       choix: "{{ states('input_text.tab5_meteo_previsions') }}"
+      # Plusieurs villes, zones ou lieux sans choix à la main : la vigilance lue reste celle
+      # d'avant tant qu'elle existe. L'ordre des entités suit celui du chargement, qu'une
+      # coupure au démarrage change : sans cela, l'autre ville dirait « Vert » à la place.
+      # Effacer un choix remet tout à plat : le capteur de vigilances, et pour Météo-France et
+      # Vigie l'entité météo. La remplacer par celle d'une autre intégration ne change rien.
+      reglage_change: "{{ trigger.entity_id if trigger is defined and trigger.platform == 'state' else '' }}"
+      vigilance_gardee: >-
+        {{ reglage_change != 'input_text.tab5_meteo_vigilance'
+           and (reglage_change != 'input_text.tab5_meteo_previsions' or choix in meteos) }}
       mf_meteos: "{{ integration_entities('meteo_france') | select('match', 'weather[.]') | list }}"
       owm_meteos: "{{ integration_entities('openweathermap') | select('match', 'weather[.]') | list }}"
       meteo: "{{ choix if choix in meteos else (mf_meteos | first if mf_meteos else (meteos | first | default(''))) }}"
@@ -287,13 +321,25 @@ template:
       # et au nom : d'avant HA 2026.12, puis d'une installation neuve en anglais et en
       # français. Gel et neige, deux pourcentages sans autre signe, n'ont que leur nom : dans
       # une autre langue, ils se choisissent dans le blueprint.
+      # Une entité pas chargée ne sert qu'à la vigilance : sa pluie dirait « temps sec » là où
+      # une autre source répond.
+      # La vigilance, quand une ville de Météo-France est choisie (chargée ou non) : son
+      # capteur, sinon celui de son département, sinon aucun, et le niveau est « unknown »
+      # (`sans_vigilance`) : jamais celui d'un autre département. HA ne crée qu'un capteur par
+      # département, sur l'appareil d'une seule ville ; le département se lit dans le titre des
+      # deux entrées, « Ville - Région (NN) - FR » (config_flow.py et meteofrance_api, lus le
+      # 25/12/2026). Titre renommé ou ville hors de France : pas sûr, donc aucun.
+      # Sans ville de Météo-France choisie : ce qui était lu avant (même « aucun »), puis le
+      # premier capteur.
       # [AI-WARNING] Seulement dans l'intégration `meteo_france` : celle de Vigie a des
       # capteurs au même format (« Prochaine pluie », « Vigilance météo ») et d'autres aux
       # mêmes options (« Vigilance demain »).
       mf_trouves: >-
-        {%- set ns = namespace(d={}) -%}
-        {%- for e in mf_capteurs + (integration_entities('meteo_france') | select('match', 'sensor[.]')
-                                    | reject('in', mf_capteurs) | list) -%}
+        {%- set ns = namespace(d={}, v=[]) -%}
+        {%- set charges = mf_capteurs + (integration_entities('meteo_france') | select('match', 'sensor[.]')
+                                         | reject('in', mf_capteurs) | list) -%}
+        {%- for e in charges + (non_chargees.get('meteo_france', []) | select('match', 'sensor[.]')
+                                | reject('in', charges) | list) -%}
           {%- set a = states[e].attributes if states[e] is not none else {} -%}
           {%- set role = 'pluie' if '1_hour_forecast' in a or a.get('device_class') == 'timestamp'
                                     or e is match('.*_(next_rain|prochaine_pluie)$')
@@ -303,53 +349,95 @@ template:
                  else 'gel' if e is match('.*_(freeze_chance|frost_probability|risque_de_gel)$')
                  else 'neige' if e is match('.*_(snow_chance|snow_probability|risque_de_neige)$')
                  else '' -%}
-          {%- if role and role not in ns.d and (role in ['pluie', 'vigilance'] or e in mf_capteurs) -%}
+          {%- if role == 'vigilance' -%}
+            {%- set ns.v = ns.v + [e] -%}
+          {%- elif role and role not in ns.d and (e in mf_capteurs or (role == 'pluie' and e in charges)) -%}
             {%- set ns.d = dict(ns.d, **{role: e}) -%}
           {%- endif -%}
         {%- endfor -%}
-        {{ ns.d }}
+        {%- if choix in mf_meteos + non_chargees.get('meteo_france', []) -%}
+          {%- set titre = "[(]([0-9AB]+)[)] - FR$" -%}
+          {%- set entree = config_entry_id(choix) -%}
+          {%- set dep = (config_entry_attr(entree, 'title') or '') | regex_findall(titre) if entree else [] -%}
+          {%- set du_dep = namespace(l=[]) -%}
+          {%- for e in ns.v if dep -%}
+            {%- set entree = config_entry_id(e) -%}
+            {%- if entree and (config_entry_attr(entree, 'title') or '') | regex_findall(titre) == dep -%}
+              {%- set du_dep.l = du_dep.l + [e] -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {%- set l = (ns.v | select('in', device_entities(device_id(choix))) | list) + du_dep.l -%}
+          {{ dict(ns.d, vigilance=l[0]) if l else dict(ns.d, sans_vigilance=true) }}
+        {%- else -%}
+          {%- set avant = state_attr('sensor.tab5_sources_meteo', 'mf_vigilance') -%}
+          {%- set l = ([avant] if vigilance_gardee and avant in ns.v else []) + ns.v -%}
+          {#- `choix in meteos` : pas pour une ville supprimée de HA, dont le choix est resté. -#}
+          {%- if vigilance_gardee and choix in meteos and state_attr('sensor.tab5_sources_meteo', 'mf_sans_vigilance')
+                and (mf_meteos or non_chargees.get('meteo_france')) -%}
+            {{ dict(ns.d, sans_vigilance=true) }}
+          {%- else -%}
+            {{ dict(ns.d, vigilance=l[0]) if l else ns.d }}
+          {%- endif -%}
+        {%- endif -%}
       # Sans intégration Météo-France, une entité météo et ses capteurs nommés comme
       # elle (weather.<ville>, sensor.<ville>_next_rain…) : ceux du test « HA neuf ».
       meme_nom: "{{ 'sensor.' ~ meteo.split('.', 1)[1] if meteo else '' }}"
+      # Plusieurs entrées : on garde celle d'avant tant qu'elle existe (voir vigilance_gardee ;
+      # l'entité météo n'a rien à y voir).
       meteoalarm: >-
-        {{ force.vigilance if force_vigilance == 'meteoalarm' else states.binary_sensor
-           | selectattr('attributes.attribution', 'defined')
-           | selectattr('attributes.attribution', 'eq', 'Information provided by MeteoAlarm')
-           | map(attribute='entity_id') | first | default('') }}
-      # DWD : les deux capteurs de chaque région (alertes et préavis), dans l'ordre du
-      # registre. Leur identifiant suit la langue de HA (vérifié le 29/09/2026 sur un HA
-      # en français : sensor.berlin_niveau_d_alerte_actuel / _anticipee) : la macro les
-      # distingue par l'urgence de chaque alerte, pas par le nom.
+        {%- if force_vigilance == 'meteoalarm' -%}{{ force.vigilance }}{%- else -%}
+        {%- set l = states.binary_sensor
+                    | selectattr('attributes.attribution', 'defined')
+                    | selectattr('attributes.attribution', 'eq', 'Information provided by MeteoAlarm')
+                    | map(attribute='entity_id') | list
+                    + (non_chargees.get('meteoalarm', []) | select('match', 'binary_sensor[.]') | list) -%}
+        {%- set avant = state_attr('sensor.tab5_sources_meteo', 'meteoalarm') -%}
+        {{ avant if reglage_change != 'input_text.tab5_meteo_vigilance' and avant in l else (l | first | default('')) }}
+        {%- endif -%}
+      # DWD : les deux capteurs de chaque région (alertes et préavis). Leur identifiant suit
+      # la langue de HA (vérifié le 29/09/2026 sur un HA en français :
+      # sensor.berlin_niveau_d_alerte_actuel / _anticipee) : la macro les distingue par
+      # l'urgence de chaque alerte, pas par le nom. Elle ne lit que la première région : les
+      # capteurs déjà dans la liste y restent en tête, dans leur ordre, sinon une coupure au
+      # démarrage ferait lire l'autre région.
       dwd: >-
-        {%- set l = integration_entities('dwd_weather_warnings') | select('match', 'sensor[.]') | list -%}
-        {{ l if l else (states.sensor | selectattr('attributes.attribution', 'defined')
-                        | selectattr('attributes.attribution', 'eq', 'Data provided by DWD')
-                        | selectattr('attributes.warning_count', 'defined')
-                        | map(attribute='entity_id') | list) }}
+        {%- set l = (integration_entities('dwd_weather_warnings') | list + non_chargees.get('dwd_weather_warnings', []))
+                    | select('match', 'sensor[.]') | list -%}
+        {%- set l = l if l else (states.sensor | selectattr('attributes.attribution', 'defined')
+                                 | selectattr('attributes.attribution', 'eq', 'Data provided by DWD')
+                                 | selectattr('attributes.warning_count', 'defined')
+                                 | map(attribute='entity_id') | list) -%}
+        {%- set avant = (state_attr('sensor.tab5_sources_meteo', 'dwd') or []) | select('in', l) | list -%}
+        {{ avant + (l | reject('in', avant) | list) }}
       # CAP Alerts : les alertes vont et viennent (entity_registry_updated relance ce
       # capteur) ; les capteurs de diagnostic de la liste sont écartés par la macro.
       cap: >-
-        {%- set l = integration_entities('cap_alerts') | select('match', 'sensor[.]') | list -%}
+        {%- set l = (integration_entities('cap_alerts') | list + non_chargees.get('cap_alerts', []))
+                    | select('match', 'sensor[.]') | list -%}
         {{ l if l else (states.sensor | selectattr('attributes.incident_platform_version', 'defined')
                         | map(attribute='entity_id') | list) }}
       # Vigie (23/11/2026) : un appareil par lieu surveillé, qui porte aussi son entité
       # météo. Le capteur « niveau maximal » est le seul de l'intégration aux options
       # none / yellow / orange / red (la préalerte expérimentale : none / watch / strong /
-      # severe) ; les options restent dans ses attributs quand il est indisponible.
+      # severe) ; les options restent dans ses attributs quand il est indisponible. Plusieurs
+      # lieux : celui de la météo choisie, sinon celui lu avant (vigilance_gardee), sinon le
+      # premier.
       vigie: >-
         {%- if force_vigilance == 'vigie' -%}{{ force.vigilance }}{%- else -%}
-        {%- set v = integration_entities('vigie') -%}
+        {%- set v = integration_entities('vigie') | list + non_chargees.get('vigie', []) -%}
         {%- set lieu = device_entities(device_id(meteo)) if meteo and meteo in v else [] -%}
         {%- set l = (lieu + v) | select('match', 'sensor[.]') | list -%}
         {%- set l = l if l else (states.sensor | selectattr('attributes.by_phenomenon', 'defined')
                                  | selectattr('attributes.by_family', 'defined')
                                  | map(attribute='entity_id') | list) -%}
-        {%- set ns = namespace(e='') -%}
-        {%- for e in l if not ns.e and ((state_attr(e, 'options') or []) | list == ['none', 'yellow', 'orange', 'red']
-                                         or state_attr(e, 'by_phenomenon') is mapping) -%}
-          {%- set ns.e = e -%}
+        {%- set ns = namespace(v=[]) -%}
+        {%- for e in l if (state_attr(e, 'options') or []) | list == ['none', 'yellow', 'orange', 'red']
+                          or state_attr(e, 'by_phenomenon') is mapping -%}
+          {%- set ns.v = ns.v + [e] -%}
         {%- endfor -%}
-        {{ ns.e }}
+        {%- set choisi = ns.v | select('in', lieu if choix == meteo else []) | list -%}
+        {%- set avant = state_attr('sensor.tab5_sources_meteo', 'vigie') -%}
+        {{ (choisi + ([avant] if vigilance_gardee and avant in ns.v else []) + ns.v) | first | default('') }}
         {%- endif -%}
       # Vigie (29/11/2026, ADR-0087) : le capteur « Écart à la normale » du même lieu
       # (normales 1991-2020 de la station Météo-France la plus proche, France seulement),
@@ -395,8 +483,12 @@ template:
                or (meme_nom ~ '_next_rain' if meme_nom and expand(meme_nom ~ '_next_rain') | count > 0 else '') }}
           mf_vigilance: >-
             {{ (force.vigilance if force_vigilance == 'meteo_france' else '') or mf_trouves.get('vigilance')
-               or (states.sensor | map(attribute='entity_id') | select('match', 'sensor[.].*_weather_alert$')
+               or ('' if mf_trouves.get('sans_vigilance') else
+                   states.sensor | map(attribute='entity_id') | select('match', 'sensor[.].*_weather_alert$')
                    | first | default('')) }}
+          # Ville de Météo-France choisie sans capteur de vigilance sûr : le niveau est
+          # « unknown », pas « Vert ».
+          mf_sans_vigilance: "{{ mf_trouves.get('sans_vigilance', false) }}"
           mf_uv: >-
             {{ force.uv or mf_trouves.get('uv')
                or (meme_nom ~ '_uv' if meme_nom and expand(meme_nom ~ '_uv') | count > 0 else '') }}
@@ -762,9 +854,16 @@ template:
         # Météo-France (22/12/2026) : mots de HA 2026.12 (green, yellow, orange, red) ou
         # d'avant (Vert, Jaune, Orange, Rouge). État illisible : le pire des phénomènes ;
         # capteur indisponible : « unknown », et non « Vert » — tab5_alertes.jinja garde
-        # alors une vigilance en cours « dans le doute ». La poussée envoie toujours Vert à
-        # la tablette dans ce cas : son contrat n'a pas de niveau inconnu. Vigie : pareil,
-        # dans la macro.
+        # alors une vigilance en cours « dans le doute », 24 h au plus. La poussée envoie ce mot
+        # tel quel : date et nuage gris, ou Vert sur une tablette d'avant. Vigie, DWD et
+        # CAP Alerts : pareil, dans la macro. MeteoAlarm (binary_sensor.py et coordinator.py
+        # de HA 2026.12.3) : indisponible dès qu'une lecture échoue, « off » sans alerte ;
+        # avant 2026.12, il gardait son dernier état pendant la coupure.
+        # [AI-WARNING] « unknown » pour une source MUETTE seulement (ou une ville de
+        # Météo-France choisie dont le département n'est pas sûr), jamais pour « pas
+        # d'alerte » ni pour une source sans entité : tab5_alertes.jinja garde alors 24 h une
+        # vigilance finie, puis dit que la source ne répond plus
+        # (tests/test_vigilance_sources_muettes.py).
         state: >
           {% set source = states('input_select.tab5_source_vigilance') %}
           {% set alerte = state_attr('sensor.tab5_sources_meteo', 'meteoalarm') or '' %}
@@ -773,7 +872,9 @@ template:
             {% set mots = {'green': 'Vert', 'yellow': 'Jaune', 'red': 'Rouge',
                            'vert': 'Vert', 'jaune': 'Jaune', 'orange': 'Orange', 'rouge': 'Rouge'} %}
             {% set v = states(ent) | lower if ent else 'vert' %}
-            {% if v in mots %}
+            {% if not ent and state_attr('sensor.tab5_sources_meteo', 'mf_sans_vigilance') %}
+              unknown
+            {% elif v in mots %}
               {{ mots[v] }}
             {% else %}
               {% set ns = namespace(l=[]) %}
@@ -789,6 +890,8 @@ template:
                la carte HACS MeteoalarmCard. #}
             {% set n = (state_attr(alerte, 'awareness_level') | string).split(';')[0] | int(0) %}
             {{ 'Rouge' if n >= 4 else 'Orange' if n == 3 else 'Jaune' }}
+          {% elif source == 'MeteoAlarm' and alerte and not has_value(alerte) %}
+            unknown
           {% elif source in ['DWD', 'CAP Alerts', 'Vigie'] %}
             {% from 'tab5_vigilance.jinja' import tab5_vigilance %}
             {{ tab5_vigilance(source, state_attr('sensor.tab5_sources_meteo', 'dwd') or [],
@@ -818,11 +921,14 @@ template:
               {# awareness_type « 8; forest-fire » → case de la tablette. Codes
                  MeteoAlarm : 1 vent, 2 neige-verglas, 3 orages, 4 brouillard,
                  5 canicule, 6 grand froid, 7 submersion, 8 feux de forêt,
-                 9 avalanches, 10 pluie, 12 inondation, 13 pluie-inondation. #}
+                 9 avalanches, 10 pluie, 12 inondation, 13 pluie-inondation,
+                 14 marin (case de la submersion). Même table que `types` de
+                 tab5_vigilance.jinja (CAP Alerts), recopiée pour que MeteoAlarm marche
+                 sans ce fichier ; un test compare les deux. #}
               {% set n = (state_attr(alerte, 'awareness_level') | string).split(';')[0] | int(0) %}
               {% set niveau = 'Rouge' if n >= 4 else 'Orange' if n == 3 else 'Jaune' %}
               {% set t = (state_attr(alerte, 'awareness_type') | string).split(';')[0] | int(0) %}
-              {% set case = {1: 0, 2: 4, 3: 2, 4: 9, 5: 7, 6: 5, 7: 6, 8: 10, 9: 8, 10: 3, 12: 1, 13: 3} %}
+              {% set case = {1: 0, 2: 4, 3: 2, 4: 9, 5: 7, 6: 5, 7: 6, 8: 10, 9: 8, 10: 3, 12: 1, 13: 3, 14: 6} %}
               {% set ns = namespace(l=['Vert'] * 11) %}
               {% if t in case %}
                 {% set i = case[t] %}
@@ -839,6 +945,12 @@ template:
             {% endif %}
           # « none » pour « None » (« Aucune » avant le 24/10/2026) : un rendu « None »
           # serait relu par HA comme le None de Python.
+          # Capteur lu, pour Météo-France : « » si aucun ; sinon le nom de la source. tab5_alertes.jinja ne garde pas dans le
+          # doute une vigilance lue sur un autre capteur, donc celle d'une autre ville.
+          capteur: >-
+            {{ (state_attr('sensor.tab5_sources_meteo', 'mf_vigilance') or '')
+               if states('input_select.tab5_source_vigilance') == 'Météo-France'
+               else states('input_select.tab5_source_vigilance') }}
           source: >-
             {%- set s = states('input_select.tab5_source_vigilance') -%}
             {{ 'none' if s in ['None', 'Aucune'] else s }}
