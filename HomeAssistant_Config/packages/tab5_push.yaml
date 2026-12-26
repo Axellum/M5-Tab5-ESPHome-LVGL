@@ -905,7 +905,7 @@ script:
                   {%- set pluie = states('sensor.tab5_pluie_dans_l_heure') -%}
                   {%- set globale = states('sensor.tab5_vigilance') -%}
                   {%- set phen = state_attr('sensor.tab5_vigilance', 'phenomenes') or (['Vert'] * 11) | join('|') -%}
-                  {{ pluie if pluie.startswith('@') else '@-1,0' }}|{{ globale if globale in ['Vert', 'Jaune', 'Orange', 'Rouge'] else 'Vert' }}|{{ phen }}
+                  {{ pluie if pluie.startswith('@') else '@-1,0' }}|{{ globale if globale in ['Vert', 'Jaune', 'Orange', 'Rouge'] or (globale == 'unknown' and states['sensor.tab5_vigilance'] is not none) else 'Vert' }}|{{ phen }}
       - alias: "Changement du code de pluie : pas de relevé santé HA"
         condition: template
         value_template: "{{ not (vigilance_seule | default(false)) }}"

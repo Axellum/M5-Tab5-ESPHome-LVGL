@@ -264,10 +264,10 @@ void choisir_choix(int i, int j) {
 }
 
 // Une alerte est-elle à l'écran (vigilance, bandeau d'alerte de HA) ? Le bouton Alertes
-// prend alors l'aspect de l'état courant.
+// prend alors l'aspect de l'état courant. Des vigilances inconnues n'en sont pas une.
 bool alerte_en_cours() {
     const CentralPanelCtx& ctx = g_central_ctx;
-    if (ctx.has_mf_alerts) return true;
+    if (ctx.has_mf_alerts && !ctx.vigilance_inconnue) return true;
     for (bool a : ctx.has_ha)
         if (a) return true;
     return false;

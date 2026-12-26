@@ -8,9 +8,10 @@
 static const uint8_t kI18nLangCount = 7;
 static const char* const kI18nLangNames[] = {"Français", "English", "Deutsch", "Nederlands", "Español", "Italiano", "Türkçe"};
 static const char* const kI18nLangCodes[] = {"fr", "en", "de", "nl", "es", "it", "tr"};
-static const uint16_t kI18nKeyCount = 1416;
+static const uint16_t kI18nKeyCount = 1417;
 
 static const char* const kI18nCtx[] = {
+    "",
     "",
     "",
     "",
@@ -2636,6 +2637,7 @@ static const char* const kI18nKeys[] = {
     "Vigilance Jaune",
     "Vigilance Orange",
     "Vigilance Rouge",
+    "Vigilances inconnues",
     "Vitalité",
     "Vitesse",
     "Vitesse de démo",
@@ -4056,6 +4058,7 @@ static const char* const kI18n_en[] = {
     "Yellow warning",  // "Vigilance Jaune"
     "Orange warning",  // "Vigilance Orange"
     "Red warning",  // "Vigilance Rouge"
+    "Warnings unknown",  // "Vigilances inconnues"
     "Vitality",  // "Vitalité"
     "Speed",  // "Vitesse"
     "Demo speed",  // "Vitesse de démo"
@@ -5476,6 +5479,7 @@ static const char* const kI18n_de[] = {
     "Warnstufe Gelb",  // "Vigilance Jaune"
     "Warnstufe Orange",  // "Vigilance Orange"
     "Warnstufe Rot",  // "Vigilance Rouge"
+    "Warnungen unbekannt",  // "Vigilances inconnues"
     "Vitalität",  // "Vitalité"
     "Tempo",  // "Vitesse"
     "Demo-Tempo",  // "Vitesse de démo"
@@ -6896,6 +6900,7 @@ static const char* const kI18n_nl[] = {
     "Code geel",  // "Vigilance Jaune"
     "Code oranje",  // "Vigilance Orange"
     "Code rood",  // "Vigilance Rouge"
+    "Waarschuwingen onbekend",  // "Vigilances inconnues"
     "Vitaliteit",  // "Vitalité"
     "Snelheid",  // "Vitesse"
     "Demosnelheid",  // "Vitesse de démo"
@@ -8316,6 +8321,7 @@ static const char* const kI18n_es[] = {
     "Alerta amarilla",  // "Vigilance Jaune"
     "Alerta naranja",  // "Vigilance Orange"
     "Alerta roja",  // "Vigilance Rouge"
+    "Alertas desconocidas",  // "Vigilances inconnues"
     "Vitalidad",  // "Vitalité"
     "Velocidad",  // "Vitesse"
     "Velocidad de demo",  // "Vitesse de démo"
@@ -9736,6 +9742,7 @@ static const char* const kI18n_it[] = {
     "Allerta gialla",  // "Vigilance Jaune"
     "Allerta arancione",  // "Vigilance Orange"
     "Allerta rossa",  // "Vigilance Rouge"
+    "Allerte sconosciute",  // "Vigilances inconnues"
     "Vitalità",  // "Vitalité"
     "Velocità",  // "Vitesse"
     "Velocità demo",  // "Vitesse de démo"
@@ -11156,6 +11163,7 @@ static const char* const kI18n_tr[] = {
     "Sarı uyarı",  // "Vigilance Jaune"
     "Turuncu uyarı",  // "Vigilance Orange"
     "Kırmızı uyarı",  // "Vigilance Rouge"
+    "Uyarılar bilinmiyor",  // "Vigilances inconnues"
     "Canlılık",  // "Vitalité"
     "Hız",  // "Vitesse"
     "Demo hızı",  // "Vitesse de démo"
