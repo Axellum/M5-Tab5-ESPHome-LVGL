@@ -178,6 +178,13 @@ def test_build_d_avant_2026_12_lu_dans_platformio_ini(tmp_path):
     assert set(construire.bibliotheques(tmp_path)) == {"lvgl"}
 
 
+def test_l_enveloppe_d_envoi_rend_le_type_de_l_original():
+    """--wrap ne compare pas les types : void contre bool (ESPHome 2026.12) = wasm invalide."""
+    source = (REPO / "Tab5" / "web" / "web_main.cpp").read_text(encoding="utf-8")
+    assert "using RetourEnvoi = decltype(" in source
+    assert "\nRetourEnvoi __wrap__ZN7esphome3api9APIServer25send_homeassistant_action" in source
+
+
 def test_une_nouvelle_version_d_esphome_essaie_la_demo():
     demo = (REPO / ".github" / "workflows" / "demo-web.yml").read_text(encoding="utf-8")
     assert "- 'tab5-ha-hmi.yaml'" in demo and "- 'tab5-rendu-host.yaml'" in demo

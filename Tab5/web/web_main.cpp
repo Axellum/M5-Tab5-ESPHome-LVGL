@@ -55,6 +55,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 void setup();
@@ -177,6 +178,10 @@ bool executer_action(S* service, const R& req) {
     }
 }
 
+// Ce que rend APIServer::send_homeassistant_action dans l'ESPHome compilé (void ou bool).
+using RetourEnvoi = decltype(std::declval<esphome::api::APIServer&>().send_homeassistant_action(
+    std::declval<const esphome::api::HomeassistantActionRequest&>()));
+
 // Texte d'un nom d'action ou de variable : StringRef, ou ProgmemStringRef depuis la 2026.12.
 template <typename T>
 std::string_view texte_de(const T& t) {
@@ -257,7 +262,10 @@ int __wrap_nanosleep(const struct timespec*, struct timespec* reste) {
 // packages) : APIServer::send_homeassistant_action, enveloppé au lien
 // (--wrap, construire.py) pour tous les appels faits hors de api_server.cpp. Sans
 // client, l'original ne ferait que journaliser « dropped ».
-void __wrap__ZN7esphome3api9APIServer25send_homeassistant_actionERKNS0_26HomeassistantActionRequestE(
+// [AI-WARNING] Le type de retour doit être celui de l'original (void, puis bool « envoyée »
+// depuis ESPHome 2026.12) : --wrap ne le vérifie pas, et un écart donne un wasm invalide au
+// lien (« popping from empty stack »), sans nommer la fonction. D'où RetourEnvoi, déduit.
+RetourEnvoi __wrap__ZN7esphome3api9APIServer25send_homeassistant_actionERKNS0_26HomeassistantActionRequestE(
     esphome::api::APIServer*, const esphome::api::HomeassistantActionRequest& appel) {
     std::string json = "{\"service\":";
     json_texte(json, appel.service.c_str(), appel.service.size());
@@ -274,6 +282,7 @@ void __wrap__ZN7esphome3api9APIServer25send_homeassistant_actionERKNS0_26Homeass
     }
     json += "}}";
     web_vers_page(json.c_str());
+    return RetourEnvoi(true);  // transmise à la page ; void(true) est permis
 }
 
 // Actions de l'API (celles que Home Assistant appelle) : [{"n": nom, "a": [[variable,
