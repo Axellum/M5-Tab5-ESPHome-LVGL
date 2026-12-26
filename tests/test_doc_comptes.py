@@ -360,7 +360,7 @@ def _vigilance_min_max():
 
     La lecture est dans vigilance_lire() (Tab5/socle/tab5_parse.h, lot F) : kVigilanceChamps
     champs, dans le tampon de VigilanceLue."""
-    corps = _lire(SERVICES_CPP).split("bool parse_and_update_vigilance(", 1)[1].split("\n}\n", 1)[0]
+    corps = _lire(SERVICES_CPP).split("VigilanceVue parse_and_update_vigilance(", 1)[1].split("\n}\n", 1)[0]
     assert "vigilance_lire(payload.c_str(), lue);" in corps, "parse_and_update_vigilance ne lit plus par vigilance_lire"
     entete = _lire(PARSE_H)
     lus = re.search(r"constexpr int kVigilanceChamps = (\d+);", entete)

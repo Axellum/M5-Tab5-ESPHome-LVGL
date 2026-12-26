@@ -148,6 +148,16 @@ def _as_timestamp(valeur, defaut=_SANS_DEFAUT):
     return (date if date.tzinfo else date.replace(tzinfo=ISTANBUL)).timestamp()
 
 
+def _config_entry_attr(domaines, titres=None):
+    """config_entry_attr de HA (extensions/config_entries.py) : une erreur sans identifiant
+    d'entrée. `domaines` : {identifiant d'entrée: domaine}, `titres` : {identifiant: titre}."""
+    def attribut(entree, nom):
+        if not isinstance(entree, str):
+            raise TypeError("Must provide a config entry ID")
+        return {"domain": domaines, "title": titres or {}}.get(nom, {}).get(entree)
+    return attribut
+
+
 def _environnement(etats, maintenant=MAINTENANT):
     env = ImmutableSandboxedEnvironment(undefined=jinja2.StrictUndefined,
                                         loader=jinja2.FileSystemLoader(MODELES))
@@ -157,10 +167,12 @@ def _environnement(etats, maintenant=MAINTENANT):
         # Seule Met.no est installée : aucune entité Météo-France, OpenWeatherMap, DWD…
         integration_entities=lambda domaine: [MET_NO] if domaine == "met" else [],
         device_id=lambda e: None, device_entities=lambda d: [],
+        config_entry_id=lambda e: None, config_entry_attr=_config_entry_attr({}),
         expand=lambda e: [etats[e]] if etats[e] else [],
         has_value=lambda e: etats(e) not in ("unknown", "unavailable"),
     )
-    env.filters.update(as_datetime=_as_datetime, as_local=lambda d: d.astimezone(ISTANBUL),
+    env.filters.update(regex_findall=lambda v, motif="", ignorecase=False: re.findall(motif, str(v), re.I if ignorecase else 0),
+                       as_datetime=_as_datetime, as_local=lambda d: d.astimezone(ISTANBUL),
                        as_timestamp=_as_timestamp, bitwise_and=lambda a, b: a & b)
     env.tests.update(match=lambda v, motif: bool(re.match(motif, str(v))))
     return env
@@ -218,7 +230,18 @@ def _poussee(etats, env):
         contexte[nom] = _rendre(env, modele, contexte)
     meteo = contexte["meteo"]
     contexte.update(daily_var={meteo: {"forecast": JOURS}}, hourly_var_tab5={meteo: {"forecast": HEURES}})
+    _jours_travail(auto, contexte, env)
     return auto, contexte
+
+
+def _jours_travail(auto, contexte, env):
+    """Ce que la poussée tire de la réponse de l'agenda (`agenda_events`, absente s'il n'a pas
+    répondu) : agenda_muet, puis jours_travail et dernier_jour."""
+    for cle in ("agenda_muet", "jours_travail"):
+        variables = next(n["variables"] for n in _parcourir(auto["actions"])
+                         if isinstance(n.get("variables"), dict) and cle in n["variables"])
+        for nom, modele in variables.items():
+            contexte[nom] = _rendre(env, modele, contexte)
 
 
 def _entrees(payload):
@@ -248,8 +271,8 @@ def test_tab5_meteo_dit_ce_que_met_no_sait_fournir():
     assert attributs["type_jours"] == "daily"
     assert attributs["heures_ok"] is True
     assert (attributs["temperature"], attributs["humidite"]) == (16.5, 76)
-    # Sans capteur Météo-France : UV de l'entité, gel inconnu (0), neige selon la condition.
-    assert (attributs["uv"], attributs["gel"], attributs["neige"]) == (0, 0, 0)
+    # Sans capteur Météo-France : UV de l'entité (un vrai 0, la nuit), gel et neige inconnus.
+    assert (attributs["uv"], attributs["gel"], attributs["neige"]) == (0, None, None)
     etats, _, _ = _maison(uv_index=5.0)
     assert etats["sensor.tab5_meteo"].attributes["uv"] == 5
 
@@ -310,4 +333,18 @@ def test_meteo_du_moment_et_probabilites():
     actuelle = _rendre(env, _action(paquet, "esphome.{{ tablette }}_tab5_maj_meteo_actuelle")["data"])
     assert actuelle == {"condition": "rainy", "temperature": 16.5, "humidite": 76.0}
     probabilites = _rendre(env, _action(paquet, "esphome.{{ tablette }}_tab5_maj_probabilites")["data"])
-    assert probabilites == {"uv": 0, "gel": 0, "neige": 0}
+    # Inconnu = nan, « -- » dans le popup Météo ; jamais un « 0 % » inventé (24/12/2026).
+    assert probabilites == {"uv": 0, "gel": "nan", "neige": "nan"}
+
+
+def test_meteo_sans_mesure_rien_n_est_invente():
+    """Une source sans température, humidité ni indice UV : nan partout, pas 0 °C ni UV 0."""
+    etats, env = _maison(uv_index=None)[:2]
+    meteo = etats["sensor.tab5_meteo"].attributes
+    assert meteo["uv"] is None
+    meteo.update(temperature=None, humidite=None)
+    paquet = _paquet("tab5_push.yaml")
+    actuelle = _rendre(env, _action(paquet, "esphome.{{ tablette }}_tab5_maj_meteo_actuelle")["data"])
+    assert (actuelle["temperature"], actuelle["humidite"]) == ("nan", "nan")
+    probabilites = _rendre(env, _action(paquet, "esphome.{{ tablette }}_tab5_maj_probabilites")["data"])
+    assert probabilites == {"uv": "nan", "gel": "nan", "neige": "nan"}

@@ -102,6 +102,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # Composés par la tablette depuis les codes de HA (lot 4c) : bandeau info, alertes HA,
 # phrase de pluie (décomptée sur la tablette).
 "Vigilance Jaune": "Alerta amarilla"
+"Vigilances inconnues": "Alertas desconocidas"
 # « MAJ » en toutes lettres : bandeau info en roboto_45_b dans la carte de 1180 px ;
 # la ligne la plus longue (« 3 actualizaciones · 2 errores · 5 no disponibles ») fait 933 px.
 "1 MAJ · %s": "1 actualización · %s"
