@@ -118,6 +118,7 @@ DEDUITS = {
     ("sensor.tab5_sources_meteo", "mf_pluie"): "sensor.ville_ci_next_rain",
     ("sensor.tab5_sources_meteo", "mf_vigilance"): "sensor.99_weather_alert",
     ("sensor.tab5_sources_meteo", "vigie"): "sensor.vigie_ci_niveau_maximal",
+    ("sensor.tab5_sources_meteo", "meteoalarm"): "binary_sensor.meteoalarm_ci",
 }
 # Vigilances DWD et CAP Alerts (listes : l'ordre des états n'est pas garanti, comparées
 # triées) puis ce que « Tab5 Weather warnings » en tire pour chaque source de la liste « Tab5 · weather warnings source » (packages/tab5_meteo_sources.yaml et la macro de
@@ -136,6 +137,7 @@ VIGILANCES_VERTES = "|".join(["Vert"] * 11)
 VIGILANCES = (
     # (option, niveau global, 11 cases : vent, inondation, orages, pluie-inondation,
     #  neige-verglas, grand froid, vagues-submersion, canicule, avalanches, brouillard, feux)
+    ("MeteoAlarm", "Orange", "Vert|Vert|Vert|Vert|Vert|Vert|Orange|Vert|Vert|Vert|Vert"),
     ("DWD", "Orange", "Orange|Vert|Vert|Vert|Jaune|Vert|Vert|Vert|Vert|Vert|Vert"),
     ("CAP Alerts", "Orange", "Orange|Jaune|Jaune|Vert|Vert|Vert|Vert|Vert|Vert|Jaune|Vert"),
     ("Vigie", "Orange", "Vert|Vert|Orange|Vert|Vert|Vert|Jaune|Vert|Vert|Vert|Vert"),
@@ -164,6 +166,14 @@ VIGIE_MUETTE = (
                  "sources": [{"source": "meteofrance", "country": "FR", "status": "unavailable"}]}),
     ("unavailable", {"options": ["none", "yellow", "orange", "red"], "device_class": "enum"}),
 )
+# MeteoAlarm, DWD et CAP Alerts muettes (22/12/2026) : toutes leurs entités posées
+# « unavailable », sans leurs attributs d'alerte, comme le font les intégrations (sources dans
+# tests/test_vigilance_sources_muettes.py). Même attendu : « unknown », cases vertes.
+MUETTES = {
+    "MeteoAlarm": [DEDUITS[("sensor.tab5_sources_meteo", "meteoalarm")]],
+    "DWD": DEDUITS_LISTES[("sensor.tab5_sources_meteo", "dwd")],
+    "CAP Alerts": DEDUITS_LISTES[("sensor.tab5_sources_meteo", "cap")],
+}
 # Pluie dans l'heure par les services sans clé (rest_command.tab5_pluie), essayés pour de vrai
 # dans cet ordre (option de la liste, hôte appelé) : Vigie, la source d'un HA sans
 # Météo-France depuis le 24/11/2026 (ADR-0084), qui couvre le domicile par défaut d'un HA neuf
@@ -1001,12 +1011,27 @@ async def poser_vigilances(ha: HA, rapport: Rapport, source: str, capteur: str, 
         rapport.verifier(ok, f"capteur {source} « {etat} » : {globale}, {phenomenes}", vu)
 
 
+async def taire(ha: HA, rapport: Rapport, source: str, origine: tuple) -> None:
+    """Pose « unavailable » sur toutes les entités de cette source, déjà choisie (MUETTES), puis
+    remet leurs états (`origine` : le niveau et les cases qu'ils donnent)."""
+    etats = await ha.etats()
+    avant = {e: etats.get(e) or {} for e in MUETTES[source]}
+    for e in avant:
+        await ha.post(f"/api/states/{e}", {"state": "unavailable", "attributes": {}})
+    ok, vu = await attendre_vigilance(ha, "unknown", VIGILANCES_VERTES, source)
+    rapport.verifier(ok, f"source {source} muette : unknown, cases vertes", vu)
+    for e, etat in avant.items():
+        await ha.post(f"/api/states/{e}", {"state": etat.get("state"), "attributes": etat.get("attributes") or {}})
+    ok, vu = await attendre_vigilance(ha, *origine, source)
+    rapport.verifier(ok, f"source {source} de retour : {origine[0]}, {origine[1]}", vu)
+
+
 async def verifier_vigilances(ha: HA, rapport: Rapport) -> None:
     """Les vigilances DWD et CAP Alerts trouvées (DEDUITS_LISTES), puis chaque source de
     VIGILANCES choisie comme à la souris et ce qu'en tire « Tab5 Weather warnings » (état et
     `phenomenes`). DWD, CAP Alerts et Vigie passent par la macro importée de custom_templates/ :
-    c'est aussi la preuve que l'import marche dans un HA neuf. Vigie muette (VIGIE_MUETTE) au
-    passage ; enfin les états du capteur Météo-France depuis HA 2026.12 (VIGILANCES_MF), lus par
+    c'est aussi la preuve que l'import marche dans un HA neuf. Vigie muette (VIGIE_MUETTE) et
+    MeteoAlarm, DWD et CAP Alerts muettes (MUETTES) au passage ; enfin les états du capteur Météo-France depuis HA 2026.12 (VIGILANCES_MF), lus par
     le vrai moteur de HA."""
     for (entity_id, attribut), attendu in DEDUITS_LISTES.items():
         fin = time.monotonic() + 30
@@ -1022,6 +1047,8 @@ async def verifier_vigilances(ha: HA, rapport: Rapport) -> None:
         await ha.post("/api/services/input_select/select_option", {"entity_id": LISTE_VIGILANCES, "option": option})
         ok, vu = await attendre_vigilance(ha, globale, phenomenes, option)
         rapport.verifier(ok, f"vigilances « {option} » : {globale}, {phenomenes}", vu)
+        if option in MUETTES:
+            await taire(ha, rapport, option, (globale, phenomenes))
         if option == "Vigie":
             # Vigie muette (VIGIE_MUETTE) : inconnu, jamais « Vert ». Son capteur est remis après
             # chaque état : le même résultat deux fois de suite ne prouverait rien du second.
