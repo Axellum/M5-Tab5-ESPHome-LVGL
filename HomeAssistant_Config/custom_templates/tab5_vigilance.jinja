@@ -9,7 +9,7 @@
   feux de forêt), chacun Vert, Jaune, Orange ou Rouge. L'état du capteur prend le
   premier champ, son attribut `phenomenes` les 11 autres : une seule logique pour les
   deux (un capteur ordinaire ne partage pas de variables entre ses modèles). Le niveau
-  global, lui seul, peut aussi valoir « unknown » (source Vigie, plus bas).
+  global, lui seul, peut aussi valoir « unknown » (source muette, plus bas).
 
   Ne comptent que les alertes en cours ou qui commencent dans les 24 h : ces sources
   publient des alertes datées, pas une carte du jour comme Météo-France. Le niveau
@@ -25,12 +25,18 @@
     jaune, orange, rouge, violet). Codes rangés d'après la table du DWD
     (warning_codes_pdf, état 01.02.2024) ; 98 et 99 (essais) et 246 (UV, qu'aucune
     autre source n'émet) ignorés.
+    DWD muet (22/12/2026) : premier capteur indisponible (sensor.py et coordinator.py de
+    HA 2026.12.3 : `available` = la dernière réponse du DWD était bonne, la même pour les
+    deux capteurs d'une région ; les alertes et `region_id` quittent alors les attributs) :
+    niveau global « unknown », même si une autre région répond. Sans alerte, un DWD qui
+    répond dit 0 : « Vert ».
   - source « CAP Alerts » : `cap` = les capteurs de l'intégration HACS cap_alerts
     (v0.5.1 : une entité par alerte, reconnue à l'attribut incident_platform_version).
     Niveau : l'awareness_level de MeteoAlarm quand il est là (2 jaune, 3 orange,
     4 rouge), sinon l'état, sévérité normalisée (minor et moderate → Jaune, severe →
     Orange, extreme → Rouge, unknown ignoré). Case : l'awareness_type de MeteoAlarm
-    (même table que la branche MeteoAlarm du package, plus 14 marin), sinon l'icône que
+    (même table que la branche MeteoAlarm du package, comparées par
+    tests/test_vigilance_sources_muettes.py), sinon l'icône que
     l'intégration déduit du phénomène (icons.py de cap_alerts). GDACS (séismes,
     volcans…), les alertes d'essai et celles qui ne sont plus en cours sont ignorées.
     BBK (Allemagne, v0.6.0) mêle à la météo (canal `dwd`) et aux crues (`lhp`) la
@@ -38,6 +44,11 @@
     ces trois canaux ne comptent que si la catégorie CAP de l'alerte est « Met ». Le
     canal est lu dans parameters.bbk_channel, la catégorie dans `category` (« Met,
     Safety » quand il y en a plusieurs).
+    CAP Alerts muette (22/12/2026) : toutes ses entités indisponibles (sensor.py et
+    coordinator.py de la v0.9.1 : une lecture en échec les rend toutes indisponibles) :
+    niveau global « unknown ». Une entité sans état (encore dans la liste, déjà retirée)
+    ne compte pas comme une réponse. Sans alerte, il reste son compteur, à 0 : « Vert ». Avec
+    plusieurs entrées (deux pays, deux services), une seule qui répond suffit au « Vert ».
   - source « Vigie » (23/11/2026) : `vigie` = le capteur « niveau maximal » de
     l'intégration vigie (dépôt Axellum/vigie-api, custom_components/vigie, v0.7.0 :
     sensor.py VigieMaxLevelSensor, models.py build_attributes). État none, yellow,
@@ -48,15 +59,22 @@
     coastal (vagues-submersion), heat, avalanche, fog et fire ont chacun leur case ;
     other ne fait que monter le niveau global. Vigie choisit elle-même les vigilances
     comptées : pas de fenêtre de 24 h ici.
-    Vigie muette (22/12/2026) : capteur indisponible, ou inconnu alors qu'aucune de ses
-    sources ne répond (attribut `sources`, toutes à « unavailable ») : niveau global
-    « unknown », et non « Vert », comme Météo-France dans le package — tab5_alertes.jinja
+    Vigie muette (22/12/2026) : capteur indisponible, ou inconnu alors que, dans un pays du
+    lieu, aucune source générale ne répond (attribut `sources`) : niveau global « unknown »,
+    et non « Vert ». Vigicrues et les messages de tsunami ne disent que quelques dangers :
+    seuls, ils ne valent pas une réponse (25/12/2026, règle `warnings_read` de vigie-api
+    #504). « stale » (dernière réponse gardée) compte comme muette si rien d'autre
+    n'explique l'état inconnu : Vigie ne le dit alors qu'au-delà de 3 h. Limite : un service
+    norvégien d'un seul danger (NVE) ne se reconnaît pas, l'attribut ne le nomme pas ; et
+    près d'un pays aux vigilances sans zone (Italie), une « stale » de plus de 3 h reste
+    « Vert » : l'âge n'est pas dans les attributs.
+    Comme pour Météo-France dans le package, tab5_alertes.jinja
     garde alors une vigilance en cours « dans le doute » ; les 11 cases restent vertes.
     [AI-WARNING] Pas pour tout état inconnu : l'intégration le dit aussi quand une source
     répond mais liste des vigilances sans zone ou sans niveau, ou quand aucune source ne
-    couvre le lieu. Cela peut durer des mois, et le doute n'a pas de fin : une alerte
-    terminée resterait à l'écran et la suivante, identique, ne s'afficherait pas. Ces
-    cas-là restent « Vert », comme sans aucun capteur Vigie.
+    couvre le lieu. Cela peut durer des mois : une alerte terminée resterait à l'écran
+    24 h dans le doute, et « Vigie ne répond plus » s'afficherait alors qu'elle répond.
+    Ces cas-là restent « Vert », comme sans aucun capteur Vigie.
 
   Déploiement : ce fichier va dans config/custom_templates/ de Home Assistant, puis
   homeassistant.reload_custom_templates (ou redémarrage). Seules les sources DWD,
@@ -69,10 +87,10 @@
   {%- set limite = t + 24 * 3600 -%}
   {%- if source == 'DWD' and dwd -%}
     {#- Région du premier capteur de la liste (ordre du registre ; expand() trierait par
-        identifiant). -#}
-    {%- set r = namespace(id=none) -%}
-    {%- for e in dwd if r.id is none -%}{%- set r.id = state_attr(e, 'region_id') -%}{%- endfor -%}
-    {%- for e in dwd if r.id is not none and state_attr(e, 'region_id') == r.id -%}
+        identifiant). Muette, elle n'a plus de `region_id` : ne pas passer à la suivante. -#}
+    {%- set ns.inconnu = not has_value(dwd[0]) -%}
+    {%- set region = state_attr(dwd[0], 'region_id') -%}
+    {%- for e in dwd if region is not none and state_attr(e, 'region_id') == region -%}
     {%- for i in range(1, (state_attr(e, 'warning_count') | int(0)) + 1) -%}
       {%- set w = state_attr(e, 'warning_' ~ i) -%}
       {%- set urgence = w.get('urgency', 'immediate') if w is mapping else 'immediate' -%}
@@ -113,6 +131,11 @@
                       'mdi:tsunami': 6, 'mdi:weather-sunny-alert': 7, 'mdi:weather-fog': 9,
                       'mdi:fire': 10} -%}
     {%- set severites = {'minor': 1, 'moderate': 1, 'severe': 2, 'extreme': 3} -%}
+    {#- « unavailable » seulement : « dernier changement » est « unknown » tant qu'il n'y a
+        rien eu, alors que la source répond. states() dit aussi « unknown » d'une entité
+        sans état : elle ne répond pas. -#}
+    {%- set ns.inconnu = true -%}
+    {%- for e in cap if states[e] is not none and states(e) != 'unavailable' -%}{%- set ns.inconnu = false -%}{%- endfor -%}
     {%- for s in expand(cap) if s.attributes.incident_platform_version is defined -%}
       {%- set a = s.attributes -%}
       {%- set p = a.parameters if a.parameters is mapping else {} -%}
@@ -141,9 +164,19 @@
                      'coastal': 6, 'heat': 7, 'avalanche': 8, 'fog': 9, 'fire': 10} -%}
     {%- set ns.g = rangs.get(states(vigie), 0) -%}
     {%- set sources = state_attr(vigie, 'sources') -%}
-    {%- set repond = sources is sequence and sources is not string
-                     and (sources | count == 0 or sources | rejectattr('status', 'eq', 'unavailable') | list | count > 0) -%}
-    {%- set ns.inconnu = states(vigie) not in rangs and not repond -%}
+    {%- set lues = sources is sequence and sources is not string -%}
+    {#- Une autre raison d'un état inconnu : vigilance sans zone, sans niveau, ou liste coupée. -#}
+    {%- set autre = (state_attr(vigie, 'not_matchable') | int(0)) > 0 or (state_attr(vigie, 'omitted') | int(0)) > 0
+                    or (state_attr(vigie, 'vigilances') or []) | selectattr('level', 'undefined') | list | count > 0 -%}
+    {%- set vivants = ['ok', 'stale'] if autre else ['ok'] -%}
+    {%- set m = namespace(muet=not lues) -%}
+    {#- Pas de groupby : un pays peut valoir None, qui ne se trie pas. -#}
+    {%- for pays in (sources | map(attribute='country') | unique if lues else []) -%}
+      {%- set du_pays = sources | selectattr('country', 'eq', pays) | list -%}
+      {%- set generales = du_pays | rejectattr('source', 'in', ['vigicrues', 'tsunami']) | list or du_pays -%}
+      {%- if generales | selectattr('status', 'in', vivants) | list | count == 0 -%}{%- set m.muet = true -%}{%- endif -%}
+    {%- endfor -%}
+    {%- set ns.inconnu = states(vigie) not in rangs and m.muet -%}
     {%- set p = state_attr(vigie, 'by_phenomenon') -%}
     {%- for ph, niveau in (p.items() if p is mapping else []) -%}
       {%- set n = rangs.get(niveau, 0) -%}

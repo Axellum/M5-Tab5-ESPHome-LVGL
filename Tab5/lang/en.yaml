@@ -89,6 +89,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # Composés par la tablette depuis les codes de HA (lot 4c) : bandeau info, alertes HA,
 # phrase de pluie (décomptée sur la tablette).
 "Vigilance Jaune": "Yellow warning"
+"Vigilances inconnues": "Warnings unknown"
 "1 MAJ · %s": "1 update · %s"
 "%d MAJ": "%d updates"
 "1 erreur": "1 error"
