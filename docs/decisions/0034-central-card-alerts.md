@@ -28,6 +28,7 @@ The constraints still hold:
   - Once read, an alert comes back only when its revision changes: a newer version, another warning level or other phenomena, a new unavailable entity.
   - It also comes back when it really stops and starts again: back to normal for 5 minutes, or gone for an hour.
   - It never comes back from a source that is unavailable or unknown, nor in the 15 minutes after HA starts. An unread alert that goes back to normal leaves the screen at once.
+  - One exception since 24/12/2026: a weather warning is kept for 24 hours at most while its source does not answer (`TAB5_DOUTE_S`), because a warning ends by itself. After that it ends, and « Vigilances : … ne répond plus depuis … » takes its place on the card.
 - **The memory survives restarts and crashes.**
   - The sensor restores its attributes at start.
   - The automation `tab5_alertes_sauvegarde` calls `homeassistant.save_persistent_states` as soon as an alert is read. Without it, HA only writes restored states at a clean stop and every 15 minutes (`STATE_DUMP_INTERVAL`), so a crash lost the tap.
