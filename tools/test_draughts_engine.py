@@ -391,6 +391,9 @@ def perft(p: Pos, depth: int) -> int:
     if depth == 0:
         return 1
     moves = gen_moves(p)
+    # Le C++ tronque silencieusement à MAX_MOVES : vérifié à chaque position jouée (et non dans
+    # un test à part, qui dépendait des perft déjà joués par le même processus).
+    assert len(moves) <= MAX_MOVES, (len(moves), MAX_MOVES)
     if len(moves) > PerftStats.max_moves:
         PerftStats.max_moves = len(moves)
     if depth == 1:
@@ -428,12 +431,6 @@ def test_perft_anglaises_position_initiale():
     p = pos_init(VAR_ENG8)
     for depth, expected in enumerate(PERFT_ENG[:6], 1):
         assert perft(p, depth) == expected, f"perft eng {depth}"
-
-
-def test_borne_max_moves_du_tableau_cpp():
-    """Le C++ tronque silencieusement à MAX_MOVES = 96 : les perft joués ci-dessus
-    ne doivent jamais s'en approcher."""
-    assert 0 < PerftStats.max_moves <= MAX_MOVES, PerftStats.max_moves
 
 
 def test_prise_majoritaire_internationale():

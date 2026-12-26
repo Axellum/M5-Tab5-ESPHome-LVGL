@@ -142,7 +142,9 @@ jobs:
     # langue 45 (les écrans ajoutés, comme les trois du Bilan en kWh, allongent chaque tâche).
     # Remesuré le 2026-10-18 (runs 39155417393 sur main et 39158496347, PR #517 : dix pièces de
     # vingt éléments, ADR-0066) : clair 68 min, puis 70 = annulé à la limite ; une langue 38-39 min,
-    # galerie 30 min. Plafonds : clair 105, galerie et langue 60.
+    # galerie 30 min. Plafonds : clair 105, galerie et langue 60. Au 22/12/2026, 310 écrans :
+    # langue et galerie 46 min, clair 86 ; les quatre parts côte à côte (en_parallele.py) datent
+    # de ce jour-là.
     timeout-minutes: ${{ matrix.langue == 'clair' && 105 || 60 }}
     strategy:
       fail-fast: false
@@ -205,46 +207,18 @@ jobs:
             clair|galerie) nom="" ;;
             *) echo "Langue inconnue : $LANGUE"; exit 1 ;;
           esac
-          # faketime lance le programme dans un processus fils : tuer faketime ne
-          # l'arrête pas, et la passe suivante ne pourrait pas ouvrir le port de l'API.
-          arreter() {
-            pkill -f "$prog" 2>/dev/null || true
-            for _ in $(seq 1 20); do pgrep -f "$prog" >/dev/null || break; sleep 1; done
-            pkill -9 -f "$prog" 2>/dev/null || true
-            wait "$1" 2>/dev/null || true
-          }
+          # Quatre tablettes virtuelles côte à côte, chacune sur un quart des écrans
+          # (tools/rendu/en_parallele.py) : 46 min d'attentes, l'une après l'autre, avant.
+          parallele() { python tools/rendu/en_parallele.py --programme "$prog" "$@"; }
 
           if [ "$LANGUE" = galerie ]; then
-            # À chaud : un démarrage, chaque thème et chaque mode choisis l'un après l'autre.
-            mkdir -p chaud
-            ESPHOME_SNAPSHOT_DIR="$PWD/chaud" faketime -f "$DEPART" "$prog" > "captures/rendu-galerie-chaud.log" 2>&1 &
-            pid=$!
-            sleep 8
-            faketime -f "$DEPART" python tools/rendu/capturer.py --dossier chaud --galerie
-            arreter "$pid"
+            # À chaud : chaque thème et chaque mode choisis l'un après l'autre.
+            code=0
+            parallele --dossier chaud --journal rendu-galerie-chaud -- --galerie || code=$?
+            mv chaud/*.log captures/   # les journaux d'abord, même après un échec
+            [ "$code" -eq 0 ] || exit "$code"
             # À froid : chaque démarrage capture le thème enregistré par le précédent.
-            mapfile -t combis < <(python tools/rendu/capturer.py --dossier captures --liste-galerie)
-            IFS='|' read -r nom0 _ mode0 <<< "${combis[0]}"
-            faketime -f "$DEPART" "$prog" > "captures/rendu-galerie-0.log" 2>&1 &
-            pid=$!
-            sleep 8
-            faketime -f "$DEPART" python tools/rendu/capturer.py --dossier captures --preparer \
-              --puis-theme "$nom0" --puis-mode-theme "$mode0"
-            arreter "$pid"
-            for i in "${!combis[@]}"; do
-              IFS='|' read -r _ fichier mode <<< "${combis[$i]}"
-              suite=()
-              if [ $((i + 1)) -lt "${#combis[@]}" ]; then
-                IFS='|' read -r nom_s _ mode_s <<< "${combis[$((i + 1))]}"
-                suite=(--puis-theme "$nom_s" --puis-mode-theme "$mode_s")
-              fi
-              faketime -f "$DEPART" "$prog" > "captures/rendu-galerie-$((i + 1)).log" 2>&1 &
-              pid=$!
-              sleep 8
-              faketime -f "$DEPART" python tools/rendu/capturer.py --dossier captures \
-                --galerie-un "theme-$fichier-${mode,,}" "${suite[@]}"
-              arreter "$pid"
-            done
+            parallele --dossier captures --journal rendu-galerie --galerie-a-froid
             exit 0
           fi
 
@@ -252,16 +226,15 @@ jobs:
             # Passe 1 : démarrage en sombre ; avant chaque capture, « Clair ou sombre »
             # passe à Clair (bascule à chaud), puis revient à Sombre. À la fin, le mode
             # Clair est enregistré : la passe suivante démarre à froid en clair.
-            mkdir -p chaud
-            ESPHOME_SNAPSHOT_DIR="$PWD/chaud" faketime -f "$DEPART" "$prog" > "captures/rendu-clair-chaud.log" 2>&1 &
-            pid=$!
-            sleep 8
-            faketime -f "$DEPART" python tools/rendu/capturer.py --dossier chaud --suffixe clair \
-              --bascule Clair --puis-mode-theme Clair --sans-jeux
-            arreter "$pid"
+            code=0
+            parallele --dossier chaud --journal rendu-clair-chaud -- --suffixe clair \
+              --bascule Clair --puis-mode-theme Clair --sans-jeux || code=$?
+            mv chaud/*.log captures/   # les journaux d'abord, même après un échec
+            [ "$code" -eq 0 ] || exit "$code"
           fi
 
           if [ -n "$nom" ]; then
+            # Une seule tablette choisit la langue ; les quatre parts copient ses préférences.
             faketime -f "$DEPART" "$prog" > "captures/rendu-$LANGUE-choix.log" 2>&1 &
             pid=$!
             sleep 8
@@ -270,18 +243,14 @@ jobs:
             kill "$pid" 2>/dev/null || true
           fi
 
-          faketime -f "$DEPART" "$prog" > "captures/rendu-$LANGUE.log" 2>&1 &
-          pid=$!
-          sleep 8
-          args=(--dossier captures)
+          args=()
           [ "$LANGUE" != fr ] && args+=(--suffixe "$LANGUE")
           # Thème clair : même nom de capture qu'à chaud, pour comparer les deux séries ;
-          # sans les consoles, qui restent sombres (les deux passes tiennent en 30 min).
+          # sans les consoles, qui restent sombres.
           [ "$LANGUE" = clair ] && args+=(--sans-jeux)
           # shellcheck disable=SC2206 # noms d'écrans séparés par des espaces
           [ -n "$SEULEMENT" ] && args+=(--seulement $SEULEMENT)
-          faketime -f "$DEPART" python tools/rendu/capturer.py "${args[@]}"
-          kill "$pid" 2>/dev/null || true
+          parallele --dossier captures --journal "rendu-$LANGUE" -- "${args[@]}"
       - name: "Thème clair : bascule à chaud = démarrage à froid"
         if: matrix.langue == 'clair'
         run: |
@@ -381,15 +350,10 @@ jobs:
           chmod +x "$prog"
           mkdir -p captures
           export ESPHOME_SNAPSHOT_DIR="$PWD/captures"
-          faketime -f "$DEPART" "$prog" > "captures/rendu-7b.log" 2>&1 &
-          pid=$!
-          sleep 8
-          args=(--dossier captures --carte waveshare-7b)
+          args=(--carte waveshare-7b)
           [ -n "$SEULEMENT" ] && args+=(--seulement $SEULEMENT)
-          faketime -f "$DEPART" python tools/rendu/capturer.py "${args[@]}" \
-            | sed 's/^::warning[^:]*::/alerte : /'
-          pkill -f "$prog" 2>/dev/null || true
-          kill "$pid" 2>/dev/null || true
+          python tools/rendu/en_parallele.py --programme "$prog" --dossier captures --journal rendu-7b \
+            -- "${args[@]}" | sed 's/^::warning[^:]*::/alerte : /'
       - name: Taille des captures (1024×600)
         run: |
           python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
@@ -414,13 +378,13 @@ jobs:
         # cases plus petits que les images de HA), le chemin de la transformation.
         if: always()
         run: |
-          if grep -ah "is not enabled" captures/rendu-7b.log | sed 's/^\[[0-9:]*\]//' | sort | uniq -c | grep .; then
+          if grep -ah "is not enabled" captures/rendu-7b*.log | sed 's/^\[[0-9:]*\]//' | sort | uniq -c | grep .; then
             echo "::error::LVGL : un format de couleur n'est pas activé (journal du rendu ci-dessus)"
             exit 1
           fi
       - name: Journal du rendu
         if: always()
-        run: tail -n 80 captures/rendu-7b.log || true
+        run: tail -n 80 captures/rendu-7b*.log || true
       - name: Captures 1024×600
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
