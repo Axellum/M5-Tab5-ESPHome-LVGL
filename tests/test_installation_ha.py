@@ -16,6 +16,7 @@ import os
 import re
 import sys
 
+import pytest
 import yaml
 from tests.commun import ChargeurSansBalises as _Chargeur, lire as _lire
 
@@ -742,6 +743,48 @@ def test_volet_simule_un_seul_chrono_regle_dans_ha():
     assert reglage["min"] <= 26 <= reglage["max"]
     # Sans initial : il remettrait la valeur à chaque démarrage de HA.
     assert "initial" not in paquet["input_text"]["tab5_memoire_course_volet"]
+
+
+@pytest.mark.parametrize("etat, mouvement, attendu", [
+    ("Ouvert", "off", None), ("Ferme", "off", None), ("Partiel", "off", None),  # restauré : gardé
+    ("En_mouvement", "on", "Partiel"),                 # HA arrêté pendant la course
+    ("En_mouvement", "off", "Partiel"), ("Ouvert", "on", "Partiel"),  # entre les deux écritures
+    ("unknown", "off", "Ferme"), ("", "off", "Ferme"),  # première installation
+])
+def test_volet_simule_garde_son_etat_au_demarrage(etat, mouvement, attendu):
+    """Audit de Home Assistant du 25/12/2026, point 4 : `initial: "Ferme"` affichait le volet
+    fermé après chaque redémarrage de HA, alors qu'il était ouvert. Les vrais modèles de
+    tab5_volet_demarrage sont rendus sur l'état restauré."""
+    from jinja2.nativetypes import NativeEnvironment
+    with open(os.path.join(REPO, "HomeAssistant_Config", "optionnel", "volet_serre_tracking.yaml"),
+              encoding="utf-8") as f:
+        paquet = yaml.load(f.read(), Loader=_Chargeur)
+    assert not [n for n, conf in paquet["input_text"].items() if "initial" in conf]
+    assert "initial" not in paquet["input_boolean"]["volet_serre_mouvement"]
+    autos = {a["id"]: a for a in paquet["automation"]}
+    demarrage = autos["tab5_volet_demarrage"]
+    assert demarrage["triggers"] == [{"trigger": "homeassistant", "event": "start"}]
+    # Une course relancée depuis le démarrage garde son chrono.
+    assert demarrage["conditions"] == [
+        {"condition": "state", "entity_id": "script.tab5_volet_course", "state": "off"}]
+    assert not any(str(d.get("action", "")).startswith("cover.") for d in _noeuds(demarrage))
+    variables, garde, arret, ecriture = demarrage["actions"]
+    etats = {"input_text.volet_serre_etat": etat, "input_boolean.volet_serre_mouvement": mouvement}
+    env = NativeEnvironment()
+    env.globals.update(states=etats.get, is_state=lambda e, v: etats[e] == v)
+    ctx = {}
+    for nom, modele in variables["variables"].items():
+        ctx[nom] = env.from_string(modele).render(**ctx)
+    assert env.from_string(garde["value_template"]).render(**ctx) is (attendu is not None)
+    if attendu is not None:
+        assert env.from_string(ecriture["data"]["value"]).render(**ctx) == attendu
+    assert arret["action"] == "input_boolean.turn_off"
+    assert arret["target"]["entity_id"] == "input_boolean.volet_serre_mouvement"
+    assert ecriture["action"] == "input_text.set_value"
+    assert ecriture["target"]["entity_id"] == "input_text.volet_serre_etat"
+    # Chaque changement est écrit sur le disque : un plantage ne rend pas un état périmé.
+    actions = [a["action"] for a in autos["tab5_volet_updater"]["actions"]]
+    assert actions == ["homeassistant.save_persistent_states", "script.tab5_push_volet"]
 
 
 def _evenement_registre(action, changes=None):
