@@ -273,6 +273,12 @@ static void test_vigilance() {
                vigilance_niveau(a[0].niveau) == NiveauVigilance::AUTRE,
            "vigilance : « unknown » et « Vert » sautés, tout autre texte compte");
 
+    vigilance_lire("@-1,0|unknown|Vert|Vert|Vert|Vert|Vert|Vert|Vert|Vert|Vert|Vert|Vert", v);
+    expect(vigilance_niveau(v.champs[1]) == NiveauVigilance::INCONNU && vigilance_actives(v, a) == 0,
+           "vigilance : source muette, niveau global inconnu, aucun phénomène");
+    expect(vigilance_niveau("Vert") == NiveauVigilance::AUTRE && vigilance_niveau("") == NiveauVigilance::AUTRE,
+           "vigilance : « Vert » et vide ne sont pas inconnus");
+
     vigilance_lire("", v);
     bool vides = true;
     for (int i = 0; i < kVigilanceChamps; i++) vides = vides && v.champs[i][0] == '\0';

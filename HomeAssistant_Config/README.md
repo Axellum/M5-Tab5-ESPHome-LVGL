@@ -59,6 +59,8 @@ Also the **push scripts** `tab5_push_alertes` (sections 1, 7 and 7b: Météo-Fra
 
 The assistant-reply example (engine → assistant popup) moved to `snippets/tab5_assist_reponse_exemple.yaml`: inside a package it would have been active for everyone.
 
+When the work calendar stops answering, `sensor.tab5_jours_de_travail` (« Tab5 · work days »), written by the full push after each successful read, gives the last known days; a day never read is sent as a work day without hours.
+
 ---
 
 ### `blueprints/automation/tab5/tab5_emplacements.yaml` — pick your devices (since 3.0)
@@ -401,6 +403,8 @@ Il contient aussi les **scripts de poussée** `tab5_push_alertes` (sections 1, 7
 **Plus de garde-fou `input_boolean.is_primary_active` (3.8).** Toutes les poussées dépendaient de ce reste d'une ancienne installation à deux instances ([ADR-0008](../docs/decisions/0008-single-ha-instance.md)) ; resté à `off`, il figeait l'écran sans aucune erreur. Il est retiré, avec `force_primary_active_on_boot` et sa garde de santé : plus rien ne conditionne les poussées.
 
 L'exemple de réponse de l'assistant (moteur → popup Assistant) est passé dans `snippets/tab5_assist_reponse_exemple.yaml` : dans un package, il aurait été actif chez tout le monde.
+
+L'agenda de travail ne répond plus : `sensor.tab5_jours_de_travail` (« Tab5 · work days »), écrit par la poussée complète à chaque lecture réussie, donne les derniers jours connus ; un jour jamais lu part « travaillé, sans horaire ».
 
 ---
 
