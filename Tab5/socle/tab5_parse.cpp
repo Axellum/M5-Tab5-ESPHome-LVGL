@@ -152,6 +152,7 @@ NiveauVigilance vigilance_niveau(const char* s) {
     if (strcmp(s, "Jaune") == 0) return NiveauVigilance::JAUNE;
     if (strcmp(s, "Orange") == 0) return NiveauVigilance::ORANGE;
     if (strcmp(s, "Rouge") == 0) return NiveauVigilance::ROUGE;
+    if (strcmp(s, "unknown") == 0) return NiveauVigilance::INCONNU;
     return NiveauVigilance::AUTRE;
 }
 

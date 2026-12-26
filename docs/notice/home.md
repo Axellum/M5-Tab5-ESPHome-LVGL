@@ -30,7 +30,7 @@ The clock has three touch areas: the **hours** (left half of the digits), the **
 - **Long press on the date**: the [calendar](calendar.md).
 - **Tap on the hours**: the next line of the Ok Nabu button when it has lines (see [voice](#voice-domo-microphone-discu-ok-nabu-1-to-4)), otherwise nothing.
 
-The date changes colour with the day's weather warnings (yellow, orange, red). In the status row, top left, the bell of the alarm is green when it will ring, amber when it is on but no day qualifies, struck through when it is off.
+The date changes colour with the day's weather warnings (yellow, orange, red; grey when their source does not answer). In the status row, top left, the bell of the alarm is green when it will ring, amber when it is on but no day qualifies, struck through when it is off.
 
 ## The three buttons, top right (6 to 8)
 
@@ -110,7 +110,7 @@ L'horloge a trois zones tactiles : les **heures** (moitié gauche des chiffres),
 - **Appui long sur la date** : le [calendrier](calendar.md#version-française).
 - **Tap sur les heures** : la ligne suivante du bouton Ok Nabu quand il a des lignes (voir [voix](#voix--domo-micro-discu-ok-nabu-1-à-4)), sinon rien.
 
-La date change de couleur avec les vigilances météo du jour (jaune, orange, rouge). Dans la ligne d'état, en haut à gauche, la cloche du réveil est verte quand il sonnera, ambre quand il est activé mais qu'aucun jour ne convient, barrée quand il est éteint.
+La date change de couleur avec les vigilances météo du jour (jaune, orange, rouge ; gris quand leur source ne répond pas). Dans la ligne d'état, en haut à gauche, la cloche du réveil est verte quand il sonnera, ambre quand il est activé mais qu'aucun jour ne convient, barrée quand il est éteint.
 
 ## Les trois boutons, en haut à droite (6 à 8)
 

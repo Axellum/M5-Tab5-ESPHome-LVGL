@@ -36,6 +36,7 @@ struct CentralPanelCtx {
     lv_obj_t* ha_wrap[4] = {};
     bool has_rain = false;
     bool has_mf_alerts = false;
+    bool vigilance_inconnue = false;  // has_mf_alerts pour le nuage gris, pas pour une vigilance
     bool has_info = false;
     bool has_ha[4] = {};
     // Zone PLANNING absente (lot 5) : le panneau 0 sort du rotateur.
@@ -150,7 +151,14 @@ void dismiss_ha_alert_slot_immediate(int slot_idx, lv_obj_t* wrap, lv_obj_t* lbl
 // Fin de la pluie ou de la vigilance → le panneau affiché cède la place tout de
 // suite ; début alors que la carte est vide → il s'affiche sans attendre le tour.
 void central_set_pluie(bool actif);
-void central_set_vigilance(bool actif);
+
+// Ce que montre le panneau des vigilances, à passer à central_set_vigilance().
+enum class VigilanceVue : uint8_t {
+    RIEN,      // aucune vigilance : le panneau ne passe pas
+    INCONNUE,  // la source ne répond pas : nuage gris et sa phrase
+    ACTIVE,    // au moins un phénomène
+};
+void central_set_vigilance(VigilanceVue vue);
 
 // Tap tuile météo : affiche le planning/horaires du jour dans la carte centrale (6s).
 // tuile = position 0-4 sur le calque journalier ; le jour (0-14) se déduit de

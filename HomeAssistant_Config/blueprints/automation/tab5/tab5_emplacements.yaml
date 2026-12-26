@@ -6145,7 +6145,9 @@ actions:
                   - variables:
                       # HA refuse une consigne hors de min_temp / max_temp.
                       consigne: >-
-                        {%- set t = valeur | float(20) -%}
+                        {#- « nan » (consigne inconnue, « -- » à l'écran, puis − ou +) passe float() :
+                            is_number le refuse, jamais envoyé à la clim. -#}
+                        {%- set t = valeur | float if valeur | is_number else 20 -%}
                         {%- set mn = state_attr(clim_cible, 'min_temp') | float(t) -%}
                         {%- set mx = state_attr(clim_cible, 'max_temp') | float(t) -%}
                         {{ [[t, mn] | max, mx] | min }}
@@ -6553,9 +6555,11 @@ actions:
                     tablette: "{{ repeat.item }}"
                 - &maj_clim
                   action: "esphome.{{ tablette }}_tab5_maj_clim"
+                  # nan = inconnue, « -- » à l'écran (comme les clims des tuiles) : 20 °C
+                  # s'affichait pour une clim qui ne donne pas sa température (24/12/2026).
                   data:
-                    target: "{{ state_attr(clim, 'temperature') | float(20) }}"
-                    current: "{{ state_attr(clim, 'current_temperature') | float(20) }}"
+                    target: "{{ state_attr(clim, 'temperature') | float('nan') }}"
+                    current: "{{ state_attr(clim, 'current_temperature') | float('nan') }}"
                     mode: "{{ states(clim) }}"
                     preset: "{{ state_attr(clim, 'preset_mode') | default('none', true) }}"
                     fan: "{{ state_attr(clim, 'fan_mode') | default('auto', true) }}"

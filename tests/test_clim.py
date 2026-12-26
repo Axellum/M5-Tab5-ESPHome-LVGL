@@ -27,6 +27,7 @@ import functools
 import os
 import re
 
+import jinja2
 import pytest
 
 from tests.test_tuiles_blueprint import (
@@ -37,10 +38,12 @@ from tests.test_tuiles_blueprint import (
     _chercher,
     _declencheur,
     _defs,
+    _est_un_nombre,
     _evenement,
     _rendre,
     _tablette,
 )
+from tests.test_meteo_sans_meteo_france import _parcourir
 from tests.commun import envoi_tablettes, CARTES, _jetons as jetons_resolus, constantes_cpp, contrat, lire as _lire, resoudre, source
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -439,6 +442,32 @@ def test_cles_cr_et_ce_identiques_des_deux_cotes():
     api = _lire("Tab5", "paquets", "tab5-api-logic.yaml").split("- service: tab5_maj_emplacements", 1)[1].split("- service:", 1)[0]
     assert "« crRT|min|max|pas|unité|capacités|nom »" in api
     assert "« ceRT|consigne|pièce|mode|préréglage|ventilation|oscillation »" in api
+
+
+def test_clim_du_blueprint_sans_temperature_n_invente_pas_20_degres():
+    """Une clim qui ne donne ni consigne ni température (indisponible, ventilation seule) :
+    nan, « -- » à l'écran, aux deux endroits qui poussent tab5_maj_clim (24/12/2026)."""
+    textes = [e["data"] for e in _parcourir(_blueprint()["actions"])
+              if str(e.get("action", "")).endswith("_tab5_maj_clim")]
+    assert len(textes) == 2
+    env = jinja2.Environment()
+    for connues, attendu in (({}, ("nan", "nan")),
+                             ({"temperature": 21.5, "current_temperature": 19}, ("21.5", "19.0"))):
+        env.globals["state_attr"] = lambda _e, nom, c=connues: c.get(nom)
+        for d in textes:
+            assert tuple(env.from_string(d[k]).render(clim="climate.x") for k in ("target", "current")) == attendu
+
+
+@pytest.mark.parametrize("valeur, attendu", [("nan", 20.0), ("inf", 20.0), ("", 20.0), ("21.5", 21.5), ("99", 30.0)])
+def test_consigne_nan_jamais_envoyee_a_la_clim(valeur, attendu):
+    """− ou + sur une consigne « -- » : la tablette envoie « nan », que float() accepte."""
+    branche = _chercher(_blueprint()["actions"],
+                        lambda d: str(d.get("alias", "")).startswith("Clim : consigne (bornée"))
+    modele = _chercher(branche["sequence"], lambda d: "consigne" in (d.get("variables") or {}))["variables"]["consigne"]
+    env = jinja2.Environment()
+    env.globals["state_attr"] = lambda _e, nom: {"min_temp": 16, "max_temp": 30}.get(nom)
+    env.tests["is_number"] = env.filters["is_number"] = _est_un_nombre
+    assert float(env.from_string(modele).render(valeur=valeur, clim_cible="climate.x")) == attendu
 
 
 def test_champs_de_ce_dans_l_ordre_de_tab5_maj_clim():

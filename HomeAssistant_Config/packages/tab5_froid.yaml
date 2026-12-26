@@ -21,7 +21,8 @@
 #       en °F est converti). Niveau 0 conforme, 1 attention (bandeau Orange), 2 grave
 #       (bandeau Rouge, icône de l'horloge). Dans l'ordre, la première règle vraie gagne :
 #         1. pas de mesure depuis `duree_muet` (30 min) : 1, « indispo » (capteur muet) ;
-#            moins longtemps : l'état d'avant est gardé ;
+#            moins longtemps : l'état d'avant est gardé. Muet pendant un niveau 2, il y
+#            reste (« indispo », 2) jusqu'à une mesure : le silence ne calme pas une alerte ;
 #         2. valeur ≥ `critique`, ou > `grave` depuis `duree_grave` (30 min) : 2, « chaud »
 #            (coup de chaud) ;
 #         3. montée ≥ `porte` entre le minimum des 30 dernières minutes (statistiques de
@@ -292,7 +293,7 @@ script:
                 {#- 1. Pas de mesure : capteur muet après duree_muet, sinon l'état d'avant. -#}
                 {%- set q.u = p.get('u') or maintenant -%}
                 {%- if maintenant - q.u >= duree_muet * 60 -%}
-                  {%- set q.n = 1 -%}
+                  {%- set q.n = 2 if p.get('n', 0) | int(0) >= 2 else 1 -%}
                   {%- set q.c = 'indispo' -%}
                 {%- else -%}
                   {%- set q.n = p.get('n', 0) | int(0) -%}

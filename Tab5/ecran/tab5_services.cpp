@@ -93,8 +93,8 @@ static void vigilance_pastille(lv_obj_t* slot, bool pastille, uint32_t couleur) 
     }
 }
 
-bool parse_and_update_vigilance(const std::string& payload, const VigilanceUI& ui) {
-    if (ui.lbl_phrase == nullptr) return false;
+VigilanceVue parse_and_update_vigilance(const std::string& payload, const VigilanceUI& ui) {
+    if (ui.lbl_phrase == nullptr) return VigilanceVue::RIEN;
     if (&payload != &s_vigilance_payload) {
         s_vigilance_payload = payload;
         s_vigilance_ui = ui;
@@ -121,6 +121,7 @@ bool parse_and_update_vigilance(const std::string& payload, const VigilanceUI& u
         case NiveauVigilance::JAUNE: col_date = UIHorloge.ALERT_DATE_YELLOW; break;
         case NiveauVigilance::ORANGE: col_date = UIHorloge.ALERT_DATE_ORANGE; break;
         case NiveauVigilance::ROUGE: col_date = UIHorloge.ALERT_DATE_RED; break;
+        case NiveauVigilance::INCONNU: col_date = UIHorloge.TEXT_DIM; break;
         default: break;
     }
     if (ui.lbl_date != nullptr) lv_obj_set_style_text_color(ui.lbl_date, lv_color_hex(col_date), LV_PART_MAIN);
@@ -161,7 +162,23 @@ bool parse_and_update_vigilance(const std::string& payload, const VigilanceUI& u
         }
         lv_obj_set_hidden(slot, !shown);
     }
-    return active_count > 0;
+
+    const bool inconnue = active_count == 0 && vigilance_niveau(globale) == NiveauVigilance::INCONNU;
+    if (inconnue && ui.slots[0] != nullptr) {
+        lv_label_set_text(ui.slots[0], "\U000F0A39");  // cloud-question
+        lv_obj_set_style_text_color(ui.slots[0], lv_color_hex(UIBandeau.TEXT_DIM), LV_PART_MAIN);
+        vigilance_pastille(ui.slots[0], false, 0);
+        lv_obj_set_hidden(ui.slots[0], false);
+    }
+    if (ui.lbl_inconnue != nullptr) {
+        if (inconnue) {
+            ui_text(ui.lbl_inconnue, tr("Vigilances inconnues"));
+            lv_obj_set_style_text_color(ui.lbl_inconnue, lv_color_hex(UIBandeau.TEXT_DIM), LV_PART_MAIN);
+        }
+        lv_obj_set_hidden(ui.lbl_inconnue, !inconnue);
+    }
+    if (active_count > 0) return VigilanceVue::ACTIVE;
+    return inconnue ? VigilanceVue::INCONNUE : VigilanceVue::RIEN;
 }
 
 void vigilance_rejouer() {
