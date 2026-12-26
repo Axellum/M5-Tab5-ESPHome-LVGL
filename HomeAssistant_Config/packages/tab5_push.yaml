@@ -73,6 +73,25 @@
 # `force_primary_active_on_boot`, le déclencheur `resync` de la poussée complète et la
 # garde (a) de tab5_health.yaml. Ne pas le remettre : tests/test_sans_secret.py.
 
+template:
+  # Derniers jours travaillés lus dans l'agenda choisi (24/12/2026) : ils servent quand il ne
+  # répond plus. Mis à jour par l'événement tab5_jours_de_travail de la poussée complète,
+  # état et attributs restaurés au redémarrage de HA. `jours` = {date: « HH:MM-HH:MM », ou vide
+  # sans heure}, `jusqu_au` = dernier jour lu (inclus), `agenda` = d'où ils viennent.
+  - triggers:
+      - trigger: event
+        event_type: tab5_jours_de_travail
+    sensor:
+      - name: "Tab5 · work days"
+        unique_id: tab5_jours_de_travail
+        default_entity_id: sensor.tab5_jours_de_travail
+        icon: mdi:briefcase-clock
+        state: "{{ trigger.event.data.jours | default({}, true) | count }}"
+        attributes:
+          agenda: "{{ trigger.event.data.agenda }}"
+          jours: "{{ trigger.event.data.jours | default({}, true) }}"
+          jusqu_au: "{{ trigger.event.data.jusqu_au }}"
+
 automation:
   - alias: "Tab5 — full screen push"
     # queued, plus single (audit du 07/10/2026, HA-1) : un passage dure plusieurs
@@ -245,8 +264,10 @@ automation:
       # Jamais un type non géré : HA lèverait une erreur à chaque passage (rattrapée
       # par continue_on_error, mais écrite dans le journal). Variables AU NIVEAU de la
       # séquence : une variable posée dans un if/then n'en sortirait pas.
-      # Agenda de travail : celui de la liste « Tab5 · work calendar », vide s'il
-      # n'est pas choisi ou n'existe plus (tous les jours en repos, planning vide).
+      # Agenda de travail : celui de la liste « Tab5 · work calendar », ou de sa mémoire
+      # tant que la liste n'est pas calculée (démarrage de HA). « Not set » : aucun, tous
+      # les jours en repos, planning vide. Choisi mais muet (indisponible, disparu, appel
+      # en erreur) : agenda_muet, plus bas, et les derniers jours connus servent.
       # Chaque appel est sous un `if` : une cible vide lève une erreur que
       # continue_on_error ne rattrape pas (script.py de HA : NoEntitySpecifiedError).
       # La réponse d'un appel dans un `if` reste lisible après : une variable nouvelle
@@ -262,9 +283,11 @@ automation:
                and (state_attr('sensor.tab5_meteo', 'entite') or '') != '' }}
           type_jours: "{{ state_attr('sensor.tab5_meteo', 'type_jours') or '' }}"
           heures_ok: "{{ state_attr('sensor.tab5_meteo', 'heures_ok') | default(false, true) }}"
-          agenda: >-
-            {%- set a = states('select.tab5_agenda_de_travail') -%}
-            {{ a if a.startswith('calendar.') and expand(a) | count > 0 else '' }}
+          agenda_choisi: >-
+            {%- set l = states('select.tab5_agenda_de_travail') -%}
+            {%- set a = states('input_text.tab5_choix_agenda_travail') if l in ['unknown', 'unavailable'] else l -%}
+            {{ a if a.startswith('calendar.') else '' }}
+          agenda: "{{ agenda_choisi if agenda_choisi != '' and expand(agenda_choisi) | count > 0 else '' }}"
           # Mots des événements de travail (« Tab5 · work event keyword »,
           # tab5_reglages.yaml), en minuscules ; liste vide = tout l'agenda de travail.
           mots_travail: >-
@@ -282,6 +305,70 @@ automation:
             target:
               entity_id: "{{ agenda }}"
             response_variable: agenda_events
+      # Un agenda choisi qui n'a pas répondu n'est pas un agenda vide (24/12/2026) : ses
+      # quinze jours partaient en « repos » et le réveil calé sur le travail ne sonnait
+      # pas. HA ne met pas un agenda indisponible dans la réponse
+      # (tools/installation_ha/verifier_installation.py, verifier_agenda_muet). Les derniers
+      # jours connus de CET agenda (sensor.tab5_jours_de_travail) servent alors ; au-delà, ou
+      # sans rien de connu, un jour part « travaillé, sans horaire » : l'écran dit « pas
+      # d'horaire » et le réveil sonne à l'heure fixe (une sonnerie en trop coûte moins
+      # qu'une embauche ratée, alarm_clock.cpp). La météo, elle, reste fraîche.
+      - variables:
+          agenda_muet: >-
+            {{ agenda_choisi != ''
+               and not (agenda_events is defined and agenda != '' and agenda in agenda_events) }}
+      # Jours travaillés, {date: heures} : la macro couvre() du calendrier (custom_templates/
+      # tab5_calendar.jinja, audit du 07/10/2026, HA-3), la même que le popup calendrier :
+      # jour du début pour un événement horodaté, [début, fin[ pour une journée entière (le
+      # jour de fin est exclu, comme le rend HA). Avant, un test de sous-chaîne sur le début
+      # OU la fin comptait aussi le lendemain d'une journée entière et le jour de fin d'un
+      # horodaté, et oubliait les jours du milieu d'un événement de plusieurs jours. Heures :
+      # celles du dernier événement de travail qui COMMENCE ce jour-là.
+      - variables:
+          jours_travail: >-
+            {%- from 'tab5_calendar.jinja' import couvre, ev_start, ev_end, ev_summary -%}
+            {%- set ns = namespace(j={}) -%}
+            {%- set garde = state_attr('sensor.tab5_jours_de_travail', 'agenda') == agenda_choisi -%}
+            {%- set connus = (state_attr('sensor.tab5_jours_de_travail', 'jours') or {}) if garde else {} -%}
+            {%- set jusqu_au = (state_attr('sensor.tab5_jours_de_travail', 'jusqu_au') or '') | string if garde else '' -%}
+            {%- for i in range(15) -%}
+              {%- set jour = (now() + timedelta(days=i)).strftime('%Y-%m-%d') -%}
+              {%- if agenda_muet -%}
+                {%- if jour in connus -%}
+                  {%- set ns.j = dict(ns.j, **{jour: connus[jour]}) -%}
+                {%- elif jour > jusqu_au -%}
+                  {%- set ns.j = dict(ns.j, **{jour: ''}) -%}
+                {%- endif -%}
+              {%- elif agenda_events is defined and agenda in agenda_events -%}
+                {%- set t = namespace(oui=false, heures='') -%}
+                {%- for event in agenda_events[agenda].events -%}
+                  {%- set titre = ev_summary(event) | lower -%}
+                  {%- if couvre(event, jour) and (mots_travail | count == 0 or mots_travail | select('in', titre) | list | count > 0) -%}
+                    {%- set t.oui = true -%}
+                    {%- if ev_start(event)[:10] == jour -%}
+                      {%- set t.heures = (ev_start(event) | as_datetime).strftime('%H:%M') ~ '-' ~ (ev_end(event) | as_datetime).strftime('%H:%M') -%}
+                    {%- endif -%}
+                  {%- endif -%}
+                {%- endfor -%}
+                {%- if t.oui -%}{%- set ns.j = dict(ns.j, **{jour: t.heures}) -%}{%- endif -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {{ ns.j }}
+          dernier_jour: "{{ (now() + timedelta(days=14)).strftime('%Y-%m-%d') }}"
+      # Lus pour de vrai et différents de ceux gardés : les garder.
+      - if:
+          - condition: template
+            value_template: >-
+              {{ agenda_choisi != '' and not agenda_muet
+                 and (state_attr('sensor.tab5_jours_de_travail', 'agenda') != agenda_choisi
+                      or state_attr('sensor.tab5_jours_de_travail', 'jours') != jours_travail
+                      or (state_attr('sensor.tab5_jours_de_travail', 'jusqu_au') | string) != (dernier_jour | string)) }}
+        then:
+          - event: tab5_jours_de_travail
+            event_data:
+              agenda: "{{ agenda_choisi }}"
+              jours: "{{ jours_travail }}"
+              jusqu_au: "{{ dernier_jour }}"
       - if:
           - condition: template
             value_template: "{{ meteo != '' }}"
@@ -308,7 +395,6 @@ automation:
                   continue_on_error: true
                   data:
                     payload: >
-                      {% from 'tab5_calendar.jinja' import couvre, ev_start, ev_end, ev_summary %}
                       {% set brut = daily_var.get(meteo, {}).get('forecast', []) if daily_var is defined else [] %}
                       {% if type_jours in ['twice_daily', 'hourly'] %}
                         {# Regroupement par date locale (lot 4c-3) : max des températures, min des
@@ -363,31 +449,8 @@ automation:
                         {% set tmax = fcasts[i].get('temperature') | float(0) if i < fcasts|length else 0 %}
                         {% set est_passe = 'false' if i < fcasts|length else 'true' %}
                         {% set est_dimanche = target_dt.strftime('%w') == '0' %}
-                        {# Jour travaillé : la macro couvre() du calendrier (custom_templates/
-                           tab5_calendar.jinja, audit du 07/10/2026, HA-3), la même que le popup
-                           calendrier : jour du début pour un événement horodaté, [début, fin[ pour une
-                           journée entière (le jour de fin est exclu, comme le rend HA). Avant, un
-                           test de sous-chaîne sur le début OU la fin comptait aussi le lendemain
-                           d'une journée entière et le jour de fin d'un horodaté, et oubliait les
-                           jours du milieu d'un événement de plusieurs jours. Heures : inchangées,
-                           celles du dernier événement de travail qui COMMENCE ce jour-là. #}
-                        {% set ns_travail = namespace(found=false, heures="") %}
-                        {% if agenda_events is defined and agenda in agenda_events %}
-                          {% for event in agenda_events[agenda].events %}
-                            {% set debut_ev = ev_start(event) %}
-                            {% set ev_msg = ev_summary(event) %}
-                            {% if couvre(event, target_date) and (mots_travail | count == 0 or mots_travail | select('in', ev_msg | lower) | list | count > 0) %}
-                              {% set ns_travail.found = true %}
-                              {% if debut_ev[:10] == target_date %}
-                                {% set start_dt = debut_ev | as_datetime %}
-                                {% set end_dt = ev_end(event) | as_datetime %}
-                                {% set ns_travail.heures = start_dt.strftime('%H:%M') ~ "-" ~ end_dt.strftime('%H:%M') %}
-                              {% endif %}
-                            {% endif %}
-                          {% endfor %}
-                        {% endif %}
-                        {% set est_repos = not ns_travail.found %}
-                        {% set ns.result = ns.result ~ i ~ "|" ~ nom_jour ~ "|" ~ condition ~ "|" ~ tmin ~ "|" ~ tmax ~ "|" ~ ("1" if est_repos else "0") ~ "|" ~ ("1" if est_dimanche else "0") ~ "|" ~ ("1" if est_passe == 'true' else "0") ~ "|" ~ ns_travail.heures ~ ";" %}
+                        {% set est_repos = target_date not in jours_travail %}
+                        {% set ns.result = ns.result ~ i ~ "|" ~ nom_jour ~ "|" ~ condition ~ "|" ~ tmin ~ "|" ~ tmax ~ "|" ~ ("1" if est_repos else "0") ~ "|" ~ ("1" if est_dimanche else "0") ~ "|" ~ ("1" if est_passe == 'true' else "0") ~ "|" ~ jours_travail.get(target_date, '') ~ ";" %}
                       {% endfor %}
                       {{ ns.result }}
       # ====== 6 + X. VOLET : seulement à la (re)connexion (ou au démarrage de HA) ======
@@ -1088,10 +1151,11 @@ script:
                 tablette: "{{ repeat.item }}"
             - action: "esphome.{{ tablette }}_tab5_maj_meteo_actuelle"
               continue_on_error: true
+              # nan = inconnu, « -- » dans le popup Météo ; jamais un 0 inventé.
               data:
                 condition: "{{ states('sensor.tab5_meteo') }}"
-                temperature: "{{ state_attr('sensor.tab5_meteo', 'temperature') | float(0) }}"
-                humidite: "{{ state_attr('sensor.tab5_meteo', 'humidite') | float(0) }}"
+                temperature: "{{ state_attr('sensor.tab5_meteo', 'temperature') | float('nan') }}"
+                humidite: "{{ state_attr('sensor.tab5_meteo', 'humidite') | float('nan') }}"
       - repeat:
           for_each: >-
             {%- from 'tab5_tablette.jinja' import tab5_destinataires -%}
@@ -1102,9 +1166,9 @@ script:
             - action: "esphome.{{ tablette }}_tab5_maj_probabilites"
               continue_on_error: true
               data:
-                uv: "{{ state_attr('sensor.tab5_meteo', 'uv') | int(0) }}"
-                gel: "{{ state_attr('sensor.tab5_meteo', 'gel') | int(0) }}"
-                neige: "{{ state_attr('sensor.tab5_meteo', 'neige') | int(0) }}"
+                uv: "{{ state_attr('sensor.tab5_meteo', 'uv') | int('nan') }}"
+                gel: "{{ state_attr('sensor.tab5_meteo', 'gel') | int('nan') }}"
+                neige: "{{ state_attr('sensor.tab5_meteo', 'neige') | int('nan') }}"
 
   tab5_push_volet:
     alias: "Tab5 — push the greenhouse shutter state"

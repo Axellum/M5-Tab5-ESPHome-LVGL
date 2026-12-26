@@ -17,7 +17,7 @@ from __future__ import annotations
 import datetime as dt
 
 from tests.test_meteo_sans_meteo_france import (
-    ISTANBUL, MAINTENANT, _action, _entrees, _maison, _paquet, _poussee, _rendre)
+    ISTANBUL, MAINTENANT, _action, _entrees, _jours_travail, _maison, _paquet, _poussee, _rendre)
 
 AGENDA = "calendar.travail"
 JOURS = "esphome.{{ tablette }}_tab5_maj_previsions_jours_bulk"
@@ -50,6 +50,7 @@ def _payload_jours(evenements, mots=("travail",)):
     auto, contexte = _poussee(etats, env)
     contexte.update(agenda=AGENDA, mots_travail=list(mots),
                     agenda_events={AGENDA: {"events": evenements}})
+    _jours_travail(auto, contexte, env)
     return _entrees(_rendre(env, _action(auto["actions"], JOURS)["data"]["payload"], contexte))
 
 
