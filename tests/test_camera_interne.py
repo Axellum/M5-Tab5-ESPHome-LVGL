@@ -81,7 +81,9 @@ def test_detection_arretee_n_est_pas_une_absence():
     tic = _fonction(lire("Tab5", "ecran", "tab5_cameras.cpp"), "EtatCameraMouvement cameras_mouvement_tic(")
     inactif = tic[tic.index("if (!active || sur_batterie) {"):tic.index("return out;")]
     # L'image d'avant la coupure est jetée, et les premières d'après ne comptent pas.
-    assert "camera_charge_prendre_grille(grille);" in inactif and "s_mvt_evalue = false;" in inactif
+    assert "camera_charge_prendre_grille(grille);" in inactif and "s_mvt_detecteur.reinitialiser();" in inactif
+    # Arrêt, première image et noir : DetecteurMouvement::sait(), éprouvé par test_tab5_socle.cpp.
+    assert "out.evalue = s_mvt_detecteur.sait();" in tic
     assert "s_mvt_detecteur.ignorer_pendant(now, kMasqueEcranMs);" in tic[tic.index("if (!s_mvt_en_marche) {"):]
 
 

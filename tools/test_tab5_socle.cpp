@@ -1216,6 +1216,32 @@ static void test_camera_mouvement() {
     r = det.evaluer(cadre, 5000, cfg);
     expect(!r.actif && !r.declenche && r.trop_sombre, "mouvement : obscurité ignorée");
 
+    // Dans le noir, le détecteur ne sait pas : ni « mouvement », ni « rien ne bouge ».
+    expect(!det.sait(), "mouvement : dans le noir, inconnu");
+    std::memset(cadre, 13, sizeof(cadre));
+    det.evaluer(cadre, 6000, cfg);
+    expect(!det.sait(), "mouvement : juste au-dessus du seuil, encore inconnu");
+    std::memset(cadre, 20, sizeof(cadre));
+    det.evaluer(cadre, 7000, cfg);
+    expect(det.sait(), "mouvement : lumière revenue, on sait");
+    std::memset(cadre, 13, sizeof(cadre));
+    det.evaluer(cadre, 8000, cfg);
+    expect(det.sait(), "mouvement : juste au-dessus du seuil, on sait encore");
+    det.reinitialiser();
+    expect(!det.sait(), "mouvement : détection arrêtée, inconnu");
+    det.evaluer(base, 1000, cfg);
+    expect(!det.sait(), "mouvement : première image, rien de comparé");
+
+    // Un mouvement, puis la lumière s'éteint : « mouvement » jusqu'à la fin du maintien.
+    std::memcpy(cadre, base, sizeof(cadre));
+    for (int i = 0; i < 12; i++) cadre[i] = 180;
+    det.evaluer(cadre, 2000, cfg);
+    std::memset(cadre, 4, sizeof(cadre));
+    r = det.evaluer(cadre, 3000, cfg);
+    expect(r.actif && det.sait(), "mouvement : maintenu dans le noir");
+    r = det.evaluer(cadre, 17000, cfg);
+    expect(!r.actif && !det.sait(), "mouvement : après le maintien dans le noir, inconnu");
+
     // Masquage temporaire après changement de rétroéclairage.
     det.reinitialiser();
     det.evaluer(base, 1000, cfg);

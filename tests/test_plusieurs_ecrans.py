@@ -578,28 +578,46 @@ def test_camera_de_la_tablette_et_capteur_de_ha_ne_se_contredisent_pas(mouvement
     assert _rend(env, "{{ tab5_presences('on') }}") == ""
 
 
-@pytest.mark.parametrize("mouvement, ecrans", [
-    ("on", "d_ancien,d_7b"),            # la tablette allume elle-même le sien
-    ("off", "d_ancien,d_7b,d_tab5"),    # 15 min après le dernier mouvement, HA éteint le sien aussi
+@pytest.mark.parametrize("mouvement, reveil, ecrans", [
+    ("on", "on", "d_ancien,d_7b"),            # la tablette allume elle-même le sien
+    ("on", "off", "d_ancien,d_7b,d_tab5"),    # son réveil d'écran est coupé : HA l'allume
+    ("off", "on", "d_ancien,d_7b,d_tab5"),    # 15 min après le dernier mouvement, HA éteint le sien aussi
+    ("off", "off", "d_ancien,d_7b,d_tab5"),
 ])
-def test_sa_propre_camera_comme_capteur_de_presence(mouvement, ecrans):
+def test_sa_propre_camera_comme_capteur_de_presence(mouvement, reveil, ecrans):
     attributs = dict(ECRANS, **{"sensor.tab5_reglages_ecrans": {"reglages": {}}})
-    env = _env(_avec_camera(mouvement), attributs, MAISON_REGLEE | {
+    env = _env(_avec_camera(mouvement, reveil), attributs, MAISON_REGLEE | {
         "select.tab5_capteur_de_presence": "binary_sensor.tab5_tab5_camera_mouvement"})
     assert _rend(env, "{{ tab5_presences('%s') }}" % mouvement) == ecrans
 
 
-@pytest.mark.parametrize("mouvement, reveil, eteint", [
-    ("off", "on", True), ("on", "on", False), ("on", "off", True), ("unknown", "on", True)])
-def test_depart_du_telephone_et_camera_de_la_tablette(mouvement, reveil, eteint):
-    """La condition d'extinction de l'automatisation elle-même, rendue pour l'écran."""
+@pytest.mark.parametrize("mouvement, reveil, telephone, fin_attente, eteint", [
+    ("off", "on", "not_home", True, True),
+    ("on", "on", "not_home", False, True),      # la tablette voit bouger : on attend la fin
+    ("on", "off", "not_home", True, True),
+    ("unknown", "on", "not_home", True, True),
+    ("on", "on", "Travail", False, True),       # une autre zone n'est pas un retour
+    ("on", "on", "home", True, False),          # téléphone revenu : attente finie, rien d'éteint
+])
+def test_depart_du_telephone_et_camera_de_la_tablette(mouvement, reveil, telephone, fin_attente, eteint):
+    """L'automatisation lance le script ; son attente et sa garde, rendues pour l'écran."""
     auto = _automatisation("tab5_push.yaml", "tab5_screen_presence_wifi")
     choix = auto["actions"][1]["repeat"]["sequence"][1]["choose"][1]
     assert choix["conditions"][0]["id"] == "eteindre"
-    gardes = [c["value_template"] for c in choix["conditions"] if "tab5_voit_bouger" in c.get("value_template", "")]
-    assert len(gardes) == 1
-    env = _env(_avec_camera(mouvement, reveil), dict(ECRANS), MAISON_REGLEE)
-    assert _rend(env, gardes[0], repeat={"item": "d_tab5"}) == str(eteint)
+    # Rien n'est décidé ici sur le mouvement : le départ n'arrive qu'une fois.
+    assert "tab5_voit_bouger" not in str(choix)
+    assert choix["sequence"][0]["action"] == "script.turn_on", "sans attendre : un script par écran"
+    assert choix["sequence"][0]["target"] == {"entity_id": "script.tab5_ecran_depart"}
+    script = _paquet("tab5_push.yaml")["script"]["tab5_ecran_depart"]
+    assert script["mode"] == "parallel"
+    attente, garde, _, etat, action = script["sequence"]
+    assert "timeout" not in attente and action["action"] == "light.turn_off"
+    env = _env(_avec_camera(mouvement, reveil), dict(ECRANS),
+               MAISON_REGLEE | {"sensor.tab5_telephone_suivi": telephone})
+    assert _rend(env, attente["wait_template"], appareil="d_tab5") == str(fin_attente)
+    assert _rend(env, garde["value_template"]) == str(eteint)
+    # Relu après l'attente : écran déjà éteint, ou réveil qui sonne, rien à faire.
+    assert "is_state(ecran, 'on')" in etat["value_template"] and "not is_state(reveil, 'on')" in etat["value_template"]
 
 
 @pytest.mark.parametrize("h, attendu", [("03:00", "d_ancien,d_tab5"), ("23:30", "d_7b"), ("12:00", "")])

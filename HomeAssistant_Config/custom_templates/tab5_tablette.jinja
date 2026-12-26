@@ -281,11 +281,12 @@
       « personne » pendant qu'elle voit bouger avec son « Réveil écran » en marche ; il
       n'entre pas pour autant dans 'on' (HA l'allumerait en pleine nuit, ce que la tablette
       évite) : son propre capteur de mouvement, choisi comme capteur de présence, éteint son
-      écran après 15 min mais ne l'allume pas, elle s'en charge. -#}
+      écran après 15 min mais ne l'allume pas, elle s'en charge. « Réveil écran » coupé,
+      elle ne s'en charge plus : HA l'allume, comme avec n'importe quel capteur. -#}
   {%- set ns = namespace(l=[]) -%}
   {%- for d in tab5_ecrans().split(',') | select -%}
     {%- set e = tab5_reglage(d, 'presence') -%}
-    {%- set garde = tab5_voit_bouger(d) == 'oui' if etat == 'off' else e == tab5_entite(d, 'camera_mouvement') -%}
+    {%- set garde = tab5_voit_bouger(d) == 'oui' and (etat == 'off' or e == tab5_entite(d, 'camera_mouvement')) -%}
     {%- if e.startswith('binary_sensor.') and is_state(e, etat) and not garde -%}
       {%- set ns.l = ns.l + [d] -%}
     {%- endif -%}

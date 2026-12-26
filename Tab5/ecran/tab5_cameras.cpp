@@ -254,7 +254,6 @@ bool s_mvt_demande = false;
 bool s_mvt_ecran_connu = false;
 bool s_mvt_ecran_precedent = true;
 bool s_mvt_en_marche = false;
-bool s_mvt_evalue = false;
 uint8_t s_mvt_dernier_score = 0;
 camera_local::DetecteurMouvement s_mvt_detecteur;
 
@@ -1476,7 +1475,6 @@ EtatCameraMouvement cameras_mouvement_tic(bool active, bool sur_batterie, bool e
         s_mvt_demande = false;
         s_mvt_dernier_score = 0;
         s_mvt_en_marche = false;
-        s_mvt_evalue = false;
         // Une analyse finie après l'arrêt : jetée, sinon l'image d'avant la coupure servirait
         // de référence à la remise en marche (faux mouvement).
         camera_charge_prendre_grille(grille);
@@ -1496,7 +1494,6 @@ EtatCameraMouvement cameras_mouvement_tic(bool active, bool sur_batterie, bool e
         const bool avant = s_mvt_detecteur.actif;
         const auto r = s_mvt_detecteur.evaluer(grille, now, cfg);
         s_mvt_dernier_score = r.score_pct;
-        if (!r.masque) s_mvt_evalue = true;
         if (r.actif != avant) {
             ESP_LOGI("tab5.cameras", "mouvement caméra : %s (score %u %%, luma %u)", r.actif ? "détecté" : "fin",
                      static_cast<unsigned>(r.score_pct), static_cast<unsigned>(r.luma_moy));
@@ -1525,7 +1522,7 @@ EtatCameraMouvement cameras_mouvement_tic(bool active, bool sur_batterie, bool e
     }
 
     out.actif = s_mvt_detecteur.actif;
-    out.evalue = s_mvt_evalue;
+    out.evalue = s_mvt_detecteur.sait();
     out.score_pct = s_mvt_dernier_score;
     return out;
 }

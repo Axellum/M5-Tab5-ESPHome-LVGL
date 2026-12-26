@@ -284,6 +284,7 @@ struct ConfigMouvement {
     uint32_t maintien_ms = 15000;   // durée de maintien après le dernier mouvement
     uint32_t masque_ms = 2500;      // délai ignoré après changement de rétroéclairage
     uint8_t luma_min = 12;          // garde obscurité (0..255)
+    uint8_t luma_marge = 4;         // sortie du noir à luma_min + marge (pas de va-et-vient)
     uint8_t saut_global_max = 28;   // saut lumineux global = ré-ancrage sans alerte
 };
 
@@ -300,6 +301,7 @@ struct DetecteurMouvement {
     uint8_t ref[kGrilleN] = {};
     bool initialise = false;
     bool actif = false;
+    bool evalue = false;  // la dernière image comparable a été comparée ; faux dans le noir
     uint32_t dernier_mvt_ms = 0;
     uint32_t ignorer_jusqua_ms = 0;
     bool masque_pose = false;
@@ -308,6 +310,7 @@ struct DetecteurMouvement {
         std::memset(ref, 0, sizeof(ref));
         initialise = false;
         actif = false;
+        evalue = false;
         dernier_mvt_ms = 0;
         ignorer_jusqua_ms = 0;
         masque_pose = false;
@@ -321,6 +324,10 @@ struct DetecteurMouvement {
             masque_pose = true;
         }
     }
+
+    // Vrai : « mouvement » ou « rien ne bouge » peut être dit. Un mouvement encore maintenu
+    // reste dit quand la lumière s'éteint ; après lui, la caméra aveugle ne sait plus.
+    bool sait() const { return evalue || actif; }
 
     bool tic_maintien(uint32_t now_ms, uint32_t maintien_ms) {
         if (actif && (now_ms - dernier_mvt_ms) >= maintien_ms) {
@@ -363,6 +370,7 @@ struct DetecteurMouvement {
                 ref[i] = static_cast<uint8_t>((static_cast<int>(ref[i]) * 3 + grille[i] + 2) / 4);
             }
             res.trop_sombre = true;
+            evalue = false;
             res.actif = tic_maintien(now_ms, cfg.maintien_ms);
             return res;
         }
@@ -377,6 +385,8 @@ struct DetecteurMouvement {
             res.actif = tic_maintien(now_ms, cfg.maintien_ms);
             return res;
         }
+
+        if (moy_cur >= cfg.luma_min + cfg.luma_marge) evalue = true;
 
         int s = cfg.sensibilite;
         if (s < 1) s = 1;
