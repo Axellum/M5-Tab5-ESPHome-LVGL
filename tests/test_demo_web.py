@@ -11,12 +11,14 @@ faut emscripten). Ici, ce qui se vérifie sans eux :
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -137,6 +139,48 @@ def test_sans_archive_pas_de_demo(tmp_path):
 def test_archive_inattendue_refusee(tmp_path):
     with pytest.raises(SystemExit):
         _site(tmp_path, {"tab5.js": b"js", "tab5.wasm": b"\0asm"})
+
+
+def _module(nom: str):
+    spec = importlib.util.spec_from_file_location(nom, REPO / "tools" / "web" / f"{nom}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _bibliotheque(dossier: Path, nom: str) -> SimpleNamespace:
+    (dossier / nom / "include").mkdir(parents=True)
+    (dossier / nom / "library.json").write_text("{}", encoding="utf-8")
+    return SimpleNamespace(name=nom, include_dirs=[dossier / nom / "include"], sources=[])
+
+
+def test_build_decrit_par_esphome_puis_lu_par_construire(tmp_path):
+    """ESPHome 2026.12 : plus de platformio.ini, preparer_build.py écrit demo_web.json."""
+    preparer, construire = _module("preparer_build"), _module("construire")
+    noms = ["lvgl__lvgl", "esphome__noise-c", "esphome__libsodium"]
+    libs = [_bibliotheque(tmp_path, n) for n in noms]
+    options = ["-std=gnu++20", "-DUSE_HOST", '-DLV_CONF_PATH="x/lv_conf.h"']
+    (tmp_path / preparer.DESCRIPTION).write_text(json.dumps(preparer.decrire(options, libs)), encoding="utf-8")
+    assert construire.bibliotheques(tmp_path) == dict(zip(("lvgl", "noise", "sodium"), (tmp_path / n for n in noms)))
+    assert construire.drapeaux_esphome(tmp_path) == [
+        f"-I{tmp_path / 'src'}", "-std=gnu++20", "-DUSE_HOST", "-DLV_CONF_INCLUDE_SIMPLE"]
+    with pytest.raises(SystemExit):
+        preparer.decrire(options, libs[:2])
+
+
+def test_build_d_avant_2026_12_lu_dans_platformio_ini(tmp_path):
+    construire = _module("construire")
+    (tmp_path / "platformio.ini").write_text(
+        "[env:tab5-web]\nbuild_flags =\n    -Isrc\n    -DUSE_HOST\n", encoding="utf-8")
+    (tmp_path / ".pio" / "libdeps" / "tab5-web" / "lvgl").mkdir(parents=True)
+    assert construire.drapeaux_esphome(tmp_path) == [
+        f"-I{tmp_path / 'src'}", "-DUSE_HOST", "-DLV_CONF_INCLUDE_SIMPLE"]
+    assert set(construire.bibliotheques(tmp_path)) == {"lvgl"}
+
+
+def test_une_nouvelle_version_d_esphome_essaie_la_demo():
+    demo = (REPO / ".github" / "workflows" / "demo-web.yml").read_text(encoding="utf-8")
+    assert "- 'tab5-ha-hmi.yaml'" in demo and "- 'tab5-rendu-host.yaml'" in demo
 
 
 def test_la_publication_joint_la_demo_et_le_site_la_prend():
