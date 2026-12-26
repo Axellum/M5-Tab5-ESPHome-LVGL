@@ -107,6 +107,9 @@ def _maison(entites, autres=(), choix="", listes=None):
     env.globals.update(
         integration_entities=lambda domaine: {"meteo_france": mf, "vigie": vigie}.get(domaine, []),
         device_id=appareil,
+        # Une entrée par ville, dont le titre dit le département (le même).
+        config_entry_id=lambda e: appareil(e) if e in mf else None,
+        config_entry_attr=lambda entree, nom: {"domain": "meteo_france", "title": f"{entree} - Région Test (98) - FR"}[nom],
         device_entities=lambda d: [e for e in mf + vigie if d and appareil(e) == d],
     )
     blocs = _paquet("tab5_meteo_sources.yaml")["template"]

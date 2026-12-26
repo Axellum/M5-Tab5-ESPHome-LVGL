@@ -18,6 +18,8 @@ comme le fait un nouvel utilisateur (docs/installation.md, étape 4).
         plus les données de test (donnees_test.yaml → packages/ci_donnees_test.yaml) ;
         avec --optionnels, aussi ceux d'optionnel/ (volet à course simulée) ;
       - custom_templates/ (packages/tab5_calendar.yaml les importe) ;
+      - custom_components/vigie/ : une fausse intégration Vigie qui tombe en panne à la
+        demande (vigie_essai/), chargée seulement si verifier_installation.py l'ajoute ;
       - blueprints/automation/tab5/tab5_emplacements.yaml.
 @ai_instruction Module pur (stdlib) : tests/test_installation_ha.py l'exécute dans un
       dossier temporaire. Les snippets/ ne sont pas copiés : HA ne les charge pas.
@@ -41,6 +43,7 @@ from archive_ha import HA_DIR, fichiers  # noqa: E402
 
 CONFIGURATION = ICI / "configuration.yaml"
 DONNEES_TEST = ICI / "donnees_test.yaml"
+VIGIE_ESSAI = ICI / "vigie_essai"
 BLUEPRINT = HA_DIR / "blueprints" / "automation" / "tab5" / "tab5_emplacements.yaml"
 # Dossier de l'archive qui n'est PAS installé par défaut (à copier dans packages/).
 OPTIONNEL = "tab5_optionnel/"
@@ -91,6 +94,11 @@ def preparer(sortie: Path, optionnels: bool = False) -> list[Path]:
 
     shutil.copyfile(DONNEES_TEST, sortie / "packages" / "ci_donnees_test.yaml")
     ecrits.append(sortie / "packages" / "ci_donnees_test.yaml")
+    vigie = sortie / "custom_components" / "vigie"
+    vigie.mkdir(parents=True)
+    for source in sorted(p for p in VIGIE_ESSAI.iterdir() if p.is_file()):
+        shutil.copyfile(source, vigie / source.name)
+        ecrits.append(vigie / source.name)
     return ecrits
 
 

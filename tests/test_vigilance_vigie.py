@@ -222,7 +222,7 @@ SANS_NIVEAU = {
 @pytest.mark.parametrize("cas", SANS_NIVEAU)
 def test_vigie_repond_sans_niveau_reste_vert(cas):
     """[AI-WARNING] de la macro : ces états peuvent durer des mois, et une alerte « dans le
-    doute » n'a pas de fin. Une vigilance terminée doit quitter l'écran, et la suivante,
+    doute » y reste 24 h. Une vigilance terminée doit quitter l'écran, et la suivante,
     identique, s'y afficher même si la première avait été lue."""
     vigilances, inconnu = SANS_NIVEAU[cas]
     _, v = _maison(vigilances, inconnu=inconnu)
