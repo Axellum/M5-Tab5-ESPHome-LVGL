@@ -6,7 +6,9 @@
 #       08/10/2026, changées au doigt (glisser à gauche ou à droite, en boucle) ou par
 #       leur nom en haut, à côté du titre (celle affichée en couleur d'accent) :
 #         - « Écran » : luminosité (curseur), extinction auto (6 choix), rallumer l'écran
-#           à « Okay Nabu », rallumer l'écran d'une tape (Oui / Non) ;
+#           à « Okay Nabu », rallumer l'écran d'une tape (Oui / Non) ; caméra, détection
+#           de mouvement et réveil de l'écran si le firmware contient la caméra interne
+#           (26/12/2026, reglages_rallumer-camera.yaml) ;
 #         - « Apparence » : thème (précédent / suivant), clair ou sombre (3), nuit du
 #           mode Auto (Oui / Non) et animations (3) côte à côte, langue (une pastille
 #           par langue) ;
@@ -144,15 +146,9 @@ obj:
                       - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_extinction_4, x: 801, y: 241, w: 188, reglage: 0, valeur: 4, label_text: "10 min" } }
                       - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_extinction_5, x: 997, y: 241, w: 188, reglage: 0, valeur: 5, label_text: "30 min" } }
 
-                      # « Okay Nabu » rallume l'écran (« Tab5 Rallumer l'écran à Okay Nabu »).
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 342, w: 1168, icon: "\U000F05CB", label_text: "Rallumer l'écran à « Okay Nabu »" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_okay_nabu_oui, x: 17, y: 382, w: 579, reglage: 1, valeur: 1, label_text: "Oui" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_okay_nabu_non, x: 606, y: 382, w: 579, reglage: 1, valeur: 0, label_text: "Non" } }
-
-                      # Une tape sur la tablette rallume l'écran (« Tab5 Tap-to-Wake », tab5-imu.yaml).
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 483, w: 1168, icon: "\U000F0741", label_text: "Rallumer l'écran d'une tape" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_tape_oui, x: 17, y: 523, w: 579, reglage: 2, valeur: 1, label_text: "Oui" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_tape_non, x: 606, y: 523, w: 579, reglage: 2, valeur: 0, label_text: "Non" } }
+                      # Rallumer l'écran : « Okay Nabu », une tape ; avec la caméra interne
+                      # (`tab5_camera_interne: oui`), ses trois réglages en plus.
+                      - !include reglages_rallumer${ '-camera' if (tab5_camera_interne | default('non') | lower) == 'oui' else '' }.yaml
 
           # ═══════════════════════════════════════════════════════════════════
           # PAGE APPARENCE

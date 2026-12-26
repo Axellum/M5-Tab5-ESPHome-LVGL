@@ -253,6 +253,8 @@ uint32_t s_locale_derniere_ms = 0;
 bool s_mvt_demande = false;
 bool s_mvt_ecran_connu = false;
 bool s_mvt_ecran_precedent = true;
+bool s_mvt_en_marche = false;
+bool s_mvt_evalue = false;
 uint8_t s_mvt_dernier_score = 0;
 camera_local::DetecteurMouvement s_mvt_detecteur;
 
@@ -947,7 +949,8 @@ void image_prete(int cam) {
         attendre(0);
         return;
     }
-    if (cam < 0 || cam >= s_n) {   // retirée de la liste pendant le chargement
+    // Retirée de la liste, ou caméra interne coupée, pendant le chargement.
+    if (cam < 0 || cam >= s_n || (s_cams[cam].locale && !s_locale_apercu_actif)) {
         camera_image_rendre(&img);
         attendre(0);
         return;
@@ -1396,8 +1399,26 @@ void cameras_locale_configurer(void (*image_unique)(), void (*flux_debut)(), voi
 }
 
 void cameras_locale_apercu_actif(bool actif) {
+    const bool change = actif != s_locale_apercu_actif;
     s_locale_apercu_actif = actif;
     locale_synchro_flux();
+    if (!change) return;
+    s_locale_attente_mini = false;
+    // Coupée pendant que le popup la montre : sa dernière image s'efface tout de suite, et la
+    // liste redemandée à HA la retire (ou la remet).
+    const int loc = trouver_locale();
+    if (loc >= 0) {
+        s_cams[loc].hors_ligne_ha = actif ? 0 : static_cast<uint32_t>(tab5_time_source(nullptr));
+        s_cams[loc].du_pose = false;
+        if (!actif) {
+            vue_rendre(s_cams[loc].vue);
+            vue_rendre(s_cams[loc].mini);
+        }
+    }
+    if (visible()) {
+        peindre();
+        demander();
+    }
 }
 
 void cameras_locale_jpeg_recu(const uint8_t* data, size_t n) {
@@ -1447,24 +1468,35 @@ EtatCameraMouvement cameras_mouvement_tic(bool active, bool sur_batterie, bool e
         s_mvt_detecteur.ignorer_pendant(now, kMasqueEcranMs);
     }
 
+    uint8_t grille[camera_local::kGrilleN];
     if (!active || sur_batterie) {
         if (s_mvt_detecteur.initialise || s_mvt_detecteur.actif) {
             s_mvt_detecteur.reinitialiser();
         }
         s_mvt_demande = false;
         s_mvt_dernier_score = 0;
+        s_mvt_en_marche = false;
+        s_mvt_evalue = false;
+        // Une analyse finie après l'arrêt : jetée, sinon l'image d'avant la coupure servirait
+        // de référence à la remise en marche (faux mouvement).
+        camera_charge_prendre_grille(grille);
         return out;
+    }
+    if (!s_mvt_en_marche) {
+        // Mise en marche : l'exposition du capteur se règle, ces images ne comptent pas.
+        s_mvt_en_marche = true;
+        s_mvt_detecteur.ignorer_pendant(now, kMasqueEcranMs);
     }
 
     camera_local::ConfigMouvement cfg{};
     cfg.sensibilite = sensibilite;
     cfg.masque_ms = kMasqueEcranMs;
 
-    uint8_t grille[camera_local::kGrilleN];
     if (camera_charge_prendre_grille(grille)) {
         const bool avant = s_mvt_detecteur.actif;
         const auto r = s_mvt_detecteur.evaluer(grille, now, cfg);
         s_mvt_dernier_score = r.score_pct;
+        if (!r.masque) s_mvt_evalue = true;
         if (r.actif != avant) {
             ESP_LOGI("tab5.cameras", "mouvement caméra : %s (score %u %%, luma %u)", r.actif ? "détecté" : "fin",
                      static_cast<unsigned>(r.score_pct), static_cast<unsigned>(r.luma_moy));
@@ -1493,6 +1525,7 @@ EtatCameraMouvement cameras_mouvement_tic(bool active, bool sur_batterie, bool e
     }
 
     out.actif = s_mvt_detecteur.actif;
+    out.evalue = s_mvt_evalue;
     out.score_pct = s_mvt_dernier_score;
     return out;
 }

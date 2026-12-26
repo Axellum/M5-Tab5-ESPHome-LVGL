@@ -93,6 +93,8 @@ script:
             u.confirm_ha = id(overlay_confirm_ha);
             u.confirm_reboot = id(overlay_confirm_reboot);
             u.page_montree = [](int p) { id(tab5_reglages_page).execute(p); };
+            // Caméra interne, si le firmware la contient (tab5-camera-reglages.yaml).
+            if (u.camera_poser != nullptr) u.camera_poser(u);
             // En dernier : reglages_peindre() ne fait rien tant que popup est nul.
             u.popup = id(reglages_popup);
             reglages_preparer();
@@ -142,6 +144,7 @@ script:
           e.wifi_eco = (int) id(tab5_wifi_eco).active_index().value_or(0);
           e.animations = (int) id(tab5_animations).active_index().value_or(0);
           e.horloge_fond = id(tab5_horloge_fond).state;
+          if (g_reglages_ui.camera_lire != nullptr) g_reglages_ui.camera_lire(e);
           reglages_peindre(e);
 
   # `reglage` : ReglageId (tab5_custom.h) ; `valeur` : index de l'option, 1 / 0 pour
@@ -224,6 +227,11 @@ script:
             }
             case REGLAGE_HORLOGE_FOND:
               if (valeur != 0) id(tab5_horloge_fond).turn_on(); else id(tab5_horloge_fond).turn_off();
+              break;
+            case REGLAGE_CAMERA:
+            case REGLAGE_CAMERA_MOUVEMENT:
+            case REGLAGE_CAMERA_REVEIL:
+              if (g_reglages_ui.camera_choisir != nullptr) g_reglages_ui.camera_choisir(reglage, valeur != 0);
               break;
             default:
               break;

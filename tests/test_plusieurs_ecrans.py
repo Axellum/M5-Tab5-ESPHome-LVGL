@@ -229,7 +229,8 @@ def test_presence_chaque_ecran():
                  "binary_sensor.m5stack_tab5_home_assistant_hmi_alarm_ringing_2"),
     }
     # Chaque écran a sa garde « réveil qui sonne » : la 7B sonne, elle ne s'éteint pas.
-    eteindre = boucle["repeat"]["sequence"][1]["choose"][1]["conditions"][-1]["value_template"]
+    (eteindre,) = [c["value_template"] for c in boucle["repeat"]["sequence"][1]["choose"][1]["conditions"]
+                   if "reveil" in c.get("value_template", "")]
     assert env.from_string(eteindre).render(reveil=vus["d_7b"][1]).strip() == "False"
     assert env.from_string(eteindre).render(reveil=vus["d_tab5"][1]).strip() == "True"
 
@@ -554,6 +555,51 @@ def test_presences_par_ecran():
     env = _regle({})
     assert _rend(env, "{{ tab5_presences('on') }}") == "d_ancien,d_7b,d_tab5"
     assert _rend(env, "{{ tab5_presences('off') }}") == ""
+
+
+def _avec_camera(mouvement, reveil="on"):
+    """La maison, son Tab5 ayant la caméra interne ; personne au salon d'après HA."""
+    modele, nom, entites = MAISON["d_tab5"]
+    camera = {"binary_sensor.tab5_tab5_camera_mouvement": mouvement, "switch.tab5_tab5_camera_reveil_ecran": reveil}
+    return dict(MAISON, d_tab5=(modele, nom, entites | camera))
+
+
+@pytest.mark.parametrize("mouvement, reveil, absents", [
+    ("off", "on", "d_ancien,d_7b,d_tab5"),
+    ("on", "on", "d_ancien,d_7b"),             # la tablette voit bouger : HA n'éteint pas
+    ("on", "off", "d_ancien,d_7b,d_tab5"),     # son réveil d'écran est coupé : HA seul décide
+    ("unknown", "on", "d_ancien,d_7b,d_tab5"),  # caméra coupée : HA seul décide
+])
+def test_camera_de_la_tablette_et_capteur_de_ha_ne_se_contredisent_pas(mouvement, reveil, absents):
+    attributs = dict(ECRANS, **{"sensor.tab5_reglages_ecrans": {"reglages": {}}})
+    env = _env(_avec_camera(mouvement, reveil), attributs, MAISON_REGLEE | {"binary_sensor.salon": "off"})
+    assert _rend(env, "{{ tab5_presences('off') }}") == absents
+    # Jamais « quelqu'un » pour autant : HA allumerait l'écran en pleine nuit.
+    assert _rend(env, "{{ tab5_presences('on') }}") == ""
+
+
+@pytest.mark.parametrize("mouvement, ecrans", [
+    ("on", "d_ancien,d_7b"),            # la tablette allume elle-même le sien
+    ("off", "d_ancien,d_7b,d_tab5"),    # 15 min après le dernier mouvement, HA éteint le sien aussi
+])
+def test_sa_propre_camera_comme_capteur_de_presence(mouvement, ecrans):
+    attributs = dict(ECRANS, **{"sensor.tab5_reglages_ecrans": {"reglages": {}}})
+    env = _env(_avec_camera(mouvement), attributs, MAISON_REGLEE | {
+        "select.tab5_capteur_de_presence": "binary_sensor.tab5_tab5_camera_mouvement"})
+    assert _rend(env, "{{ tab5_presences('%s') }}" % mouvement) == ecrans
+
+
+@pytest.mark.parametrize("mouvement, reveil, eteint", [
+    ("off", "on", True), ("on", "on", False), ("on", "off", True), ("unknown", "on", True)])
+def test_depart_du_telephone_et_camera_de_la_tablette(mouvement, reveil, eteint):
+    """La condition d'extinction de l'automatisation elle-même, rendue pour l'écran."""
+    auto = _automatisation("tab5_push.yaml", "tab5_screen_presence_wifi")
+    choix = auto["actions"][1]["repeat"]["sequence"][1]["choose"][1]
+    assert choix["conditions"][0]["id"] == "eteindre"
+    gardes = [c["value_template"] for c in choix["conditions"] if "tab5_voit_bouger" in c.get("value_template", "")]
+    assert len(gardes) == 1
+    env = _env(_avec_camera(mouvement, reveil), dict(ECRANS), MAISON_REGLEE)
+    assert _rend(env, gardes[0], repeat={"item": "d_tab5"}) == str(eteint)
 
 
 @pytest.mark.parametrize("h, attendu", [("03:00", "d_ancien,d_tab5"), ("23:30", "d_7b"), ("12:00", "")])

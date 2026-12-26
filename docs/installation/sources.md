@@ -49,7 +49,7 @@ What each list does, and what it picks by itself when you touch nothing:
 | Tab5 · public holidays calendar | public holidays in the calendar popup | the only public-holiday calendar (Holiday integration, or its name says so) |
 | Tab5 · school holidays calendar | school holidays in the calendar popup (every event of this calendar) | the only calendar whose name says so (« calendrier scolaire », « vacances scolaires », school…) |
 | Tab5 · phone | screen on when you come home, off when you leave | the only phone of the companion app |
-| Tab5 · presence sensor | screen on at presence, off after 15 min without | nothing |
+| Tab5 · presence sensor | screen on at presence, off after 15 min without; any presence or motion sensor of Home Assistant, Frigate's for instance ([with the tablet's own camera](../notice/cameras.md)) | nothing |
 | Tab5 · night screen off | during the window, the screen goes off after 1 min without a touch (a touch wakes it) and comes back on by itself at the end: a still image all night long wears an LCD panel. « Not set »: never | 00:00-06:00; « Not set » if a presence sensor is chosen (it already turns off the screen of an empty room). A window typed by hand into « Tab5 · memory · night screen off » (`HH:MM-HH:MM`) joins the list |
 | Tab5 · Samsung TV, Tab5 · TV address | app buttons of the TV popup (Samsung Tizen) | the only Samsung Smart TV; the address given by a router tracker when it reports one, otherwise type its IP |
 | Tab5 · chat pipeline | the voice assistant of the screen's « Discu » mode ([the two modes](settings.md#voice-assistant-the-two-modes)) | nothing: the Domo / Discu buttons are then hidden |
@@ -122,7 +122,7 @@ Ce que fait chaque liste, et ce qu'elle choisit seule quand vous ne touchez à r
 | Tab5 · public holidays calendar | jours fériés du popup calendrier | le seul agenda de jours fériés (intégration Jours fériés, ou son nom le dit) |
 | Tab5 · school holidays calendar | vacances scolaires du popup calendrier (tous les événements de cet agenda) | le seul agenda dont le nom le dit (« calendrier scolaire », « vacances scolaires », school…) |
 | Tab5 · phone | écran allumé à votre retour, éteint à votre départ | le seul téléphone de l'application mobile |
-| Tab5 · presence sensor | écran allumé à la présence, éteint après 15 min sans | rien |
+| Tab5 · presence sensor | écran allumé à la présence, éteint après 15 min sans ; tout capteur de présence ou de mouvement de Home Assistant, celui de Frigate par exemple ([avec la caméra de la tablette](../notice/cameras.md)) | rien |
 | Tab5 · night screen off | pendant la plage, l'écran s'éteint après 1 min sans toucher (un toucher le rallume) et se rallume seul à la fin : une image fixe toute la nuit use une dalle LCD. « Not set » : jamais | 00:00-06:00 ; « Not set » si un capteur de présence est choisi (il éteint déjà l'écran d'une pièce vide). Une plage tapée à la main dans « Tab5 · memory · night screen off » (`HH:MM-HH:MM`) rejoint la liste |
 | Tab5 · Samsung TV, Tab5 · TV address | boutons d'applications du popup TV (Samsung Tizen) | la seule TV Samsung Smart TV ; l'adresse donnée par un suivi du routeur s'il la connaît, sinon tapez son IP |
 | Tab5 · chat pipeline | l'assistant vocal du mode « Discu » de l'écran ([les deux modes](settings.md#assistant-vocal--les-deux-modes)) | rien : les boutons Domo / Discu sont alors masqués |

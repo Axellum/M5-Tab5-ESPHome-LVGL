@@ -29,6 +29,8 @@
 #   - Consommation / ISP : `idle_framerate: 0 fps` évite d'encoder en JPEG tant
 #     que personne ne regarde, mais `mipi_csi.cpp` maintient le flux V4L2 actif
 #     en permanence (`capture_task`) pour garder la convergence AE/AWB de l'ISP.
+#   - Interrupteur général « Tab5 Caméra » (26/12/2026), coupé par défaut : ce qui
+#     s'arrête et ce qui continue est écrit dans Tab5/ecran/tab5_camera_interne.h.
 #   - `rtsp_server` (ESPHome 2026.12.2) : son C++ (`rtsp_server.cpp`) passe déjà
 #     par `camera::Camera::instance()`, mais son schéma Python
 #     (`rtsp_server/__init__.py`) exige encore un bloc `esp32_camera:` dans
@@ -51,6 +53,7 @@ mipi_csi:
   reset_pin:
     pi4ioe5v6408: pi4ioe1
     number: 6
+    allow_other_uses: true   # tab5_camera_reset, plus bas
   # Formats SC202CS dans esp_cam_sensor 2.7.0 : 1280x720 (RAW8, défaut Kconfig)
   # ou 1600x1200 (RAW8/RAW10) ou 1600x900 (RAW10). 1280x720 limite la PSRAM
   # (RGB565 : ~1,8 Mio/tampon) et la bande passante CSI/JPEG.
@@ -66,6 +69,34 @@ mipi_csi:
   on_image:
     - lambda: 'cameras_locale_jpeg_recu(image.data, image.length);'
 
+# Interrupteurs « Tab5 Caméra » (général), détection de mouvement et réveil de l'écran :
+# partagés avec le rendu hors tablette.
+packages:
+  tab5_camera_reglages: !include tab5-camera-reglages.yaml
+
+# Capteur tenu en reset dès le démarrage (une sortie gpio pose sa broche à l'état bas) : si
+# « Tab5 Caméra » est coupée, rien ne l'en sort ; sinon `mipi_csi` le relâche à son setup().
+output:
+  - platform: gpio
+    id: tab5_camera_reset
+    pin:
+      pi4ioe5v6408: pi4ioe1
+      number: 6
+      allow_other_uses: true
+
+script:
+  # « Tab5 Caméra » a changé (écran ou HA) : tab5_camera_interne.h. L'aperçu d'abord : son
+  # flux se ferme avant que le capteur s'arrête.
+  - id: tab5_camera_appliquer
+    mode: restart
+    then:
+      - lambda: |-
+          const bool active = id(tab5_camera_active).state;
+          cameras_locale_apercu_actif(active && id(tab5_camera_apercu_local).state);
+          camera_interne::appliquer(active);
+      - delay: 500ms
+      - lambda: 'camera_interne::arret_fini(id(tab5_camera_active).state);'
+
 switch:
   - platform: template
     id: tab5_camera_apercu_local
@@ -75,23 +106,7 @@ switch:
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
     on_state:
-      - lambda: 'cameras_locale_apercu_actif(x);'
-
-  - platform: template
-    id: tab5_camera_mouvement_actif
-    name: "Tab5 Caméra Détection mouvement"
-    icon: mdi:motion-sensor
-    entity_category: config
-    optimistic: true
-    restore_mode: RESTORE_DEFAULT_OFF
-
-  - platform: template
-    id: tab5_camera_reveil_ecran
-    name: "Tab5 Caméra Réveil écran"
-    icon: mdi:monitor-eye
-    entity_category: config
-    optimistic: true
-    restore_mode: RESTORE_DEFAULT_ON
+      - lambda: 'cameras_locale_apercu_actif(x && id(tab5_camera_active).state);'
 
 number:
   - platform: template
@@ -124,7 +139,14 @@ sensor:
     update_interval: never
 
 esphome:
+  includes:
+    - Tab5/ecran/tab5_camera_interne.h
   on_boot:
+    # Interrupteurs restaurés (798), caméra pas encore démarrée (-100, setup_priority LATE) :
+    # coupée, son setup() n'est jamais joué.
+    - priority: 200
+      then:
+        - lambda: 'camera_interne::demarrer(id(tab5_camera_sc2356), id(tab5_camera_active).state);'
     - priority: -100
       then:
         - lambda: |-
@@ -132,21 +154,32 @@ esphome:
                 [] { id(tab5_camera_sc2356).request_image(esphome::camera::WEB_REQUESTER); },
                 [] { id(tab5_camera_sc2356).start_stream(esphome::camera::WEB_REQUESTER); },
                 [] { id(tab5_camera_sc2356).stop_stream(esphome::camera::WEB_REQUESTER); });
-            cameras_locale_apercu_actif(id(tab5_camera_apercu_local).state);
+            cameras_locale_apercu_actif(id(tab5_camera_active).state && id(tab5_camera_apercu_local).state);
 
 interval:
   - interval: 1s
     then:
       - lambda: |-
           if (!id(boot_complete)) return;
+          // Capteur muet ou refusé : l'interrupteur dit la vérité (coupée), sur l'écran et dans
+          // HA. Gardé au redémarrage aussi : à remettre à la main, la caméra ne se relance pas seule.
+          if (id(tab5_camera_active).state && camera_interne::en_panne()) {
+              ESP_LOGE("tab5.camera", "la caméra n'a pas démarré, interrupteur remis sur coupée ; si un nouvel essai échoue, redémarrer la tablette");
+              id(tab5_camera_active).turn_off();
+          }
           const EtatCameraMouvement e = cameras_mouvement_tic(
-              id(tab5_camera_mouvement_actif).state,
+              id(tab5_camera_active).state && id(tab5_camera_mouvement_actif).state,
               economie_sur_batterie(),
               id(backlight).remote_values.is_on(),
               id(tab5_nuit_ecran).state,
               id(tab5_camera_reveil_ecran).state,
               (int) lroundf(id(tab5_camera_sensibilite).state));
-          if (!id(tab5_camera_mouvement).has_state() || id(tab5_camera_mouvement).state != e.actif) {
+          // Détection arrêtée, ou aucune image encore comparée : « inconnu » dans HA, jamais « pas
+          // de mouvement ». Un « off » laisserait croire la pièce vide à une automatisation, qui
+          // éteindrait l'écran.
+          if (!e.evalue) {
+              if (id(tab5_camera_mouvement).has_state()) id(tab5_camera_mouvement).invalidate_state();
+          } else if (!id(tab5_camera_mouvement).has_state() || id(tab5_camera_mouvement).state != e.actif) {
               id(tab5_camera_mouvement).publish_state(e.actif);
           }
           if (!id(tab5_camera_score_mouvement).has_state() ||

@@ -293,5 +293,7 @@ packages:
   tab5_telecommande: !include Tab5/paquets/tab5-telecommande.yaml
   tab5_zones: !include Tab5/paquets/tab5-zones.yaml
   tab5_reglages: !include Tab5/paquets/tab5-reglages.yaml
+  # Réglages de la caméra interne (`-s tab5_camera_interne oui`), sans capteur.
+  tab5_bouchons_camera: !include Tab5/rendu/bouchons-camera${ '' if (tab5_camera_interne | default('non') | lower) == 'oui' else '-absente' }.yaml
   tab5_economie: !include Tab5/paquets/tab5-economie.yaml
   tab5_themes: !include Tab5/paquets/tab5-themes.yaml

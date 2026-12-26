@@ -155,6 +155,7 @@ tab5_dashboard: {{ dict(a, macro=macro, version=v) | tojson }}
   ('tension', 'sensor', '(tab5_tension_batterie|battery_voltage)'), ('en_charge', 'binary_sensor', '(tab5_batterie_en_charge|battery_charging)'),
   ('batterie_detectee', 'binary_sensor', '(tab5_batterie_detectee|battery_detected)'),
   ('securite_chargeur', 'binary_sensor', '(tab5_securite_chargeur|charger_safety)'),
+  ('cam_active', 'switch', 'tab5_camera'),
   ('cam_apercu', 'switch', 'tab5_camera_apercu_local'),
   ('cam_mouvement_actif', 'switch', 'tab5_camera_detection_mouvement'),
   ('cam_reveil_ecran', 'switch', 'tab5_camera_reveil_ecran'),
@@ -863,14 +864,15 @@ views:
             heading_style: subtitle
 {%- endif %}
 {#- Caméra interne optionnelle (tab5-camera-interne.yaml, -s tab5_camera_interne oui). -#}
-{%- if T.cam_apercu or T.cam_mouvement_actif or T.cam_reveil_ecran or T.cam_sensibilite or T.cam_mouvement or T.cam_score %}
+{%- if T.cam_active or T.cam_apercu or T.cam_mouvement_actif or T.cam_reveil_ecran or T.cam_sensibilite or T.cam_mouvement or T.cam_score %}
           - type: heading
             heading: "{{ t('Caméra interne', 'Built-in camera') }}"
             heading_style: subtitle
             icon: mdi:camera-front-variant
-{%- for cle, fr_, en_, icone in [('cam_apercu', 'Aperçu local caméra', 'Local camera preview', 'mdi:cctv'),
+{%- for cle, fr_, en_, icone in [('cam_active', 'Caméra', 'Camera', 'mdi:camera-front-variant'),
                                   ('cam_mouvement_actif', 'Détection de mouvement', 'Motion detection', 'mdi:motion-sensor'),
-                                  ('cam_reveil_ecran', "Réveil de l'écran par caméra", 'Wake screen on motion', 'mdi:monitor-eye')] %}
+                                  ('cam_reveil_ecran', "Réveil de l'écran par caméra", 'Wake screen on motion', 'mdi:monitor-eye'),
+                                  ('cam_apercu', 'Aperçu local caméra', 'Local camera preview', 'mdi:cctv')] %}
 {%- if T[cle] %}
           - type: tile
             entity: {{ T[cle] }}
@@ -907,6 +909,23 @@ views:
             icon: mdi:gauge
             grid_options:
               columns: 6
+{%- endif %}
+{%- if T.cam_active %}
+          - type: markdown
+            text_only: true
+            content: |-
+              {{ t("**Caméra** coupée : aucune image ne sort, ni aperçu, ni Home Assistant, ni mouvement. Pour allumer l'écran quand quelqu'un arrive, au choix : la **détection de la tablette** (ci-dessus), ou un **capteur de Home Assistant**, par exemple celui de Frigate. Avec les deux, Home Assistant n'éteint pas l'écran tant que la tablette voit bouger.", "**Camera** off: no picture leaves the tablet, no preview, no Home Assistant, no motion. To turn the screen on when someone comes, pick one: the **tablet's own detection** (above), or a **Home Assistant sensor**, Frigate's for instance. With both, Home Assistant does not turn the screen off while the tablet sees motion.") }}
+{%- endif %}
+{%- if 'select.tab5_capteur_de_presence' in present %}
+          - type: tile
+            entity: select.tab5_capteur_de_presence
+            name: "{{ t('Capteur de présence', 'Presence sensor') }}"
+            icon: mdi:motion-sensor
+            features:
+              - type: select-options
+                style: dropdown
+            grid_options:
+              columns: 12
 {%- endif %}
 {%- endif %}
 {#- Économie d'énergie (firmware du 06/10/2026) : « Sur batterie » d'après le courant de l'INA226. #}
@@ -3730,5 +3749,17 @@ views:
     'nl': 'Bewegingsscore',
     'es': 'Puntuación de movimiento',
     'it': 'Punteggio movimento',
-    'tr': 'Hareket skoru'}
+    'tr': 'Hareket skoru'},
+  'Caméra': {
+    'de': 'Kamera',
+    'nl': 'Camera',
+    'es': 'Cámara',
+    'it': 'Telecamera',
+    'tr': 'Kamera'},
+  "**Caméra** coupée : aucune image ne sort, ni aperçu, ni Home Assistant, ni mouvement. Pour allumer l'écran quand quelqu'un arrive, au choix : la **détection de la tablette** (ci-dessus), ou un **capteur de Home Assistant**, par exemple celui de Frigate. Avec les deux, Home Assistant n'éteint pas l'écran tant que la tablette voit bouger.": {
+    'de': "**Kamera** aus: Kein Bild verlässt das Tablet, weder Vorschau noch Home Assistant noch Bewegung. Damit der Bildschirm angeht, wenn jemand kommt, zur Wahl: die **Erkennung des Tablets** (oben) oder ein **Sensor von Home Assistant**, zum Beispiel der von Frigate. Mit beiden schaltet Home Assistant den Bildschirm nicht aus, solange das Tablet Bewegung sieht.",
+    'nl': "**Camera** uit: er verlaat geen beeld de tablet, geen voorvertoning, geen Home Assistant, geen beweging. Om het scherm aan te zetten als er iemand komt, naar keuze: de **detectie van de tablet** (hierboven) of een **sensor van Home Assistant**, bijvoorbeeld die van Frigate. Met beide zet Home Assistant het scherm niet uit zolang de tablet beweging ziet.",
+    'es': "**Cámara** apagada: ninguna imagen sale de la tableta, ni vista previa, ni Home Assistant, ni movimiento. Para encender la pantalla cuando llega alguien, a elegir: la **detección de la tableta** (arriba) o un **sensor de Home Assistant**, por ejemplo el de Frigate. Con los dos, Home Assistant no apaga la pantalla mientras la tableta ve movimiento.",
+    'it': "**Telecamera** spenta: nessuna immagine esce dal tablet, né anteprima, né Home Assistant, né movimento. Per accendere lo schermo quando arriva qualcuno, a scelta: il **rilevamento del tablet** (sopra) o un **sensore di Home Assistant**, per esempio quello di Frigate. Con entrambi, Home Assistant non spegne lo schermo finché il tablet vede movimento.",
+    'tr': "**Kamera** kapalı: tabletten hiçbir görüntü çıkmaz; önizleme, Home Assistant ve hareket dahil. Biri geldiğinde ekranı açmak için seçin: **tabletin kendi algılaması** (yukarıda) ya da bir **Home Assistant sensörü**, örneğin Frigate sensörü. İkisi birlikteyken tablet hareket gördüğü sürece Home Assistant ekranı kapatmaz."}
 } -%}
