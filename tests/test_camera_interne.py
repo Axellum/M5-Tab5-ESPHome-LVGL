@@ -77,6 +77,12 @@ def test_detection_arretee_n_est_pas_une_absence():
     """« off » voudrait dire « personne » : une automatisation de HA éteindrait l'écran."""
     cfg = lire("Tab5", "paquets", "tab5-camera-interne.yaml")
     assert "if (id(tab5_camera_mouvement).has_state()) id(tab5_camera_mouvement).invalidate_state();" in cfg
+    assert "if (!e.evalue) {" in cfg
+    tic = _fonction(lire("Tab5", "ecran", "tab5_cameras.cpp"), "EtatCameraMouvement cameras_mouvement_tic(")
+    inactif = tic[tic.index("if (!active || sur_batterie) {"):tic.index("return out;")]
+    # L'image d'avant la coupure est jetée, et les premières d'après ne comptent pas.
+    assert "camera_charge_prendre_grille(grille);" in inactif and "s_mvt_evalue = false;" in inactif
+    assert "s_mvt_detecteur.ignorer_pendant(now, kMasqueEcranMs);" in tic[tic.index("if (!s_mvt_en_marche) {"):]
 
 
 def test_en_tete_de_la_camera_seulement_avec_elle():

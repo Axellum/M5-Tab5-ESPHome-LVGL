@@ -161,13 +161,12 @@ interval:
     then:
       - lambda: |-
           if (!id(boot_complete)) return;
-          // Capteur muet ou refusé : l'interrupteur dit la vérité (coupée), sur l'écran et dans HA.
+          // Capteur muet ou refusé : l'interrupteur dit la vérité (coupée), sur l'écran et dans
+          // HA. Gardé au redémarrage aussi : à remettre à la main, la caméra ne se relance pas seule.
           if (id(tab5_camera_active).state && camera_interne::en_panne()) {
-              ESP_LOGE("tab5.camera", "la caméra n'a pas démarré : redémarrer la tablette avant un nouvel essai");
+              ESP_LOGE("tab5.camera", "la caméra n'a pas démarré, interrupteur remis sur coupée ; si un nouvel essai échoue, redémarrer la tablette");
               id(tab5_camera_active).turn_off();
           }
-          const bool detecte = id(tab5_camera_active).state && id(tab5_camera_mouvement_actif).state &&
-                               !economie_sur_batterie();
           const EtatCameraMouvement e = cameras_mouvement_tic(
               id(tab5_camera_active).state && id(tab5_camera_mouvement_actif).state,
               economie_sur_batterie(),
@@ -175,9 +174,10 @@ interval:
               id(tab5_nuit_ecran).state,
               id(tab5_camera_reveil_ecran).state,
               (int) lroundf(id(tab5_camera_sensibilite).state));
-          // Détection arrêtée : « inconnu » dans HA, jamais « pas de mouvement ». Un « off »
-          // laisserait croire la pièce vide à une automatisation, qui éteindrait l'écran.
-          if (!detecte) {
+          // Détection arrêtée, ou aucune image encore comparée : « inconnu » dans HA, jamais « pas
+          // de mouvement ». Un « off » laisserait croire la pièce vide à une automatisation, qui
+          // éteindrait l'écran.
+          if (!e.evalue) {
               if (id(tab5_camera_mouvement).has_state()) id(tab5_camera_mouvement).invalidate_state();
           } else if (!id(tab5_camera_mouvement).has_state() || id(tab5_camera_mouvement).state != e.actif) {
               id(tab5_camera_mouvement).publish_state(e.actif);

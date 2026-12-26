@@ -41,6 +41,7 @@ inline esphome::mipi_csi::MipiCsiCamera* s_cam = nullptr;   // nul : avant demar
 inline bool s_montee = false;   // setup() joué, ou à jouer par ESPHome au démarrage
 inline bool s_flux = false;     // le flux tourne (ou va démarrer dans setup())
 inline bool s_refus = false;    // le dernier allumage a raté
+inline bool s_arret_refuse = false;   // STREAMOFF refusé : état du capteur inconnu
 inline int s_fd = -1;           // seconde ouverture du périphérique, gardée
 
 // Arrête ou relance le flux du capteur. Faux si le pilote refuse.
@@ -86,7 +87,10 @@ inline void appliquer(bool active) {
         return;
     }
     if (active == s_flux) {
-        if (active) s_cam->enable_loop();
+        // Après un arrêt refusé, le flux est peut-être mort : panne dite, et l'interrupteur
+        // qui revient sur « coupée » retente l'arrêt.
+        if (active && s_arret_refuse) s_refus = true;
+        else if (active) s_cam->enable_loop();
         return;
     }
     if (!active) {
@@ -96,7 +100,8 @@ inline void appliquer(bool active) {
             return;
         }
         // Un arrêt refusé : plus aucune image servie, tout de suite. Sinon arret_fini().
-        if (flux(false)) {
+        s_arret_refuse = !flux(false);
+        if (!s_arret_refuse) {
             s_flux = false;
             ESP_LOGI("tab5.camera", "caméra coupée, capteur en veille");
         } else {
