@@ -47,6 +47,7 @@ class Etat:
         self.domain = entity_id.split(".", 1)[0]
         self.name = self.attributes.get("friendly_name", entity_id)
         self.last_changed = depuis or dt.datetime.fromtimestamp(T0 - 3600, dt.timezone.utc)
+        self.last_updated = self.last_changed  # HA : plus tard si seul un attribut a changé
 
 
 class _Domaine:

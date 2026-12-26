@@ -19,6 +19,8 @@
       d'elle-même, une fuite non. Au-delà, elle est terminée ; sinon une vigilance finie
       resterait à l'écran, et la suivante, identique à une déjà lue, ne s'afficherait pas.
       « Vigilances : … ne répond plus depuis … » (ha:vigilance_muette) prend alors le relais.
+      Lue sur un autre capteur que celui d'aujourd'hui (une autre ville a été choisie), elle
+      n'est pas gardée : elle finit comme si la source répondait.
 
   Sources et ce qui fait une révision :
     maj        update.* à « on »                   latest_version
@@ -62,7 +64,7 @@
         Les mêmes, lues dans HA : format = 'payload' ou 'liste'.
 
   Mémoire rendue (JSON) : suivi {id: {c clé, r révision, d début, f fin (0 = en cours),
-  g gravité, t libellé codé, s source ; vigilance dans le doute : u depuis quand}},
+  g gravité, t libellé codé, s source ; vigilance : e capteur lu ; dans le doute : u depuis quand}},
   lues {id: révision}, historique (30 au plus, le plus récent d'abord : i, r, t, g, s,
   a apparue, l lue, f terminée ; 0 = pas encore ; s depuis le lot 4, déduite de l'id pour
   les entrées d'avant),
@@ -138,13 +140,16 @@
         {%- set change = ajouts | count > 0 -%}
       {%- else -%}
         {%- set c = a.c -%}
-        {%- set change = a.c != p.c -%}
+        {#- `e` : le capteur lu. Le même niveau sur un autre capteur (une autre ville) est une
+            autre alerte, pas celle déjà lue. -#}
+        {%- set change = a.c != p.c or (a.e is string and p.e is string and a.e != p.e) -%}
       {%- endif -%}
       {%- set r = (p.r | int(1)) + (1 if change else 0) -%}
       {%- set d = maintenant if change else (p.d | int(maintenant)) -%}
       {%- set nouvelle = change -%}
     {%- endif -%}
-    {%- set ns.suivi = dict(ns.suivi, **{id: {'c': c, 'r': r, 'd': d, 'f': 0, 'g': a.g, 't': a.t, 's': a.s}}) -%}
+    {%- set ns.suivi = dict(ns.suivi, **{id: dict({'c': c, 'r': r, 'd': d, 'f': 0, 'g': a.g, 't': a.t, 's': a.s},
+                              **({'e': a.e} if a.e is defined else {}))}) -%}
     {%- if nouvelle -%}
       {#- La version d'avant, encore ouverte dans l'historique, est remplacée. -#}
       {%- set h = namespace(l=[]) -%}
@@ -360,10 +365,11 @@
                                                     't': _propre(texte)[:100], 's': 'meteo'}}) -%}
   {%- endif -%}
   {%- set v = states('sensor.tab5_vigilance') -%}
+  {%- set lu = state_attr('sensor.tab5_vigilance', 'capteur') -%}
   {%- if v in ['Jaune', 'Orange', 'Rouge'] -%}
-    {%- set ns.a = dict(ns.a, **{'meteo:vigilance': {
+    {%- set ns.a = dict(ns.a, **{'meteo:vigilance': dict({
           'c': v ~ '|' ~ (state_attr('sensor.tab5_vigilance', 'phenomenes') | default('', true) | string),
-          'g': v, 't': '@vigi:' ~ v, 's': 'vigilance'}}) -%}
+          'g': v, 't': '@vigi:' ~ v, 's': 'vigilance'}, **({'e': lu} if lu is string else {}))}) -%}
   {%- endif -%}
   {#- Source des vigilances muette (« unknown ») depuis TAB5_DOUTE_S : rien d'autre ne le dit
       à l'écran, dont la date et les icônes sont celles d'un jour sans vigilance. « Depuis » :
@@ -374,16 +380,22 @@
   {%- set abonne = states('input_select.tab5_alertes_vigilance') not in ['None', 'Aucune'] -%}
   {%- if v == 'unknown' and abonne and states['sensor.tab5_vigilance'] is not none -%}
     {%- set t = now().timestamp() | int -%}
-    {%- set change = states['sensor.tab5_vigilance'].last_changed.timestamp() | int -%}
+    {#- last_updated : change aussi avec l'attribut `capteur`, d'« unknown » à « unknown ». Une heure
+        notée pour un autre capteur ne vaut pas pour celui-ci. -#}
+    {%- set change = states['sensor.tab5_vigilance'].last_updated.timestamp() | int -%}
     {%- set douteuse = suivi.get('meteo:vigilance') if suivi.get('meteo:vigilance') is mapping else {} -%}
+    {%- set douteuse = {} if douteuse.e is string and lu is string and douteuse.e != lu else douteuse -%}
+    {%- set muette = {} if muette.e is string and lu is string and muette.e != lu else muette -%}
     {%- set dite = muette.get('c', 0) | int(0) if (muette.get('f', 0) | int(0)) == 0 else 0 -%}
     {%- set depuis = [change, douteuse.get('u', 0) | int(0) or change, dite or change] | min -%}
     {%- if t - depuis >= TAB5_DOUTE_S and t - change >= 900 -%}
       {%- set heure = 'le ' ~ (depuis | timestamp_custom('%d/%m')) ~ ' à ' ~ (depuis | timestamp_custom('%H') | int)
                       ~ ' h ' ~ (depuis | timestamp_custom('%M')) -%}
       {%- set nom = state_attr('sensor.tab5_vigilance', 'source') or 'la source' -%}
-      {%- set ns.a = dict(ns.a, **{'ha:vigilance_muette': {'c': depuis, 'g': 'Jaune', 's': 'meteo',
-            't': _propre('Vigilances : ' ~ nom ~ ' ne répond plus depuis ' ~ heure)[:100]}}) -%}
+      {%- set ns.a = dict(ns.a, **{'ha:vigilance_muette': dict({'c': depuis, 'g': 'Jaune', 's': 'meteo',
+            't': 'Vigilances : pas de capteur pour la ville choisie' if nom == 'Météo-France' and lu == ''
+                 else _propre('Vigilances : ' ~ nom ~ ' ne répond plus depuis ' ~ heure)[:100]},
+            **({'e': lu} if lu is string else {}))}) -%}
     {%- endif -%}
   {%- endif -%}
   {#- Réfrigérateurs et congélateurs (packages/tab5_froid.yaml, ADR-0055) : un id par
@@ -400,10 +412,14 @@
   {%- endfor -%}
   {#- Suivies mais plus en cours : source dans le doute, ou entité disparue. -#}
   {%- for i in suivi.keys() | list if i not in ns.a -%}
+    {%- set e = (suivi.get(i) or {}).get('e') -%}
+    {%- set autre_capteur = e is string and lu is string and e != lu -%}
     {%- if i == 'meteo:vigilance' -%}
-      {%- if v not in ['Vert', 'Jaune', 'Orange', 'Rouge'] -%}{%- set ns.inc = ns.inc + [i] -%}{%- endif -%}
+      {#- Lue sur un autre capteur : ce n'est pas celui-ci qui est dans le doute. Sans capteur
+          noté (mémoire d'avant le 25/12/2026, HA qui démarre) : gardée, comme avant. -#}
+      {%- if v not in ['Vert', 'Jaune', 'Orange', 'Rouge'] and not autre_capteur -%}{%- set ns.inc = ns.inc + [i] -%}{%- endif -%}
     {%- elif i == 'ha:vigilance_muette' -%}
-      {%- if abonne and v not in ['Vert', 'Jaune', 'Orange', 'Rouge'] -%}{%- set ns.inc = ns.inc + [i] -%}{%- endif -%}
+      {%- if abonne and v not in ['Vert', 'Jaune', 'Orange', 'Rouge'] and not autre_capteur -%}{%- set ns.inc = ns.inc + [i] -%}{%- endif -%}
     {%- elif i.startswith('froid:') -%}
       {%- if states('sensor.tab5_froid') in ['unavailable', 'unknown'] -%}{%- set ns.inc = ns.inc + [i] -%}{%- endif -%}
     {%- elif '.' in i and ':' not in i -%}
