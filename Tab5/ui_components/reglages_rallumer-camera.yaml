@@ -1,0 +1,36 @@
+# ═══════════════════════════════════════════════════════
+# [AI-CONTEXT] Bas de la page « Écran » des Réglages (reglages_popup.yaml) quand le firmware
+# contient la caméra interne (`tab5_camera_interne: oui`, 26/12/2026) : « Okay Nabu » et la tape
+# côte à côte (17..591 et 611..1185, comme la page Apparence), puis la caméra, la détection
+# de mouvement et le réveil de l'écran (trois groupes de 376, 20 px entre eux). Les deux
+# derniers sont atténués quand ils n'ont pas d'effet (reglages_peindre) ; ils restent
+# réglables. Leurs entités : tab5-camera-reglages.yaml. Sans la caméra : reglages_rallumer.yaml.
+# ═══════════════════════════════════════════════════════
+obj:
+  align: TOP_LEFT
+  x: 0
+  y: 0
+  width: 100%
+  height: 100%
+  scrollable: false
+  clickable: false
+  styles: style_invisible
+  widgets:
+    # « Okay Nabu » (« Tab5 Rallumer l'écran à Okay Nabu ») et une tape (« Tab5 Tap-to-Wake »).
+    - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 342, w: 574, icon: "\U000F05CB", label_text: "Rallumer l'écran à « Okay Nabu »" } }
+    - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_okay_nabu_oui, x: 17, y: 382, w: 282, reglage: 1, valeur: 1, label_text: "Oui" } }
+    - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_okay_nabu_non, x: 309, y: 382, w: 282, reglage: 1, valeur: 0, label_text: "Non" } }
+    - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 611, y: 342, w: 574, icon: "\U000F0741", label_text: "Rallumer l'écran d'une tape" } }
+    - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_tape_oui, x: 611, y: 382, w: 282, reglage: 2, valeur: 1, label_text: "Oui" } }
+    - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_tape_non, x: 903, y: 382, w: 282, reglage: 2, valeur: 0, label_text: "Non" } }
+
+    # Caméra interne : l'interrupteur général, puis ce qui en dépend.
+    - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 483, w: 376, icon: "\U000F07AE", label_text: "Caméra" } }
+    - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_camera_oui, x: 17, y: 523, w: 183, reglage: 14, valeur: 1, label_text: "Oui" } }
+    - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_camera_non, x: 210, y: 523, w: 183, reglage: 14, valeur: 0, label_text: "Non" } }
+    - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 413, y: 483, w: 376, icon: "\U000F0D91", label_text: "Détection de mouvement" } }
+    - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_camera_mouvement_oui, x: 413, y: 523, w: 183, reglage: 15, valeur: 1, label_text: "Oui" } }
+    - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_camera_mouvement_non, x: 606, y: 523, w: 183, reglage: 15, valeur: 0, label_text: "Non" } }
+    - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 809, y: 483, w: 376, icon: "\U000F0379", label_text: "Réveil de l'écran" } }
+    - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_camera_reveil_oui, x: 809, y: 523, w: 183, reglage: 16, valeur: 1, label_text: "Oui" } }
+    - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_camera_reveil_non, x: 1002, y: 523, w: 183, reglage: 16, valeur: 0, label_text: "Non" } }

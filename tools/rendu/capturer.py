@@ -348,7 +348,7 @@ def ecrans_a_capturer(carte: str = "tab5", seulement: set[str] | None = None, sa
     jeux (ADR-0065, jeux_compiles) n'a ni Arcade ni console."""
     jeux = jeux_compiles(carte)
     return [e for e in ECRANS
-            if (seulement is None or e.nom in seulement)
+            if (not e.a_la_demande if seulement is None else e.nom in seulement)
             and not ((sans_jeux or not jeux) and e.nom.startswith("jeu-"))
             and (jeux or e.nom != "arcade")]
 

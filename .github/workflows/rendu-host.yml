@@ -39,6 +39,9 @@ on:
       seulement:
         description: "Mise au point : ces écrans seulement (noms de tools/rendu/ecrans.py, séparés par des espaces), sans les scènes"
         default: ""
+      camera:
+        description: "« oui » : firmware avec la caméra interne du Tab5 (écrans « reglages » et « reglages-camera »)"
+        default: "non"
   push:
     branches: [main]
     # Même liste que pull_request, plus bas. Sans elle, un merge de doc seule relançait
@@ -117,8 +120,9 @@ jobs:
         # Le fuseau d'une horloge `host` est celui de la compilation (le runner est en UTC).
         env:
           TZ: Europe/Paris
+          CAMERA: ${{ inputs.camera || 'non' }}
         run: |
-          esphome compile tab5-rendu-host.yaml
+          esphome -s tab5_camera_interne "$CAMERA" compile tab5-rendu-host.yaml
           prog=$(find .esphome/build/tab5-rendu -name program -type f | head -n 1)
           echo "Programme : $prog ($(du -h "$prog" | cut -f1))" >> "$GITHUB_STEP_SUMMARY"
           mkdir -p rendu-programme

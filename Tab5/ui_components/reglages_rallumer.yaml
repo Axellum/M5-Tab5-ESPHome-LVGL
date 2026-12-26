@@ -1,0 +1,25 @@
+# ═══════════════════════════════════════════════════════
+# [AI-CONTEXT] Bas de la page « Écran » des Réglages (reglages_popup.yaml) : rallumer l'écran
+# à « Okay Nabu » et d'une tape, une rangée chacun. Firmware sans caméra interne ; avec elle,
+# reglages_rallumer-camera.yaml prend sa place (substitution `tab5_camera_interne`). Le
+# conteneur couvre la carte sans prendre le doigt : mêmes x et y que le reste de la page.
+# ═══════════════════════════════════════════════════════
+obj:
+  align: TOP_LEFT
+  x: 0
+  y: 0
+  width: 100%
+  height: 100%
+  scrollable: false
+  clickable: false
+  styles: style_invisible
+  widgets:
+    # « Okay Nabu » rallume l'écran (« Tab5 Rallumer l'écran à Okay Nabu »).
+    - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 342, w: 1168, icon: "\U000F05CB", label_text: "Rallumer l'écran à « Okay Nabu »" } }
+    - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_okay_nabu_oui, x: 17, y: 382, w: 579, reglage: 1, valeur: 1, label_text: "Oui" } }
+    - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_okay_nabu_non, x: 606, y: 382, w: 579, reglage: 1, valeur: 0, label_text: "Non" } }
+
+    # Une tape sur la tablette rallume l'écran (« Tab5 Tap-to-Wake », tab5-imu.yaml).
+    - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 483, w: 1168, icon: "\U000F0741", label_text: "Rallumer l'écran d'une tape" } }
+    - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_tape_oui, x: 17, y: 523, w: 579, reglage: 2, valeur: 1, label_text: "Oui" } }
+    - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_tape_non, x: 606, y: 523, w: 579, reglage: 2, valeur: 0, label_text: "Non" } }

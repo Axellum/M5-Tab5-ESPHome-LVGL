@@ -8,9 +8,12 @@
 static const uint8_t kI18nLangCount = 7;
 static const char* const kI18nLangNames[] = {"Français", "English", "Deutsch", "Nederlands", "Español", "Italiano", "Türkçe"};
 static const char* const kI18nLangCodes[] = {"fr", "en", "de", "nl", "es", "it", "tr"};
-static const uint16_t kI18nKeyCount = 1413;
+static const uint16_t kI18nKeyCount = 1416;
 
 static const char* const kI18nCtx[] = {
+    "",
+    "",
+    "",
     "",
     "",
     "",
@@ -1718,6 +1721,7 @@ static const char* const kI18nKeys[] = {
     "Calibre à plat AVANT de jouer : le nudge mesure l'écart avec cette référence,\npas l'inclinaison absolue. Poser la tablette, puis appuyer.",
     "Calibrer à plat",
     "Calme",
+    "Caméra",
     "Caméras",
     "Capsule",
     "Capteur",
@@ -1864,6 +1868,7 @@ static const char* const kI18nKeys[] = {
     "Désactivés — l'inclinaison est ignorée",
     "Détails",
     "Détection BMI270",
+    "Détection de mouvement",
     "Détecté",
     "Déverrouillées",
     "EFFACER LES STATISTIQUES",
@@ -2425,6 +2430,7 @@ static const char* const kI18nKeys[] = {
     "Réunissez les 6 parts de camembert, puis rejoignez le centre pour la question finale.\n\nLancez le dé avec le bouton, ou secouez la tablette.\nTouchez ensuite l'une des cases surlignées : vous choisissez votre direction,\nmais jamais de demi-tour en cours de déplacement.\n\nBonne réponse : vous rejouez.   Mauvaise réponse : au suivant.\n\nLes 6 grandes cases cerclées de blanc sont les QG de catégorie :\nelles seules rapportent une part de camembert.\nUne case violette à point blanc = Rejouer, relancez immédiatement le dé.\nLe centre sans les 6 parts = question de la catégorie de votre choix.\nLe centre avec les 6 parts = finale : l'équipe suivante choisit la catégorie,\net une bonne réponse remporte la partie.",
     "Réveil",
     "Réveil actif",
+    "Réveil de l'écran",
     "Réveil éteint",
     "Réveiller",
     "SECOUSSE = LANCER LE DÉ",
@@ -3135,6 +3141,7 @@ static const char* const kI18n_en[] = {
     "Calibrate flat BEFORE playing: the nudge is measured from this reference,\nnot from the absolute tilt. Lay the tablet flat, then tap.",  // "Calibre à plat AVANT de jouer : le nudge mesure l'écart avec cette référence,\npas l'inclinaison absolue. Poser la tablette, puis appuyer."
     "Calibrate flat",  // "Calibrer à plat"
     "Calm",  // "Calme"
+    "Camera",  // "Caméra"
     "Cameras",  // "Caméras"
     "Capsule",  // "Capsule"
     "Sensor",  // "Capteur"
@@ -3281,6 +3288,7 @@ static const char* const kI18n_en[] = {
     "Off — tilt is ignored",  // "Désactivés — l'inclinaison est ignorée"
     "Details",  // "Détails"
     "BMI270 detection",  // "Détection BMI270"
+    "Motion detection",  // "Détection de mouvement"
     "Detected",  // "Détecté"
     "Unlocked",  // "Déverrouillées"
     "CLEAR STATISTICS",  // "EFFACER LES STATISTIQUES"
@@ -3842,6 +3850,7 @@ static const char* const kI18n_en[] = {
     "Collect all 6 wedges, then reach the hub for the final question.\n\nRoll the die with the button, or shake the tablet.\nThen tap one of the highlighted spaces: you choose your direction,\nbut you can never turn back mid-move.\n\nCorrect answer: you roll again.   Wrong answer: next team.\n\nThe 6 large white-ringed spaces are the category headquarters:\nonly they award a wedge.\nA purple space with a white dot = Roll Again, roll the die right away.\nThe hub without all 6 wedges = a question in the category of your choice.\nThe hub with all 6 wedges = final: the next team picks the category,\nand a correct answer wins the game.",  // "Réunissez les 6 parts de camembert, puis rejoignez le centre pour la question finale.\n\nLancez le dé avec le bouton, ou secouez la tablette.\nTouchez ensuite l'une des cases surlignées : vous choisissez votre direction,\nmais jamais de demi-tour en cours de déplacement.\n\nBonne réponse : vous rejouez.   Mauvaise réponse : au suivant.\n\nLes 6 grandes cases cerclées de blanc sont les QG de catégorie :\nelles seules rapportent une part de camembert.\nUne case violette à point blanc = Rejouer, relancez immédiatement le dé.\nLe centre sans les 6 parts = question de la catégorie de votre choix.\nLe centre avec les 6 parts = finale : l'équipe suivante choisit la catégorie,\net une bonne réponse remporte la partie."
     "Alarm",  // "Réveil"
     "Alarm on",  // "Réveil actif"
+    "Wake the screen",  // "Réveil de l'écran"
     "Alarm off",  // "Réveil éteint"
     "Wake up",  // "Réveiller"
     "SHAKE = ROLL THE DIE",  // "SECOUSSE = LANCER LE DÉ"
@@ -4552,6 +4561,7 @@ static const char* const kI18n_de[] = {
     "VOR dem Spiel flach kalibrieren: Der Nudge misst die Abweichung davon,\nnicht die absolute Neigung. Tablet hinlegen, dann tippen.",  // "Calibre à plat AVANT de jouer : le nudge mesure l'écart avec cette référence,\npas l'inclinaison absolue. Poser la tablette, puis appuyer."
     "Flach kalibrieren",  // "Calibrer à plat"
     "Ruhig",  // "Calme"
+    "Kamera",  // "Caméra"
     "Kameras",  // "Caméras"
     "Kapsel",  // "Capsule"
     "Sensor",  // "Capteur"
@@ -4698,6 +4708,7 @@ static const char* const kI18n_de[] = {
     "Aus — Neigung wird ignoriert",  // "Désactivés — l'inclinaison est ignorée"
     "Details",  // "Détails"
     "BMI270-Erkennung",  // "Détection BMI270"
+    "Bewegungserkennung",  // "Détection de mouvement"
     "Erkannt",  // "Détecté"
     "Entriegelt",  // "Déverrouillées"
     "STATISTIK LÖSCHEN",  // "EFFACER LES STATISTIQUES"
@@ -5259,6 +5270,7 @@ static const char* const kI18n_de[] = {
     "Alle 6 Wissensecken sammeln, dann zur Finalfrage in die Mitte ziehen.\n\nWürfeln per Knopf oder durch Schütteln des Tablets.\nDann ein markiertes Feld antippen: Die Richtung ist frei wählbar,\naber während des Zugs wird nie umgekehrt.\n\nRichtige Antwort: nochmal würfeln.   Falsche Antwort: nächstes Team.\n\nDie 6 großen, weiß umrandeten Felder sind die Kategorie-Hauptfelder:\nnur sie bringen eine Wissensecke.\nEin lila Feld mit weißem Punkt = Nochmal: sofort erneut würfeln.\nDie Mitte ohne alle 6 Ecken = Frage aus einer Kategorie nach Wahl.\nDie Mitte mit allen 6 Ecken = Finale: Das nächste Team wählt die Kategorie,\nund eine richtige Antwort gewinnt das Spiel.",  // "Réunissez les 6 parts de camembert, puis rejoignez le centre pour la question finale.\n\nLancez le dé avec le bouton, ou secouez la tablette.\nTouchez ensuite l'une des cases surlignées : vous choisissez votre direction,\nmais jamais de demi-tour en cours de déplacement.\n\nBonne réponse : vous rejouez.   Mauvaise réponse : au suivant.\n\nLes 6 grandes cases cerclées de blanc sont les QG de catégorie :\nelles seules rapportent une part de camembert.\nUne case violette à point blanc = Rejouer, relancez immédiatement le dé.\nLe centre sans les 6 parts = question de la catégorie de votre choix.\nLe centre avec les 6 parts = finale : l'équipe suivante choisit la catégorie,\net une bonne réponse remporte la partie."
     "Wecker",  // "Réveil"
     "Wecker an",  // "Réveil actif"
+    "Bildschirm wecken",  // "Réveil de l'écran"
     "Wecker aus",  // "Réveil éteint"
     "Aufwecken",  // "Réveiller"
     "SCHÜTTELN = WÜRFELN",  // "SECOUSSE = LANCER LE DÉ"
@@ -5969,6 +5981,7 @@ static const char* const kI18n_nl[] = {
     "Kalibreer plat VOOR je speelt: de nudge meet vanaf deze referentie,\nniet vanaf de absolute helling. Leg de tablet plat en tik.",  // "Calibre à plat AVANT de jouer : le nudge mesure l'écart avec cette référence,\npas l'inclinaison absolue. Poser la tablette, puis appuyer."
     "Plat kalibreren",  // "Calibrer à plat"
     "Kalm",  // "Calme"
+    "Camera",  // "Caméra"
     "Camera's",  // "Caméras"
     "Capsule",  // "Capsule"
     "Sensor",  // "Capteur"
@@ -6115,6 +6128,7 @@ static const char* const kI18n_nl[] = {
     "Uit — kantelen wordt genegeerd",  // "Désactivés — l'inclinaison est ignorée"
     "Details",  // "Détails"
     "BMI270-detectie",  // "Détection BMI270"
+    "Bewegingsdetectie",  // "Détection de mouvement"
     "Gedetecteerd",  // "Détecté"
     "Ontgrendeld",  // "Déverrouillées"
     "STATISTIEKEN WISSEN",  // "EFFACER LES STATISTIQUES"
@@ -6676,6 +6690,7 @@ static const char* const kI18n_nl[] = {
     "Verzamel alle 6 partjes en ga dan naar het midden voor de slotvraag.\n\nGooi de dobbelsteen met de knop, of schud de tablet.\nTik dan op een van de gemarkeerde vakken: je kiest zelf je richting,\nmaar tijdens een zet mag je nooit omkeren.\n\nGoed antwoord: je gooit opnieuw.   Fout antwoord: volgende team.\n\nDe 6 grote wit omrande vakken zijn de hoofdvakken per categorie:\nalleen die leveren een partje op.\nEen paars vak met witte stip = Nog eens, gooi meteen opnieuw.\nHet midden zonder de 6 partjes = vraag uit een categorie naar keuze.\nHet midden met alle 6 partjes = finale: het volgende team kiest de categorie,\nen een goed antwoord wint het spel.",  // "Réunissez les 6 parts de camembert, puis rejoignez le centre pour la question finale.\n\nLancez le dé avec le bouton, ou secouez la tablette.\nTouchez ensuite l'une des cases surlignées : vous choisissez votre direction,\nmais jamais de demi-tour en cours de déplacement.\n\nBonne réponse : vous rejouez.   Mauvaise réponse : au suivant.\n\nLes 6 grandes cases cerclées de blanc sont les QG de catégorie :\nelles seules rapportent une part de camembert.\nUne case violette à point blanc = Rejouer, relancez immédiatement le dé.\nLe centre sans les 6 parts = question de la catégorie de votre choix.\nLe centre avec les 6 parts = finale : l'équipe suivante choisit la catégorie,\net une bonne réponse remporte la partie."
     "Wekker",  // "Réveil"
     "Wekker aan",  // "Réveil actif"
+    "Scherm wekken",  // "Réveil de l'écran"
     "Wekker uit",  // "Réveil éteint"
     "Wekken",  // "Réveiller"
     "SCHUDDEN = DOBBELEN",  // "SECOUSSE = LANCER LE DÉ"
@@ -7386,6 +7401,7 @@ static const char* const kI18n_es[] = {
     "Calibra en plano ANTES de jugar: el nudge se mide desde esta referencia,\nno desde la inclinación absoluta. Apoya la tableta y toca.",  // "Calibre à plat AVANT de jouer : le nudge mesure l'écart avec cette référence,\npas l'inclinaison absolue. Poser la tablette, puis appuyer."
     "Calibrar en plano",  // "Calibrer à plat"
     "Calma",  // "Calme"
+    "Cámara",  // "Caméra"
     "Cámaras",  // "Caméras"
     "Cápsula",  // "Capsule"
     "Sensor",  // "Capteur"
@@ -7532,6 +7548,7 @@ static const char* const kI18n_es[] = {
     "Desactivados — se ignora la inclinación",  // "Désactivés — l'inclinaison est ignorée"
     "Detalles",  // "Détails"
     "Detección BMI270",  // "Détection BMI270"
+    "Detección de movimiento",  // "Détection de mouvement"
     "Detectado",  // "Détecté"
     "Desbloqueadas",  // "Déverrouillées"
     "BORRAR ESTADÍSTICAS",  // "EFFACER LES STATISTIQUES"
@@ -8093,6 +8110,7 @@ static const char* const kI18n_es[] = {
     "Reúne los 6 quesitos y luego ve al centro para la pregunta final.\n\nTira el dado con el botón o sacude la tableta.\nDespués toca una de las casillas resaltadas: tú eliges la dirección,\npero nunca puedes dar media vuelta durante el movimiento.\n\nAcierto: vuelves a tirar.   Fallo: turno del siguiente.\n\nLas 6 casillas grandes con borde blanco son las sedes de categoría:\nsolo ellas dan un quesito.\nCasilla violeta con punto blanco = Otra tirada: tira el dado de nuevo.\nEl centro sin los 6 quesitos = pregunta de la categoría que elijas.\nEl centro con los 6 quesitos = final: el equipo siguiente elige la categoría,\ny una respuesta correcta gana la partida.",  // "Réunissez les 6 parts de camembert, puis rejoignez le centre pour la question finale.\n\nLancez le dé avec le bouton, ou secouez la tablette.\nTouchez ensuite l'une des cases surlignées : vous choisissez votre direction,\nmais jamais de demi-tour en cours de déplacement.\n\nBonne réponse : vous rejouez.   Mauvaise réponse : au suivant.\n\nLes 6 grandes cases cerclées de blanc sont les QG de catégorie :\nelles seules rapportent une part de camembert.\nUne case violette à point blanc = Rejouer, relancez immédiatement le dé.\nLe centre sans les 6 parts = question de la catégorie de votre choix.\nLe centre avec les 6 parts = finale : l'équipe suivante choisit la catégorie,\net une bonne réponse remporte la partie."
     "Alarma",  // "Réveil"
     "Alarma activa",  // "Réveil actif"
+    "Encender la pantalla",  // "Réveil de l'écran"
     "Alarma apagada",  // "Réveil éteint"
     "Despertar",  // "Réveiller"
     "SACUDIR = TIRAR EL DADO",  // "SECOUSSE = LANCER LE DÉ"
@@ -8803,6 +8821,7 @@ static const char* const kI18n_it[] = {
     "Calibra in piano PRIMA di giocare: il nudge si misura da questo riferimento,\nnon dall'inclinazione assoluta. Appoggia il tablet, poi tocca.",  // "Calibre à plat AVANT de jouer : le nudge mesure l'écart avec cette référence,\npas l'inclinaison absolue. Poser la tablette, puis appuyer."
     "Calibra in piano",  // "Calibrer à plat"
     "Calma",  // "Calme"
+    "Telecamera",  // "Caméra"
     "Telecamere",  // "Caméras"
     "Capsula",  // "Capsule"
     "Sensore",  // "Capteur"
@@ -8949,6 +8968,7 @@ static const char* const kI18n_it[] = {
     "Disattivati — l'inclinazione è ignorata",  // "Désactivés — l'inclinaison est ignorée"
     "Dettagli",  // "Détails"
     "Rilevamento BMI270",  // "Détection BMI270"
+    "Rilevamento movimento",  // "Détection de mouvement"
     "Rilevato",  // "Détecté"
     "Sbloccate",  // "Déverrouillées"
     "CANCELLA LE STATISTICHE",  // "EFFACER LES STATISTIQUES"
@@ -9510,6 +9530,7 @@ static const char* const kI18n_it[] = {
     "Raccogli i 6 spicchi, poi raggiungi il centro per la domanda finale.\n\nTira il dado con il pulsante, o scuoti il tablet.\nPoi tocca una delle caselle evidenziate: scegli tu la direzione,\nma senza mai tornare indietro durante lo spostamento.\n\nRisposta esatta: tiri ancora.   Risposta sbagliata: passi la mano.\n\nLe 6 grandi caselle cerchiate di bianco sono le sedi di categoria:\nsolo loro fanno vincere uno spicchio.\nUna casella viola con un punto bianco = Tira ancora, ritira subito il dado.\nIl centro senza i 6 spicchi = domanda della categoria che preferisci.\nIl centro con i 6 spicchi = finale: la squadra successiva sceglie la categoria,\ne una risposta esatta vince la partita.",  // "Réunissez les 6 parts de camembert, puis rejoignez le centre pour la question finale.\n\nLancez le dé avec le bouton, ou secouez la tablette.\nTouchez ensuite l'une des cases surlignées : vous choisissez votre direction,\nmais jamais de demi-tour en cours de déplacement.\n\nBonne réponse : vous rejouez.   Mauvaise réponse : au suivant.\n\nLes 6 grandes cases cerclées de blanc sont les QG de catégorie :\nelles seules rapportent une part de camembert.\nUne case violette à point blanc = Rejouer, relancez immédiatement le dé.\nLe centre sans les 6 parts = question de la catégorie de votre choix.\nLe centre avec les 6 parts = finale : l'équipe suivante choisit la catégorie,\net une bonne réponse remporte la partie."
     "Sveglia",  // "Réveil"
     "Sveglia attiva",  // "Réveil actif"
+    "Riaccendi lo schermo",  // "Réveil de l'écran"
     "Sveglia spenta",  // "Réveil éteint"
     "Risveglia",  // "Réveiller"
     "SCOSSA = TIRA IL DADO",  // "SECOUSSE = LANCER LE DÉ"
@@ -10220,6 +10241,7 @@ static const char* const kI18n_tr[] = {
     "Oynamadan ÖNCE düz kalibre et: dürtme bu referanstan ölçülür,\nmutlak eğimden değil. Tableti yatır, sonra dokun.",  // "Calibre à plat AVANT de jouer : le nudge mesure l'écart avec cette référence,\npas l'inclinaison absolue. Poser la tablette, puis appuyer."
     "Düz kalibre et",  // "Calibrer à plat"
     "Sakin",  // "Calme"
+    "Kamera",  // "Caméra"
     "Kameralar",  // "Caméras"
     "Kapsül",  // "Capsule"
     "Sensör",  // "Capteur"
@@ -10366,6 +10388,7 @@ static const char* const kI18n_tr[] = {
     "Kapalı — eğim yok sayılır",  // "Désactivés — l'inclinaison est ignorée"
     "Ayrıntılar",  // "Détails"
     "BMI270 algılama",  // "Détection BMI270"
+    "Hareket algılama",  // "Détection de mouvement"
     "Algılandı",  // "Détecté"
     "Kilitsiz",  // "Déverrouillées"
     "İSTATİSTİKLERİ SİL",  // "EFFACER LES STATISTIQUES"
@@ -10927,6 +10950,7 @@ static const char* const kI18n_tr[] = {
     "6 dilimi topla, sonra final sorusu için merkeze ulaş.\n\nZarı düğmeyle at ya da tableti salla.\nSonra vurgulanan karelerden birine dokun: yönü sen seçersin,\nama hareket sırasında asla geri dönemezsin.\n\nDoğru yanıt: tekrar atarsın.   Yanlış yanıt: sıra sonrakinde.\n\nBeyaz halkalı 6 büyük kare kategori merkezleridir:\nyalnız bunlar dilim kazandırır.\nBeyaz noktalı mor kare = Tekrar at, zarı hemen yeniden at.\n6 dilim yokken merkez = istediğin kategoriden soru.\n6 dilimle merkez = final: sıradaki takım kategoriyi seçer,\nve doğru yanıt oyunu kazandırır.",  // "Réunissez les 6 parts de camembert, puis rejoignez le centre pour la question finale.\n\nLancez le dé avec le bouton, ou secouez la tablette.\nTouchez ensuite l'une des cases surlignées : vous choisissez votre direction,\nmais jamais de demi-tour en cours de déplacement.\n\nBonne réponse : vous rejouez.   Mauvaise réponse : au suivant.\n\nLes 6 grandes cases cerclées de blanc sont les QG de catégorie :\nelles seules rapportent une part de camembert.\nUne case violette à point blanc = Rejouer, relancez immédiatement le dé.\nLe centre sans les 6 parts = question de la catégorie de votre choix.\nLe centre avec les 6 parts = finale : l'équipe suivante choisit la catégorie,\net une bonne réponse remporte la partie."
     "Alarm",  // "Réveil"
     "Alarm açık",  // "Réveil actif"
+    "Ekranı uyandır",  // "Réveil de l'écran"
     "Alarm kapalı",  // "Réveil éteint"
     "Uyandır",  // "Réveiller"
     "SALLAMA = ZAR AT",  // "SECOUSSE = LANCER LE DÉ"

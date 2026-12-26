@@ -60,6 +60,8 @@ APPUIS_LONGS = {
 
 # Fenêtres du rendu que la notice ne montre pas, exprès.
 NON_MONTREES = {
+    # Caméra interne (26/12/2026) : seulement dans un firmware compilé avec elle.
+    "reglages-camera": "page Écran des Réglages avec la caméra interne, absente des binaires publiés",
     # Page « Normale » du popup Météo (ADR-0087, 29/11/2026) : pas encore décrite dans weather.md ;
     # à faire une fois le rendu validé par Axel (images à tirer du rendu de la PR), puis retirer ces lignes.
     "meteo-normale": "page Normale du popup Météo ; à décrire, image à tirer du rendu",

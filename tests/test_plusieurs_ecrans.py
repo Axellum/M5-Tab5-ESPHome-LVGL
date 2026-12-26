@@ -556,6 +556,37 @@ def test_presences_par_ecran():
     assert _rend(env, "{{ tab5_presences('off') }}") == ""
 
 
+def _avec_camera(mouvement, reveil="on"):
+    """La maison, son Tab5 ayant la caméra interne ; personne au salon d'après HA."""
+    modele, nom, entites = MAISON["d_tab5"]
+    camera = {"binary_sensor.tab5_tab5_camera_mouvement": mouvement, "switch.tab5_tab5_camera_reveil_ecran": reveil}
+    return dict(MAISON, d_tab5=(modele, nom, entites | camera))
+
+
+@pytest.mark.parametrize("mouvement, reveil, absents", [
+    ("off", "on", "d_ancien,d_7b,d_tab5"),
+    ("on", "on", "d_ancien,d_7b"),             # la tablette voit bouger : HA n'éteint pas
+    ("on", "off", "d_ancien,d_7b,d_tab5"),     # son réveil d'écran est coupé : HA seul décide
+    ("unknown", "on", "d_ancien,d_7b,d_tab5"),  # caméra coupée : HA seul décide
+])
+def test_camera_de_la_tablette_et_capteur_de_ha_ne_se_contredisent_pas(mouvement, reveil, absents):
+    attributs = dict(ECRANS, **{"sensor.tab5_reglages_ecrans": {"reglages": {}}})
+    env = _env(_avec_camera(mouvement, reveil), attributs, MAISON_REGLEE | {"binary_sensor.salon": "off"})
+    assert _rend(env, "{{ tab5_presences('off') }}") == absents
+    # Jamais « quelqu'un » pour autant : HA allumerait l'écran en pleine nuit.
+    assert _rend(env, "{{ tab5_presences('on') }}") == ""
+
+
+@pytest.mark.parametrize("mouvement", ["on", "off"])
+def test_sa_propre_camera_comme_capteur_de_presence(mouvement):
+    """Choisie pour toute la maison : ignorée pour l'écran qui la porte (il se gère seul),
+    valable pour les autres."""
+    attributs = dict(ECRANS, **{"sensor.tab5_reglages_ecrans": {"reglages": {}}})
+    env = _env(_avec_camera(mouvement), attributs, MAISON_REGLEE | {
+        "select.tab5_capteur_de_presence": "binary_sensor.tab5_tab5_camera_mouvement"})
+    assert _rend(env, "{{ tab5_presences('%s') }}" % mouvement) == "d_ancien,d_7b"
+
+
 @pytest.mark.parametrize("h, attendu", [("03:00", "d_ancien,d_tab5"), ("23:30", "d_7b"), ("12:00", "")])
 def test_nuits_par_ecran(h, attendu):
     env = _regle({"d_7b": {"nuit": "23:00-01:00"}})

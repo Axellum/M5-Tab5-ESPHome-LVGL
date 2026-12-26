@@ -97,7 +97,8 @@ void cameras_hote_ha(const std::string& adresse);
 // (une image pour la mosaïque ou l'analyse mouvement, flux continu en grand) sans passer
 // par Home Assistant.
 void cameras_locale_configurer(void (*image_unique)(), void (*flux_debut)(), void (*flux_fin)());
-// Active ou coupe l'aperçu local dans le popup Caméras (interrupteur HA).
+// Active ou coupe l'aperçu local dans le popup Caméras (interrupteurs « Tab5 Caméra » et
+// « Aperçu local », tous deux nécessaires) ; coupé, l'image affichée s'efface.
 void cameras_locale_apercu_actif(bool actif);
 // Image JPEG reçue de la caméra interne (mipi_csi: on_image:). Ignorée hors affichage
 // et hors demande d'analyse de mouvement.
