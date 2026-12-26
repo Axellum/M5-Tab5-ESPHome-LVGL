@@ -9,4 +9,4 @@
 
 ### Corrigé
 
-- **Caméra de la tablette et capteur de présence de Home Assistant ne se contredisent plus** : Home Assistant n'éteint plus l'écran après 15 min sans présence pendant que la tablette voit bouger. Détection arrêtée, le capteur « Tab5 Caméra Mouvement » dit « inconnu » et non plus « pas de mouvement », qui faisait croire la pièce vide. Côté Home Assistant : `tab5_tablette.jinja` à mettre à jour.
+- **Caméra de la tablette et capteur de présence de Home Assistant ne se contredisent plus** : Home Assistant n'éteint plus l'écran, après 15 min sans présence ou au départ du téléphone, pendant que la tablette voit bouger. Détection arrêtée, le capteur « Tab5 Caméra Mouvement » dit « inconnu » et non plus « pas de mouvement », qui faisait croire la pièce vide. Côté Home Assistant : `tab5_tablette.jinja` et `packages/tab5_push.yaml` à mettre à jour.

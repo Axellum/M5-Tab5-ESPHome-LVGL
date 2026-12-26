@@ -266,6 +266,12 @@
     {{- brut.split(',') | map('trim') | select('match', 'media_player[.]') | unique | list | join(',') -}}
   {%- endif -%}
 {%- endmacro -%}
+{%- macro tab5_voit_bouger(appareil) -%}
+  {#- « oui » : la caméra interne de cet écran voit bouger et son « Réveil écran » est en
+      marche. HA n'éteint pas l'écran (présence, téléphone) : la tablette le rallumerait. -#}
+  {%- set m = tab5_entite(appareil, 'camera_mouvement') -%}
+  {{- 'oui' if m != '' and is_state(m, 'on') and not is_state(tab5_entite(appareil, 'camera_reveil'), 'off') -}}
+{%- endmacro -%}
 {%- macro tab5_presences(etat) -%}
   {#- device_id des écrans dont le capteur de présence (le leur, sinon celui de la maison)
       vaut `etat` : 'on' quelqu'un, 'off' personne ; un capteur indisponible n'est ni l'un
@@ -274,14 +280,13 @@
       mouvement qu'elle voit. Pour que les deux ne se contredisent pas, un écran n'est jamais
       « personne » pendant qu'elle voit bouger avec son « Réveil écran » en marche ; il
       n'entre pas pour autant dans 'on' (HA l'allumerait en pleine nuit, ce que la tablette
-      évite). Et son propre capteur de mouvement, choisi comme capteur de présence, est
-      ignoré pour lui : l'extinction auto de la tablette suffit. -#}
+      évite) : son propre capteur de mouvement, choisi comme capteur de présence, éteint son
+      écran après 15 min mais ne l'allume pas, elle s'en charge. -#}
   {%- set ns = namespace(l=[]) -%}
   {%- for d in tab5_ecrans().split(',') | select -%}
     {%- set e = tab5_reglage(d, 'presence') -%}
-    {%- set sien = tab5_entite(d, 'camera_mouvement') -%}
-    {%- set bouge = etat == 'off' and sien != '' and is_state(sien, 'on') and not is_state(tab5_entite(d, 'camera_reveil'), 'off') -%}
-    {%- if e.startswith('binary_sensor.') and e != sien and is_state(e, etat) and not bouge -%}
+    {%- set garde = tab5_voit_bouger(d) == 'oui' if etat == 'off' else e == tab5_entite(d, 'camera_mouvement') -%}
+    {%- if e.startswith('binary_sensor.') and is_state(e, etat) and not garde -%}
       {%- set ns.l = ns.l + [d] -%}
     {%- endif -%}
   {%- endfor -%}

@@ -698,6 +698,10 @@ automation:
                     # à la sonnerie) : le réveil de CET écran.
                     - condition: template
                       value_template: "{{ not is_state(reveil, 'on') }}"
+                    # Quelqu'un d'autre est devant : la caméra de la tablette voit bouger et
+                    # rallumerait l'écran aussitôt.
+                    - condition: template
+                      value_template: "{% from 'tab5_tablette.jinja' import tab5_voit_bouger %}{{ tab5_voit_bouger(repeat.item) != 'oui' }}"
                   sequence:
                     - action: light.turn_off
                       continue_on_error: true
