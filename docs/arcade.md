@@ -202,8 +202,8 @@ Le layout est validé par un `magic` (`SAVE_MAGIC`) : **le modifier oblige à bu
 - **Pièges (6)** : pointes fixes, scie oscillante, trou/vide, zone de glu, tapis d'accélération, orbe en orbite — plus la **chasseuse** qui poursuit la bille (salles 5-6).
 - **Bonus (6)** : or, bouclier (1 coup), aimant, frein, dash (recharge l'élan tout de suite), rune d'objectif.
 - **Boons intra-run (10)**, 3 proposés au choix après les salles **2 et 4** : Main d'Ariane, Cœur de braise, Bourse tressée, Aimant mineur, Semelles lourdes, Élan, Peau de bronze, Œil du dédale, Seconde chance, Pas de velours.
-- **Méta (5)** : Vigueur (+1 PV, ×3), Filon (+12 % fragments, ×3), Main sûre (pilotage plus doux, ×2), Relique (bouclier au départ, ×1), Teinte (cosmétique, ×2).
-- **Balance v1** : 3 PV de base (+1 par Vigueur, ± la difficulté), or = 10/pickup, dégât = retour au départ de la salle + invulnérabilité. Salle 1 volontairement généreuse (1 seul piège, sortie visible) ; salle 6 exigeante mais lisible (orbes télégraphiés par leur orbite régulière autour du portail). **Une run perdue rapporte quand même ses fragments** — y compris si le jeu est quitté en cours de partie (sauf en mode dieu).
+- **Méta** : les six caractéristiques du feu de camp, payées en âmes ([tableau plus haut](#progression-façon-dark-souls)).
+- **Balance v1** : 3 PV de base (+1 par niveau de Vitalité, ± la difficulté), or = 10/pickup, dégât = retour au départ de la salle + invulnérabilité. Salle 1 volontairement généreuse (1 seul piège, sortie visible) ; salle 6 exigeante mais lisible (orbes télégraphiés par leur orbite régulière autour du portail). **Une run perdue rapporte quand même ses âmes** — y compris si le jeu est quitté en cours de partie (sauf en mode dieu).
 
 ### Garde-fou : toutes les salles restent traversables
 
@@ -270,7 +270,7 @@ Top 10 local en NVS (score, niveau atteint, mode de contrôle, uptime). Écran �
 - HUD réécrit seulement si valeur change.
 - Persistance `ArkanoidSave` (magic `ARK1`) via `esphome::global_preferences`.
 - Fichiers : `arkanoid_game.h`, `arkanoid_game.cpp`, `ui_components/arkanoid_game.yaml`.
-- Couleurs : `Arkanoid::Pal::*` dans `tab5_custom.h`.
+- Couleurs : `Arkanoid::Pal::*` dans `arkanoid_game.h`.
 
 ---
 
@@ -364,7 +364,7 @@ vers lequel on tourne la tablette, il n'y a pas de « bon » réglage universel.
   est monopolisé par le pipeline vocal HA ; l'octet `sfx` de la sauvegarde est
   réservé pour le jour où un bip local sera possible, sans bump de magic.
 - Fichiers : `pinball_game.h`, `pinball_game.cpp`, `ui_components/pinball_game.yaml`.
-- Couleurs : `Pinball::Pal::*` dans `tab5_custom.h`, miroirs `color_pinball_*`.
+- Couleurs : `Pinball::Pal::*` dans `pinball_game.h`, miroirs `color_pinball_*`.
 
 ---
 
@@ -665,7 +665,7 @@ Nom produit : **Roi Noir**. Aucune dépendance HA / réseau / tablebase.
 
 | Action | Où |
 |---|---|
-| Ouvrir | Sélecteur Arcade → barre « Roi Noir » |
+| Ouvrir | Sélecteur Arcade → carte « Roi Noir » |
 | Quitter | Hub → « Quitter » (ADR-0009, pas de croix) |
 | Pause | Tap sur le bandeau HUD, ou bouton « Menu » du panneau |
 

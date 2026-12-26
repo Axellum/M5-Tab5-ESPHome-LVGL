@@ -28,11 +28,11 @@ Wake-word detection can be toggled via a UI button (`tab5_wake_word_active` swit
 
 ### Second wake word: "Stop" (roller shutter)
 
-A second microWakeWord model (`Stop`) is declared alongside `okay_nabu` in `tab5-assist.yaml`, but it is only armed (`micro_wake_word.enable_model`) while the roller shutter is moving (`volet_en_mouvement` global, pushed by HA) and disarmed as soon as the movement ends. Saying "Stop" while the shutter moves triggers the stop script directly on the device — no wake phrase, no pipeline round-trip, no network latency. Two gotchas already burned into this setup: ESPHome only auto-enables the *first* declared model (hence the explicit enable/disable), and the detected `wake_word` string is `"Stop"` with a capital S.
+A second microWakeWord model (`Stop`) is declared alongside `okay_nabu` in `tab5-assist.yaml`, but it is only armed (`micro_wake_word.enable_model`) while the roller shutter is moving (`volet_en_mouvement` global, pushed by HA) or while the alarm clock rings, and disarmed right after. Saying "Stop" needs no wake phrase and no voice pipeline: the word is recognized on the tablet. The alarm stops there and then; for the shutter, the tablet sends its stop command to Home Assistant over the network (`esphome.tab5_action` event). Two gotchas already burned into this setup: ESPHome only auto-enables the *first* declared model (hence the explicit enable/disable), and the detected `wake_word` string is `"Stop"` with a capital S.
 
 ### Interrupting a running reply
 
-Tapping the mic icon while TTS is playing stops the pipeline (`voice_assistant.stop`, which Home Assistant follows) and the speaker, aborts the current session and immediately restarts listening (`tab5_vocal_interrupt_and_listen`, `tab5-scripts.yaml`). This is the firmware-side answer to barge-in: while the Assist pipeline is in its responding phase the microphone belongs to the pipeline and the wake word is inactive, so a voice "stop" cannot work there — the tap can.
+Tapping the mic icon while TTS is playing stops the pipeline (`voice_assistant.stop`, which Home Assistant follows) and the speaker, aborts the current session and immediately restarts listening (`tab5_vocal_interrupt_and_listen`, `tab5-assist.yaml`). This is the firmware-side answer to barge-in: while the Assist pipeline is in its responding phase the microphone belongs to the pipeline and the wake word is inactive, so a voice "stop" cannot work there — the tap can.
 
 ---
 
@@ -147,11 +147,11 @@ La détection du wake-word peut être basculée via un bouton UI (switch `tab5_w
 
 ### Second wake word : « Stop » (volet roulant)
 
-Un second modèle microWakeWord (`Stop`) est déclaré à côté de `okay_nabu` dans `tab5-assist.yaml`, mais il n'est armé (`micro_wake_word.enable_model`) que pendant que le volet est en mouvement (globale `volet_en_mouvement`, poussée par HA) et désarmé dès la fin du mouvement. Dire « Stop » pendant que le volet bouge déclenche le script d'arrêt directement sur l'appareil — pas de phrase d'activation, pas d'aller-retour pipeline, pas de latence réseau. Deux pièges déjà rencontrés sur ce setup : ESPHome n'active automatiquement que le *premier* modèle déclaré (d'où l'enable/disable explicite), et la chaîne `wake_word` détectée est `"Stop"` avec un S majuscule.
+Un second modèle microWakeWord (`Stop`) est déclaré à côté de `okay_nabu` dans `tab5-assist.yaml`, mais il n'est armé (`micro_wake_word.enable_model`) que pendant que le volet est en mouvement (globale `volet_en_mouvement`, poussée par HA) ou que le réveil sonne, et désarmé juste après. Dire « Stop » ne demande ni phrase d'activation ni pipeline vocal : le mot est reconnu sur la tablette. Le réveil s'arrête aussitôt ; pour le volet, la tablette envoie l'ordre d'arrêt à Home Assistant par le réseau (événement `esphome.tab5_action`). Deux pièges déjà rencontrés sur ce setup : ESPHome n'active automatiquement que le *premier* modèle déclaré (d'où l'enable/disable explicite), et la chaîne `wake_word` détectée est `"Stop"` avec un S majuscule.
 
 ### Interrompre une réponse en cours
 
-Taper l'icône micro pendant que le TTS joue arrête le pipeline (`voice_assistant.stop`, que Home Assistant suit) et le haut-parleur, interrompt la session en cours et relance immédiatement l'écoute (`tab5_vocal_interrupt_and_listen`, `tab5-scripts.yaml`). C'est la réponse côté firmware au barge-in : pendant la phase de réponse du pipeline Assist, le micro appartient au pipeline et le wake word est inactif — un « stop » vocal ne peut pas marcher là, le tap si.
+Taper l'icône micro pendant que le TTS joue arrête le pipeline (`voice_assistant.stop`, que Home Assistant suit) et le haut-parleur, interrompt la session en cours et relance immédiatement l'écoute (`tab5_vocal_interrupt_and_listen`, `tab5-assist.yaml`). C'est la réponse côté firmware au barge-in : pendant la phase de réponse du pipeline Assist, le micro appartient au pipeline et le wake word est inactif — un « stop » vocal ne peut pas marcher là, le tap si.
 
 ---
 

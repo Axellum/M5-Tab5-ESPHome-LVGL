@@ -44,7 +44,7 @@ Every pin the firmware configures, as written in its YAML. "PI4IOE 0x43, P1" mea
 
 ## I2C bus and chip addresses
 
-The firmware declares a single I2C bus (`bsp_bus`, GPIO 31 and 32, 400 kHz), so every I2C chip it drives is on it. The camera of the Tab5 shares these two lines too ([M5Stack's PinMap](https://docs.m5stack.com/en/core/Tab5)); this firmware does not use it. Four addresses are written in the YAML and checked by the same test; the others are the chips' own, as M5Stack's PinMap gives them (read on 2026-11-06).
+The firmware declares a single I2C bus (`bsp_bus`, GPIO 31 and 32, 400 kHz), so every I2C chip it drives is on it. The camera of the Tab5 shares these two lines too ([M5Stack's PinMap](https://docs.m5stack.com/en/core/Tab5)); the published firmware does not use it, only the optional package `tab5-camera-interne.yaml` does. Four addresses are written in the YAML and checked by the same test; the others are the chips' own, as M5Stack's PinMap gives them (read on 2026-11-06).
 
 | Chip | Address | Source |
 |---|---|---|
@@ -146,7 +146,7 @@ Toutes les broches que le firmware configure, telles qu'écrites dans son YAML. 
 
 ## Bus I2C et adresses des puces
 
-Le firmware ne déclare qu'un bus I2C (`bsp_bus`, GPIO 31 et 32, 400 kHz) : toutes les puces I2C qu'il pilote y sont. La caméra du Tab5 partage aussi ces deux lignes ([brochage de M5Stack](https://docs.m5stack.com/en/core/Tab5)) ; ce firmware ne s'en sert pas. Quatre adresses sont écrites dans le YAML et vérifiées par le même test ; les autres sont celles des puces elles-mêmes, telles que le brochage de M5Stack les donne (lu le 06/11/2026).
+Le firmware ne déclare qu'un bus I2C (`bsp_bus`, GPIO 31 et 32, 400 kHz) : toutes les puces I2C qu'il pilote y sont. La caméra du Tab5 partage aussi ces deux lignes ([brochage de M5Stack](https://docs.m5stack.com/en/core/Tab5)) ; le firmware publié ne s'en sert pas, seul le paquet facultatif `tab5-camera-interne.yaml` le fait. Quatre adresses sont écrites dans le YAML et vérifiées par le même test ; les autres sont celles des puces elles-mêmes, telles que le brochage de M5Stack les donne (lu le 06/11/2026).
 
 | Puce | Adresse | Source |
 |---|---|---|

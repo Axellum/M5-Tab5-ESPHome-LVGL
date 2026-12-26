@@ -11,6 +11,7 @@ Ces outils écrivent dans le dépôt **sans option** : à lancer exprès, puis r
 | `gen_i18n.py` | `Tab5/socle/tab5_i18n_data.h`, depuis `Tab5/lang/*.yaml` | après un nouveau `tr("…")` ou une traduction (`--check` : à jour ?) |
 | `gen_themes.py` | `Tab5/socle/tab5_themes_data.h` et les parties générées de `Tab5/socle/tab5_tokens.h`, `Tab5/paquets/tab5-themes.yaml` et `Tab5/ecran/tab5_theme.cpp`, depuis `Tab5/themes/*.yaml` | après un thème ou un rôle de couleur (`--check`) |
 | `gen_tuiles_icones.py` | `Tab5/socle/tab5_tuiles_icones.h`, les glyphes de trois polices MDI de `Tab5/paquets/tab5-styles.yaml`, deux tables du blueprint | après `Tab5/tuiles_icones.yaml` (`--check`) |
+| `gen_blueprint_emplacements.py` | les parties répétées du blueprint « Tab5 — emplacements » (une par pièce, par ligne) | après un changement de ces parties |
 | `police_theme.py` | `Tab5/themes/_polices.yaml` (télécharge et mesure les polices Google Fonts des thèmes) | après une police de thème, avant `gen_themes.py` |
 | `cartographie_counts.py --write` | les comptes de lignes de `CARTOGRAPHIE_TAB5.md` | quand `pytest` le demande, ou après une fusion de `main` en conflit sur ces comptes (sans `--write` : vérifie seulement) |
 | `changelog_assembler.py` | `CHANGELOG.md` (fragments de `changelog.d/` rangés sous `[Unreleased]` ou `--section X.Y.Z`), puis supprime les fragments | à la release seulement ; `--nouveau Ajouté` crée le fragment de la branche, `--dry-run` montre sans écrire, `--check` valide |
@@ -73,6 +74,13 @@ Le test C++ fait foi. Un miroir Python ne prouve le C++ que s'il est tenu à jou
 |---|---|
 | `gestes_maj.py` | `python tools/gestes_maj.py v3.9.0 v3.9.1 [--en]` : ce que la release demande à l'utilisateur, par façon d'avoir installé (intégration HACS / zip à la main), d'après les fichiers changés entre les deux révisions et l'ordre du contrat (`contrat_api.py`) : chaque geste requis, recommandé, facultatif ou fait par l'intégration, les fichiers HA apportés, les gestes comptés (bloc « À faire » des notes ; lecture seule) ; testé par `tests/test_gestes_maj.py` |
 
+## Lus par les autres outils et les tests
+
+| Fichier | Rôle |
+|---|---|
+| `tab5_sources.py` | où sont rangées les sources de `Tab5/` ; retrouve un fichier par son nom |
+| `voitures_charges.py` | référence en Python de l'analyse des charges des voitures (ADR-0074), à laquelle est comparé le package HA |
+
 ## Sous-dossiers
 
 | Dossier | Rôle |
@@ -82,7 +90,7 @@ Le test C++ fait foi. Un miroir Python ne prouve le C++ que s'il est tenu à jou
 | `hote/` | compiler un moteur sur PC : `esphome.h` minimal (journal, `millis()`), pour le moteur d'échecs |
 | `installation_ha/` | job « installation dans un HA neuf » : `preparer_config.py` (dossier `config/` d'un HA neuf), `verifier_installation.py` (installation et vérifications), `verifier_integration.py` (intégration HACS, ADR-0035), `verifier_marketplace.py` (première installation par le Marketplace de HA 2026.11, avec la release publiée), `captures_ha.py` (images du guide d'installation) |
 | `publication/` | release : `preparer.py` (binaires d'une révision d'écran), `archive_ha.py` (`tab5_home_assistant.zip`), `archive_hacs.py` (`tab5_hacs.zip`), `pages.py` (site GitHub Pages, manifestes de mise à jour), `meme_code.py` (une recompilation a-t-elle le même code qu'une image publiée ?) |
-| `rendu/` | rendu hors tablette (ADR-0021) : `capturer.py` (captures des scènes et des écrans), `en_parallele.py` (les mêmes captures en quatre parts côte à côte, en CI), `ecrans.py` (plan des écrans), `comparer.py` (comparaison aux références), `maj_references.py` (voir plus haut) |
+| `rendu/` | rendu hors tablette (ADR-0021) : `capturer.py` (captures des scènes et des écrans), `en_parallele.py` (les mêmes captures en quatre parts côte à côte, en CI), `ecrans.py` (plan des écrans), `comparer.py` (comparaison aux références), `maj_references.py` (voir plus haut), `vers_carte.py` et `bilan_carte.py` (les mêmes écrans joués sur une autre carte, puis comparés au Tab5), `planche_reglables.py` (la tuile − / + de chaque pièce sur une image) |
 | `sanitizers/` | tablette virtuelle sous ASan + UBSan : `variante.py` et `pio_drapeaux.py` (compilation), `fuzz_services.py` (fuzz des services), `cibles_ub.py` (cas ciblés, fenêtres ouvertes), `rapports.py` (lecture des rapports ; `CONNUS` : défauts amont justifiés, affichés sans faire échouer), `temoin.cpp` (témoin positif) |
 | `site/` | site de documentation (ADR-0030) : `construire.py` (MkDocs, en/ et fr/), `menu.yml` (seule liste des pages publiées), `images_notice.py` (voir plus haut) |
 | `web/` | démo web (ADR-0086) : `construire.py` (tablette virtuelle en WebAssembly avec emscripten, puis `demo.json`), `exporter_demo.py` (la maison de la démo pour le Home Assistant simulé de la page, horloge figée), `essai_navigateur.py` (essai dans Chromium : chargement, actions, horloge, une lampe basculée) ; la page est `web/demo/index.html`, la CI `.github/workflows/demo-web.yml` |

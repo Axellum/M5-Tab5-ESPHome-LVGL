@@ -7,17 +7,21 @@
 Your devices (lights, shutters, climate, plants, TV, sensors) are picked in **one automation**, made from the blueprint « Tab5 — emplacements de l'écran · screen slots » that step 1 added ([ADR-0019](../decisions/0019-logical-slots-blueprint.md)). **One automation per tablet**: as soon as it is saved, the tablet receives your devices. The tablet itself names no device: changing one is an edit in Home Assistant, no flash, no restart. Pick how to create it:
 
 <div class="deux-chemins">
-<p><a class="chemin recommande" href="#with-the-setup-assistant"><strong>With the setup assistant</strong> <em>recommended</em><br>HACS integration: it fills the automation in from your Home Assistant areas.</a></p>
+<p><a class="chemin recommande" href="#with-the-setup-assistant"><strong>With the setup assistant</strong> <em>recommended</em><br>The « Tab5 » integration: it fills the automation in from your Home Assistant areas.</a></p>
 <p><a class="chemin" href="#by-hand"><strong>By hand</strong><br>Create the automation from the blueprint and fill in the sections yourself.</a></p>
 </div>
 
 ## With the setup assistant
 
-With the HACS integration of [step 1](home-assistant-files.md#with-hacs), from 3.8, an assistant creates the automation from your Home Assistant areas. It needs your devices assigned to areas.
+With the « Tab5 » integration of [step 1](home-assistant-files.md#with-hacs) (Marketplace or HACS), from 3.8, an assistant creates the automation from your Home Assistant areas ([ADR-0052](../decisions/0052-setup-assistant-rooms.md), [ADR-0053](../decisions/0053-setup-assistant-home-lists.md)). It needs your devices assigned to areas, and the tablet already in Home Assistant ([step 4](add-to-home-assistant.md)).
 
 1. **Start it.** *Settings → System → Repairs*, « Tab5: set up the tablet from your rooms ». Or any time: *Settings → Devices & services → Tab5 → Configure*, box « Start the setup assistant ».
-2. **Check each page.** Up to five rooms with their lights, covers, sensors and climate, then the *Home* and *Calendars and people* pages. Every page comes filled in: change what you like, *Submit*. How it writes the automation, and what it protects: [step 1, the setup assistant](home-assistant-files.md#then-the-setup-assistant).
+2. **Check each page.** First your rooms, ten at most, the best equipped ones already ticked; then a page per room with its lights, covers, sensors and climate; then the *Home* and *Calendars and people* pages. Every page comes filled in: change what you like, *Submit*.
 3. **Fill in the rest.** The assistant does not ask for everything: the other sections of the automation (list [below](#the-sections)) are filled in by hand, in *Settings → Automations & scenes*.
+
+**What it writes, and what it protects.** It writes the automation into `automations.yaml` (saved first in `tab5_sauvegardes/automatisations/`) and reloads the automations; an existing automation of the blueprint only changes if you tick « Replace the rooms and home inputs of the existing automation ». If `automations.yaml` cannot be written safely, nothing is written and a notification gives the YAML to paste.
+
+![The Configure box of the Tab5 integration, with « Start the setup assistant » outlined](../images/installation/assistant_configuration.webp)
 
 ## By hand
 
@@ -30,7 +34,7 @@ With the HACS integration of [step 1](home-assistant-files.md#with-hacs), from 3
 
 2. **Create the automation.** *Create automation*.
 
-3. **Fill in the sections, then save.** Fill the sections you need (every field is optional; the labels are in French and English), then *Save*. The tablet receives your devices as soon as it is saved.
+3. **Fill in the sections, then save.** Fill the sections you need (every field is optional; the labels are in French and English), then *Save*, with a name of your choice (« Tab5 screen » for instance). The tablet receives your devices as soon as it is saved.
 
 </div>
 
@@ -48,7 +52,7 @@ With the HACS integration of [step 1](home-assistant-files.md#with-hacs), from 3
 
 <div class="reussi" markdown>
 
-**It worked if** the tiles at the bottom of the screen show your devices. The tablet's diagnostic sensor « Hidden zones » lists what is hidden: a slot you left empty, or an entity that does not exist.
+**It worked if** the tiles at the bottom of the screen show your devices: tap the house button, top right of the home screen, then a tile to switch its device on or off. Something is missing? The tablet's diagnostic sensor « Hidden zones » (« Zones masquées » until [its entities have their English names](add-to-home-assistant.md#give-its-entities-their-english-names)) lists what is hidden: a slot you left empty, or an entity that does not exist.
 
 </div>
 
@@ -76,6 +80,7 @@ Every section opens folded except Rooms and Room 1: click its title to open it. 
 | Énergie : solaire · Energy: solar | solar power and solar energy produced (a main sensor, then the other inverters if you have several), the panels' peak power | [solar energy](adapt-to-your-home.md#solar-energy-optional) |
 | Énergie : réseau et maison · Energy: grid and home | grid power (bought or sold), home consumption | [solar energy](adapt-to-your-home.md#solar-energy-optional) |
 | Énergie : batterie · Energy: battery | level, power and temperature of a home battery | [solar energy](adapt-to-your-home.md#solar-energy-optional) |
+| Énergie : voitures · Energy: cars | up to two electric cars: the battery is enough, the other sensors (charging, odometer, tyres…) are optional | [electric cars](adapt-to-your-home.md#electric-cars-optional) |
 | Caméras · Cameras | up to sixteen cameras for the Cameras popup (still images refreshed every few seconds while it is open, grouped by their Home Assistant area); « Vidéo de la caméra en grand · Video of the enlarged camera » to play the large camera as video (off by default); Home Assistant's address only if the images do not come | [user manual, cameras](../notice/cameras.md) |
 | Ancien accueil (si la pièce 1 est vide) · Former home page (if room 1 is empty) | the five fixed places of the first versions (PC or TV, shutter, three lights): shown while room 1 is empty, and by a firmware too old for rooms | [rooms](adapt-to-your-home.md#rooms-firmware-32-and-later) |
 | Avancé · Advanced | the tablet's name in ESPHome: change it only if you renamed the device | |
@@ -95,17 +100,21 @@ How to use the tiles on the screen (tap, long press, swipe): [user manual, botto
 Vos appareils (lumières, volets, clim, plantes, TV, capteurs) se choisissent dans **une automatisation**, créée depuis le blueprint « Tab5 — emplacements de l'écran · screen slots » que l'étape 1 a ajouté ([ADR-0019](../decisions/0019-logical-slots-blueprint.md)). **Une automatisation par tablette** : dès qu'elle est enregistrée, la tablette reçoit vos appareils. La tablette ne nomme aucun appareil : en changer se fait dans Home Assistant, ni flash ni redémarrage. Choisissez comment la créer :
 
 <div class="deux-chemins">
-<p><a class="chemin recommande" href="#avec-lassistant-de-configuration"><strong>Avec l'assistant de configuration</strong> <em>recommandé</em><br>Intégration HACS : il remplit l'automatisation depuis vos pièces de Home Assistant.</a></p>
+<p><a class="chemin recommande" href="#avec-lassistant-de-configuration"><strong>Avec l'assistant de configuration</strong> <em>recommandé</em><br>L'intégration « Tab5 » : il remplit l'automatisation depuis vos pièces de Home Assistant.</a></p>
 <p><a class="chemin" href="#à-la-main"><strong>À la main</strong><br>Créer l'automatisation depuis le blueprint et remplir les sections vous-même.</a></p>
 </div>
 
 ## Avec l'assistant de configuration
 
-Avec l'intégration HACS de l'[étape 1](home-assistant-files.md#avec-hacs), depuis la 3.8, un assistant crée l'automatisation à partir de vos pièces de Home Assistant. Il faut vos appareils rattachés à des pièces.
+Avec l'intégration « Tab5 » de l'[étape 1](home-assistant-files.md#avec-hacs) (Marketplace ou HACS), depuis la 3.8, un assistant crée l'automatisation à partir de vos pièces de Home Assistant ([ADR-0052](../decisions/0052-setup-assistant-rooms.md), [ADR-0053](../decisions/0053-setup-assistant-home-lists.md)). Il faut vos appareils rattachés à des pièces, et la tablette déjà dans Home Assistant ([étape 4](add-to-home-assistant.md#version-française)).
 
 1. **Lancez-le.** *Paramètres → Système → Corrections*, « Tab5 : configurer la tablette depuis vos pièces ». Ou quand vous voulez : *Paramètres → Appareils et services → Tab5 → Configurer*, case « Lancer l'assistant de configuration ».
-2. **Vérifiez chaque page.** Jusqu'à cinq pièces avec leurs lumières, volets, capteurs et climatisation, puis les pages *Maison* et *Agendas et personnes*. Chaque page arrive remplie : changez ce que vous voulez, *Valider*. Comment il écrit l'automatisation, et ce qu'il protège : [étape 1, l'assistant de configuration](home-assistant-files.md#ensuite--lassistant-de-configuration).
+2. **Vérifiez chaque page.** D'abord vos pièces, dix au plus, les mieux équipées déjà cochées ; puis une page par pièce avec ses lumières, volets, capteurs et climatisation ; puis les pages *Maison* et *Agendas et personnes*. Chaque page arrive remplie : changez ce que vous voulez, *Valider*.
 3. **Complétez le reste.** L'assistant ne demande pas tout : les autres sections de l'automatisation (liste [ci-dessous](#les-sections)) se remplissent à la main, dans *Paramètres → Automatisations et scènes*.
+
+**Ce qu'il écrit, et ce qu'il protège.** Il écrit l'automatisation dans `automations.yaml` (sauvegardé avant dans `tab5_sauvegardes/automatisations/`) et recharge les automatisations ; une automatisation du blueprint déjà là ne change que si vous cochez « Remplacer les pièces et les entrées de la maison de l'automatisation existante ». Si `automations.yaml` ne peut pas être écrit sans risque, rien n'est écrit et une notification donne le YAML à coller.
+
+![La boîte Configurer de l'intégration Tab5, avec « Start the setup assistant » (lancer l'assistant d'installation) encadré](../images/installation/assistant_configuration.webp)
 
 ## À la main
 
@@ -118,7 +127,7 @@ Avec l'intégration HACS de l'[étape 1](home-assistant-files.md#avec-hacs), dep
 
 2. **Créez l'automatisation.** *Créer une automatisation*.
 
-3. **Remplissez les sections, puis enregistrez.** Remplissez les sections utiles (tous les champs sont facultatifs ; les libellés sont en français et en anglais), puis *Enregistrer*. La tablette reçoit vos appareils dès l'enregistrement.
+3. **Remplissez les sections, puis enregistrez.** Remplissez les sections utiles (tous les champs sont facultatifs ; les libellés sont en français et en anglais), puis *Enregistrer*, avec le nom de votre choix (« Écran Tab5 » par exemple). La tablette reçoit vos appareils dès l'enregistrement.
 
 </div>
 
@@ -136,7 +145,7 @@ Avec l'intégration HACS de l'[étape 1](home-assistant-files.md#avec-hacs), dep
 
 <div class="reussi" markdown>
 
-**C'est bon si** les tuiles du bas de l'écran montrent vos appareils. Le capteur de diagnostic « Hidden zones » de la tablette liste ce qui est masqué : un emplacement laissé vide, ou une entité qui n'existe pas.
+**C'est bon si** les tuiles du bas de l'écran montrent vos appareils : touchez le bouton maison, en haut à droite de l'accueil, puis une tuile pour allumer ou éteindre son appareil. Il manque quelque chose ? Le capteur de diagnostic « Hidden zones » de la tablette (« Zones masquées » tant que [ses entités n'ont pas leurs noms anglais](add-to-home-assistant.md#donner-leurs-noms-anglais-à-ses-entités)) liste ce qui est masqué : un emplacement laissé vide, ou une entité qui n'existe pas.
 
 </div>
 
@@ -164,6 +173,7 @@ Toutes les sections s'ouvrent repliées, sauf « Pièces » et la pièce 1 : cli
 | Énergie : solaire · Energy: solar | puissance et énergie solaires produites (un capteur principal, puis les autres onduleurs s'il y en a plusieurs), la puissance crête des panneaux | [énergie solaire](adapt-to-your-home.md#énergie-solaire-facultatif) |
 | Énergie : réseau et maison · Energy: grid and home | puissance du réseau (achat ou vente), consommation de la maison | [énergie solaire](adapt-to-your-home.md#énergie-solaire-facultatif) |
 | Énergie : batterie · Energy: battery | niveau, puissance et température d'une batterie domestique | [énergie solaire](adapt-to-your-home.md#énergie-solaire-facultatif) |
+| Énergie : voitures · Energy: cars | jusqu'à deux voitures électriques : la batterie suffit, les autres capteurs (charge, odomètre, pneus…) sont facultatifs | [voitures électriques](adapt-to-your-home.md#voitures-électriques-facultatif) |
 | Caméras · Cameras | jusqu'à seize caméras pour le popup Caméras (images fixes rafraîchies toutes les quelques secondes tant qu'il est ouvert, rangées par leur pièce de Home Assistant) ; « Vidéo de la caméra en grand · Video of the enlarged camera » pour lire la caméra en grand en vidéo (désactivée par défaut) ; l'adresse de Home Assistant seulement si les images ne viennent pas | [notice, caméras](../notice/cameras.md#version-française) |
 | Ancien accueil (si la pièce 1 est vide) · Former home page (if room 1 is empty) | les cinq places fixes des premières versions (PC ou TV, volet, trois lumières) : montrées tant que la pièce 1 est vide, et par un firmware trop ancien pour les pièces | [pièces](adapt-to-your-home.md#pièces-firmware-32-et-plus) |
 | Avancé · Advanced | le nom de la tablette dans ESPHome : ne le changez que si vous avez renommé l'appareil | |

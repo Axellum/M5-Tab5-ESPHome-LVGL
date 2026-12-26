@@ -88,6 +88,8 @@ The second board of the firmware ([Waveshare 7B](waveshare-7b.md), 7 inches, 102
 
 A restart, second by second: the board stops about 2 s after the button, drops to about 1.1 W for 1.5 s (the chip resets, lowest sample 0.78 W), runs at about 1.8 W while it builds the screen, about 2.0 W once the Wi-Fi starts (around 7 s), and is back to 1.96 W after about 14 s; highest sample 2.57 W. Two restarts gave the same curve to ±0.02 W. The third one did not finish: the Wi-Fi chip did not come back, see [the 7B page](waveshare-7b.md).
 
+Another reading, on 2026-10-19, with the same tester read over USB HID, on the home screen at about 60 % brightness: **1.558 W** on average (p95 1.569 W, maximum 1.626 W), 5.028 V (5.010 to 5.044 V), 309.8 mA (278.1 to 323.3 mA). A voice announcement adds about 0.1 to 0.2 W while it plays.
+
 ### What it tells
 
 1. **The last quarter of the backlight costs the most.** From 75 % to 100 % the board draws 1.16 W more; from off to 75 %, only 0.74 W. The light given out was not measured (no light meter): whether 100 % looks much brighter than 75 % is for the eye to judge.
@@ -107,7 +109,7 @@ Not the same measuring point (battery for the Tab5, USB input for the 7B), not t
 | Backlight 50 % | 1.74 W | 1.47 W |
 | Screen off | 1.23 W | 1.24 W |
 | No gain below | 50 % | 25 % |
-| First image after a restart | about 21 s (before [#478](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/478); not measured since, the Tab5 is out of order) | 5.6-5.8 s (with #478) |
+| First image after a restart | about 21 s (before [#478](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/478); not measured since) | 5.6-5.8 s (with #478) |
 
 ### Over a year, 7B
 
@@ -128,8 +130,8 @@ Same tester, same board, the night of the [speed measurements](performance.md#wa
 | Case | Average | vs reference |
 |---|---|---|
 | Reference, start / end of the night | 1.956 / 1.957 W | |
-| Each of the 21 themes, dark | 1.944 to 1.968 W | none |
-| Each of the 21 themes, light | 1.995 to 2.013 W | about +0.05 W (+2.5 %) |
+| Each of the 21 themes of that version, dark | 1.944 to 1.968 W | none |
+| Each of the 21 themes of that version, light | 1.995 to 2.013 W | about +0.05 W (+2.5 %) |
 | Obsidienne, dark / light | 1.955 / 2.003 W | light +2.5 % |
 | Animations « None » / « Essential » | 1.950 / 1.959 W | none |
 | Power saving « Always » | 1.238 W | −37 % |
@@ -149,13 +151,12 @@ Same tester, same board, the night of the [speed measurements](performance.md#wa
 
 ## What to do with it
 
-Settings that already exist: **Brightness** (50 % is the sweet spot), **Auto screen off** (5 min), **Power saving** (« On battery » is the default), **Charge limit** 80 % for a tablet that stays plugged in, **Wake the screen on « Okay Nabu »** and **with a tap** to get it back.
+Settings that already exist: **Brightness** (50 % is the sweet spot), **Auto screen off** (5 min) with **Screen auto-off on battery only** so that it acts only when unplugged, **Power saving** (« On battery » is the default), **Charge limit** 80 % for a tablet that stays plugged in, **Wake the screen on « Okay Nabu »** and **with a tap** to get it back.
 
 Not worth doing, according to the measure: dark theme on battery (0 W), switching Okay Nabu off (0.05 W and no voice).
 
 Ideas that would change something (not done, to be decided):
 
-- On battery, an automatic **screen off after 5 minutes**, today independent of the power source: it takes 1.74 W down to 1.23 W while nobody looks at the tablet.
 - Measure the missing points: screen at 75 % and 25 % (why does nothing change under 50 %?), the Eco Wi-Fi, and the **wall power with a smart plug** (charger losses, with and without a battery).
 - Make the consumption test script compute the autonomy from the battery's rating instead of from its own extrapolation.
 
@@ -261,7 +262,9 @@ La deuxième carte du firmware ([Waveshare 7B](waveshare-7b.md), 7 pouces, 1024�
 | Ouverture d'un écran (3 premières secondes) | 1,957 à 1,987 W, pointe 2,28 W | |
 | Un redémarrage (50 s depuis le bouton) | 1,93 W en moyenne, 26,7 mWh | |
 
-Un redémarrage, seconde par seconde : la carte s'arrête environ 2 s après le bouton, descend vers 1,1 W pendant 1,5 s (la puce redémarre, plus bas échantillon 0,78 W), tourne vers 1,8 W pendant qu'elle construit l'écran, vers 2,0 W dès que le Wi-Fi démarre (vers 7 s), et retrouve 1,96 W après environ 14 s ; plus haut échantillon 2,57 W. Deux redémarrages ont donné la même courbe à ±0,02 W près. Le troisième n'a pas abouti : la puce Wi-Fi n'est pas revenue, voir [la page de la 7B](waveshare-7b.md).
+Un redémarrage, seconde par seconde : la carte s'arrête environ 2 s après le bouton, descend vers 1,1 W pendant 1,5 s (la puce redémarre, plus bas échantillon 0,78 W), tourne vers 1,8 W pendant qu'elle construit l'écran, vers 2,0 W dès que le Wi-Fi démarre (vers 7 s), et retrouve 1,96 W après environ 14 s ; plus haut échantillon 2,57 W. Deux redémarrages ont donné la même courbe à ±0,02 W près. Le troisième n'a pas abouti : la puce Wi-Fi n'est pas revenue, voir [la page de la 7B](waveshare-7b.md#version-française).
+
+Autre relevé, le 19/10/2026, avec le même testeur lu par USB HID, sur l'accueil à environ 60 % de luminosité : **1,558 W** en moyenne (p95 1,569 W, maximum 1,626 W), 5,028 V (5,010 à 5,044 V), 309,8 mA (278,1 à 323,3 mA). Une annonce vocale ajoute environ 0,1 à 0,2 W pendant qu'elle joue.
 
 ### Ce qu'on en tire
 
@@ -282,7 +285,7 @@ Pas le même point de mesure (batterie pour le Tab5, entrée USB pour la 7B), pa
 | Rétroéclairage 50 % | 1,74 W | 1,47 W |
 | Écran éteint | 1,23 W | 1,24 W |
 | Plus de gain sous | 50 % | 25 % |
-| Première image après un redémarrage | environ 21 s (avant [#478](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/478) ; pas remesuré depuis, le Tab5 est en panne) | 5,6-5,8 s (avec #478) |
+| Première image après un redémarrage | environ 21 s (avant [#478](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/478) ; pas remesuré depuis) | 5,6-5,8 s (avec #478) |
 
 ### Sur une année, 7B
 
@@ -303,8 +306,8 @@ Même testeur, même carte, la nuit des [mesures de vitesse](performance.md#wave
 | Cas | Moyenne | Par rapport à la référence |
 |---|---|---|
 | Référence, début / fin de nuit | 1,956 / 1,957 W | |
-| Chacun des 21 thèmes, sombre | 1,944 à 1,968 W | aucun |
-| Chacun des 21 thèmes, clair | 1,995 à 2,013 W | environ +0,05 W (+2,5 %) |
+| Chacun des 21 thèmes d'alors, sombre | 1,944 à 1,968 W | aucun |
+| Chacun des 21 thèmes d'alors, clair | 1,995 à 2,013 W | environ +0,05 W (+2,5 %) |
 | Obsidienne, sombre / clair | 1,955 / 2,003 W | clair +2,5 % |
 | Animations « None » / « Essential » | 1,950 / 1,959 W | aucun |
 | Économie d'énergie « Always » | 1,238 W | −37 % |
@@ -316,7 +319,7 @@ Même testeur, même carte, la nuit des [mesures de vitesse](performance.md#wave
 | La nuit, écran éteint (23 h 32 → 0 h 02) | 1,235 W | |
 | La nuit, écran allumé (0 h 03 → 6 h 15) | 1,957 W | |
 
-1. **Ni le thème ni les animations ne changent la puissance.** Les 21 thèmes sombres tiennent dans 0,024 W (le bruit) ; le mode clair ajoute environ 0,05 W, quel que soit le thème.
+1. **Ni le thème ni les animations ne changent la puissance.** Les 21 thèmes d'alors, en sombre, tiennent dans 0,024 W (le bruit) ; le mode clair ajoute environ 0,05 W, quel que soit le thème.
 2. **L'économie d'énergie « Always » ramène la carte à son plancher** : 1,238 W, comme le rétroéclairage à 1 % ou éteint. Sur un accueil laissé seul, ce mode baisse la luminosité au minimum après 30 s sans toucher ([réglages](notice/settings.md)). L'écran restait-il lisible ? Pas vérifié.
 3. **Le Wi-Fi éco « Always » économise 0,18 W** (−9 %), environ 1,5 kWh par an s'il reste toujours actif ; les réponses peuvent arriver un peu plus tard, ce qui n'est pas mesuré.
 4. **Le micro et le haut-parleur coûtent peu** : 0,05 W pour les deux.

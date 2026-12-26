@@ -20,7 +20,7 @@ Nothing in `Tab5/paquets/*.yaml`, the C++ of `Tab5/socle|ecran|jeux/`, `Tab5/use
 
 ## Steps
 
-1. **Flash normally**, but leave `Tab5/user_entities.example.yaml` as-is (copy it to `Tab5/user_entities.yaml` unmodified — you don't need real Home Assistant entities behind these placeholder IDs for the demo). You still need the signing key and the Wi-Fi of [`installation.md`](installation/README.md) steps 3 and 5.
+1. **Flash normally**, but leave `Tab5/user_entities.example.yaml` as-is (copy it to `Tab5/user_entities.yaml` unmodified — you don't need real Home Assistant entities behind these placeholder IDs for the demo). You still need the signing key of [Compile it yourself](installation/build.md) and the [Wi-Fi](installation/wifi.md).
 2. **Note the device's IP** once it's on your Wi-Fi (your router, or the page of « Tab5 Fallback AP » right after you picked the network).
 3. **Install the one dependency** and run the script from your PC (same Wi-Fi network as the device):
    ```bash
@@ -48,7 +48,7 @@ The script then behaves like a Home Assistant without a climate unit, TV, phone,
 
 ## Rooms (3.2 firmware)
 
-Since 3.2 ([ADR-0023](decisions/0023-rooms-generic-tiles.md)), each page of the five bottom tiles is a room of up to five devices that Home Assistant describes. When the tablet has the `tab5_maj_tuiles` action, the demo pushes its own home, as the blueprint does: the definitions (name, type, icon, options of each tile), then the states, after the slots in `tab5_maj_emplacements` (`tRT|state|value|colour` keys).
+Since 3.2 ([ADR-0023](decisions/0023-rooms-generic-tiles.md)), each page of the five bottom tiles belongs to a room that Home Assistant describes, five devices a page. The demo's rooms have five devices at most. When the tablet has the `tab5_maj_tuiles` action, the demo pushes its own home, as the blueprint does: the definitions (name, type, icon, options of each tile), then the states, after the slots in `tab5_maj_emplacements` (`tRT|state|value|colour` keys).
 
 | Room | Page (reached from home by) | Devices |
 |---|---|---|
@@ -107,7 +107,7 @@ Rien dans `Tab5/paquets/*.yaml`, le C++ de `Tab5/socle|ecran|jeux/`, `Tab5/user_
 
 ## Étapes
 
-1. **Flashez normalement**, mais laissez `Tab5/user_entities.example.yaml` tel quel (copiez-le vers `Tab5/user_entities.yaml` sans le modifier — pas besoin de vraies entités Home Assistant derrière ces IDs placeholder pour la démo). Il vous faut quand même la clé de signature et le Wi-Fi des étapes 3 et 5 d'[`installation.md`](installation/README.md#version-française).
+1. **Flashez normalement**, mais laissez `Tab5/user_entities.example.yaml` tel quel (copiez-le vers `Tab5/user_entities.yaml` sans le modifier — pas besoin de vraies entités Home Assistant derrière ces IDs placeholder pour la démo). Il vous faut quand même la clé de signature de [Compiler soi-même](installation/build.md#version-française) et le [Wi-Fi](installation/wifi.md#version-française).
 2. **Notez l'IP de l'appareil** une fois connecté au Wi-Fi (votre routeur, ou la page de « Tab5 Fallback AP » juste après le choix du réseau).
 3. **Installez l'unique dépendance** et lancez le script depuis votre PC (même réseau Wi-Fi que l'appareil) :
    ```bash
@@ -140,7 +140,7 @@ Il reste le PC, deux lumières, la température du salon et deux pots. À la pla
 
 ## Pièces (firmware 3.2)
 
-Depuis la 3.2 ([ADR-0023](decisions/0023-rooms-generic-tiles.md)), chaque page des cinq tuiles du bas est une pièce de cinq appareils au plus, que Home Assistant décrit. Quand la tablette a l'action `tab5_maj_tuiles`, la démo pousse sa propre maison, comme le blueprint : les définitions (nom, type, icône, options de chaque tuile), puis les états, à la suite des emplacements dans `tab5_maj_emplacements` (clés `tRT|état|valeur|couleur`).
+Depuis la 3.2 ([ADR-0023](decisions/0023-rooms-generic-tiles.md)), chaque page des cinq tuiles du bas appartient à une pièce que Home Assistant décrit, cinq appareils par page. Les pièces de la démo ont cinq appareils au plus. Quand la tablette a l'action `tab5_maj_tuiles`, la démo pousse sa propre maison, comme le blueprint : les définitions (nom, type, icône, options de chaque tuile), puis les états, à la suite des emplacements dans `tab5_maj_emplacements` (clés `tRT|état|valeur|couleur`).
 
 | Pièce | Page (atteinte depuis l'accueil par) | Appareils |
 |---|---|---|

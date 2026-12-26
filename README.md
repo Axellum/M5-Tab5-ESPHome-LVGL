@@ -5,9 +5,9 @@
 
 <img src="web/favicon.svg" alt="" width="96" height="96">
 
-[![ESPHome](https://img.shields.io/badge/ESPHome-≥2026.9.0-blue)](https://esphome.io)
+[![ESPHome](https://img.shields.io/badge/ESPHome-≥2026.12.2-blue)](https://esphome.io)
 [![Build](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/actions/workflows/esphome-tab5.yml/badge.svg)](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/actions/workflows/esphome-tab5.yml)
-[![LVGL](https://img.shields.io/badge/LVGL-9.5-green)](https://lvgl.io)
+[![LVGL](https://img.shields.io/badge/LVGL-9.6-green)](https://lvgl.io)
 [![Home Assistant](https://img.shields.io/badge/Home_Assistant-Push_Events-orange)](https://www.home-assistant.io)
 [![License](https://img.shields.io/badge/License-MIT-lightgrey)](LICENSE)
 [![Made with AI](https://img.shields.io/badge/Made_with-AI-purple)](docs/related_projects.md)
@@ -23,7 +23,7 @@
 
 ---
 
-**A Home Assistant wall screen that runs natively on the M5Stack Tab5 (ESP32-P4).** No browser, no polling: Home Assistant pushes what changed, and the screen redraws only that, in C++ with LVGL. Local "Okay Nabu" wake word, 15-day forecast, climate, lights, plants, energy, music, cameras, TV remote, alarm clock — and 8 offline games, in seven languages. 32 themes, light or dark, chosen from Home Assistant. It is my everyday screen, shared in case it is useful to someone. It also runs on a 7-inch Waveshare board, the ESP32-P4 7B: supported, its firmware published with each release. I have tested three boards — two versions of the Tab5 and the 7B — and both the Tab5 and the 7B run in my home every day (the 7B since 15 October 2026), though I have tried a single 7B.
+**A Home Assistant wall screen that runs natively on the M5Stack Tab5 (ESP32-P4).** No browser, no polling: Home Assistant pushes what changed, and the screen redraws only that, in C++ with LVGL. Local "Okay Nabu" wake word, 15-day forecast, climate, lights, plants, energy, music, cameras, TV remote, alarm clock — and 8 offline games, in seven languages. 32 themes, light or dark, chosen from Home Assistant. It is my everyday screen, shared in case it is useful to someone. It also runs on a 7-inch Waveshare board, the ESP32-P4 7B: supported, its firmware published with each release. I have tested three boards — two versions of the Tab5 and the 7B — the Tab5 runs in my home every day; a single 7B did from 15 October to 7 November 2026.
 
 [![Home Assistant wall screen on ESP32-P4, presentation video on YouTube (2 min 27): the 7-inch Home Assistant dashboard with a lamp's colour wheel open](docs/images/home-assistant-wall-screen-esp32-p4-video.webp)](https://youtu.be/75hMN49qWFM)
 
@@ -37,7 +37,7 @@
 
 ## Why this one
 
-- **Push-only, zero polling.** Home Assistant sends only what changed; the tablet never asks for anything ([ADR-0001](docs/decisions/0001-push-only-zero-polling.md)).
+- **Push-only, zero polling.** Home Assistant sends only what changed; the tablet never asks for anything at regular intervals (that is « polling ») ([ADR-0001](docs/decisions/0001-push-only-zero-polling.md)).
 - **Set up with the mouse, in Home Assistant.** After the install, rooms, tiles, sensors, cameras, what each zone shows and what each gesture does are picked in one blueprint, and changing a device needs no flash ([your devices](docs/installation/devices.md)).
 - **Voice starts on the device.** "Okay Nabu" and a "Stop" word for the roller shutter are detected on the tablet; audio leaves it only after the wake word.
 - **Seven languages, down to the details.** French, English, German, Dutch, Spanish, Italian and Turkish, switched from Home Assistant: menus, games, dates, the texts Home Assistant sends and the spoken alarm briefing. Translated by an AI; the author only checked the French ([translations](docs/translations.md)).
@@ -87,24 +87,16 @@ What the screen was first made for: seeing at a glance whether rain is coming be
 ## Before you start
 
 - A Tab5: the **ST7123** display chip is on the author's first tablet, the ST7121 on the author's second one and on another user's unit, the original ILI9881C is built but untested — see [hardware compatibility](#hardware-compatibility). Or a **Waveshare ESP32-P4 7B** (7-inch, 1024×600), without the games by default; its firmware installs from the browser too, from 3.9.0 ([Waveshare 7B](docs/waveshare-7b.md)).
-- Home Assistant 2026.8 or later. A ready-made, signed firmware installs from the browser; to build your own, ESPHome **≥ 2026.9.0** (2026.9.1 for the Waveshare).
+- Home Assistant **2026.9 or later**, updated *before* the tablet's firmware ([why](docs/installation/updates.md#home-assistant-first)). A ready-made, signed firmware installs from the browser; to build your own from `main`, ESPHome **2026.12.2 or later**.
 - The screen speaks French, English, German, Dutch, Spanish, Italian or Turkish, switched from Home Assistant — all written by an AI like the rest of the project; the author checked the French, the others are not reviewed yet. Only the quiz questions stay in French ([translations](docs/translations.md)).
 - The layout started from the author's home. You pick your devices in Home Assistant with the mouse (a blueprint), and what you don't have disappears from the screen. The tiles at the bottom are rooms; the other zones have a single place each: the climate card, the TV, the phone, two temperatures, up to 5 plants ([adapt to your home](docs/installation/adapt-to-your-home.md)).
 - The rain graph and the warnings are made for France first (Météo-France); elsewhere the rain comes from Vigie (the Open-Meteo model) by itself, and other services are picked in Home Assistant ([weather providers](docs/installation/weather.md)).
 
 ## Quick start
 
-Without compiling, since 3.0: a Tab5, a USB-C cable that carries data, Chrome or Edge on a computer, and Home Assistant. The [installation guide](docs/installation/README.md) takes you through seven steps:
+Nothing to compile: a Tab5, a USB-C cable that carries data, Chrome or Edge on a computer, and Home Assistant. **The [installation guide](docs/installation/README.md) takes you through seven steps**, in order: the Home Assistant files (with the Marketplace of Home Assistant 2026.11 and later, with HACS before, or by hand), the firmware from the [install page](https://axellum.github.io/M5-Tab5-ESPHome-LVGL/install/), the Wi-Fi, adding the tablet to Home Assistant, your sources, your devices, and a dashboard if you want one.
 
-1. [Home Assistant files](docs/installation/home-assistant-files.md): unzip the archive attached to each release into the `config` folder of Home Assistant, add one line to `configuration.yaml`, restart. Or, from 3.7.0, let [HACS](docs/installation/home-assistant-files.md#with-hacs) install them and update them in one click.
-2. [Install the firmware](docs/installation/flash.md) from the [install page](https://axellum.github.io/M5-Tab5-ESPHome-LVGL/install/): your display revision, the Stable channel, *Connect and install*.
-3. [Wi-Fi](docs/installation/wifi.md): from the same window, over USB, or with a phone on the open "Tab5 Fallback AP" network.
-4. [Add it to Home Assistant](docs/installation/add-to-home-assistant.md): the ESPHome device is discovered, *Configure*; Home Assistant gives it its key.
-5. [Your sources](docs/installation/sources.md): weather and calendars, picked in the « Tab5 · » lists with the mouse.
-6. [Your devices](docs/installation/devices.md): the automation made from the blueprint, with the mouse; changing a device needs no flash.
-7. [A dashboard](docs/installation/dashboard.md) (optional): one line in the template tool of Home Assistant writes a dashboard for the tablet, with its settings and its health.
-
-**Where things are set.** Once the tablet is in Home Assistant (step 4), everything is done there with the mouse, in two places. The « Tab5 · » lists hold your sources: weather, calendars, phone, music players, tracked sensors (step 5). **One automation made from the blueprint** holds your home: the rooms and their tiles, the climate, the temperatures, the energy sensors, the cameras, what the zones of the home screen show and what each tap and long press does (step 6). Every field is optional, with a help sentence in French and English, and a change reaches the screen at once, without a flash. The tablet's own settings (theme, language, brightness, alarm clock) are on the tablet and on its device page.
+Then everything is set in Home Assistant with the mouse: your sources in the « Tab5 · » lists, your rooms and devices in one automation made from the project's *blueprint* (a ready-made automation with a form to fill in). The tablet's own settings (theme, language, brightness, alarm clock) are on the tablet and on its device page ([where each thing is set](docs/installation/README.md#after-the-installation)).
 
 ![The screen slots automation in the Home Assistant editor: the blueprint and its sections, Room 1 open](docs/images/installation/ha_blueprint_en.png)
 
@@ -119,7 +111,7 @@ Just want to see it running first? The [demo mode](docs/demo_mode.md) pushes dem
 | **ST7123** | 14 Oct 2025 → 28 Apr 2026 | ✅ Supported — the author's first tablet (default) |
 | **ST7121** | from 28 Apr 2026 | ✅ Runs on the author's second tablet since 21 Oct 2026 and on another user's unit since October 2026: display, touch and wake word ([Discussion #278](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/discussions/278)) — add `tab5_ecran: st7121` to `Tab5/user_entities.yaml` |
 | **ILI9881C** + GT911 touch | 9 May 2025 → 14 Oct 2025 | 🧪 Compiles, untested — add `tab5_ecran: ili9881c` to `Tab5/user_entities.yaml` |
-| **Waveshare ESP32-P4 7B** (another board: 7-inch, 1024×600) | — | ✅ Supported — ran on the author's board from 14 Oct to 7 Nov 2026, the games not adapted to its screen and left out by default; install it from the browser (from 3.9.0) or build it with `tab5_carte: waveshare-7b` and ESPHome 2026.9.1 or newer ([Waveshare 7B](docs/waveshare-7b.md)) |
+| **Waveshare ESP32-P4 7B** (another board: 7-inch, 1024×600) | — | ✅ Supported — the author's daily screen from 15 Oct to 7 Nov 2026, the games not adapted to its screen and left out by default; install it from the browser (from 3.9.0) or build it with `tab5_carte: waveshare-7b` and ESPHome 2026.12.2 or newer ([Waveshare 7B](docs/waveshare-7b.md)) |
 
 "Compiles, untested": the CI builds this variant on every display change, and the install page offers it, but this firmware has not been run on that chip yet. The ST7121 is built the same way, and has run on the author's second tablet since 21 October 2026 and on another user's unit since October 2026. How to identify your unit, and the ST7121 reports: [hardware revisions](docs/hardware.md#hardware-revisions). Tried one? → [Discussions](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/discussions/categories/hardware-compatibility).
 
@@ -155,11 +147,11 @@ An [earlier demo video](https://www.youtube.com/watch?v=ygNhgtMffu4) (voice, tou
 
 ![Animated tour of the M5Stack Tab5 Home Assistant screen: home, a room's devices, the whole house, a lamp's colour wheel, lights, climate, plants, solar energy, calendar, TV remote and console](docs/images/tab5_ui_tour_en.webp)
 
-**Twenty-one themes**, each light or dark: colours, shapes (radius, borders, shadows) and the fonts of the clock, the date and the titles. Six of them on the home screen, drawn by the firmware itself on a PC with demo data: two show a room's devices, the four others a different alert on the central card.
+**The themes**, each light or dark: colours, shapes (radius, borders, shadows) and the fonts of the clock, the date and the titles. Six of them on the home screen, drawn by the firmware itself on a PC with demo data: two show a room's devices, the four others a different alert on the central card.
 
 ![Six themes of the M5Stack Tab5 home screen drawn by the firmware: Pixel dark with a kitchen leak alert, Bonbon light with the living room's devices, Sorbet dark with a weather warning, Béton brut light with a low battery alert, Zen Sumi dark with the garden's devices and Capsule light with rain in 10 minutes](docs/images/tab5_themes_en.jpg)
 
-**Energy** (optional): up to four pages from the sensors picked in the blueprint ([solar energy](docs/installation/adapt-to-your-home.md#solar-energy-optional)). Here the flows right now, the line as thick as the power; then the day's sun and forecast, the production, and the month's balance in kWh. Render with demo data; it runs at a user's home with real panels.
+**Energy** (optional): up to five pages, from the sensors picked in the blueprint ([solar energy](docs/installation/adapt-to-your-home.md#solar-energy-optional)). Here the flows right now, the line as thick as the power; then the day's sun and forecast, the production, and the month's balance in kWh. Render with demo data; it runs at a user's home with real panels.
 
 ![Energy popup of the M5Stack Tab5, Flow page: solar, home, grid and battery as circles joined by lines as thick as the power flowing](docs/images/notice/energie-flux-en.webp)
 
@@ -256,7 +248,7 @@ If something in the code is weird, it might be an AI quirk. If something works s
 > **Cette page est aussi l'accueil du site**, avec un menu, une recherche et chaque page en français ou en anglais : **[axellum.github.io/M5-Tab5-ESPHome-LVGL/fr/](https://axellum.github.io/M5-Tab5-ESPHome-LVGL/fr/)**.
 <!-- /hors-site -->
 
-**Un écran mural Home Assistant qui tourne nativement sur le M5Stack Tab5 (ESP32-P4).** Pas de navigateur, pas de polling : Home Assistant pousse ce qui a changé, et l'écran ne redessine que ça, en C++ avec LVGL. Mot d'activation « Okay Nabu » en local, prévisions à 15 jours, clim, lumières, plantes, énergie, musique, caméras, télécommande TV, réveil — et 8 jeux hors ligne, en sept langues. 32 thèmes, clairs ou sombres, au choix depuis Home Assistant. C'est mon écran de tous les jours, partagé au cas où il serve à quelqu'un. Il tourne aussi sur une carte Waveshare de 7 pouces, la ESP32-P4 7B : prise en charge, son firmware est publié à chaque release. J'ai testé trois cartes — deux versions du Tab5 et la 7B — et le Tab5 comme la 7B tournent chez moi au quotidien (la 7B depuis le 15 octobre 2026), même si je n'ai essayé qu'une seule 7B.
+**Un écran mural Home Assistant qui tourne nativement sur le M5Stack Tab5 (ESP32-P4).** Pas de navigateur, pas de polling : Home Assistant pousse ce qui a changé, et l'écran ne redessine que ça, en C++ avec LVGL. Mot d'activation « Okay Nabu » en local, prévisions à 15 jours, clim, lumières, plantes, énergie, musique, caméras, télécommande TV, réveil — et 8 jeux hors ligne, en sept langues. 32 thèmes, clairs ou sombres, au choix depuis Home Assistant. C'est mon écran de tous les jours, partagé au cas où il serve à quelqu'un. Il tourne aussi sur une carte Waveshare de 7 pouces, la ESP32-P4 7B : prise en charge, son firmware est publié à chaque release. J'ai testé trois cartes — deux versions du Tab5 et la 7B — le Tab5 tourne chez moi tous les jours ; une seule 7B l'a fait, du 15 octobre au 7 novembre 2026.
 
 [![Écran mural Home Assistant sur ESP32-P4, vidéo de présentation sur YouTube (2 min 27) : le tableau de bord Home Assistant de l'écran 7 pouces avec la roue des couleurs d'une lampe ouverte](docs/images/home-assistant-wall-screen-esp32-p4-video.webp)](https://youtu.be/75hMN49qWFM)
 
@@ -270,7 +262,7 @@ If something in the code is weird, it might be an AI quirk. If something works s
 
 ## Pourquoi celui-ci
 
-- **Push uniquement, zéro polling.** Home Assistant n'envoie que ce qui a changé ; la tablette ne demande jamais rien ([ADR-0001](docs/decisions/0001-push-only-zero-polling.md)).
+- **Push uniquement, zéro polling.** Home Assistant n'envoie que ce qui a changé ; la tablette ne l'interroge jamais à intervalles réguliers (c'est ça, le « polling ») ([ADR-0001](docs/decisions/0001-push-only-zero-polling.md)).
 - **Se règle à la souris, dans Home Assistant.** Après l'installation, pièces, tuiles, capteurs, caméras, ce que montre chaque zone et ce que fait chaque geste se choisissent dans un seul blueprint, et changer d'appareil ne demande pas de flash ([vos appareils](docs/installation/devices.md#version-française)).
 - **La voix démarre sur l'appareil.** « Okay Nabu » et un mot « Stop » pour le volet roulant sont détectés sur la tablette ; l'audio n'en sort qu'après le mot d'activation.
 - **Sept langues, jusque dans les détails.** Français, anglais, allemand, néerlandais, espagnol, italien et turc, au choix depuis Home Assistant : menus, jeux, dates, textes envoyés par Home Assistant et briefing parlé du réveil. Traduites par une IA ; l'auteur n'a relu que le français ([traductions](docs/translations.md#version-française)).
@@ -320,24 +312,16 @@ Ce pour quoi l'écran a d'abord été fait : voir d'un coup d'œil s'il va pleuv
 ## Avant de commencer
 
 - Une Tab5 : la puce écran **ST7123** est celle de la première tablette de l'auteur, la ST7121 celle de sa seconde et d'un autre utilisateur, l'ILI9881C d'origine est compilée mais pas essayée — voir la [compatibilité matérielle](#compatibilité-matérielle). Ou une **Waveshare ESP32-P4 7B** (7 pouces, 1024×600), sans les jeux par défaut ; son firmware s'installe aussi depuis le navigateur, dès la 3.9.0 ([Waveshare 7B](docs/waveshare-7b.md#version-française)).
-- Home Assistant 2026.8 ou plus récent. Un firmware prêt à l'emploi et signé s'installe depuis le navigateur ; pour compiler le vôtre, ESPHome **≥ 2026.9.0** (2026.9.1 pour la Waveshare).
+- Home Assistant **2026.9 ou plus récent**, mis à jour *avant* le firmware de la tablette ([pourquoi](docs/installation/updates.md#home-assistant-dabord)). Un firmware prêt à l'emploi et signé s'installe depuis le navigateur ; pour compiler le vôtre depuis `main`, ESPHome **2026.12.2 ou plus récent**.
 - L'écran parle français, anglais, allemand, néerlandais, espagnol, italien ou turc, au choix depuis Home Assistant — toutes écrites par une IA comme le reste du projet ; l'auteur a relu le français, les autres ne sont pas encore relues. Seules les questions du quiz restent en français ([traductions](docs/translations.md#version-française)).
 - La disposition est partie de la maison de l'auteur. Vous choisissez vos appareils dans Home Assistant, à la souris (un blueprint), et ce que vous n'avez pas disparaît de l'écran. Les tuiles du bas sont des pièces ; les autres zones ont une seule place chacune : la carte clim, la TV, le téléphone, deux températures, jusqu'à 5 plantes ([adapter à sa maison](docs/installation/adapt-to-your-home.md#version-française)).
 - Le graphe de pluie et les vigilances sont d'abord faits pour la France (Météo-France) ; ailleurs, la pluie vient toute seule de Vigie (le modèle Open-Meteo), et d'autres services se choisissent dans Home Assistant ([fournisseurs météo](docs/installation/weather.md#version-française)).
 
 ## Démarrage rapide
 
-Sans compiler, depuis la 3.0 : une Tab5, un câble USB-C qui transmet les données, Chrome ou Edge sur un ordinateur, et Home Assistant. Le [guide d'installation](docs/installation/README.md#version-française) tient en sept étapes :
+Rien à compiler : une Tab5, un câble USB-C qui transmet les données, Chrome ou Edge sur un ordinateur, et Home Assistant. **Le [guide d'installation](docs/installation/README.md#version-française) tient en sept étapes**, dans l'ordre : les fichiers Home Assistant (avec le Marketplace de Home Assistant 2026.11 et plus récent, avec HACS avant, ou à la main), le firmware depuis la [page d'installation](https://axellum.github.io/M5-Tab5-ESPHome-LVGL/install/), le Wi-Fi, l'ajout de la tablette à Home Assistant, vos sources, vos appareils, et un tableau de bord si vous en voulez un.
 
-1. [Fichiers Home Assistant](docs/installation/home-assistant-files.md#version-française) : décompressez l'archive jointe à chaque release dans le dossier `config` de Home Assistant, ajoutez une ligne à `configuration.yaml`, redémarrez. Ou, depuis la 3.7.0, laissez [HACS](docs/installation/home-assistant-files.md#avec-hacs) les installer et les mettre à jour en un clic.
-2. [Installer le firmware](docs/installation/flash.md#version-française) depuis la [page d'installation](https://axellum.github.io/M5-Tab5-ESPHome-LVGL/install/) : votre révision d'écran, le canal Stable, *Connecter et installer*.
-3. [Wi-Fi](docs/installation/wifi.md#version-française) : depuis la même fenêtre, par l'USB, ou avec un téléphone sur le réseau ouvert « Tab5 Fallback AP ».
-4. [L'ajouter à Home Assistant](docs/installation/add-to-home-assistant.md#version-française) : l'appareil ESPHome est découvert, *Configurer* ; Home Assistant lui donne sa clé.
-5. [Vos sources](docs/installation/sources.md#version-française) : météo et agendas, choisis dans les listes « Tab5 · » à la souris.
-6. [Vos appareils](docs/installation/devices.md#version-française) : l'automatisation créée depuis le blueprint, à la souris ; changer d'appareil ne demande pas de flash.
-7. [Un tableau de bord](docs/installation/dashboard.md#version-française) (facultatif) : une ligne dans l'outil Modèle de Home Assistant écrit un tableau de bord pour la tablette, avec ses réglages et sa santé.
-
-**Où se règle quoi.** Une fois la tablette dans Home Assistant (étape 4), tout se fait là, à la souris, en deux endroits. Les listes « Tab5 · » gardent vos sources : météo, agendas, téléphone, lecteurs de musique, capteurs suivis (étape 5). **Une automatisation créée depuis le blueprint** garde votre maison : les pièces et leurs tuiles, la clim, les températures, les capteurs d'énergie, les caméras, ce que montrent les zones de l'accueil et ce que fait chaque appui et appui long (étape 6). Tous les champs sont facultatifs, avec une phrase d'aide en français et en anglais, et un changement arrive aussitôt à l'écran, sans flash. Les réglages de la tablette elle-même (thème, langue, luminosité, réveil) sont sur la tablette et sur sa page d'appareil.
+Ensuite, tout se règle dans Home Assistant, à la souris : vos sources dans les listes « Tab5 · », vos pièces et vos appareils dans une automatisation créée depuis le *blueprint* du projet (une automatisation toute prête, avec un formulaire à remplir). Les réglages de la tablette elle-même (thème, langue, luminosité, réveil) sont sur la tablette et sur sa page d'appareil ([où se règle quoi](docs/installation/README.md#après-linstallation)).
 
 ![L'automatisation des emplacements dans l'éditeur de Home Assistant : le blueprint et ses sections, Pièce 1 ouverte](docs/images/installation/ha_blueprint_fr.png)
 
@@ -352,7 +336,7 @@ Envie de le voir tourner d'abord ? Le [mode démo](docs/demo_mode.md#version-fra
 | **ST7123** | du 14/10/2025 au 28/04/2026 | ✅ Prise en charge — la première tablette de l'auteur (défaut) |
 | **ST7121** | depuis le 28/04/2026 | ✅ Tourne sur la seconde tablette de l'auteur depuis le 21/10/2026 et chez un autre utilisateur depuis octobre 2026 : écran, tactile et mot d'activation ([discussion #278](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/discussions/278)) — ajouter `tab5_ecran: st7121` dans `Tab5/user_entities.yaml` |
 | **ILI9881C** + tactile GT911 | du 09/05/2025 au 14/10/2025 | 🧪 Compile, non testée — ajouter `tab5_ecran: ili9881c` dans `Tab5/user_entities.yaml` |
-| **Waveshare ESP32-P4 7B** (une autre carte : 7 pouces, 1024×600) | — | ✅ Prise en charge — a tourné sur la carte de l'auteur du 14/10 au 07/11/2026, les jeux non adaptés à son écran et absents par défaut ; à installer depuis le navigateur (dès la 3.9.0) ou à compiler avec `tab5_carte: waveshare-7b` et ESPHome 2026.9.1 au moins ([Waveshare 7B](docs/waveshare-7b.md#version-française)) |
+| **Waveshare ESP32-P4 7B** (une autre carte : 7 pouces, 1024×600) | — | ✅ Prise en charge — l'écran de tous les jours de l'auteur du 15/10 au 07/11/2026, les jeux non adaptés à son écran et absents par défaut ; à installer depuis le navigateur (dès la 3.9.0) ou à compiler avec `tab5_carte: waveshare-7b` et ESPHome 2026.12.2 au moins ([Waveshare 7B](docs/waveshare-7b.md#version-française)) |
 
 « Compile, non testée » : la CI compile cette variante à chaque changement de l'écran, et la page d'installation la propose, mais ce firmware n'a encore jamais tourné sur cette puce. La ST7121 est compilée de la même façon, et tourne sur la seconde tablette de l'auteur depuis le 21 octobre 2026 et chez un autre utilisateur depuis octobre 2026. Comment identifier votre appareil, et les retours sur la ST7121 : [révisions matérielles](docs/hardware.md#révisions-matérielles). Vous en avez essayé une ? → [Discussions](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/discussions/categories/hardware-compatibility).
 
@@ -388,11 +372,11 @@ Une [première vidéo de démo](https://www.youtube.com/watch?v=ygNhgtMffu4) (vo
 
 ![Tour animé de l'écran Home Assistant de la M5Stack Tab5 : accueil, appareils d'une pièce, toute la maison, roue des couleurs d'une lampe, lumières, clim, plantes, énergie solaire, calendrier, télécommande TV et console](docs/images/tab5_ui_tour_fr.webp)
 
-**Vingt et un thèmes**, chacun clair ou sombre : couleurs, formes (rayons, bordures, ombres) et polices de l'heure, de la date et des titres. Six d'entre eux sur l'accueil, dessinés par le firmware lui-même sur un PC, avec des données de démonstration : deux montrent les appareils d'une pièce, les quatre autres une alerte différente sur la carte centrale.
+**Les thèmes**, chacun clair ou sombre : couleurs, formes (rayons, bordures, ombres) et polices de l'heure, de la date et des titres. Six d'entre eux sur l'accueil, dessinés par le firmware lui-même sur un PC, avec des données de démonstration : deux montrent les appareils d'une pièce, les quatre autres une alerte différente sur la carte centrale.
 
 ![Six thèmes de l'accueil de la M5Stack Tab5 dessinés par le firmware : Pixel sombre avec une alerte de fuite en cuisine, Bonbon clair avec les appareils du salon, Sorbet sombre avec une vigilance météo, Béton brut clair avec une alerte de pile faible, Zen Sumi sombre avec les appareils du jardin et Capsule clair avec de la pluie dans 10 minutes](docs/images/tab5_themes.jpg)
 
-**Énergie** (facultatif) : jusqu'à quatre pages, d'après les capteurs choisis dans le blueprint ([énergie solaire](docs/installation/adapt-to-your-home.md#énergie-solaire-facultatif)). Ici les flux en direct, chaque ligne aussi épaisse que la puissance ; puis le soleil et la prévision du jour, la production, et le bilan du mois en kWh. Rendu avec des données de démonstration ; il tourne chez un utilisateur avec de vrais panneaux.
+**Énergie** (facultatif) : jusqu'à cinq pages, d'après les capteurs choisis dans le blueprint ([énergie solaire](docs/installation/adapt-to-your-home.md#énergie-solaire-facultatif)). Ici les flux en direct, chaque ligne aussi épaisse que la puissance ; puis le soleil et la prévision du jour, la production, et le bilan du mois en kWh. Rendu avec des données de démonstration ; il tourne chez un utilisateur avec de vrais panneaux.
 
 ![Popup Énergie de la M5Stack Tab5, page des flux : solaire, maison, réseau et batterie en cercles, reliés par des lignes aussi épaisses que la puissance qui passe](docs/images/notice/energie-flux-fr.webp)
 
