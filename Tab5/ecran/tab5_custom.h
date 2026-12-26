@@ -72,4 +72,18 @@ namespace esphome { namespace font { class Font; } }
 // Le jeu de bille vit desormais dans marble_game.h / marble_game.cpp
 // (namespace Marble). L'ancien prototype `namespace Game` a ete retire.
 
+// setup(), écrite par ESPHome dans main.cpp, construit tout l'écran : une seule fonction de
+// ~490 Ko, que GCC mettait 3 à 6 min à optimiser en -O2 pour du code joué UNE fois au
+// démarrage. En -O1 (22/12/2026) : main.cpp en ~1 min et ~75 Ko de moins. Seule cette
+// fonction change ; les lambdas de main.cpp et tout le reste gardent l'option du projet.
+// [AI-WARNING] Ici malgré la règle du haut du fichier : setup() n'est d'aucun module, et
+// l'attribut doit être vu avant sa définition dans main.cpp.
+// En -O1, GCC ne fait pas de saut terminal (-foptimize-sibling-calls est une option de -O2) :
+// setup() garde son cadre de pile, ~2,1 Ko, pendant App.setup(), alors qu'en -O2 elle le rend
+// avant. Déduit du code -O2 et des options de GCC, pas mesuré : relire « Tab5 Stack Free Min »
+// sur la tablette avant de fusionner, et après tout ajout au démarrage.
+#if defined(USE_ESP32) && defined(__GNUC__) && !defined(__clang__)
+void setup() __attribute__((optimize("O1")));
+#endif
+
 // UIColor (couleurs sémantiques) : voir tab5_tokens.h.
