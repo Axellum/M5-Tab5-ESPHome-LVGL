@@ -189,6 +189,7 @@ HISTORIQUE_ALERTES = ";".join(
 # Vigilance de la scène 2 (orange), puis retour à celle de la scène 3, la dernière
 # poussée par capturer.py. Heure figée : les codes de pluie sont ceux des scènes.
 VIGILANCE_ORANGE = build_alerte_payload(phrase_pluie=code_pluie(*SCENES[1].pluie), **SCENES[1].alerte)
+VIGILANCE_INCONNUE = build_alerte_payload(phrase_pluie=code_pluie(*SCENES[1].pluie), globale="unknown")
 VIGILANCE_SCENE_3 = build_alerte_payload(phrase_pluie=code_pluie(*SCENES[2].pluie), **SCENES[2].alerte)
 
 
@@ -1370,6 +1371,10 @@ ECRANS: tuple[Ecran, ...] = (
     Ecran("accueil-mode-discussion", (Toucher(*DISCU),), (Toucher(*DOMO),)),
     Ecran("accueil-vigilance",
           (Service("tab5_maj_alerte_meteo_france", (("payload", VIGILANCE_ORANGE),)), _panneau(2)),
+          (Service("tab5_maj_alerte_meteo_france", (("payload", VIGILANCE_SCENE_3),)), _panneau(3))),
+    # Source des vigilances muette (25/12/2026) : date grise, nuage gris et sa phrase.
+    Ecran("accueil-vigilance-inconnue",
+          (Service("tab5_maj_alerte_meteo_france", (("payload", VIGILANCE_INCONNUE),)), _panneau(2)),
           (Service("tab5_maj_alerte_meteo_france", (("payload", VIGILANCE_SCENE_3),)), _panneau(3))),
     Ecran("accueil-alertes-ha",
           (Service("tab5_maj_alertes_ha_bulk", (("payload", ALERTES_HA),)), _panneau(4)),

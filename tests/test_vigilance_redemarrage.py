@@ -373,6 +373,27 @@ def test_la_ville_sans_capteur_supprimee_de_ha():
     assert maison(villes[VILLE], recalculer=True) == ORANGE
 
 
+def test_le_message_sans_capteur_arrive_au_bout_d_un_quart_d_heure():
+    """Ce n'est pas une panne qui passera : dit après 15 min (25/12/2026), et non 24 h ; lu, il ne
+    revient pas ; la bonne ville choisie, il s'en va."""
+    villes = _trois_villes()
+    toutes = [e for v in villes.values() for e in v]
+    maison = _maison_trois_villes(**{VOISINE: "Maison"})
+    maison(toutes, reglage=(CHOIX_METEO, f"weather.{VOISINE}"))
+    m = {}
+    for minute in range(15):
+        m = _tick(maison, m, minute)
+        assert _affichees(m) == [], minute
+    m = _tick(maison, m, 15)
+    assert [a["t"] for a in m["affichees"]] == ["Vigilances : pas de capteur pour la ville choisie"]
+    lu = _tick(maison, m, 16, "lue", {"alert_id": m["affichees"][0]["i"]})
+    for minute in (17, 60, 25 * 60):
+        lu = _tick(maison, lu, minute)
+        assert _affichees(lu) == [], minute
+    maison(toutes, reglage=(CHOIX_METEO, f"weather.{AUTRE_VILLE}"))
+    assert _affichees(_tick(maison, m, 17)) == []
+
+
 def test_le_message_sans_capteur_puis_une_autre_source_en_panne():
     """« Pas de capteur » lu, puis Vigie choisie alors qu'elle ne répond pas : sa panne est dite après 24 h."""
     jour = 24 * 60
@@ -389,7 +410,7 @@ def test_le_message_sans_capteur_puis_une_autre_source_en_panne():
 
 
 def test_le_message_sans_capteur_puis_une_vraie_panne():
-    """« Pas de capteur » après 24 h ; lu, il ne cache pas la panne d'une autre ville, datée de
+    """« Pas de capteur » lu, il ne cache pas la panne d'une autre ville, datée de
     son vrai début."""
     villes = _trois_villes()
     toutes = [e for v in villes.values() for e in v]

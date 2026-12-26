@@ -59,9 +59,16 @@
     coastal (vagues-submersion), heat, avalanche, fog et fire ont chacun leur case ;
     other ne fait que monter le niveau global. Vigie choisit elle-même les vigilances
     comptées : pas de fenêtre de 24 h ici.
-    Vigie muette (22/12/2026) : capteur indisponible, ou inconnu alors qu'aucune de ses
-    sources ne répond (attribut `sources`, toutes à « unavailable ») : niveau global
-    « unknown », et non « Vert », comme Météo-France dans le package — tab5_alertes.jinja
+    Vigie muette (22/12/2026) : capteur indisponible, ou inconnu alors que, dans un pays du
+    lieu, aucune source générale ne répond (attribut `sources`) : niveau global « unknown »,
+    et non « Vert ». Vigicrues et les messages de tsunami ne disent que quelques dangers :
+    seuls, ils ne valent pas une réponse (25/12/2026, règle `warnings_read` de vigie-api
+    #504). « stale » (dernière réponse gardée) compte comme muette si rien d'autre
+    n'explique l'état inconnu : Vigie ne le dit alors qu'au-delà de 3 h. Limite : un service
+    norvégien d'un seul danger (NVE) ne se reconnaît pas, l'attribut ne le nomme pas ; et
+    près d'un pays aux vigilances sans zone (Italie), une « stale » de plus de 3 h reste
+    « Vert » : l'âge n'est pas dans les attributs.
+    Comme pour Météo-France dans le package, tab5_alertes.jinja
     garde alors une vigilance en cours « dans le doute » ; les 11 cases restent vertes.
     [AI-WARNING] Pas pour tout état inconnu : l'intégration le dit aussi quand une source
     répond mais liste des vigilances sans zone ou sans niveau, ou quand aucune source ne
@@ -157,9 +164,19 @@
                      'coastal': 6, 'heat': 7, 'avalanche': 8, 'fog': 9, 'fire': 10} -%}
     {%- set ns.g = rangs.get(states(vigie), 0) -%}
     {%- set sources = state_attr(vigie, 'sources') -%}
-    {%- set repond = sources is sequence and sources is not string
-                     and (sources | count == 0 or sources | rejectattr('status', 'eq', 'unavailable') | list | count > 0) -%}
-    {%- set ns.inconnu = states(vigie) not in rangs and not repond -%}
+    {%- set lues = sources is sequence and sources is not string -%}
+    {#- Une autre raison d'un état inconnu : vigilance sans zone, sans niveau, ou liste coupée. -#}
+    {%- set autre = (state_attr(vigie, 'not_matchable') | int(0)) > 0 or (state_attr(vigie, 'omitted') | int(0)) > 0
+                    or (state_attr(vigie, 'vigilances') or []) | selectattr('level', 'undefined') | list | count > 0 -%}
+    {%- set vivants = ['ok', 'stale'] if autre else ['ok'] -%}
+    {%- set m = namespace(muet=not lues) -%}
+    {#- Pas de groupby : un pays peut valoir None, qui ne se trie pas. -#}
+    {%- for pays in (sources | map(attribute='country') | unique if lues else []) -%}
+      {%- set du_pays = sources | selectattr('country', 'eq', pays) | list -%}
+      {%- set generales = du_pays | rejectattr('source', 'in', ['vigicrues', 'tsunami']) | list or du_pays -%}
+      {%- if generales | selectattr('status', 'in', vivants) | list | count == 0 -%}{%- set m.muet = true -%}{%- endif -%}
+    {%- endfor -%}
+    {%- set ns.inconnu = states(vigie) not in rangs and m.muet -%}
     {%- set p = state_attr(vigie, 'by_phenomenon') -%}
     {%- for ph, niveau in (p.items() if p is mapping else []) -%}
       {%- set n = rangs.get(niveau, 0) -%}

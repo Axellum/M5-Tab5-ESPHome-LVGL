@@ -244,7 +244,7 @@ api:
       variables:
         payload:
           type: string
-          description: "Champs séparés par | : code de pluie « @niveau,début » (niveau -1 pas de données, 0 sec, 1 à 4 faible à très forte, 5 intensité inconnue ; début = epoch UTC, 0 s'il pleut déjà ; « @- » = pas de source), niveau global, puis Vent violent, Inondation, Orages, Pluie-inondation, Neige-verglas, Grand-froid, Vagues-submersion, Canicule, Avalanches, et en option Brouillard et Feux de forêt — chacun Vert, Jaune, Orange ou Rouge. Un premier champ sans « @ » est affiché tel quel."
+          description: "Champs séparés par | : code de pluie « @niveau,début » (niveau -1 pas de données, 0 sec, 1 à 4 faible à très forte, 5 intensité inconnue ; début = epoch UTC, 0 s'il pleut déjà ; « @- » = pas de source), niveau global, puis Vent violent, Inondation, Orages, Pluie-inondation, Neige-verglas, Grand-froid, Vagues-submersion, Canicule, Avalanches, et en option Brouillard et Feux de forêt — chacun Vert, Jaune, Orange ou Rouge. Le niveau global peut aussi valoir unknown (la source ne répond pas : date et nuage gris ; Vert avant ce firmware). Un premier champ sans « @ » est affiché tel quel."
           example: "@2,1790000000|Jaune|Vert|Vert|Jaune|Vert|Vert|Vert|Vert|Vert|Vert"
       then:
         - lambda: |-
@@ -257,7 +257,8 @@ api:
             // brouillard et feux de forêt (MeteoAlarm, lot 4c). Découpage, couleur
             // de la date et 4 slots d'icônes : parse_and_update_vigilance().
             VigilanceUI ui{id(lbl_proc_pluie), id(lbl_pluie_val), id(lbl_pluie_unit), id(lbl_date),
-                           {id(alerte_slot_0), id(alerte_slot_1), id(alerte_slot_2), id(alerte_slot_3)}};
+                           {id(alerte_slot_0), id(alerte_slot_1), id(alerte_slot_2), id(alerte_slot_3)},
+                           id(lbl_vigilance_inconnue)};
             central_set_vigilance(parse_and_update_vigilance(payload, ui));
 
     # Les trois font les cartes Indice UV, Gel et Neige du popup Météo (ADR-0043,

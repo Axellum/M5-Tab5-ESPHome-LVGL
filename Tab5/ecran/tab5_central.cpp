@@ -319,8 +319,9 @@ void central_set_pluie(bool actif) {
     central_panneau_actif(1, actif, g_central_ctx.has_rain, g_central_ctx);
 }
 
-void central_set_vigilance(bool actif) {
-    central_panneau_actif(2, actif, g_central_ctx.has_mf_alerts, g_central_ctx);
+void central_set_vigilance(VigilanceVue vue) {
+    g_central_ctx.vigilance_inconnue = vue == VigilanceVue::INCONNUE;
+    central_panneau_actif(2, vue != VigilanceVue::RIEN, g_central_ctx.has_mf_alerts, g_central_ctx);
 }
 
 static void clear_ha_alert_slot(HaAlertSlotUI& slot) {
