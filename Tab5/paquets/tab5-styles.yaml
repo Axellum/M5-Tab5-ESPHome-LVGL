@@ -836,6 +836,18 @@ lvgl:
   color_depth: 16
   byte_order: little_endian
   buffer_size: 100%
+  # [AI-WARNING] 8, et pas les 2 d'ESPHome par défaut : ne pas baisser. Chaque zone à
+  # redessiner est tournée par le PPA de l'ESP32-P4, et l'attente de sa fin n'a pas de limite
+  # (ppa_core.c, portMAX_DELAY). Un défaut matériel (DIG-734) peut lui faire perdre cette fin
+  # quand le dernier morceau de la zone est petit ; d'après
+  # https://github.com/espressif/esp-idf/issues/19462, le contournement d'ESP-IDF 6.1.1 oublie
+  # le morceau de 1536 bits exactement (96 pixels). Constaté sur la tablette le 24/12/2026
+  # (relevé USB) : loopTask arrêtée sans fin dans ppa_do_scale_rotate_mirror, écran figé, chien
+  # de garde 15 s plus tard. Supposé : la zone avait cette taille, que le relevé ne donne pas.
+  # Avec des zones multiples de 8 pixels, aucune ne tombe sur 1536 bits, dans aucune rotation
+  # (tests/test_zones_ppa.py). La copie vers la dalle (mipi_dsi) attend elle aussi sans limite.
+  # À revoir quand ESP-IDF aura corrigé son test.
+  draw_rounding: 8
   # Fond de toutes les pages (jeux compris, que leurs conteneurs recouvrent). Évalué à
   # la création des pages, dans main(), avant que le select « Thème » ne restaure le
   # thème : toutes naissent dans la palette sombre par défaut, et tab5_theme_repeindre
