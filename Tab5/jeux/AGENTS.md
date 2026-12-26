@@ -12,4 +12,4 @@ Engine host tests (Go, chess, draughts) and their Python mirrors: [`tools/AGENTS
 
 ## Toolbox — games (`Tab5/jeux/`)
 
-- **Games**: `Tab5/jeux/game_common.h` (ADR-0014) — `clampf()`, `xorshift32_next()`, `mk_rect()` / `mk_label()`, `show()`, `set_bg()`, `set_border()`, `set_text_if()`, `set_text_color_if()`, `set_pressed_bg()`, `show_front()`, `hud_num()`, `NvsSlot<T>`, `timer_period_sync()`, `topn_insert()`, `tilt_calibrate()` / `tilt_smooth()`, `accel_delta_norm()` / `shake_fire()`, `game_mem_new()` / `game_mem_free()`, `ui_destroy()`, `SlotMenu<N>` / `SlotGeom`.
+- **Games**: `Tab5/jeux/game_common.h` (ADR-0014) — `clampf()`, `xorshift32_next()`, `mk_rect()` / `mk_label()` / `mk_arc()`, `show()`, `set_bg()`, `set_border()`, `set_text_if()`, `set_text_color_if()`, `set_pressed_bg()`, `show_front()`, `hud_num()`, `NvsSlot<T>`, `timer_period_sync()`, `topn_insert()`, `tilt_calibrate()` / `tilt_smooth()`, `accel_delta_norm()` / `shake_fire()`, `game_mem_new()` / `game_mem_free()`, `ui_destroy()`, `SlotMenu<N>` / `SlotGeom`.

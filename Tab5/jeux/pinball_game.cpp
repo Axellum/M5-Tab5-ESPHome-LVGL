@@ -112,7 +112,6 @@ namespace Pinball {
 // L'ecran complet fait 720x1280. Ne pas melanger les deux reperes.
 
 static constexpr int   SCR_W  = 720;
-static constexpr int   SCR_H  = 1280;
 static constexpr int   HUD_H  = 140;
 static constexpr int   FW     = 720;    // largeur du terrain
 static constexpr int   FH     = 1140;   // hauteur du terrain
@@ -649,33 +648,6 @@ static lv_obj_t* mk_poly(lv_obj_t* parent, const float* xy, int n,
 static void mk_rail(lv_obj_t* parent, const float* xy, int n) {
     mk_poly(parent, xy, n, 15, Pal::RAIL, LV_OPA_COVER);
     mk_poly(parent, xy, n, 5,  Pal::RAIL_HI, 190);
-}
-
-// Arc decoratif ou structurel. Le knob et l'anneau de fond sont neutralises :
-// on ne veut qu'un trait courbe, pas un widget interactif (meme recette que
-// mk_wedge() dans trivia_game.cpp).
-static lv_obj_t* mk_arc(lv_obj_t* parent, float cx, float cy, float r,
-                        int a0, int a1, int width, uint32_t color, lv_opa_t opa) {
-    lv_obj_t* a = lv_arc_create(parent);
-    lv_obj_set_clickable(a, false);
-    lv_obj_set_scrollable(a, false);
-    lv_obj_set_style_bg_opa(a, LV_OPA_TRANSP, LV_PART_MAIN);
-    lv_obj_set_style_border_width(a, 0, LV_PART_MAIN);
-    lv_obj_set_style_pad_all(a, 0, LV_PART_MAIN);
-    lv_obj_set_style_arc_opa(a, LV_OPA_TRANSP, LV_PART_MAIN);   // pas d'anneau de fond
-    lv_obj_set_style_bg_opa(a, LV_OPA_TRANSP, LV_PART_KNOB);    // pas de poignee
-    lv_obj_set_style_pad_all(a, 0, LV_PART_KNOB);
-    lv_obj_set_style_arc_width(a, width, LV_PART_INDICATOR);
-    lv_obj_set_style_arc_rounded(a, true, LV_PART_INDICATOR);
-    lv_obj_set_style_arc_color(a, lv_color_hex(color), LV_PART_INDICATOR);
-    lv_obj_set_style_arc_opa(a, opa, LV_PART_INDICATOR);
-    lv_arc_set_rotation(a, 0);
-    lv_arc_set_bg_angles(a, a0, a1);
-    lv_arc_set_angles(a, a0, a1);
-    int d = (int) (r * 2.0f) + width;
-    lv_obj_set_size(a, d, d);
-    lv_obj_set_pos(a, (int) (cx - d / 2.0f), (int) (cy - d / 2.0f));
-    return a;
 }
 
 // ===========================================================================

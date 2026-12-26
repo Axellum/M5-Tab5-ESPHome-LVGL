@@ -114,36 +114,6 @@ const char* glyphe_tendance(int sens) {
 uint32_t couleur_texte(int sens) { return sens > 0 ? UIColor.SUCCESS : (sens < 0 ? UIColor.ERROR : UIColor.TEXT_DIM); }
 uint32_t couleur_courbe(int sens) { return sens > 0 ? UIColor.SUCCESS : (sens < 0 ? UIColor.ERROR : UIColor.ACCENT); }
 
-int32_t largeur_texte(lv_obj_t* l, const char* t) {
-    if (l == nullptr || t == nullptr || t[0] == '\0') return 0;
-    lv_point_t sz;
-    lv_text_get_size(&sz, t, lv_obj_get_style_text_font(l, LV_PART_MAIN), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-    return sz.x;
-}
-
-int32_t hauteur_ligne(lv_obj_t* l) {
-    const lv_font_t* f = l != nullptr ? lv_obj_get_style_text_font(l, LV_PART_MAIN) : nullptr;
-    return f != nullptr ? lv_font_get_line_height(f) : 26;
-}
-
-void poser(lv_obj_t* o, int32_t x, int32_t y) {
-    ui_x(o, x);
-    ui_y(o, y);
-    ui_hidden(o, false);
-}
-
-// Taille utile d'une carte : sa largeur ou sa hauteur moins bordure et padding (LVGL 9
-// place les enfants dans la bordure et le padding).
-int32_t utile(lv_obj_t* c, bool largeur) {
-    const int32_t b = lv_obj_get_style_border_width(c, LV_PART_MAIN);
-    if (largeur) {
-        return lv_obj_get_style_width(c, LV_PART_MAIN) - 2 * b - lv_obj_get_style_pad_left(c, LV_PART_MAIN) -
-               lv_obj_get_style_pad_right(c, LV_PART_MAIN);
-    }
-    return lv_obj_get_style_height(c, LV_PART_MAIN) - 2 * b - lv_obj_get_style_pad_top(c, LV_PART_MAIN) -
-           lv_obj_get_style_pad_bottom(c, LV_PART_MAIN);
-}
-
 void creer_courbe(Courbe& c, lv_obj_t* parent, int32_t trait) {
     if (c.ligne != nullptr || parent == nullptr) return;
     c.ligne = ui_ligne(parent, trait);
@@ -207,16 +177,16 @@ void peindre_carte(int i, int32_t x, int32_t y, int32_t w, int32_t h) {
     if (carte == nullptr) return;
     ui_poser(carte, x, y, w, h);
     const Capteur& s = s_c[i];
-    const int32_t cw = utile(carte, true), ch = utile(carte, false);
+    const int32_t cw = ui_taille_utile(carte, true), ch = ui_taille_utile(carte, false);
     char valeur[32], variation[48];
     textes(s, valeur, sizeof(valeur), variation, sizeof(variation));
-    poser(u.nom[i], kMarge, kNomY);
+    ui_placer(u.nom[i], kMarge, kNomY);
     texte_ha_coupe(u.nom[i], s.nom[0] != '\0' ? s.nom : tr("Capteur"), cw - 2 * kMarge);
     ui_text(u.valeur[i], valeur);
-    poser(u.valeur[i], kMarge, kValeurY);
-    const int32_t lh_v = hauteur_ligne(u.valeur[i]);
-    const int32_t lh_u = hauteur_ligne(u.unite[i]);
-    const int32_t x_unite = kMarge + largeur_texte(u.valeur[i], valeur) + kEcartUnite;
+    ui_placer(u.valeur[i], kMarge, kValeurY);
+    const int32_t lh_v = ui_hauteur_ligne(u.valeur[i]);
+    const int32_t lh_u = ui_hauteur_ligne(u.unite[i]);
+    const int32_t x_unite = kMarge + ui_largeur_texte(u.valeur[i], valeur) + kEcartUnite;
     ui_hidden(u.unite[i], s.unite[0] == '\0' || !std::isfinite(s.lu.valeur));
     if (s.unite[0] != '\0' && std::isfinite(s.lu.valeur)) {
         ui_x(u.unite[i], x_unite);
@@ -227,22 +197,22 @@ void peindre_carte(int i, int32_t x, int32_t y, int32_t w, int32_t h) {
     const int sens = suivi_sens(s.lu);
     const bool a_variation = variation[0] != '\0';
     const int32_t y_rangee = kValeurY + lh_v + 6;
-    const int32_t lh_var = hauteur_ligne(u.variation[i]);
-    const int32_t lh_fleche = hauteur_ligne(u.fleche[i]);
+    const int32_t lh_var = ui_hauteur_ligne(u.variation[i]);
+    const int32_t lh_fleche = ui_hauteur_ligne(u.fleche[i]);
     ui_hidden(u.fleche[i], !a_variation);
     ui_hidden(u.variation[i], !a_variation);
     ui_hidden(u.periode[i], !a_variation);
     if (a_variation) {
         ui_text(u.fleche[i], glyphe_tendance(sens));
         ui_text_color(u.fleche[i], couleur_texte(sens));
-        poser(u.fleche[i], kMarge - 4, y_rangee);
+        ui_placer(u.fleche[i], kMarge - 4, y_rangee);
         ui_text(u.variation[i], variation);
         ui_text_color(u.variation[i], couleur_texte(sens));
         const int32_t y_texte = y_rangee + (lh_fleche - lh_var) / 2;
-        poser(u.variation[i], kMarge + kFlecheL, y_texte);
-        const int32_t x_periode = kMarge + kFlecheL + largeur_texte(u.variation[i], variation) + kEcartPeriode;
+        ui_placer(u.variation[i], kMarge + kFlecheL, y_texte);
+        const int32_t x_periode = kMarge + kFlecheL + ui_largeur_texte(u.variation[i], variation) + kEcartPeriode;
         ui_text(u.periode[i], s.lu.genre == SuiviVariation::POURCENT ? tr("Aujourd'hui") : tr("24 h"));
-        poser(u.periode[i], x_periode, y_texte);
+        ui_placer(u.periode[i], x_periode, y_texte);
     }
     // Courbe : sous la rangée de la variation, jusqu'en bas de la carte.
     creer_courbe(s_courbe[i], carte, kTrait);
@@ -300,7 +270,7 @@ void peindre_zone() {
         lv_obj_set_hidden(s_zone_aire, true);
         creer_courbe(s_zone_courbe, u.zone, kZoneTrait);
     }
-    const int32_t w = utile(u.zone, true), h = utile(u.zone, false);
+    const int32_t w = ui_taille_utile(u.zone, true), h = ui_taille_utile(u.zone, false);
     const bool vide = !s_recu || s_n == 0;
     ui_hidden(u.zone_attente, !vide);
     for (lv_obj_t* o : {u.zone_nom, u.zone_valeur, u.zone_unite, u.zone_fleche, u.zone_variation})
@@ -317,31 +287,31 @@ void peindre_zone() {
     // En haut : la variation à droite (flèche et texte), le nom dans la place qui reste.
     const int sens = suivi_sens(s.lu);
     const bool a_variation = variation[0] != '\0';
-    const int32_t lh_var = hauteur_ligne(u.zone_variation);
+    const int32_t lh_var = ui_hauteur_ligne(u.zone_variation);
     int32_t x_var = w - kZoneMarge;
     ui_hidden(u.zone_fleche, !a_variation);
     ui_hidden(u.zone_variation, !a_variation);
     if (a_variation) {
         ui_text(u.zone_variation, variation);
         ui_text_color(u.zone_variation, couleur_texte(sens));
-        x_var -= largeur_texte(u.zone_variation, variation);
-        poser(u.zone_variation, x_var, kZoneNomY);
+        x_var -= ui_largeur_texte(u.zone_variation, variation);
+        ui_placer(u.zone_variation, x_var, kZoneNomY);
         ui_text(u.zone_fleche, glyphe_tendance(sens));
         ui_text_color(u.zone_fleche, couleur_texte(sens));
         x_var -= kFlecheL;
-        poser(u.zone_fleche, x_var, kZoneNomY + (lh_var - hauteur_ligne(u.zone_fleche)) / 2);
+        ui_placer(u.zone_fleche, x_var, kZoneNomY + (lh_var - ui_hauteur_ligne(u.zone_fleche)) / 2);
     }
-    poser(u.zone_nom, kZoneMarge, kZoneNomY);
+    ui_placer(u.zone_nom, kZoneMarge, kZoneNomY);
     texte_ha_coupe(u.zone_nom, s.nom[0] != '\0' ? s.nom : tr("Capteur"), x_var - 12 - kZoneMarge);
     // Valeur et unité.
     ui_text(u.zone_valeur, valeur);
-    poser(u.zone_valeur, kZoneMarge, kZoneValeurY);
-    const int32_t lh_v = hauteur_ligne(u.zone_valeur);
-    const int32_t x_unite = kZoneMarge + largeur_texte(u.zone_valeur, valeur) + kEcartUnite;
+    ui_placer(u.zone_valeur, kZoneMarge, kZoneValeurY);
+    const int32_t lh_v = ui_hauteur_ligne(u.zone_valeur);
+    const int32_t x_unite = kZoneMarge + ui_largeur_texte(u.zone_valeur, valeur) + kEcartUnite;
     ui_hidden(u.zone_unite, s.unite[0] == '\0' || !std::isfinite(s.lu.valeur));
     if (s.unite[0] != '\0' && std::isfinite(s.lu.valeur)) {
         ui_x(u.zone_unite, x_unite);
-        ui_y(u.zone_unite, kZoneValeurY + lh_v - hauteur_ligne(u.zone_unite) - 6);
+        ui_y(u.zone_unite, kZoneValeurY + lh_v - ui_hauteur_ligne(u.zone_unite) - 6);
         texte_ha_coupe(u.zone_unite, s.unite, w - kZoneMarge - x_unite);
     }
     // Courbe et dégradé, sous la valeur jusqu'en bas.

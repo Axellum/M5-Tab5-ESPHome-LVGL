@@ -128,36 +128,6 @@ const ServeurIaUI& ui() { return g_serveur_ia_ui; }
 
 bool popup_ouvert() { return ui().popup != nullptr && !lv_obj_is_hidden(ui().popup); }
 
-int32_t largeur_texte(lv_obj_t* l, const char* t) {
-    if (l == nullptr || t == nullptr || t[0] == '\0') return 0;
-    lv_point_t sz;
-    lv_text_get_size(&sz, t, lv_obj_get_style_text_font(l, LV_PART_MAIN), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-    return sz.x;
-}
-
-int32_t hauteur_ligne(lv_obj_t* l) {
-    const lv_font_t* f = l != nullptr ? lv_obj_get_style_text_font(l, LV_PART_MAIN) : nullptr;
-    return f != nullptr ? lv_font_get_line_height(f) : 26;
-}
-
-void poser(lv_obj_t* o, int32_t x, int32_t y) {
-    ui_x(o, x);
-    ui_y(o, y);
-    ui_hidden(o, false);
-}
-
-// Taille utile d'une carte : sa largeur ou sa hauteur moins bordure et padding (LVGL 9
-// place les enfants dans la bordure et le padding).
-int32_t utile(lv_obj_t* c, bool largeur) {
-    const int32_t b = lv_obj_get_style_border_width(c, LV_PART_MAIN);
-    if (largeur) {
-        return lv_obj_get_style_width(c, LV_PART_MAIN) - 2 * b - lv_obj_get_style_pad_left(c, LV_PART_MAIN) -
-               lv_obj_get_style_pad_right(c, LV_PART_MAIN);
-    }
-    return lv_obj_get_style_height(c, LV_PART_MAIN) - 2 * b - lv_obj_get_style_pad_top(c, LV_PART_MAIN) -
-           lv_obj_get_style_pad_bottom(c, LV_PART_MAIN);
-}
-
 float requetes_float(int32_t r) { return r < 0 ? NAN : static_cast<float>(r); }
 
 // Inconnu : TEXT_DIM, pas BAR_INACTIVE (égal à INACTIVE dans la palette sombre, la pastille
@@ -266,21 +236,21 @@ int32_t peindre_actions(int32_t cw, int32_t ch) {
             for (lv_style_prop_t p : {LV_STYLE_BORDER_COLOR, LV_STYLE_BORDER_OPA, LV_STYLE_BORDER_WIDTH})
                 lv_obj_remove_local_style_prop(b, p, LV_PART_MAIN);
         }
-        int32_t lt = largeur_texte(u.action_texte[i], libelle);
-        const int32_t le = largeur_texte(u.action_texte[i], tr("Envoyé"));
+        int32_t lt = ui_largeur_texte(u.action_texte[i], libelle);
+        const int32_t le = ui_largeur_texte(u.action_texte[i], tr("Envoyé"));
         if (le > lt) lt = le;
         if (a_confirmer(i)) {
-            const int32_t lc = largeur_texte(u.action_texte[i], tr("Confirmer ?"));
+            const int32_t lc = ui_largeur_texte(u.action_texte[i], tr("Confirmer ?"));
             if (lc > lt) lt = lc;
         }
-        const int32_t li = largeur_texte(u.action_icone[i], lv_label_get_text(u.action_icone[i]));
+        const int32_t li = ui_largeur_texte(u.action_icone[i], lv_label_get_text(u.action_icone[i]));
         const int32_t w = kBoutonPad + li + kIconeEcart + lt + kBoutonPad;
         droite -= w;
         ui_poser(b, droite, marge, w, kBoutonH);
         // Enfants placés dans la bordure (LVGL 9) : centrés sur la hauteur utile.
         const int32_t hb = kBoutonH - 2 * lv_obj_get_style_border_width(b, LV_PART_MAIN);
-        poser(u.action_icone[i], kBoutonPad, (hb - hauteur_ligne(u.action_icone[i])) / 2);
-        poser(u.action_texte[i], kBoutonPad + li + kIconeEcart, (hb - hauteur_ligne(u.action_texte[i])) / 2);
+        ui_placer(u.action_icone[i], kBoutonPad, (hb - ui_hauteur_ligne(u.action_icone[i])) / 2);
+        ui_placer(u.action_texte[i], kBoutonPad + li + kIconeEcart, (hb - ui_hauteur_ligne(u.action_texte[i])) / 2);
         droite -= kBoutonEcart;
         un = true;
     }
@@ -294,7 +264,7 @@ void peindre_bandeau() {
     lv_obj_t* b = u.bandeau;
     if (b == nullptr) return;
     ui_poser(b, kCorpsX, kCorpsY, kCorpsW, kBandeauH);
-    const int32_t cw = utile(b, true), ch = utile(b, false);
+    const int32_t cw = ui_taille_utile(b, true), ch = ui_taille_utile(b, false);
     if (s_pastille == nullptr) s_pastille = ui_rectangle(b, LV_OPA_COVER, LV_RADIUS_CIRCLE);
     const uint32_t c = couleur_pastille();
     ui_style_couleur(s_pastille, LV_STYLE_BG_COLOR, c);
@@ -306,8 +276,8 @@ void peindre_bandeau() {
     ui_text(u.etat, etat);
     ui_text_color(u.etat, s_lu.en_ligne == 1 ? UIColor.SUCCESS : UIColor.TEXT_DIM);
     int32_t x = kMarge + kPastille + 14;
-    poser(u.etat, x, (ch - hauteur_ligne(u.etat)) / 2);
-    x += largeur_texte(u.etat, etat) + 28;
+    ui_placer(u.etat, x, (ch - ui_hauteur_ligne(u.etat)) / 2);
+    x += ui_largeur_texte(u.etat, etat) + 28;
     // Les boutons d'action tout à droite (ADR-0060), puis le modèle à leur gauche (aucun :
     // « Aucun modèle chargé »), le nom entre l'état et le modèle.
     const int32_t fin = peindre_actions(cw, ch);
@@ -317,11 +287,11 @@ void peindre_bandeau() {
     const int32_t place = fin > x ? fin - x : 0;
     const int32_t modele_max = s_nom[0] != '\0' ? place / 2 : place;
     texte_ha_coupe(u.modele, modele, modele_max);
-    const int32_t lm = largeur_texte(u.modele, lv_label_get_text(u.modele));
-    poser(u.modele, fin - lm, (ch - hauteur_ligne(u.modele)) / 2);
+    const int32_t lm = ui_largeur_texte(u.modele, lv_label_get_text(u.modele));
+    ui_placer(u.modele, fin - lm, (ch - ui_hauteur_ligne(u.modele)) / 2);
     ui_hidden(u.nom, s_nom[0] == '\0');
     if (s_nom[0] != '\0') {
-        poser(u.nom, x, (ch - hauteur_ligne(u.nom)) / 2);
+        ui_placer(u.nom, x, (ch - ui_hauteur_ligne(u.nom)) / 2);
         texte_ha_coupe(u.nom, s_nom, fin - lm - 28 - x);
     }
 }
@@ -393,29 +363,29 @@ void peindre_tps() {
     lv_obj_t* c = u.tps_carte;
     if (c == nullptr) return;
     ui_poser(c, kCorpsX, kBasY, kGaucheL, kBasH);
-    const int32_t cw = utile(c, true), ch = utile(c, false);
+    const int32_t cw = ui_taille_utile(c, true), ch = ui_taille_utile(c, false);
     // En haut : l'icône et le titre (textes du YAML).
-    const int32_t lh_icone = hauteur_ligne(u.tps_icone);
-    poser(u.tps_icone, kMarge, kHautY);
-    poser(u.tps_titre, kMarge + largeur_texte(u.tps_icone, lv_label_get_text(u.tps_icone)) + kIconeEcart,
-          kHautY + (lh_icone - hauteur_ligne(u.tps_titre)) / 2);
+    const int32_t lh_icone = ui_hauteur_ligne(u.tps_icone);
+    ui_placer(u.tps_icone, kMarge, kHautY);
+    ui_placer(u.tps_titre, kMarge + ui_largeur_texte(u.tps_icone, lv_label_get_text(u.tps_icone)) + kIconeEcart,
+              kHautY + (lh_icone - ui_hauteur_ligne(u.tps_titre)) / 2);
     // Le grand chiffre et son unité, sur la même ligne de pied.
     char t[24];
     serveur_ia_nombre_texte(s_lu.tps, 1, t, sizeof(t));
     ui_text(u.tps_valeur, t);
     const int32_t y_valeur = kHautY + lh_icone + kEcart;
-    const int32_t lh_valeur = hauteur_ligne(u.tps_valeur);
-    poser(u.tps_valeur, kMarge, y_valeur);
-    poser(u.tps_unite, kMarge + largeur_texte(u.tps_valeur, t) + 12,
-          y_valeur + lh_valeur - hauteur_ligne(u.tps_unite) - 8);
+    const int32_t lh_valeur = ui_hauteur_ligne(u.tps_valeur);
+    ui_placer(u.tps_valeur, kMarge, y_valeur);
+    ui_placer(u.tps_unite, kMarge + ui_largeur_texte(u.tps_valeur, t) + 12,
+              y_valeur + lh_valeur - ui_hauteur_ligne(u.tps_unite) - 8);
     // En bas : les requêtes.
     char cours[16], file[16], req[96];
     serveur_ia_nombre_texte(requetes_float(s_lu.en_cours), 0, cours, sizeof(cours));
     serveur_ia_nombre_texte(requetes_float(s_lu.file), 0, file, sizeof(file));
     snprintf(req, sizeof(req), tr("Requêtes en cours : %s · en file : %s"), cours, file);
-    const int32_t lh_req = hauteur_ligne(u.requetes);
+    const int32_t lh_req = ui_hauteur_ligne(u.requetes);
     const int32_t y_req = ch - kMarge / 2 - lh_req;
-    poser(u.requetes, kMarge, y_req);
+    ui_placer(u.requetes, kMarge, y_req);
     texte_ha_coupe(u.requetes, req, cw - 2 * kMarge);
     // La courbe entre les deux.
     creer_courbe(c);
@@ -460,20 +430,20 @@ void peindre_carte(int i, const char* valeur, const char* detail, uint32_t coule
     const int32_t x = kDroiteX + (i % 2) * (kPetiteL + kCartesEcart);
     const int32_t y = kBasY + (i / 2) * (kPetiteH + kCartesEcart);
     ui_poser(carte, x, y, kPetiteL, kPetiteH);
-    const int32_t cw = utile(carte, true), ch = utile(carte, false);
-    const int32_t lh_icone = hauteur_ligne(u.icone[i]);
-    poser(u.icone[i], kMarge, kHautY);
-    const int32_t x_titre = kMarge + largeur_texte(u.icone[i], lv_label_get_text(u.icone[i])) + kIconeEcart;
-    poser(u.titre[i], x_titre, kHautY + (lh_icone - hauteur_ligne(u.titre[i])) / 2);
+    const int32_t cw = ui_taille_utile(carte, true), ch = ui_taille_utile(carte, false);
+    const int32_t lh_icone = ui_hauteur_ligne(u.icone[i]);
+    ui_placer(u.icone[i], kMarge, kHautY);
+    const int32_t x_titre = kMarge + ui_largeur_texte(u.icone[i], lv_label_get_text(u.icone[i])) + kIconeEcart;
+    ui_placer(u.titre[i], x_titre, kHautY + (lh_icone - ui_hauteur_ligne(u.titre[i])) / 2);
     const int32_t y_valeur = kHautY + lh_icone + 2 * kEcart;
     // Coupée à la carte (« … ») comme le détail : une valeur longue ne déborde jamais.
     texte_ha_coupe(u.valeur[i], valeur, cw - 2 * kMarge);
     if (colore) ui_text_color(u.valeur[i], couleur);
-    poser(u.valeur[i], kMarge, y_valeur);
+    ui_placer(u.valeur[i], kMarge, y_valeur);
     ui_hidden(u.detail[i], detail[0] == '\0');
     if (detail[0] != '\0') {
         if (colore) ui_text_color(u.detail[i], couleur);
-        poser(u.detail[i], kMarge, y_valeur + hauteur_ligne(u.valeur[i]) + kEcart);
+        ui_placer(u.detail[i], kMarge, y_valeur + ui_hauteur_ligne(u.valeur[i]) + kEcart);
         texte_ha_coupe(u.detail[i], detail, cw - 2 * kMarge);
     }
     if (avec_barre) barre(i, cw, ch, pct);

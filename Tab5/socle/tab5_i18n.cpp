@@ -23,10 +23,6 @@ const char* i18n_language_name(size_t lang) {
     return (lang < kI18nLangCount) ? kI18nLangNames[lang] : "";
 }
 
-const char* i18n_language_code(size_t lang) {
-    return (lang < kI18nLangCount) ? kI18nLangCodes[lang] : "";
-}
-
 // L'anglais par son code, pas par un index écrit en dur : `_index` vient de lang/en.yaml.
 // Sans anglais dans les tables (impossible aujourd'hui : c'est la langue de repli),
 // la langue de l'écran reste.

@@ -610,32 +610,6 @@ static inline void set_grad(lv_obj_t* o, uint32_t hi, uint32_t lo,
     lv_obj_set_style_bg_opa(o, LV_OPA_COVER, LV_PART_MAIN);
 }
 
-// Arc decoratif (portail, orbites peintes). Le knob et l'anneau de fond sont
-// neutralises : on ne veut qu'un trait courbe, pas un widget interactif.
-static lv_obj_t* mk_arc(lv_obj_t* parent, float cx, float cy, float r,
-                        int a0, int a1, int width, uint32_t color, lv_opa_t opa) {
-    lv_obj_t* a = lv_arc_create(parent);
-    lv_obj_set_clickable(a, false);
-    lv_obj_set_scrollable(a, false);
-    lv_obj_set_style_bg_opa(a, LV_OPA_TRANSP, LV_PART_MAIN);
-    lv_obj_set_style_border_width(a, 0, LV_PART_MAIN);
-    lv_obj_set_style_pad_all(a, 0, LV_PART_MAIN);
-    lv_obj_set_style_arc_opa(a, LV_OPA_TRANSP, LV_PART_MAIN);   // pas d'anneau de fond
-    lv_obj_set_style_bg_opa(a, LV_OPA_TRANSP, LV_PART_KNOB);    // pas de poignee
-    lv_obj_set_style_pad_all(a, 0, LV_PART_KNOB);
-    lv_obj_set_style_arc_width(a, width, LV_PART_INDICATOR);
-    lv_obj_set_style_arc_rounded(a, true, LV_PART_INDICATOR);
-    lv_obj_set_style_arc_color(a, lv_color_hex(color), LV_PART_INDICATOR);
-    lv_obj_set_style_arc_opa(a, opa, LV_PART_INDICATOR);
-    lv_arc_set_rotation(a, 0);
-    lv_arc_set_bg_angles(a, a0, a1);
-    lv_arc_set_angles(a, a0, a1);
-    int d = (int) (r * 2.0f) + width;
-    lv_obj_set_size(a, d, d);
-    lv_obj_set_pos(a, (int) (cx - d / 2.0f), (int) (cy - d / 2.0f));
-    return a;
-}
-
 // Pose un enfant de detail dans une piece (arete eclairee, reflet, coeur sombre).
 // [AI-CONTEXT] Etre ENFANT est le point important : LVGL le deplace et le masque
 // avec son parent, donc le code de mouvement des mobiles (scies, orbes,
