@@ -29,8 +29,14 @@
                                                     est l'union depuis le début, 100
                                                     entités au plus : voir plus bas)
     vigilance  sensor.tab5_vigilance Jaune+        niveau ET phénomènes
-    froid      appareil de sensor.tab5_froid au    cause ET niveau (la valeur change le
-               niveau 1 (Orange) ou 2 (Rouge)      libellé, pas la révision ; ADR-0055)
+    froid      appareil de sensor.tab5_froid au    SEULEMENT si ça s'aggrave (25/12/2026,
+               niveau 1 (Orange) ou 2 (Rouge)      ADR-0055) : niveau plus haut que le pire
+                                                    déjà signalé, ou autre genre de problème
+                                                    (chaleur = chaud ou porte ; froid ;
+                                                    capteur muet), ou rouge 2 h d'affilée
+                                                    (`rouge_long`). Le pire est oublié après
+                                                    12 h sans y revenir (`calme_froid`) ;
+                                                    lue, il redevient le niveau du moment
 
   Abonnements : listes « Tab5 · alerts: … » de packages/tab5_alerts.yaml. Une source à
   laquelle on n'est pas abonné reste suivie (sans être affichée) : s'y réabonner ne fait pas
@@ -61,6 +67,10 @@
   depuis le lot 4, déduite de l'id pour les entrées d'avant),
   demarrage, reglages, affichees (triées : gravité puis la plus ancienne ; i = id#rév).
 
+  Source froid, en plus dans suivi : v {genre: [pire niveau signalé (3 : rouge qui dure),
+  quitté depuis (0 = en ce moment), 1 si lu]}, n [genre, niveau du moment], h rouge sans interruption
+  depuis (0 : pas au rouge).
+
   Déploiement : ce fichier va dans config/custom_templates/ de Home Assistant, puis
   homeassistant.reload_custom_templates et rechargement des modèles.
 -#}
@@ -83,6 +93,14 @@
       plus, sinon elle grossirait sans fin tant qu'une entité reste indisponible et les
       attributs du capteur dépasseraient les 16 Ko que l'historique de HA accepte. -#}
   {%- set max_indispo = 100 -%}
+  {#- 25/12/2026 : un réfrigérateur qui oscille autour d'un seuil (7,4 à 9 °C toutes les 2 h
+      chez l'auteur) repassait au rouge 10 fois par jour, et l'alerte lue revenait à chaque
+      fois. Il faut 12 h sans revoir un niveau pour que son retour compte comme nouveau. -#}
+  {%- set calme_froid = 12 * 3600 -%}
+  {#- Une vraie panne après des oscillations : le rouge ne redescend plus. Ce frigo-là n'y est
+      jamais resté 50 min de suite (81 passages en une semaine). -#}
+  {%- set rouge_long = 2 * 3600 -%}
+  {%- set genres_froid = {'chaud': 'chaleur', 'porte': 'chaleur'} -%}
   {%- set ns = namespace(
         suivi={},
         lues=(m.get('lues') if m.get('lues') is mapping else {}),
@@ -102,6 +120,44 @@
   {#- 1. Alertes en cours : même révision, ou la suivante si elles ont changé. -#}
   {%- for id, a in actives.items() -%}
     {%- set p = prev.get(id) if prev.get(id) is mapping else none -%}
+    {%- set froid = namespace(vus={}, change=false, n=[], h=0) -%}
+    {%- if a.s == 'froid' -%}
+      {%- set genre = genres_froid.get(a.c.split('|')[0], a.c.split('|')[0]) -%}
+      {%- set niveau = a.c.split('|')[1] | int(1) -%}
+      {%- if niveau >= 2 -%}
+        {%- set froid.h = (p.get('h') or maintenant) if p is not none and (p.f | int(0)) == 0 else maintenant -%}
+        {%- set niveau = 3 if maintenant - froid.h >= rouge_long else 2 -%}
+      {%- endif -%}
+      {%- set froid.n = [genre, niveau] -%}
+      {%- if p is not none and p.get('v') is mapping -%}
+        {%- set avant = p.v -%}
+      {%- elif p is not none -%}
+        {#- Mémoire d'avant le 25/12/2026 : sa clé dit ce qui était déjà signalé. -#}
+        {%- set k = (p.c | string).split('|') -%}
+        {%- set avant = {genres_froid.get(k[0], k[0]): [k[1] | int(1) if k | count > 1 else 1, 0]} -%}
+      {%- else -%}
+        {%- set avant = {} -%}
+      {%- endif -%}
+      {#- Les autres genres : gardés tant qu'ils n'ont pas `calme_froid` d'absence. -#}
+      {%- for g_, l in avant.items() if g_ != genre -%}
+        {%- set quitte = l[1] or maintenant -%}
+        {%- if maintenant - quitte < calme_froid -%}
+          {%- set froid.vus = dict(froid.vus, **{g_: [l[0], quitte, l[2] | default(0)]}) -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- set l = avant.get(genre, [0, 0, 0]) -%}
+      {%- set quitte = l[1] or maintenant -%}
+      {%- set oublie = maintenant - quitte >= calme_froid -%}
+      {%- if niveau >= l[0] -%}
+        {%- set froid.change = niveau > l[0] or oublie -%}
+        {%- set froid.vus = dict(froid.vus, **{genre: [niveau, 0, 0 if froid.change else l[2] | default(0)]}) -%}
+      {%- else -%}
+        {#- Ça va mieux : pas une nouvelle alerte. -#}
+        {%- set froid.vus = dict(froid.vus, **{genre: ([niveau, 0] if oublie else [l[0], quitte]) + [l[2] | default(0)]}) -%}
+      {%- endif -%}
+      {#- La comparaison des clés, plus bas, suit cette décision : même clé = même révision. -#}
+      {%- if p is not none -%}{%- set p = dict(p, c=none if froid.change else a.c) -%}{%- endif -%}
+    {%- endif -%}
     {%- if p is none -%}
       {%- set c = a.c[:max_indispo] if a.s == 'indispo' else a.c -%}
       {%- set r = 1 -%}
@@ -142,6 +198,9 @@
         {%- set h.l = h.l + [dict(e, f=maintenant) if e.i == id and (e.f | int(0)) == 0 else e] -%}
       {%- endfor -%}
       {%- set ns.hist = [{'i': id, 'r': r, 't': a.t, 'g': a.g, 's': a.s, 'a': maintenant, 'l': 0, 'f': 0}] + h.l -%}
+    {%- endif -%}
+    {%- if a.s == 'froid' -%}
+      {%- set ns.suivi = dict(ns.suivi, **{id: dict(ns.suivi[id], v=froid.vus, n=froid.n, h=froid.h)}) -%}
     {%- endif -%}
   {%- endfor -%}
 
@@ -208,6 +267,16 @@
       {%- set rev = [(morceaux[1] | int(e.r)) if morceaux | count > 1 and brut != '*' else e.r, e.r] | min -%}
       {%- if rev > (ns.lues.get(cible, 0) | int(0)) -%}
         {%- set ns.lues = dict(ns.lues, **{cible: rev}) -%}
+        {#- Froid : c'est le niveau montré au tap qui est lu. Un rouge jamais lu, redescendu à
+            l'orange avant le tap ou caché par un capteur muet, doit pouvoir revenir : les
+            autres genres ne sont gardés que s'ils ont été lus. -#}
+        {%- if e.s == 'froid' and rev == e.r and e.get('n') and e.get('v') is mapping -%}
+          {%- set vus = namespace(d={e.n[0]: [e.n[1], 0, 1]}) -%}
+          {%- for g_, l in e.v.items() if g_ != e.n[0] and l[2] | default(0) -%}
+            {%- set vus.d = dict(vus.d, **{g_: l}) -%}
+          {%- endfor -%}
+          {%- set ns.suivi = dict(ns.suivi, **{cible: dict(e, v=vus.d)}) -%}
+        {%- endif -%}
         {%- set h = namespace(l=[]) -%}
         {%- for x in ns.hist -%}
           {%- set h.l = h.l + [dict(x, l=maintenant) if x.i == cible and (x.r | int(0)) <= rev and (x.l | int(0)) == 0 else x] -%}
