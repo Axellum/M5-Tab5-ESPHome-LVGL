@@ -232,6 +232,18 @@ script:
   - id: tab5_vocal_interrupt
     mode: restart
     then:
+      - script.execute: tab5_vocal_couper
+      # Événement (ADR-0025) : HA arrête le lecteur de CETTE tablette, trouvé par son
+      # appareil (packages/tab5_evenements.yaml, media_player.media_stop).
+      - homeassistant.event:
+          event: esphome.tab5_voix_stop
+
+  # La même coupure sur la tablette seulement, pour le réveil (tab5_alarm_ring_start).
+  # [AI-WARNING] Pas d'événement ici : l'arrêt que HA renvoie arriverait pendant la
+  # connexion à l'URL de sonnerie et la couperait.
+  - id: tab5_vocal_couper
+    mode: restart
+    then:
       - globals.set:
           id: va_stop_armed
           value: 'false'
@@ -239,10 +251,6 @@ script:
           id: va
       - media_player.stop:
           id: speaker_player
-      # Événement (ADR-0025) : HA arrête le lecteur de CETTE tablette, trouvé par son
-      # appareil (packages/tab5_evenements.yaml, media_player.media_stop).
-      - homeassistant.event:
-          event: esphome.tab5_voix_stop
       - lambda: 'assist_set_mic_state(id(icon_mic_status), AssistState::IDLE);'
 
   # Interruption puis ré-écoute immédiate (tap micro / barge-in Discussion).

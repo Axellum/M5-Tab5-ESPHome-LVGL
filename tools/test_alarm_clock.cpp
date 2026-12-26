@@ -267,6 +267,74 @@ static void test_fenetre_de_grace_au_demarrage() {
     expect_ts(alarm_next_ring(g_now), at(2026, 9, 26, 7, 0), "… et la suivante est demain");
 }
 
+// Redémarrage : le moteur repart de zéro avec ce que la mémoire permanente a gardé.
+static void redemarre(uint32_t plancher, uint32_t reprise) {
+    reset();
+    cfg_fixe(7 * 60, 0x7F);
+    alarm_set_skip_floor(plancher);
+    alarm_restaurer_reprise(reprise);
+}
+
+static void test_reprise_apres_un_redemarrage() {
+    reset();
+    cfg_fixe(7 * 60, 0x7F);
+    expect(alarm_reprise() == 0, "reprise : rien à garder avant la sonnerie");
+    expect(alarm_due(now_is(at(2026, 9, 25, 7, 0, 0))), "reprise : sonne à 07:00");
+    expect_ts(alarm_reprise(), at(2026, 9, 25, 7, 0), "reprise : la sonnerie en cours est gardée");
+    const uint32_t en_cours = alarm_reprise();
+    alarm_snooze(at(2026, 9, 25, 7, 0, 30), 9);
+    alarm_sonnerie_finie();
+    expect_ts(alarm_reprise(), at(2026, 9, 25, 7, 9, 30), "reprise : la répétition armée est gardée");
+    const uint32_t repetition = alarm_reprise();
+    const uint32_t plancher = alarm_skip_floor();
+
+    redemarre(plancher, repetition);
+    expect(!alarm_due(now_is(at(2026, 9, 25, 7, 5, 0))), "redémarrage avant la répétition : pas encore");
+    expect_str(alarm_next_label(g_now), "R\xC3\xA9p\xC3\xA9tition 07:09 (5 min)", "… et l'écran l'annonce");
+    alarm_restaurer_reprise(0);  // le script de réglage repasse : sans effet
+    expect(!alarm_due(now_is(at(2026, 9, 25, 7, 9, 29))), "… toujours pas à 07:09:29");
+    expect(alarm_due(now_is(at(2026, 9, 25, 7, 9, 30))), "… elle sonne à l'heure prévue");
+    expect(alarm_snooze_count() == 1, "… comme une répétition, sans second briefing");
+
+    redemarre(plancher, repetition);
+    expect(alarm_due(now_is(at(2026, 9, 25, 7, 20, 0))), "heure passée pendant le redémarrage : sonne tout de suite");
+    expect_ts(alarm_reprise(), at(2026, 9, 25, 7, 9, 30), "… l'heure d'origine reste gardée");
+    expect(!alarm_due(now_is(at(2026, 9, 25, 7, 20, 1))), "… une seule fois");
+    alarm_dismiss(at(2026, 9, 25, 7, 20, 5));
+    expect(alarm_reprise() == 0, "arrêt : plus rien à reprendre");
+    redemarre(alarm_skip_floor(), 0);
+    expect(!alarm_due(now_is(at(2026, 9, 25, 7, 21, 0))), "redémarrage après l'arrêt : silence");
+    expect_ts(alarm_next_ring(g_now), at(2026, 9, 26, 7, 0), "… jusqu'à demain");
+
+    redemarre(plancher, en_cours);
+    expect(alarm_due(now_is(at(2026, 9, 25, 7, 3, 0))), "redémarrage pendant la sonnerie : elle reprend");
+    alarm_sonnerie_finie();
+    expect(alarm_reprise() == 0, "durée maximale atteinte : plus rien à reprendre");
+
+    redemarre(plancher, repetition);
+    expect(!alarm_due(now_is(at(2026, 9, 25, 7, 39, 31))), "plus de 30 min de retard : oubliée");
+    expect(alarm_reprise() == 0 && alarm_snooze_count() == 0, "… complètement");
+    expect_ts(alarm_next_ring(g_now), at(2026, 9, 26, 7, 0), "… le réveil suivant est intact");
+
+    redemarre(0, static_cast<uint32_t>(at(2031, 1, 1, 7, 0)));
+    expect(alarm_due(now_is(at(2026, 9, 25, 7, 0, 30))), "reprise absurde (heure fausse) : le réveil du jour sonne");
+
+    // Contrat : seul le premier appel compte, même à 0. Le firmware doit donc avoir relu la
+    // flash avant (setup_priority de alarm_reprise_nvs, tests/test_reveil_fiable.py).
+    redemarre(plancher, 0);
+    alarm_restaurer_reprise(repetition);
+    expect(alarm_reprise() == 0, "restauration : un second appel ne change rien");
+
+    redemarre(plancher, repetition);
+    g_alarm_cfg.enabled = false;
+    expect(!alarm_due(now_is(at(2026, 9, 25, 7, 10, 0))), "réveil éteint : pas de reprise");
+
+    // Répétition demandée depuis « Tester » avec le réveil éteint : comme avant, elle sonne.
+    reset();
+    alarm_snooze(at(2026, 9, 25, 7, 0, 0), 9);
+    expect(alarm_due(now_is(at(2026, 9, 25, 7, 9, 0))), "répétition sans redémarrage, réveil éteint : sonne");
+}
+
 static void test_reglage_pose_dans_le_passe() {
     reset();
     cfg_fixe(8 * 60, 0x7F);
@@ -1327,6 +1395,7 @@ int main() {
     test_heure_fixe_jours_coches();
     test_sonne_une_seule_fois_puis_repetition();
     test_fenetre_de_grace_au_demarrage();
+    test_reprise_apres_un_redemarrage();
     test_reglage_pose_dans_le_passe();
     test_mode_embauche();
     test_repos_minimum_apres_fermeture();

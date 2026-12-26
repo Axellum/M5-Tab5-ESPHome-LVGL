@@ -245,6 +245,8 @@ interval:
   # `!system_muted` est indispensable : quand le son est coupé, le haut-parleur
   # est à 0 alors que `system_volume` porte la valeur à restaurer — comparer les
   # deux dans cet état effacerait le volume mémorisé.
+  # `!alarm_ringing` aussi : la sonnerie par URL pose le volume du réveil sur ce même
+  # lecteur, et il devenait celui de la tablette (25/12/2026).
   # La fenêtre de garde de 2 s l'est tout autant : `media_player.volume_set` est
   # débouncé de 150 ms et, pendant un glissement, ne part qu'une fois le doigt
   # immobile. Le haut-parleur reste donc en retard sur `system_volume` pendant
@@ -257,7 +259,7 @@ interval:
       - if:
           condition:
             lambda: |-
-              return !id(system_muted) &&
+              return !id(system_muted) && !id(alarm_ringing) &&
                      (millis() - id(volume_push_ts)) > 2000 &&
                      fabsf(id(speaker_player)->volume - id(system_volume)) > 0.01f;
           then:
