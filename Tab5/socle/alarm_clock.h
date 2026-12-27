@@ -124,6 +124,22 @@ void alarm_dismiss(time_t now);
 uint32_t alarm_skip_floor();
 void alarm_set_skip_floor(uint32_t v);
 
+// Sonnerie à reprendre après un redémarrage (25/12/2026) : l'heure de la répétition armée,
+// sinon celle de la sonnerie planifiée en cours, 0 si rien. À sauvegarder à chaque
+// changement, comme le plancher : lui seul marquait la sonnerie comme faite, et un
+// redémarrage pendant la sonnerie ou avant la répétition perdait le réveil.
+uint32_t alarm_reprise();
+// Au démarrage : rend au moteur l'heure sauvegardée. Seul le PREMIER appel compte (le
+// script qui l'appelle repasse à chaque réglage). alarm_due() sonne alors à cette heure,
+// ou tout de suite si elle est passée depuis moins d'ALARM_REPRISE_S ; plus vieille, plus
+// loin que cela dans le futur (heure fausse) ou réveil éteint : oubliée. L'âge se compte
+// depuis l'heure d'origine : des redémarrages en boucle ne font pas sonner sans fin.
+void alarm_restaurer_reprise(uint32_t heure);
+constexpr int ALARM_REPRISE_S = 30 * 60;
+// La sonnerie en cours est finie (arrêt, répétition, durée maximale) : plus à reprendre.
+// Une répétition armée le reste.
+void alarm_sonnerie_finie();
+
 // Remet le moteur dans l'état du démarrage (cache, plancher, snooze, dernier
 // tick). Pour les tests hôte (tools/test_alarm_clock.cpp) : le firmware ne
 // l'appelle pas, l'éditeur de liens l'écarte du binaire.

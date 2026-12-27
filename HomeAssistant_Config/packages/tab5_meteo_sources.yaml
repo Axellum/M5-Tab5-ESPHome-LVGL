@@ -945,12 +945,16 @@ template:
             {% endif %}
           # « none » pour « None » (« Aucune » avant le 24/10/2026) : un rendu « None »
           # serait relu par HA comme le None de Python.
-          # Capteur lu, pour Météo-France : « » si aucun ; sinon le nom de la source. tab5_alertes.jinja ne garde pas dans le
-          # doute une vigilance lue sur un autre capteur, donc celle d'une autre ville.
+          # Capteur lu, donc la ville : « » si aucun. tab5_alertes.jinja ne garde pas dans le doute
+          # une vigilance lue sur un autre capteur, et ne la croit pas déjà lue. DWD : le premier,
+          # seule sa région est lue. CAP Alerts : le nom de la source, ses entités vont et
+          # viennent avec les alertes.
           capteur: >-
-            {{ (state_attr('sensor.tab5_sources_meteo', 'mf_vigilance') or '')
-               if states('input_select.tab5_source_vigilance') == 'Météo-France'
-               else states('input_select.tab5_source_vigilance') }}
+            {%- set source = states('input_select.tab5_source_vigilance') -%}
+            {%- set cle = {'Météo-France': 'mf_vigilance', 'Vigie': 'vigie', 'MeteoAlarm': 'meteoalarm',
+                           'DWD': 'dwd'}.get(source) -%}
+            {%- set lu = state_attr('sensor.tab5_sources_meteo', cle) if cle else source -%}
+            {{ (lu or '') if lu is string or not lu else lu | first }}
           source: >-
             {%- set s = states('input_select.tab5_source_vigilance') -%}
             {{ 'none' if s in ['None', 'Aucune'] else s }}

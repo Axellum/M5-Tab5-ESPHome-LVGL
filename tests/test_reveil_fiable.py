@@ -1,0 +1,146 @@
+# -*- coding: utf-8 -*-
+"""Le réveil sonne, et une seule fois (25/12/2026, constats 2, 3 et 7 de l'audit du 24/12) :
+ce que le moteur pur (tools/test_alarm_clock.cpp) ne voit pas, dans les scripts du firmware.
+
+- Une URL de sonnerie qui ne joue rien laisse la place à la mélodie interne.
+- La répétition et la sonnerie en cours survivent à un redémarrage : restaurées avant
+  d'être recopiées, écrites en flash sans attendre.
+- Le volume du réveil ne devient pas celui de la tablette.
+"""
+import pytest
+import yaml
+from tests.commun import BaseChargeur, lire
+
+
+class _Chargeur(BaseChargeur):
+    pass
+
+
+_Chargeur.add_multi_constructor(
+    "!", lambda chargeur, _suffixe, noeud: chargeur.construct_scalar(noeud) if isinstance(noeud, yaml.ScalarNode) else None)
+
+
+@pytest.fixture(scope="module")
+def alarme():
+    return yaml.load(lire("Tab5", "paquets", "tab5-alarm.yaml"), Loader=_Chargeur)
+
+
+def _script(alarme, nom):
+    return next(s for s in alarme["script"] if s["id"] == nom)["then"]
+
+
+def _cycle(alarme):
+    """Les actions d'un passage de la sonnerie."""
+    return _script(alarme, "tab5_alarm_ring_loop")[0]["while"]["then"]
+
+
+def _si(actions):
+    return [a["if"] for a in actions if "if" in a]
+
+
+def _rang(actions, texte):
+    rangs = [i for i, a in enumerate(actions) if texte in str(a)]
+    assert rangs, f"{texte} introuvable"
+    return rangs[0]
+
+
+def test_une_url_muette_passe_a_la_melodie_dans_le_meme_passage(alarme):
+    url, melodie = _si(_cycle(alarme))[:2]
+    assert "play_media" in str(url["then"]) and "else" not in url
+    assert "alarm_rtttl" in str(melodie["then"])
+    # L'URL n'est plus tentée une fois muette ; la mélodie, elle, joue alors.
+    assert "!id(alarm_url_muette)" in str(url["condition"])
+    assert "return id(alarm_url_muette)" in str(melodie["condition"]) and "or" in melodie["condition"]
+
+
+def test_l_arret_de_la_voix_ne_revient_pas_couper_la_sonnerie(alarme):
+    """`tab5_voix_stop` fait renvoyer un arrêt du lecteur par HA : reçu pendant la connexion à
+    l'URL, il la couperait, et une bonne adresse passerait pour muette. Le réveil coupe donc
+    la voix sur la tablette seulement."""
+    voix = yaml.load(lire("Tab5", "paquets", "tab5-assist.yaml"), Loader=_Chargeur)
+    lances = [a["script.execute"] for a in _script(alarme, "tab5_alarm_ring_start") if "script.execute" in a]
+    assert "tab5_vocal_couper" in lances and "tab5_vocal_interrupt" not in lances
+    local = str(_script(voix, "tab5_vocal_couper"))
+    assert "voice_assistant.stop" in local and "media_player.stop" in local and "homeassistant.event" not in local
+    # Les autres interruptions préviennent toujours HA.
+    interrompre = str(_script(voix, "tab5_vocal_interrupt"))
+    assert "tab5_vocal_couper" in interrompre and "esphome.tab5_voix_stop" in interrompre
+
+
+def test_la_melodie_ne_coupe_pas_une_annonce(alarme):
+    """rtttl.stop arrête aussi le haut-parleur : jamais pendant le briefing de HA."""
+    melodie = _si(_cycle(alarme))[1]["then"]
+    assert not any("rtttl.stop" in a for a in melodie), "rtttl.stop sans condition"
+    arret = next(s for s in _si(melodie) if "rtttl.stop" in str(s["then"]))
+    assert arret["condition"] == {"and": [{"rtttl.is_playing": {"id": "alarm_rtttl"}},
+                                          {"not": {"speaker.is_playing": "tab5_speaker"}}]}
+
+
+def test_c_est_le_haut_parleur_qui_dit_si_l_url_joue(alarme):
+    """« En annonce » est vrai aussi pour une adresse morte."""
+    actions = _si(_cycle(alarme))[0]["then"]
+    jouer = _rang(actions, "play_media")
+    assert actions[jouer - 1]["wait_until"]["condition"] == {"speaker.is_stopped": "tab5_speaker"}
+    attente = actions[jouer + 1]["wait_until"]
+    assert attente["condition"] == {"speaker.is_playing": "tab5_speaker"}
+    assert int(attente["timeout"].rstrip("s")) > 5, "plus que les 5 s de connexion d'audio_reader"
+    verdict = actions[jouer + 2]["if"]
+    assert verdict["condition"] == {"speaker.is_playing": "tab5_speaker"}
+    assert "alarm_url_muette) = true" in str(verdict["else"]) and "media_player.stop" in str(verdict["else"])
+
+
+def test_chaque_sonnerie_redonne_sa_chance_a_l_url(alarme):
+    assert "id(alarm_url_muette) = false" in str(_script(alarme, "tab5_alarm_ring_start"))
+
+
+def test_la_memoire_est_rendue_au_moteur_avant_d_etre_recopiee(alarme):
+    code = _script(alarme, "tab5_alarm_memoire")[0]["lambda"]
+    assert code.index("alarm_restaurer_reprise(id(alarm_reprise_nvs))") < code.index("id(alarm_reprise_nvs) = ")
+    assert code.index("alarm_set_skip_floor(") < code.index("id(alarm_skip_before) = ")
+    # Seul ce script écrit les deux globales : ailleurs, la copie pourrait passer la première.
+    source = lire("Tab5", "paquets", "tab5-alarm.yaml")
+    assert source.count("id(alarm_skip_before) =") - source.count("id(alarm_skip_before) ==") == 1
+    assert source.count("id(alarm_reprise_nvs) = ") == 1
+
+
+def test_la_memoire_suit_chaque_changement(alarme):
+    memoire = {"script.execute": "tab5_alarm_memoire"}
+    refresh = _script(alarme, "tab5_alarm_refresh")
+    assert refresh[0] == memoire, "avant tout calcul"
+    assert refresh.count(memoire) == 2
+    # Arrêt, répétition et durée maximale finissent par le nettoyage, donc par refresh.
+    nettoyage = _script(alarme, "tab5_alarm_ring_cleanup")
+    assert _rang(nettoyage, "alarm_sonnerie_finie()") < _rang(nettoyage, "tab5_alarm_refresh")
+    tick = next(i for i in alarme["interval"] if i["interval"] == "1s")["then"][0]["if"]
+    assert "alarm_due(" in str(tick["condition"]) and memoire in tick["then"]
+
+
+def test_une_sonnerie_reprise_attend_la_fin_du_demarrage(alarme):
+    """on_boot pose le volume, allume l'ampli, puis relance le micro sur le même bus."""
+    tick = next(i for i in alarme["interval"] if i["interval"] == "1s")["then"][0]["if"]["condition"]["lambda"]
+    assert tick.index("!id(boot_complete) && millis() < 60000") < tick.index("alarm_due(")
+
+
+def test_l_ecriture_en_flash_n_attend_pas(alarme):
+    attente, ecrire = _script(alarme, "tab5_alarm_memoire_ecrire")
+    assert attente == {"delay": "1500ms"}, "le composant globals n'enregistre qu'une fois par seconde"
+    assert "global_preferences->sync()" in ecrire["lambda"]
+
+
+def test_les_globales_du_reveil():
+    globales = {g["id"]: g for g in yaml.load(lire("Tab5", "paquets", "tab5-globals.yaml"), Loader=_Chargeur)["globals"]}
+    assert globales["alarm_reprise_nvs"]["restore_value"] is True
+    # Les réglages (number, select, datetime) lancent tab5_alarm_refresh dès leur setup(), à
+    # 800 : la globale doit avoir lu la flash avant, sinon le moteur reçoit 0 et l'efface.
+    for nom in ("alarm_reprise_nvs", "alarm_skip_before"):
+        assert globales[nom]["setup_priority"] > 800, nom
+    assert globales["alarm_url_muette"]["restore_value"] is False
+
+
+def test_le_volume_du_reveil_ne_devient_pas_celui_de_la_tablette(alarme):
+    controles = yaml.load(lire("Tab5", "paquets", "tab5-ha-controls.yaml"), Loader=_Chargeur)
+    rattrapage = [str(i) for i in controles["interval"] if "speaker_player)->volume" in str(i)]
+    assert len(rattrapage) == 1 and "!id(alarm_ringing)" in rattrapage[0]
+    # Juste après la sonnerie, le lecteur n'a pas encore repris l'ancien volume.
+    remise = _script(alarme, "tab5_alarm_restore_volume")
+    assert _rang(remise, "id(volume_push_ts) = millis()") < _rang(remise, "media_player.volume_set")
