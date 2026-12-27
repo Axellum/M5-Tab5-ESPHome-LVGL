@@ -39,7 +39,8 @@ public:
     }
 
 protected:
-    static constexpr uint32_t DUREE_MS = 2000;
+    // Plus long que ce que se_tait() laisse à « Arrêter » pour la couper.
+    static constexpr uint32_t DUREE_MS = 3000;
     float gain_{0};
     bool joue_{false};
     uint32_t debut_{0};

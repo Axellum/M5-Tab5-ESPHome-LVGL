@@ -274,13 +274,14 @@ class Tablette:
             raise Echec(f"{quoi} : l'écran reste éteint")
         if self.melodies[-1] <= 0.05:
             raise Echec(f"{quoi} : mélodie inaudible (volume {self.melodies[-1]})")
-        # La mélodie dure 2 s, le silence 3 s : une seule ne réveille personne.
+        # La mélodie dure 3 s, le silence 3 s : une seule ne réveille personne.
         await self.attendre(lambda: len(self.melodies) >= avant + 2, 9, f"{quoi} : la mélodie ne recommence pas")
         if not self.sonne:
             raise Echec(f"{quoi} : la fenêtre se ferme toute seule")
 
     async def se_tait(self, quoi: str) -> datetime:
         """La sonnerie s'arrête, tout de suite et pour de bon. Rend l'heure de l'arrêt."""
+        # 2 s : moins que la mélodie simulée, qui doit être coupée et non finir seule.
         await self.attendre(lambda: not self.sonne and self.etat["melodie"] == "0", 2, f"{quoi} : elle sonne encore")
         arret = self.heure
         await self.reste_muette(self.maintenant() + timedelta(seconds=6), quoi)
@@ -469,9 +470,10 @@ async def tester(t: Tablette) -> None:
 
 
 async def duree_max(t: Tablette) -> None:
-    """Personne ne touche rien : la sonnerie dure le temps réglé, puis s'arrête seule."""
+    """Personne ne touche rien : elle dure le temps réglé, s'arrête, et un redémarrage ne la reprend pas."""
     await t.connecter()
     await t.armer()
+    await t.appeler("rendu_enregistrer")
     t.nombre("Réveil : durée max de sonnerie", 1)
     await t.sonne_a(t.prochain("07:00"), "réveil de 07:00")
     debut = t.prochain("07:00") - timedelta(days=1)
@@ -483,6 +485,9 @@ async def duree_max(t: Tablette) -> None:
     await t.attendre(lambda: not t.sonne, 20, "une minute réglée : elle sonne encore")
     await t.evenement("esphome.tab5_alarm_timeout")
     await t.se_tait("durée maximale")
+    await t.couper()
+    await t.demarrer()
+    await t.reste_muette(t.maintenant() + timedelta(seconds=8), "finie seule, puis redémarrée")
 
 
 async def adresse_muette(t: Tablette) -> None:
