@@ -68,6 +68,7 @@
 #include "tab5_tuiles_priv.h"
 #include "tab5_geometrie.h"
 #include "tab5_modele_ha.h"
+#include "tab5_parse.h"
 #include "tab5_tuiles_icones.h"
 #include "lvgl.h"
 #include <esp_attr.h>
@@ -491,6 +492,7 @@ uint32_t couleur_lisible(uint32_t c) {
 // « 21.4 °C », « 45 % », « 1250 W » : une décimale sous 100 si elle compte.
 void formater_mesure(char* out, size_t n, float v, const char* unite) {
     const bool entier = std::fabs(v) >= 100.0f || std::fabs(v - std::round(v)) < 0.05f;
+    if (entier) v = std::round(v) + 0.0f;  // -0,04 s'écrit « 0 », pas « -0 »
     if (unite[0] != '\0') snprintf(out, n, entier ? "%.0f %s" : "%.1f %s", v, unite);
     else snprintf(out, n, entier ? "%.0f" : "%.1f", v);
 }
@@ -648,7 +650,10 @@ void vue_def(const Def& d, const Etat& e, int r, int t, Vue& v) {
             break;
         case Type::VOL:
             actif = !est(s, "closed");
-            if (vol_mouvement(s)) {
+            if (modele_ha::volet_sans_etat(s)) {
+                actif = false;
+                snprintf(v.ligne, sizeof(v.ligne), "%s", tr("Prêt"));
+            } else if (vol_mouvement(s)) {
                 snprintf(v.ligne, sizeof(v.ligne), "%s", tr("Mouvement"));
                 c = UIColor.INFO;
             } else if (est(s, "open")) {
@@ -677,8 +682,10 @@ void vue_def(const Def& d, const Etat& e, int r, int t, Vue& v) {
         case Type::CAP:
             actif = true;
             // Option e : W / kW, kWh / MWh en unités courtes (« 3.45 kW »), comme le popup.
-            if (std::isnan(e.valeur)) snprintf(v.ligne, sizeof(v.ligne), "%s", s);
-            else if (!((d.options & OPT_E) && energie_formater(v.ligne, sizeof(v.ligne), e.valeur, d.complement)))
+            // Un texte : une date écrite en clair, sinon tel que HA l'a donné.
+            if (std::isnan(e.valeur)) {
+                if (!date_ha_ecrire(v.ligne, sizeof(v.ligne), s)) snprintf(v.ligne, sizeof(v.ligne), "%s", s);
+            } else if (!((d.options & OPT_E) && energie_formater(v.ligne, sizeof(v.ligne), e.valeur, d.complement)))
                 formater_mesure(v.ligne, sizeof(v.ligne), e.valeur, d.complement);
             c = (d.complement[0] != '\0' && std::strncmp(d.complement, "\xC2\xB0", 2) == 0 && !std::isnan(e.valeur))
                     ? get_temperature_color(e.valeur) : UIColor.INFO;
@@ -724,13 +731,14 @@ void vue_def(const Def& d, const Etat& e, int r, int t, Vue& v) {
     }
     uint32_t c_ligne = c;
     // Pas encore d'état depuis le démarrage (les états ne sont pas gardés) : « -- » grisé.
-    // unavailable / unknown : « Hors ligne », grisé (un script ou une scène n'en a pas).
+    // unavailable / unknown : « Hors ligne », grisé (un script ou une scène n'en a pas ; un
+    // volet « unknown » obéit sans rien dire : « Prêt », volet_sans_etat).
     if (!e.recu) {
         actif = false;
         c = c_ligne = UIColor.INACTIVE;
         v.droite = nullptr;
         snprintf(v.ligne, sizeof(v.ligne), "--");
-    } else if (est(s, "unavailable") || (est(s, "unknown") && type != Type::ACT)) {
+    } else if (est(s, "unavailable") || (est(s, "unknown") && type != Type::ACT && type != Type::VOL)) {
         actif = false;
         c = c_ligne = UIColor.INACTIVE;
         v.droite = nullptr;
@@ -930,6 +938,8 @@ void peindre_carte(int p, int r, int t) {
     Vue v;
     vue(r, t, v);
     peindre_vue_sur(v, {u.carte_pastille[p], u.carte_icone[p], u.carte_nom[p], u.carte_etat[p]}, kLargeurCarteTexte);
+    // Un capteur ne commande rien : sa pastille ne s'enfonce pas (switch_card.yaml).
+    if (u.carte_pastille[p] != nullptr) lv_obj_set_clickable(u.carte_pastille[p], v.agit);
 }
 
 // Cartes du mode HA : la pièce affichée, places vides masquées et les autres centrées
@@ -1100,7 +1110,18 @@ void envoyer(const char* emplacement, const char* action) {
 }
 
 void envoyer_tuile(int r, int t, const char* action) {
+    if (ha_injoignable()) return;  // ordre perdu : le sens du volet ne change pas
     envoyer(tuile_cle(r, t).s, action);
+    // Volet sans retour d'état : aucun état ne viendra retourner son sens (vol_sens_suivre),
+    // l'appui suivant part donc dans l'autre sens que la commande envoyée. Sans cela, un
+    // appui envoyait toujours « ouvrir ».
+    Etat& e = s_etats[r][t];
+    if (s_m.tuiles[r][t].type != static_cast<uint8_t>(Type::VOL) || !modele_ha::volet_sans_etat(e.brut)) return;
+    if (est(action, "ouvrir")) e.sens = SENS_FERMER;
+    else if (est(action, "fermer")) e.sens = SENS_OUVRIR;
+    else return;
+    if (minuterie_sur(s_sens, r, t)) minuterie_arreter(s_sens);  // « Ouvrir » 2 s : c'est parti
+    else peindre_tuile(r, t);
 }
 
 void ouvrir_popup(lv_obj_t* popup) {
@@ -1150,9 +1171,8 @@ bool rangee_definir(int z, const ModeleRangee& neuf) {
 void etat_lire(Etat& e, const char* reste, size_t n_reste) {
     Champ f[3];
     const int nf = decouper(reste, n_reste, f, 3);
-    const size_t n = nf > 0 ? std::min(f[0].n, kEtat - 1) : 0;
-    std::memset(e.brut, 0, sizeof(e.brut));
-    if (n > 0) std::memcpy(e.brut, f[0].p, n);
+    // Coupé entre deux caractères, jamais au milieu d'un accent.
+    copier_texte(e.brut, sizeof(e.brut), nf > 0 ? f[0].p : "", nf > 0 ? f[0].n : 0);
     // Inconnue (NaN) si vide, illisible ou non finie (« nan », « inf »).
     e.valeur = nf > 1 ? champ_nombre(f[1], NAN) : NAN;
     e.a_couleur = false;
@@ -1265,8 +1285,13 @@ bool tuiles_etat_recu(const char* cle, size_t n_cle, const char* reste, size_t n
     if (cle[0] != 't' || !piece_index(cle[1], r) || !tuile_index(cle[2], t) || t >= kTuilesMax) return false;
     charger();
     Etat& e = s_etats[r][t];
+    const bool ouvrait = est(e.brut, "opening"), fermait = est(e.brut, "closing");
     etat_lire(e, reste, n_reste);
-    if (s_m.tuiles[r][t].type == static_cast<uint8_t>(Type::VOL)) vol_sens_suivre(e);
+    if (s_m.tuiles[r][t].type == static_cast<uint8_t>(Type::VOL)) {
+        vol_sens_suivre(e);
+        // Course vue, puis plus d'état : l'appui suivant part dans l'autre sens que la course.
+        if (modele_ha::volet_sans_etat(e.brut) && (ouvrait || fermait)) e.sens = ouvrait ? SENS_FERMER : SENS_OUVRIR;
+    }
     // Popup du volet : un état poussé remplace la position envoyée au relâcher.
     popup_volet_etat_pousse(r, t);
     if (!heritage()) peindre_tuile(r, t);
@@ -1566,6 +1591,7 @@ bool tuiles_titre_piece(std::string& titre) {
 // l'onglet du nom) : bascule le sens du volet de cette place entière, comme le bouton de
 // titre de la 3.1. Une place coupée (ADR-0066) n'a pas de titre de tuile.
 void tuile_titre_appui(int place) {
+    if (appui_parti()) return;  // un glissement change de pièce, il ne touche pas un volet
     charger();
     // Mode météo sans appareils : un titre de prévision ne fait rien.
     if (!g_central_ctx.ha_mode && !s_appareils_meteo) return;
@@ -1674,6 +1700,8 @@ void tuiles::tuile_appui_piece(int r, int t, bool long_appui) {
         ouvrir_fenetre(g.fenetre, d, r, t);
         return;
     }
+    // Sans Home Assistant la commande serait perdue : ni « Confirmer ? » ni « OK ».
+    if (ha_injoignable()) return;
     // Option k : un second appui dans les 3 s envoie ; la ligne d'état le demande.
     if (d.options & OPT_K) {
         if (!minuterie_sur(s_confirmation, r, t)) {
@@ -1703,6 +1731,9 @@ bool tuile_ouvrir_popup(int r, int t) {
 }
 
 void tuile_appui(int place, bool long_appui) {
+    // Au bout d'un glissement : rien, même trop lent pour changer de pièce (27/12/2026). Un doigt
+    // qui roule ou tremble sur le bouton reste un toucher.
+    if (appui_parti()) return;
     charger();
     // Mode météo sans appareils : boutons masqués ; pas d'appui non plus par une autre voie.
     if (!g_central_ctx.ha_mode && !s_appareils_meteo) return;

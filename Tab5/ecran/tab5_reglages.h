@@ -59,6 +59,10 @@ enum ReglageId : int {
     REGLAGE_WIFI_ECO = 11,        // select « Tab5 Wi-Fi éco » (index)
     REGLAGE_ANIMATIONS = 12,      // select « Tab5 Animations » (index)
     REGLAGE_HORLOGE_FOND = 13,    // interrupteur « Tab5 Fond de l'horloge » (10/10/2026)
+    // Caméra interne (26/12/2026), seulement si le firmware la contient : page Écran.
+    REGLAGE_CAMERA = 14,            // interrupteur « Tab5 Caméra »
+    REGLAGE_CAMERA_MOUVEMENT = 15,  // interrupteur « Tab5 Caméra Détection mouvement »
+    REGLAGE_CAMERA_REVEIL = 16,     // interrupteur « Tab5 Caméra Réveil écran »
 };
 
 // Boutons à choix : autant que d'options (Oui/Non : 0 = Oui, 1 = Non). Langues : une
@@ -72,6 +76,7 @@ constexpr int REGLAGES_NB_MODES_CHARGE = 2;  // « Classique », « Rapide » (M
 constexpr int REGLAGES_NB_WIFI_ECO = 3;      // « Jamais », « Sur batterie », « Toujours »
 constexpr int REGLAGES_NB_ANIMATIONS = 3;    // « Complètes », « Essentielles », « Aucune »
 
+struct ReglagesEtat;
 // Widgets posés par le script tab5_reglages_ouvrir (tab5-reglages.yaml) à la première
 // ouverture : id() n'existe que dans une lambda YAML.
 struct ReglagesUI {
@@ -109,6 +114,14 @@ struct ReglagesUI {
     // Une page vient de s'afficher : script tab5_reglages_page (tab5-reglages.yaml), qui
     // remplit la console (ses valeurs viennent d'entités, lisibles seulement en YAML).
     void (*page_montree)(int page) = nullptr;
+    // Caméra interne (tab5-camera-reglages.yaml) : ses boutons, et ses trois accès aux
+    // entités, posés au démarrage. Nuls dans un firmware sans la caméra : ni ligne ni effet.
+    lv_obj_t* camera[2] = {};                         // reglages_camera_oui / _non
+    lv_obj_t* camera_mouvement[2] = {};
+    lv_obj_t* camera_reveil[2] = {};
+    void (*camera_poser)(ReglagesUI& u) = nullptr;
+    void (*camera_lire)(ReglagesEtat& e) = nullptr;
+    void (*camera_choisir)(int reglage, bool oui) = nullptr;
 };
 extern ReglagesUI g_reglages_ui;
 
@@ -130,6 +143,9 @@ struct ReglagesEtat {
     int wifi_eco = 0;
     int animations = 0;
     bool horloge_fond = false;
+    bool camera = false;
+    bool camera_mouvement = false;
+    bool camera_reveil = false;
 };
 
 // Noms natifs des langues sur leurs pastilles (une fois, à la première ouverture).

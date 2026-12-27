@@ -1,0 +1,594 @@
+# -*- coding: utf-8 -*-
+"""tools/comportement/essai_comportement.py — L'écran fait-il ce qu'on lui demande ?
+
+La suite pytest relit surtout le texte du firmware : sur 22 pannes de comportement posées exprès,
+elle en voyait une (analyse du 27/12/2026). Ici, le vrai code tourne dans la tablette virtuelle ;
+on la touche, on lui parle comme Home Assistant, et on regarde ce qu'elle montre et ce qu'elle
+envoie : fenêtres, ordres, états reçus, volume, veille, économie d'énergie, connexion.
+
+- Un bouton se trouve par ce qu'il montre (sonde.h dit chaque objet visible, son texte et sa
+  place) ; seuls les gestes de l'accueil visent les points de tools/rendu/ecrans.py.
+- Chaque scénario a sa tablette neuve et son réseau (`unshare`, l'API écoute toujours sur 6053) ;
+  ils tournent tous côte à côte, presque toujours à attendre.
+- Le rallumage au toucher et la veille viennent du vrai tab5-hardware.yaml (tablette.py). Le doigt,
+  lui, est virtuel : il ne passe ni par la dalle ni par l'écouteur tactile d'ESPHome.
+
+Ce qu'il ne voit pas : la dalle, le son, le Wi-Fi, les automatisations de Home Assistant, et
+la beauté de l'écran (tools/rendu/). Le réveil a son essai, tools/reveil/ ; les fuites de
+mémoire aussi, tools/sanitizers/fuites.py (PR 731).
+
+Usage (Linux, voir .github/workflows/comportement.yml) :
+    python tools/comportement/essai_comportement.py --preparer      # écrit test_comportement.yaml à la racine
+    TZ=Europe/Paris esphome compile test_comportement.yaml
+    python tools/comportement/essai_comportement.py --programme .esphome/build/tab5-rendu/.pioenvs/tab5-rendu/program
+    python tools/comportement/essai_comportement.py --programme … --seulement volets   # mise au point
+Code de sortie : 1 si un scénario échoue.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import dataclasses
+import datetime
+import logging
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parents[2]
+for _dossier in ("demo", "rendu", "comportement"):
+    sys.path.insert(0, str(RACINE / "tools" / _dossier))
+
+import ecrans  # noqa: E402
+from scenarios import (PIECES, RANGEE, REGLABLES, SCENES, build_etats_tuiles, build_jours_bulk_payload,  # noqa: E402
+                       build_tuiles_payload, build_zones_absentes)
+from tablette import CONFIGURATION, Echec, Tablette, configuration  # noqa: E402
+
+CROIX, PLUS, MOINS = "\U000F0156", "\U000F0415", "\U000F0374"
+PRECEDENT, SUIVANT = "\U000F0141", "\U000F0142"
+HAUT, BAS, GAUCHE, DROITE = "\U000F005D", "\U000F0045", "\U000F004D", "\U000F0054"
+HAUT_PARLEUR = "\U000F057E"
+# Une page des Réglages, pas une fenêtre (tab5_modal_registry_init).
+ALIAS = {"System console": "Settings"}
+MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre",
+        "octobre", "novembre", "décembre")
+JOURS = ("Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim")
+# L'extinction est vérifiée toutes les 10 s (tab5-ha-controls.yaml).
+PAS_VEILLE_S = 10
+# Les scénarios de la veille et de l'inactivité prennent 60 à 110 s, les autres 10 à 40 s.
+DUREE_MAX_S = 180
+
+
+async def maison(t: Tablette) -> None:
+    """La maison de la démo : ses pièces, leurs appareils et leurs états."""
+    await t.appeler("tab5_maj_zones", absentes=build_zones_absentes(frozenset()))
+    await t.appeler("tab5_maj_tuiles", payload=build_tuiles_payload(PIECES, RANGEE, REGLABLES))
+    await t.appeler("tab5_maj_emplacements", payload=build_etats_tuiles(PIECES))
+    await asyncio.sleep(0.5)
+    t.oublier()
+
+
+async def etat(t: Tablette, payload: str) -> None:
+    await t.appeler("tab5_maj_emplacements", payload=payload)
+    await asyncio.sleep(0.2)
+
+
+async def bouton(t: Tablette, texte: str, attendu: tuple[str, str, str]) -> None:
+    """Toucher ce texte envoie cet ordre, et rien d'autre."""
+    t.oublier()
+    await t.toucher((await t.trouver(texte)).centre)
+    await t.ordre(attendu, f"« {texte} »")
+
+
+async def tuile(t: Tablette, point: tuple[int, int], attendu: tuple[str, str, str], quoi: str) -> None:
+    t.oublier()
+    await t.toucher(point)
+    await t.ordre(attendu, quoi)
+
+
+def sous(objets: list, titre: str) -> list[str]:
+    """Les textes de la carte qui porte ce titre."""
+    t = next(o for o in objets if o.texte == titre)
+    # La plus petite boîte pleine qui contient le titre.
+    cartes = [o for o in objets if o.opacite > 0 and o.x1 <= t.x1 and o.x2 >= t.x2 and o.y1 <= t.y1 and o.y2 >= t.y2]
+    c = min(cartes, key=lambda o: (o.x2 - o.x1) * (o.y2 - o.y1))
+    return [o.texte for o in objets if o.texte and c.x1 <= o.centre[0] <= c.x2 and c.y1 <= o.centre[1] <= c.y2]
+
+
+# ─── Scénarios ──────────────────────────────────────────────────────────────
+
+async def fenetres(t: Tablette) -> None:
+    """Chaque écran du choix « Aller à l'écran » s'ouvre, et sa croix le ferme."""
+    await maison(t)
+    await t.ouvrir("Weather")
+    await t.attendre(lambda: t.valeur("Écran courant") == "Weather", 7, "Home Assistant ne sait pas quelle fenêtre est ouverte")
+    for ecran in t.entites["Aller à l'écran"].options[2:]:
+        nom = ALIAS.get(ecran, ecran)
+        t.choisir("Aller à l'écran", ecran)
+        await t.attendre_fenetre(nom, f"« {ecran} » ne s'ouvre pas")
+        await t.toucher((await t.trouver(CROIX)).centre)
+        await t.attendre_fenetre("Home", f"« {ecran} » : la croix ne ferme pas")
+
+
+async def gestes(t: Tablette) -> None:
+    """Les appuis de l'accueil ouvrent la bonne fenêtre."""
+    await maison(t)
+    await etat(t, "solaire|60;")  # sans production solaire, le bouton HA n'ouvre pas Énergie
+    for point, duree, nom in ((ecrans.HEURES, 1200, "Alarm"), (ecrans.DATE, 1200, "Calendar"),
+                              (ecrans.MICRO, 1200, "Voice assistant"), (ecrans.BOUTON_HA, 1200, "Energy"),
+                              (ecrans.BOUTON_SYS, 100, "Settings"), (ecrans.BOUTON_TV, 1200, "TV remote")):
+        await t.toucher(point, duree)
+        await t.attendre_fenetre(nom, f"l'appui en {point} n'ouvre pas {nom}")
+        await t.toucher((await t.trouver(CROIX)).centre)
+        await t.attendre_fenetre("Home", f"{nom} : la croix ne ferme pas")
+
+
+async def inactivite(t: Tablette) -> None:
+    """Une fenêtre oubliée se ferme seule, au bout de son délai et pas avant."""
+    jetons = (RACINE / "Tab5/socle/tab5_tokens.h").read_text(encoding="utf-8")
+    delai = int(re.search(r"\bPOPUP_MS\s*=\s*(\d+)", jetons).group(1)) / 1000
+    await t.ouvrir("Weather")
+    await t.toucher((await t.trouver("Météo")).centre)  # le titre : rien à toucher là, mais un doigt
+    debut = time.monotonic()
+    while time.monotonic() < debut + delai - 3:
+        t.lire()
+        if t.etat["fenetre"] != "Weather":
+            raise Echec(f"Météo fermée seule après {time.monotonic() - debut:.0f} s, pour {delai:.0f} s réglées")
+        await asyncio.sleep(0.1)
+    await t.attendre_fenetre("Home", f"Météo encore ouverte après {delai + 5:.0f} s", 8)
+
+
+async def lampes(t: Tablette) -> None:
+    """Une lampe : l'ordre part à la bonne, son état s'affiche partout."""
+    await maison(t)
+    await tuile(t, ecrans.TUILES["chambre"], ("t02", "basculer", ""), "tuile de la lampe d'ambiance")
+    await tuile(t, ecrans.TUILES["salon"], ("t03", "basculer", ""), "tuile du plafonnier")
+    await t.ouvrir("Lights")
+    await bouton(t, "35 %", ("t02", "luminosite_pct", "35"))
+    await t.toucher((await t.trouver("Plafonnier")).centre)
+    await bouton(t, "65 %", ("t03", "luminosite_pct", "65"))
+    await bouton(t, "Tout éteindre", ("p0", "eteindre", ""))
+    for payload, texte in (("t03|on|128|;", "50 %"), ("t03|off|nan|;", "Éteint"), ("t03|on|255|;", "100 %")):
+        await etat(t, payload)
+        await t.attendre_vue(lambda vus: texte in sous(vus, "AMPOULES"), 3, f"{payload} : la liste ne dit pas {texte}")
+        reglette = "0 %" if texte == "Éteint" else texte
+        # Les quatre boutons de niveau portent aussi un pourcentage : la réglette est en plus.
+        attendus = 2 if texte == "100 %" else 1
+        await t.attendre_vue(lambda vus: sous(vus, "LUMINOSITÉ").count(reglette) == attendus, 3,
+                             f"{payload} : la réglette ne dit pas {reglette}")
+    await t.ouvrir("House")
+    await bouton(t, "Chevet", ("t20", "basculer", ""))
+    t.oublier()
+    await t.toucher((await t.trouver("Éteindre les lumières")).centre)
+    await t.attendre(lambda: len(t.ordres()) >= 3, 3, "« Éteindre les lumières » : des pièces manquent")
+    if sorted(t.ordres()) != [(p, "eteindre", "") for p in ("p0", "p2", "p4")]:
+        raise Echec(f"« Éteindre les lumières » : {t.ordres()}")
+
+
+async def volets(t: Tablette) -> None:
+    """Un volet : ouvrir, fermer, arrêter, selon ce qu'il fait ; sa position s'affiche."""
+    await maison(t)
+    for payload, commande in (("t01|opening|45|;", "arreter"), ("t01|open|100|;", "fermer"), ("t01|closed|0|;", "ouvrir")):
+        await etat(t, payload)
+        await tuile(t, ecrans.TUILE_VOLET, ("t01", commande, ""), f"tuile du volet ({payload})")
+    await t.ouvrir("Shutter")
+    for texte, commande in (("Ouvrir", "ouvrir"), ("Stop", "arreter"), ("Fermer", "fermer")):
+        await bouton(t, texte, ("t01", commande, ""))
+    for payload, position, mot in (("t01|open|30|;", "30", "Partiel"), ("t01|closed|0|;", "0", "Fermé")):
+        await etat(t, payload)
+        await t.attendre_vue(lambda vus: {position, mot} <= set(sous(vus, "POSITION")), 3, f"{payload} mal affiché")
+    # Le tablier dessiné suit le doigt : vers le haut le volet s'ouvre, vers le bas il se ferme.
+    titre, ouvrir = await t.trouver("POSITION"), await t.trouver("Ouvrir")
+    dessin = max((o for o in t.objets if o.x1 > titre.x1 and o.y1 > titre.y2 and o.x2 < ouvrir.x1),
+                 key=lambda o: (o.x2 - o.x1) * (o.y2 - o.y1))
+    x, milieu = dessin.centre
+    for sens, course, mini, maxi in (("haut", -120, 65, 85), ("bas", 120, 15, 35)):
+        await etat(t, "t01|open|50|;")
+        t.oublier()
+        await t.glisser((x, milieu), (x, milieu + course))
+        await t.attendre(t.ordres, 3, f"volet glissé vers le {sens} : aucun ordre envoyé")
+        await asyncio.sleep(0.4)
+        t.lire()
+        [(cle, action, valeur), *reste] = t.ordres()
+        if reste or (cle, action) != ("t01", "position") or not mini <= float(valeur) <= maxi:
+            raise Echec(f"volet à 50 % glissé vers le {sens} : {t.ordres()}, entre {mini} et {maxi} % attendu")
+
+
+async def appareils(t: Tablette) -> None:
+    """Télévision, scène, script à confirmer, télécommande : chacun son ordre."""
+    await maison(t)
+    await tuile(t, ecrans.TUILE_SCENE, ("t04", "lancer", ""), "tuile de la scène")
+    await t.ouvrir("House")
+    je_pars = (await t.trouver("Je pars")).centre
+    await t.toucher(je_pars)
+    await asyncio.sleep(0.4)
+    t.lire()
+    if t.ordres():
+        raise Echec(f"« Je pars » part sans confirmation : {t.ordres()}")
+    await tuile(t, je_pars, ("t13", "lancer", ""), "« Je pars » confirmé")
+    await etat(t, "t42|paused|nan|;")
+    await t.attendre_vue(lambda vus: "Pause" in [o.texte for o in vus], 3, "enceinte en pause mal affichée")
+    if (vus := (await t.textes())).count(hors := "Hors lig…") != 1:  # la prise du portail, coupée faute de place
+        raise Echec(f"un seul appareil est hors ligne, « {hors} » est écrit {vus.count(hors)} fois")
+    await t.ouvrir("TV remote")
+    for texte, touche in (("OK", "ENTER"), (HAUT, "UP"), (BAS, "DOWN"), (GAUCHE, "LEFT"), (DROITE, "RIGHT"),
+                          (PLUS, "VOLUP"), (MOINS, "VOLDOWN")):
+        await bouton(t, texte, ("tv", "touche", f"KEY_{touche}"))
+
+
+async def climatisation(t: Tablette) -> None:
+    """La clim : son mode, sa consigne en un seul envoi, et ce que Home Assistant en dit."""
+    await maison(t)
+    clim = SCENES[0].clim
+    await t.appeler("tab5_maj_clim", **{**clim, "target": "21.0"})
+    # Les − et + de la carte de l'accueil, puis ceux de la fenêtre : deux codes différents.
+    await t.attendre_vue(lambda vus: {PLUS, MOINS} <= {o.texte for o in vus}, 3, "− et + absents de l'accueil")
+    await bouton(t, PLUS, ("clim", "consigne", "21.5"))
+    await bouton(t, MOINS, ("clim", "consigne", "21"))
+    await t.appeler("tab5_maj_clim", **clim)
+    await t.ouvrir("Air conditioning")
+    await bouton(t, "Chaud", ("clim", "mode", "heat"))
+    await bouton(t, "Éteint", ("clim", "eteindre", ""))
+    await t.appeler("tab5_maj_clim", **{**clim, "target": "24.5"})
+    await t.attendre_vue(lambda vus: "24.5" in [o.texte for o in vus], 3, "consigne de 24,5 ° pas affichée")
+    t.oublier()
+    plus = (await t.trouver(PLUS)).centre
+    await t.toucher(plus, 60)
+    await t.toucher(plus, 60)
+    await t.ordre(("clim", "consigne", "25.5"), "deux appuis sur +")
+    await bouton(t, MOINS, ("clim", "consigne", "25"))
+
+
+async def musique(t: Tablette) -> None:
+    """La musique : le morceau s'affiche, chaque bouton envoie sa commande au lecteur montré."""
+    await t.appeler("tab5_maj_lecteur", lecteurs="Salon|tv;Cuisine|speaker",
+                    etat="1|Cuisine|speaker|playing|Le vent du large|Les Marées|Carnets|Spotify|83|254|42|0|0|off|lspnvmar|")
+    await t.ouvrir("Music")
+    if manque := {"Le vent du large", "Les Marées", "42 %"} - set(await t.textes()):
+        raise Echec(f"pas affiché : {sorted(manque)}")
+    for glyphe, action in (("\U000F04AE", "precedent"), ("\U000F04AD", "suivant"), ("\U000F03E4", "lecture")):
+        t.oublier()
+        await t.toucher((await t.trouver(glyphe)).centre)
+        recu = await t.evenement("esphome.tab5_lecteur")
+        if recu != {"action": action, "lecteur": "1", "valeur": ""}:
+            raise Echec(f"bouton « {action} » : {recu}")
+
+
+async def meteo(t: Tablette) -> None:
+    """Les prévisions reçues s'affichent, chacune sur sa tuile, et la suivante les remplace."""
+    for ecart in (0, 3):
+        jours = [dataclasses.replace(j, tmax=j.tmax + ecart, tmin=j.tmin + ecart) for j in SCENES[0].jours]
+        await t.appeler("tab5_maj_previsions_jours_bulk", payload=build_jours_bulk_payload(jours))
+        attendu = [f"{round(j.tmax)}/{round(j.tmin)}" for j in jours[:5]]
+
+        def tuiles(vus: list) -> list[str]:
+            """« 27/15 » de chaque tuile : LVGL colore les nombres, « #f68968 27# / »."""
+            bas = sorted((o for o in vus if o.y1 > 650), key=lambda o: o.x1)
+            nombres = re.findall(r"#[0-9a-f]{6} (-?\d+)#", " ".join(o.texte for o in bas))
+            return [f"{a}/{b}" for a, b in zip(nombres[::2], nombres[1::2])]
+
+        await t.attendre_vue(lambda vus: tuiles(vus) == attendu, 3, f"tuiles des jours, {attendu} attendu")
+
+
+async def calendrier(t: Tablette) -> None:
+    """Le bon jour dans la bonne colonne, le mois d'avant et d'après, le détail d'un jour."""
+    await t.ouvrir("Calendar")
+
+    async def mois_affiche() -> tuple[int, int]:
+        vus = await t.voir()
+        titre = next((o.texte for o in vus if re.fullmatch(r"\w+ 20\d\d", o.texte)), None)
+        if titre is None:
+            raise Echec("le calendrier n'a pas de titre")
+        nom, annee = titre.split()
+        annee, mois = int(annee), MOIS.index(nom.lower()) + 1
+        premier = datetime.date(annee, mois, 1)
+        jours = [o for o in vus if re.fullmatch(r"\d+", o.texte) and o.y1 < 620]
+        colonne = {o.texte: o.centre[0] for o in vus if o.texte in JOURS}
+        for jour in (1, 15, 28):
+            attendu = JOURS[(premier + datetime.timedelta(days=jour - 1)).weekday()]
+            case = next(o for o in jours if o.texte == str(jour))
+            vu = min(colonne, key=lambda j: abs(colonne[j] - case.centre[0]))
+            if vu != attendu:
+                raise Echec(f"{jour} {titre} : un {vu} à l'écran, c'est un {attendu}")
+        return annee * 12 + mois - 1, premier
+
+    depart, premier = await mois_affiche()
+    details = ["rdv|Dentiste 14:30" if j == 10 else "" for j in range(1, 32)]
+    await t.appeler("tab5_maj_calendrier_mois", annee=str(premier.year), mois=str(premier.month),
+                    codes="".join("08" if d else "00" for d in details), heures="|" * 30, details="~".join(details))
+    await asyncio.sleep(0.3)
+    await t.toucher((await t.trouver("10")).centre)
+    await t.attendre_vue(lambda vus: any("Dentiste" in o.texte for o in vus), 3, "le rendez-vous du 10 ne s'affiche pas")
+    t.choisir("Aller à l'écran", "Home")
+    await t.attendre_fenetre("Home", "le calendrier ne se ferme pas")
+    await t.ouvrir("Calendar")
+    for fleche, ecart in ((SUIVANT, 1), (PRECEDENT, 0), (PRECEDENT, -1)):
+        await t.toucher((await t.trouver(fleche)).centre)
+        await asyncio.sleep(0.3)
+        vu, _ = await mois_affiche()
+        if vu != depart + ecart:
+            raise Echec(f"flèche {'suivant' if fleche == SUIVANT else 'précédent'} : {vu - depart:+d} mois, {ecart:+d} attendu")
+
+
+async def alertes(t: Tablette) -> None:
+    """Une alerte : montrée, lue d'un doigt, elle ne revient pas ; les autres restent."""
+    deux = "a.fuite|Rouge|Fuite cuisine;b.porte|Orange|Porte ouverte"
+    await t.appeler("tab5_maj_alertes_ha_bulk", payload=deux)
+
+    async def bandeaux() -> set[str]:
+        """Ce que montrent les quatre bandeaux (panneaux 4 à 7 de la carte centrale), l'un après l'autre."""
+        vus = set()
+        for panneau in range(4, 8):
+            await t.appeler("rendu_panneau", panneau=panneau)
+            await asyncio.sleep(4.5)
+            vus |= {x for x in await t.textes() if x in ("Fuite cuisine", "Porte ouverte", "Fenêtre ouverte")}
+        return vus
+
+    t.oublier()
+    await t.attendre_vue(lambda vus: any(o.texte == "Fuite cuisine" for o in vus), 12, "l'alerte rouge ne s'affiche pas")
+    await t.toucher((await t.trouver("Fuite cuisine")).centre)
+    lue = await t.evenement("esphome.tab5_alerte_lue")
+    if lue != {"alert_id": "a.fuite"}:
+        raise Echec(f"mauvaise alerte lue : {lue}")
+    await t.appeler("tab5_maj_alertes_ha_bulk", payload=deux + ";c.fenetre|Orange|Fenêtre ouverte")
+    vus = await bandeaux()
+    if vus != {"Porte ouverte", "Fenêtre ouverte"}:
+        raise Echec(f"après lecture de « Fuite cuisine », les bandeaux montrent {sorted(vus)}")
+
+
+async def historique(t: Tablette) -> None:
+    """La liste des alertes : la gravité se voit à la couleur, « tout lu » prévient Home Assistant."""
+    await t.ouvrir("Alerts")
+    n = int(time.time())
+    await t.appeler("tab5_maj_alertes_historique",
+                    payload=f"{n - 60}|0|0|Rouge|Fuite;{n - 90}|0|0|Jaune|Vent;{n - 120}|0|0|Orange|Porte")
+    await t.attendre_vue(lambda vus: "Porte" in [o.texte for o in vus], 3, "la liste reste vide")
+    couleurs = {}
+    for nom in ("Fuite", "Vent", "Porte"):
+        ligne = await t.trouver(nom)
+        pastille = max((o for o in t.objets if o.opacite == 255 and o.x2 < ligne.x1 and o.x2 - o.x1 < 40
+                        and ligne.y1 <= o.centre[1] <= ligne.y2), key=lambda o: o.x2)
+        couleurs[nom] = tuple(int(pastille.fond[i:i + 2], 16) for i in (0, 2, 4))
+    rouge, jaune, orange = (couleurs[n][1] for n in ("Fuite", "Vent", "Porte"))  # la part de vert
+    if not rouge < orange < jaune:
+        raise Echec(f"couleurs des gravités (rouge, vert, bleu) : {couleurs}")
+    t.oublier()
+    await t.toucher((await t.trouver("Tout marquer comme lu")).centre)
+    if (lue := await t.evenement("esphome.tab5_alerte_lue")) != {"alert_id": "*"}:
+        raise Echec(f"« Tout marquer comme lu » : {lue}")
+
+
+async def froid(t: Tablette) -> None:
+    """Un réfrigérateur trop chaud s'annonce sur l'horloge, et l'annonce part avec le problème."""
+    frigo = "Frigo cuisine|f|{}|{}|{}|0|2.8|9.4|0|5|3.1,3.0,9.1||||"
+    for valeur, niveau, cause in (("9.1", 2, "chaud"), ("3.1", 0, "ok"), ("9.1", 2, "chaud")):
+        await t.appeler("tab5_maj_froid", payload=frigo.format(valeur, niveau, cause))
+        attendu = str(int(niveau == 2))
+        await t.attendre(lambda: t.etat["froid"] == attendu, 3, f"réfrigérateur à {valeur} °, annonce attendue : {attendu}")
+    await t.ouvrir("Fridges")
+    if not any("9.1" in x or "9,1" in x for x in await t.textes()):
+        raise Echec("la température du réfrigérateur n'est pas dans sa fenêtre")
+
+
+async def volume(t: Tablette) -> None:
+    """Le volume : réglé à l'écran il va au haut-parleur, réglé par Home Assistant il revient à l'écran."""
+    def pres(attendu: float) -> bool:
+        return abs(float(t.etat["volume"]) - attendu) < 0.015 and abs((t.valeur("Volume") or 0) - 100 * attendu) < 1.5
+
+    t.choisir("Aller à l'écran", "System console")
+    await t.attendre_fenetre("Settings", "la page Système ne s'ouvre pas")
+    icone = await t.trouver(HAUT_PARLEUR)
+    await t.toucher((icone.x1 - 200, icone.centre[1]))
+    await asyncio.sleep(0.5)
+    vu = next((x for x in await t.textes() if re.fullmatch(r"\d+ ?%", x)), None)
+    regle = int(re.match(r"\d+", vu).group()) / 100 if vu else 1.0
+    if not 0.1 < regle < 0.95:
+        raise Echec(f"la réglette du volume ne suit pas le doigt ({vu})")
+    await t.attendre(lambda: pres(regle), 3, f"volume de {vu} réglé à l'écran, pas au haut-parleur")
+    await t.appeler("essai_haut_parleur", volume=0.3)
+    await t.attendre(lambda: pres(0.3), 9, "volume de 30 % réglé par Home Assistant, pas repris")
+    if "30%" not in [x.replace(" ", "") for x in await t.textes()]:
+        raise Echec("la page Système ne montre pas 30 %")
+    t.client.number_command(t.entites["Volume"].key, 60)
+    await t.attendre(lambda: pres(0.6), 3, "volume de 60 % demandé par Home Assistant, pas appliqué")
+
+
+async def veille(t: Tablette) -> None:
+    """Réglé sur 1 min : l'écran s'éteint au bout d'une minute, un doigt le rallume sans rien commander."""
+    await maison(t)
+    t.choisir("Tab5 Extinction auto de l'écran", "1 min")
+    lampe = ecrans.TUILES["chambre"]
+    await tuile(t, lampe, ("t02", "basculer", ""), "écran allumé")
+    debut = time.monotonic()
+    await t.attendre(lambda: t.etat["ecran"] == "0", 60 + PAS_VEILLE_S + 3, "l'écran ne s'éteint pas")
+    if (duree := time.monotonic() - debut) < 58:
+        raise Echec(f"écran éteint après {duree:.0f} s, pour une minute réglée")
+    await t.attendre(lambda: t.etat["fige"] == "1" and float(t.etat["retro"]) == 0, 2, "écran éteint, encore éclairé")
+    await reveiller(t, lampe)
+
+
+async def reveiller(t: Tablette, lampe: tuple[int, int]) -> None:
+    """Le premier appui rallume et ne commande rien ; le suivant commande ; l'écran reste allumé."""
+    t.oublier()
+    await t.toucher(lampe)
+    await t.attendre(lambda: t.etat["ecran"] == "1" and t.etat["fige"] == "0" and float(t.etat["retro"]) > 0.1, 3,
+                     "un doigt ne rallume pas l'écran")
+    await asyncio.sleep(0.5)
+    if t.ordres():
+        raise Echec(f"le doigt qui rallume l'écran commande aussi : {t.ordres()}")
+    await tuile(t, lampe, ("t02", "basculer", ""), "écran rallumé")
+    await reste_allume(t, PAS_VEILLE_S + 2, "l'écran rallumé se rendort aussitôt")
+
+
+async def reste_allume(t: Tablette, duree: float, sinon: str) -> None:
+    fin = time.monotonic() + duree
+    while time.monotonic() < fin:
+        t.lire()
+        if t.etat["ecran"] == "0":
+            raise Echec(sinon)
+        await asyncio.sleep(0.1)
+
+
+async def secteur(t: Tablette) -> None:
+    """« Sur batterie seulement » : sur secteur l'écran reste, sur batterie il s'éteint ; Home Assistant qui le rallume est écouté."""
+    t.choisir("Tab5 Extinction auto de l'écran", "1 min")
+    t.client.switch_command(t.entites["Tab5 Extinction auto sur batterie seulement"].key, True)
+    await t.toucher(ecrans.SOUS_HORLOGE)
+    await reste_allume(t, 60 + PAS_VEILLE_S + 2, "sur secteur, l'écran s'éteint malgré « sur batterie seulement »")
+    await t.appeler("essai_courant", amperes=0.6)
+    await t.attendre(lambda: t.etat["ecran"] == "0", PAS_VEILLE_S + 3, "sur batterie, l'écran ne s'éteint pas")
+    # Personne ne l'a touché depuis plus d'une minute : la minute repart de l'allumage.
+    t.lumiere(True)
+    await t.attendre(lambda: t.etat["ecran"] == "1", 3, "Home Assistant ne rallume pas l'écran")
+    await reste_allume(t, PAS_VEILLE_S + 2, "l'écran rallumé par Home Assistant se rendort aussitôt")
+
+
+async def nuit(t: Tablette) -> None:
+    """La nuit, l'écran s'éteint même réglé sur « Jamais » ; il se rallume seul quand elle finit."""
+    cle = t.entites["Tab5 Nuit (écran éteint)"].key
+    await t.toucher(ecrans.SOUS_HORLOGE)
+    debut = time.monotonic()
+    t.client.switch_command(cle, True)
+    await t.attendre(lambda: t.etat["ecran"] == "0", 60 + PAS_VEILLE_S + 3, "la nuit n'éteint pas l'écran")
+    if (duree := time.monotonic() - debut) < 58:
+        raise Echec(f"la nuit éteint l'écran {duree:.0f} s après un toucher, au lieu d'une minute")
+    t.client.switch_command(cle, False)
+    await t.attendre(lambda: t.etat["ecran"] == "1" and t.etat["fige"] == "0", 3, "la fin de la nuit ne rallume pas l'écran")
+    # Éteint par quelqu'un et non par la nuit : la fin de la nuit le laisse éteint.
+    t.lumiere(False)
+    await t.attendre(lambda: t.etat["ecran"] == "0", 3, "Home Assistant n'éteint pas l'écran")
+    t.client.switch_command(cle, True)
+    await asyncio.sleep(0.5)
+    t.client.switch_command(cle, False)
+    await asyncio.sleep(1)
+    t.lire()
+    if t.etat["ecran"] != "0":
+        raise Echec("la fin de la nuit rallume un écran éteint exprès")
+
+
+async def eteindre(t: Tablette) -> None:
+    """Home Assistant éteint et rallume l'écran ; éteint, un doigt le rallume ; allumé et réglé sur « Jamais », il reste."""
+    await maison(t)
+    await reste_allume(t, PAS_VEILLE_S + 2, "réglé sur « Jamais », l'écran s'éteint")
+    for _ in range(2):
+        t.lumiere(False)
+        await t.attendre(lambda: t.etat["ecran"] == "0" and t.etat["fige"] == "1", 3, "Home Assistant n'éteint pas l'écran")
+        t.lumiere(True)
+        await t.attendre(lambda: t.etat["ecran"] == "1" and t.etat["fige"] == "0", 3, "Home Assistant ne rallume pas l'écran")
+    t.lumiere(False)
+    await t.attendre(lambda: t.etat["fige"] == "1", 3, "Home Assistant n'éteint pas l'écran")
+    await reveiller(t, ecrans.TUILES["chambre"])
+
+
+async def economie(t: Tablette) -> None:
+    """Sur batterie, l'écran baisse, puis baisse encore sans toucher ; sur secteur, jamais."""
+    def retro() -> float:
+        return float(t.etat["retro"])
+
+    await asyncio.sleep(2.5)
+    t.lire()
+    plein = retro()
+    await t.appeler("essai_courant", amperes=0.6)
+    await t.toucher(ecrans.SOUS_HORLOGE)
+    await t.attendre(lambda: 0 < retro() < 0.8 * plein, 3, "sur batterie, l'écran ne baisse pas")
+    batterie = retro()
+    await t.attendre(lambda: 0 < retro() < 0.8 * batterie, 45, "sur batterie sans toucher, l'écran ne baisse pas encore")
+    await t.toucher(ecrans.SOUS_HORLOGE)
+    await t.attendre(lambda: retro() == batterie, 3, "un doigt ne rend pas la luminosité")
+    await t.appeler("essai_courant", amperes=-0.6)
+    await t.attendre(lambda: retro() == plein, 3, "de retour sur secteur, l'écran reste baissé")
+
+
+async def connexion(t: Tablette) -> None:
+    """Home Assistant qui revient est annoncé : c'est ce qui lui fait renvoyer toutes les données."""
+    for fois in ("deuxième", "troisième"):
+        await t.deconnecter()
+        await asyncio.sleep(1)
+        t.oublier()
+        await t.connecter()
+        try:
+            await t.evenement("esphome.tab5_connected", 13)
+        except Echec as e:
+            raise Echec(f"{fois} connexion : {e}") from e
+
+
+SCENARIOS = {f.__name__: f for f in (
+    fenetres, gestes, inactivite, lampes, volets, appareils, climatisation, musique, meteo, calendrier, alertes, historique, froid,
+    volume, veille, secteur, nuit, eteindre, economie, connexion)}
+
+
+# ─── Lancement ──────────────────────────────────────────────────────────────
+
+async def jouer(nom: str, programme: Path, dossier: Path) -> int:
+    logging.getLogger("aioesphomeapi").setLevel(logging.CRITICAL)  # la tablette tuée à la fin
+    t = Tablette(programme, dossier)
+    debut = time.monotonic()
+    try:
+        async with asyncio.timeout(DUREE_MAX_S):
+            await t.demarrer()
+            await SCENARIOS[nom](t)
+    except Echec as e:
+        print(f"ÉCHEC  {nom} : {e}")
+        return 1
+    except TimeoutError:
+        print(f"ÉCHEC  {nom} : pas fini en {DUREE_MAX_S} s")
+        return 1
+    except Exception as e:  # noqa: BLE001 — l'essai lui-même : connexion refusée, entité renommée…
+        print(f"ÉCHEC  {nom} : l'essai n'a pas pu continuer, {type(e).__name__} : {e}")
+        return 1
+    finally:
+        t.tuer()
+    print(f"OK     {nom} ({time.monotonic() - debut:.0f} s) : {SCENARIOS[nom].__doc__}")
+    return 0
+
+
+def isoler(nom: str, programme: Path, dossier: Path) -> tuple[int, str]:
+    """Rejoue ce script pour un seul scénario, dans un réseau à lui, sous l'utilisateur actuel.
+    De l'environnement, que sudo efface, seulement ce qui sert à lancer Python."""
+    root = os.getuid() == 0
+    droits = [] if root else ["setpriv", f"--reuid={os.getuid()}", f"--regid={os.getgid()}", "--init-groups"]
+    env = [f"{k}={os.environ[k]}" for k in ("PATH", "HOME", "LANG", "LD_LIBRARY_PATH") if k in os.environ]
+    r = subprocess.run([*([] if root else ["sudo"]), "unshare", "--net", "sh", "-c",
+                        'ip link set lo up && exec "$@"', "sh", *droits, "env", "-i", *env, sys.executable,
+                        str(Path(__file__).resolve()), "--programme", str(programme), "--resultats", str(dossier),
+                        "--ici", nom], capture_output=True, text=True)
+    return r.returncode, r.stdout + (r.stderr[-1500:] if r.returncode else "")
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--preparer", action="store_true", help=f"écrit {CONFIGURATION.name} à la racine, à compiler")
+    p.add_argument("--programme", type=Path)
+    p.add_argument("--resultats", type=Path, help="journaux des tablettes (dossier jetable par défaut)")
+    p.add_argument("--seulement", nargs="+", choices=SCENARIOS, default=list(SCENARIOS))
+    p.add_argument("--ici", choices=SCENARIOS, help=argparse.SUPPRESS)  # l'appel de isoler()
+    args = p.parse_args()
+    if args.preparer:
+        CONFIGURATION.write_text(configuration(), encoding="utf-8")
+        return 0
+    if args.programme is None:
+        p.error("--programme ou --preparer")
+    programme = args.programme.resolve()
+    if args.ici:
+        return asyncio.run(jouer(args.ici, programme, args.resultats))
+    resultats = (args.resultats or Path(tempfile.mkdtemp(prefix="comportement-"))).resolve()
+    for nom in args.seulement:
+        shutil.rmtree(resultats / nom, ignore_errors=True)
+        (resultats / nom).mkdir(parents=True)
+    echecs = 0
+    with ThreadPoolExecutor(len(args.seulement)) as pool:
+        for code, sortie in pool.map(lambda n: isoler(n, programme, resultats / n), args.seulement):
+            print(sortie.strip(), flush=True)
+            echecs += code != 0
+    print(f"{len(args.seulement) - echecs} scénarios réussis sur {len(args.seulement)}. Journaux : {resultats}")
+    return 1 if echecs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

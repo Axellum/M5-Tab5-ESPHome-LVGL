@@ -34,7 +34,7 @@ bool index_prevision(const char* s, long& idx) {
 }
 
 // Nombre d'une prévision : atof comme avant (un champ vide ou illisible vaut 0, ce que HA
-// envoie déjà pour une valeur absente : `| float(0)`), refusé s'il n'est pas fini ou hors
+// envoie pour une pluie absente : `| float(0)`), refusé s'il n'est pas fini ou hors
 // de [bas, haut] (« nan », « inf », « 1e99 », correctif du lot F). Bornes testées sur le
 // double, avant la conversion en float.
 bool nombre_prevision(const char* s, double bas, double haut, float& out) {
@@ -43,7 +43,36 @@ bool nombre_prevision(const char* s, double bas, double haut, float& out) {
     out = static_cast<float>(v);
     return true;
 }
+
+// Température : un champ vide est une valeur inconnue (NAN), le reste comme ci-dessus.
+bool temperature_prevision(const char* s, float& out) {
+    if (*s == '\0') {
+        out = NAN;
+        return true;
+    }
+    return nombre_prevision(s, kPrevisionTempMin, kPrevisionTempMax, out);
+}
 }  // namespace
+
+void prevision_degres(char* out, size_t n, float t) {
+    if (std::isfinite(t)) snprintf(out, n, "%ld", std::lround(t));
+    else snprintf(out, n, "--");
+}
+
+int temperatures_courbe(const HourForecastData* heures, int n, float* t) {
+    int connues = 0, avant = -1;
+    for (int k = 0; k < n; k++) {
+        t[k] = 0.0f;
+        if (!std::isfinite(heures[k].temp)) continue;
+        t[k] = heures[k].temp;
+        for (int i = avant + 1; i < k; i++)
+            t[i] = avant < 0 ? t[k] : t[avant] + (t[k] - t[avant]) * (i - avant) / (k - avant);
+        avant = k;
+        connues++;
+    }
+    for (int i = avant + 1; avant >= 0 && i < n; i++) t[i] = t[avant];
+    return connues;
+}
 
 int previsions_premier_creneau(const char* payload) {
     long idx = 0;
@@ -69,7 +98,7 @@ int previsions_heures_lire(const char* payload, HourForecastData heures[15]) {
             if (!index_prevision(parts[0], idx)) {
                 ignores++;
             } else if (idx >= 0 && idx < 15) {
-                if (nombre_prevision(parts[3], kPrevisionTempMin, kPrevisionTempMax, temp) &&
+                if (temperature_prevision(parts[3], temp) &&
                     nombre_prevision(parts[4], 0.0, kPrevisionPluieMax, pluvio)) {
                     heures[idx].heure_texte = parts[1];
                     heures[idx].condition = parts[2];
@@ -104,8 +133,8 @@ int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_
             if (!index_prevision(parts[0], jour)) {
                 ignores++;
             } else if (jour >= 0 && jour < 15) {
-                if (nombre_prevision(parts[3], kPrevisionTempMin, kPrevisionTempMax, tmin) &&
-                    nombre_prevision(parts[4], kPrevisionTempMin, kPrevisionTempMax, tmax)) {
+                if (temperature_prevision(parts[3], tmin) &&
+                    temperature_prevision(parts[4], tmax)) {
                     jours[jour].nom_jour = parts[1];
                     jours[jour].condition = parts[2];
                     jours[jour].tmin = tmin;
@@ -128,6 +157,65 @@ int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_
         token = strtok_r(nullptr, ";", &saveptr1);
     }
     return ignores;
+}
+
+// ─── 1 bis. Date d'un capteur ───
+
+bool date_ha_ecrire(char* out, size_t n, const char* iso) {
+    // Lit `nb` chiffres exactement (strtol accepterait un signe ou un blanc).
+    const auto chiffres = [](const char*& p, int nb, int& v) {
+        v = 0;
+        for (int i = 0; i < nb; i++, p++) {
+            if (*p < '0' || *p > '9') return false;
+            v = v * 10 + (*p - '0');
+        }
+        return true;
+    };
+    const char* p = iso;
+    int a = 0, mo = 0, j = 0, h = 0, mi = 0, s = 0;
+    if (!chiffres(p, 4, a) || *p++ != '-' || !chiffres(p, 2, mo) || *p++ != '-' || !chiffres(p, 2, j)) return false;
+    if (a < 1970 || mo < 1 || mo > 12 || j < 1 || j > jours_du_mois(a, mo)) return false;
+    const bool heure = *p == 'T' || *p == ' ';
+    if (heure) {
+        p++;
+        if (!chiffres(p, 2, h) || *p++ != ':' || !chiffres(p, 2, mi) || h > 23 || mi > 59) return false;
+        if (*p == ':' && (!chiffres(++p, 2, s) || s > 59)) return false;
+        if (*p == '.')
+            for (p++; *p >= '0' && *p <= '9'; p++) {}
+        int decalage = 0;
+        const bool fuseau = *p == 'Z' || *p == '+' || *p == '-';
+        if (*p == 'Z') {
+            p++;
+        } else if (fuseau) {
+            const int signe = *p++ == '-' ? -1 : 1;
+            int dh = 0, dm = 0;
+            if (!chiffres(p, 2, dh) || *p++ != ':' || !chiffres(p, 2, dm)) return false;
+            decalage = signe * (dh * 60 + dm);
+        }
+        if (fuseau) {  // sans fuseau, l'heure est déjà locale
+            const time_t t = static_cast<time_t>(jour_civil(a, mo, j)) * 86400 + h * 3600 + (mi - decalage) * 60 + s;
+            struct tm l;
+            if (localtime_r(&t, &l) == nullptr) return false;
+            a = l.tm_year + 1900;
+            mo = l.tm_mon + 1;
+            j = l.tm_mday;
+            h = l.tm_hour;
+            mi = l.tm_min;
+        }
+    }
+    if (*p != '\0') return false;
+    const int32_t aujourdhui = local_day_number_today();
+    const int32_t ecart = jour_civil(a, mo, j) - aujourdhui;
+    if (aujourdhui >= 0 && (ecart > 300 || ecart < -300)) {
+        snprintf(out, n, "%d %s %d", j, month_short_utf8(mo), a);
+    } else if (heure) {
+        char hm[16];
+        snprintf(hm, sizeof(hm), tr("%d h %02d"), h, mi);
+        snprintf(out, n, "%d %s, %s", j, month_short_utf8(mo), hm);
+    } else {
+        snprintf(out, n, "%d %s", j, month_short_utf8(mo));
+    }
+    return true;
 }
 
 // ─── 2. Vigilance ───
@@ -928,8 +1016,6 @@ const char* musique_vue_code(MusiqueVue v) {
     const int i = static_cast<int>(v);
     return (i >= 0 && i < static_cast<int>(MusiqueVue::NB)) ? kMusiqueVueCodes[i] : "";
 }
-
-bool musique_vue_categorie(MusiqueVue v) { return v >= MusiqueVue::FAVORIS && v <= MusiqueVue::RECENTS; }
 
 bool musique_ref_valide(const Champ& ref, MusiqueElementGenre g) {
     if (ref.p == nullptr || ref.n == 0 || ref.n > kMusiqueRefMax) return false;
@@ -1772,23 +1858,6 @@ EnergieEchelle energie_echelle(const float* net, const float* cumul, int n, floa
     e.cumul_bas = ch * bas / haut;
     e.cumul_pas = energie_pas(ch / 4.0f);
     return e;
-}
-
-EnergieBilanTotaux energie_bilan_totaux(const float* produit, int n, const EnergieBilanLu& b) {
-    EnergieBilanTotaux t;
-    if (n > kEnergieSlotsMax) n = kEnergieSlotsMax;
-    for (int k = 0; k < n; k++) {
-        const EnergieBilanCreneau c = energie_bilan_creneau(produit != nullptr ? produit[k] : NAN, b, k);
-        t.produit = somme_si(t.produit, c.produit);
-        t.autoconsomme = somme_si(t.autoconsomme, c.autoconsomme);
-        t.vendu = somme_si(t.vendu, c.vendu);
-        t.achete = somme_si(t.achete, c.achete);
-        t.consomme = somme_si(t.consomme, c.consomme);
-        t.gain = somme_si(t.gain, c.gain);
-    }
-    if (std::isfinite(t.produit) && t.produit > 0.0f && std::isfinite(t.autoconsomme))
-        t.taux = std::min(t.autoconsomme / t.produit, 1.0f);
-    return t;
 }
 
 EnergieFlux energie_flux_calculer(float solaire, float maison, float reseau, float batterie,

@@ -18,7 +18,9 @@ button:
   styles: style_clim_btn
   on_short_click:
     - script.execute: { id: tab5_action, emplacement: !lambda 'return id(current_light_slot);', commande: luminosite_pct, valeur: "${pct}" }
+    # Sans Home Assistant l'ordre est perdu : l'arc garde la valeur de la lampe.
     - lambda: |-
+        if (ha_injoignable()) return;
         lv_arc_set_value(id(arc_light_brightness), ${arc});
         lv_label_set_text(id(lbl_light_brightness_val), "${pct} %");
   widgets:

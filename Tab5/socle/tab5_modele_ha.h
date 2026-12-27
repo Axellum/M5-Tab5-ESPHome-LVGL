@@ -35,6 +35,11 @@ inline bool est(const char* a, const char* b) { return std::strcmp(a, b) == 0; }
 // État indisponible dans HA : « unavailable » ou « unknown » (« Hors ligne », grisé).
 inline bool etat_indisponible(const char* brut) { return est(brut, "unavailable") || est(brut, "unknown"); }
 
+// Volet ou vanne joignable dont HA ne connaît pas l'état (radio sans retour : Somfy RTS) :
+// il obéit, il n'est pas « Hors ligne ». À ne demander que pour un volet : l'« unknown »
+// d'un autre appareil reste indisponible.
+inline bool volet_sans_etat(const char* brut) { return est(brut, "unknown"); }
+
 // Code de palette, ou classe d'appareil : [a-z0-9_]{1,15} copié dans `dst` (kIcone
 // octets), sinon vide (l'icône par défaut du type). Un code avec un autre caractère ou
 // trop long n'est pas réparé ni coupé : il vaut vide.

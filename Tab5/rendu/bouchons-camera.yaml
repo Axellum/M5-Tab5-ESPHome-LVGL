@@ -1,0 +1,11 @@
+# [AI-CONTEXT] Rendu hors tablette avec les réglages de la caméra interne
+# (`esphome -s tab5_camera_interne oui compile tab5-rendu-host.yaml`) : les vrais interrupteurs
+# (tab5-camera-reglages.yaml), sans capteur derrière. Sans la substitution :
+# bouchons-camera-absente.yaml.
+packages:
+  tab5_camera_reglages: !include ../paquets/tab5-camera-reglages.yaml
+
+script:
+  - id: tab5_camera_appliquer
+    then:
+      - lambda: 'return;'

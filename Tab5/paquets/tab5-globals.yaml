@@ -158,7 +158,8 @@ globals:
     restore_value: false
   # True seulement si la sonnerie vient d'`alarm_due` (tick planifié / snooze),
   # pas d'un « Tester » HA ou dalle. `tab5_alarm_stop` n'appelle `alarm_dismiss`
-  # que dans ce cas — sinon un test du matin mangerait le vrai réveil.
+  # que dans ce cas — sinon un test du matin mangerait le vrai réveil. Il le lève lui-même
+  # quand rien ne sonne et qu'une répétition attend : arrêter l'annule.
   - id: alarm_ring_scheduled
     type: bool
     initial_value: 'false'
@@ -168,11 +169,6 @@ globals:
   # au retour d'une répétition — un snooze reprend donc au volume déjà atteint.
   - id: alarm_ring_cycle
     type: int
-    initial_value: '0'
-    restore_value: false
-  # millis() du début du passage sonore courant : garde-fou « durée max ».
-  - id: alarm_ring_started
-    type: uint32_t
     initial_value: '0'
     restore_value: false
   # Masque des jours (bit 0 = lundi). Écrit par les 7 chips de l'écran ET par le
@@ -202,6 +198,13 @@ globals:
     type: uint32_t
     setup_priority: 850
     initial_value: '0'
+    restore_value: true
+  # Rendez-vous déjà annoncés (empreintes), miroir NVS de rdv_copier_annonces() : sans lui,
+  # un redémarrage entre l'annonce et le rendez-vous l'annonçait de nouveau. Taille :
+  # ALARM_RDV_MAX (alarm_clock.h). setup_priority : comme alarm_reprise_nvs.
+  - id: rdv_annonces_nvs
+    type: uint32_t[8]
+    setup_priority: 850
     restore_value: true
   # L'URL de sonnerie n'a rien joué : mélodie interne jusqu'à la fin de la sonnerie.
   - id: alarm_url_muette

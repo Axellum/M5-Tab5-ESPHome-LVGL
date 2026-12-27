@@ -455,6 +455,10 @@ int vol_position_dessin(const Etat& e, bool& estompe) {
 const char* vol_etat_mots(const Etat& e, uint32_t& couleur) {
     couleur = UIColor.INACTIVE;
     if (!e.recu) return "--";
+    if (modele_ha::volet_sans_etat(e.brut)) {
+        couleur = UIColor.TEXT_DIM;
+        return tr("Prêt");
+    }
     if (etat_indisponible(e.brut)) return tr("Hors ligne");
     if (vol_mouvement(e.brut)) {
         couleur = UIColor.INFO;
@@ -546,8 +550,8 @@ void popup_volet_peindre() {
 }
 
 // Un autre volet choisi : le doigt et la position envoyée du précédent oubliés (le
-// dessin reprend l'état de HA du nouveau). Le seul autre oubli de la position envoyée :
-// l'état poussé par HA (popup_volet_etat_pousse).
+// dessin reprend l'état de HA du nouveau), ou Home Assistant absent. Le seul
+// autre oubli de la position envoyée : l'état poussé par HA (popup_volet_etat_pousse).
 void volet_doigt_oublier() {
     s_pv.saisi = false;
     s_pv.glisse = false;
@@ -619,10 +623,15 @@ PagesPopup s_pages_volets{nullptr, volets_nombre, volets_page, volets_afficher};
 // Relâcher après un glissement : « position » + 0-100 à la tuile du popup (événement
 // esphome.tab5_action ; le blueprint la passe à cover / valve.set_…_position de l'entité
 // de CETTE tuile, quand elle sait le faire). Rien sans position connue au relâcher (le
-// volet a pu passer hors ligne pendant le geste) : vrai si la position est partie.
+// volet a pu passer hors ligne pendant le geste) ni sans Home Assistant : vrai si la
+// position est partie.
 bool popup_volet_envoyer_position() {
     const TuilesUI& u = g_tuiles_ui;
     if (!popup_volet_valide() || u.envoyer == nullptr) return false;
+    if (ha_injoignable()) {
+        volet_doigt_oublier();  // une position demandée juste avant la coupure non plus
+        return false;
+    }
     if (!vol_position_connue(s_etats[s_pv.piece][s_pv.tuile])) return false;
     char valeur[8];
     snprintf(valeur, sizeof(valeur), "%d", std::clamp(s_pv.pos, 0, 100));
@@ -819,6 +828,10 @@ void popup_lumiere_choisir(int idx) {
     if (u.lum_cle != nullptr) lumiere_cle(s_pl.piece, s_pl.tuile, *u.lum_cle);
     lignes_peindre(s_pl, u.lum_ligne);
     popup_lumiere_arc();
+}
+
+void popup_lumiere_relacher() {
+    if (ha_injoignable()) popup_lumiere_arc();
 }
 
 void popup_lumiere_page(int onglet) { lumieres_afficher(page_de_onglet(s_pl, onglet)); }

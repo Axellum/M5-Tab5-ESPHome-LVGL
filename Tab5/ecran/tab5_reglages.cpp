@@ -62,6 +62,13 @@ constexpr auto peindre_choix = &choix_peindre;
 // Oui / Non : 0 = Oui, 1 = Non (ordre des boutons du YAML).
 inline int oui_non(bool v) { return v ? 0 : 1; }
 
+// Un réglage sans effet tant qu'un autre est sur « Non » (la détection sans la caméra) :
+// atténué, mais réglable d'avance.
+void attenuer(lv_obj_t* const (&boutons)[2], bool sans_effet) {
+    for (lv_obj_t* const b : boutons)
+        if (b != nullptr) lv_obj_set_style_opa(b, sans_effet ? LV_OPA_40 : LV_OPA_COVER, LV_PART_MAIN);
+}
+
 // Page Batterie : état, niveau, tension et consommation d'après le dernier état gardé par
 // le C++ (présence et mesures : tab5_batterie.cpp ; niveau publié et CHG_STAT :
 // tab5_zones.cpp ; sur batterie : tab5_economie.cpp). Textes : tab5_core.cpp (testés).
@@ -150,6 +157,13 @@ void reglages_peindre(const ReglagesEtat& e) {
     peindre_choix(u.wifi_eco, REGLAGES_NB_WIFI_ECO, e.wifi_eco);
     peindre_choix(u.montee, 2, oui_non(e.montee));
     peindre_choix(u.horloge_fond, 2, oui_non(e.horloge_fond));
+
+    // Caméra interne : boutons nuls (choix_peindre les ignore) sans elle.
+    peindre_choix(u.camera, 2, oui_non(e.camera));
+    peindre_choix(u.camera_mouvement, 2, oui_non(e.camera_mouvement));
+    peindre_choix(u.camera_reveil, 2, oui_non(e.camera_reveil));
+    attenuer(u.camera_mouvement, !e.camera);
+    attenuer(u.camera_reveil, !e.camera || !e.camera_mouvement);
 }
 
 // Changement de thème (theme_rejouer_ui, tab5_theme.cpp) : les couleurs posées ici

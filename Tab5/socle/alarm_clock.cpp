@@ -5,6 +5,8 @@
  *       PURE (ni ESPHome ni LVGL), compilée aussi par tools/test_alarm_clock.cpp
  *       (g++ en CI). Le rendu LVGL est dans alarm_render.cpp (lot 8b, 25/09/2026).
  *       Contrat et justifications d'architecture : voir alarm_clock.h.
+ *       [AI-WARNING] L'heure peut reculer ou sauter (SNTP, horloge matérielle) : une date
+ *       gardée ici peut être dans le futur. Voir « Horloge corrigée » dans alarm_clock.h.
  */
 #include "alarm_clock.h"
 #include "tab5_i18n.h"
@@ -83,9 +85,14 @@ static int s_next_min = -1;
 // cette date. C'est ce qui empêche un réveil arrêté à 05:16 de re-sonner
 // immédiatement, et ce qui est sauvegardé en NVS pour couvrir un redémarrage.
 static time_t s_skip_before = 0;
+// Plancher dans le futur : l'horloge était fausse quand il a été posé, ou elle l'est
+// maintenant. Ignoré tant qu'on ne sait pas laquelle croire (verifier_plancher()).
+static bool s_plancher_suspect = false;
+static time_t s_suspect_depuis = 0;  // début du doute, ou dernier saut de l'horloge depuis
 
 static time_t s_snooze_until = 0;
 static int s_snooze_count = 0;
+static time_t s_snooze_duree = 0;  // secondes demandées par le dernier « Répéter »
 
 // Heure prévue de la sonnerie planifiée en cours, 0 si aucune (alarm_reprise()).
 static time_t s_sonnerie_ts = 0;
@@ -105,6 +112,7 @@ void alarm_invalidate() { s_dirty = true; }
 uint32_t alarm_skip_floor() { return static_cast<uint32_t>(s_skip_before); }
 void alarm_set_skip_floor(uint32_t v) {
   s_skip_before = static_cast<time_t>(v);
+  s_plancher_suspect = false;
   s_dirty = true;
 }
 
@@ -163,9 +171,26 @@ static int ring_minute_for_day(int offset, const struct tm& day) {
   return m;
 }
 
+// Un plancher se pose toujours à l'heure courante ou avant : plus d'ALARM_REPRISE_S dans
+// le futur, il vient d'une horloge fausse.
+static bool plancher_futur(time_t now) { return s_skip_before > now + ALARM_REPRISE_S; }
+
+// Jusqu'où les réveils passés ont été examinés : le dernier tick, sauf si l'horloge vient
+// d'être corrigée. Dans le futur, il cacherait le réveil de ce matin ; vieux de plusieurs
+// heures, il ferait sonner à 14:00 celui de 07:00. Et si la tablette a sonné il y a moins
+// d'ALARM_REPRISE_S, avec un jour de retard par exemple, rien n'est à rattraper.
+static time_t dernier_examen(time_t now) {
+    if (s_last_tick > now) return now - 1;
+    if (now - s_last_tick <= ALARM_REPRISE_S) return s_last_tick;
+    const bool vient_de_sonner = !s_plancher_suspect && s_last_tick - s_skip_before < ALARM_REPRISE_S;
+    return vient_de_sonner ? now - 1 : now - ALARM_REPRISE_S;
+}
+
 time_t alarm_next_ring(time_t now) {
   if (now <= 0) return 0;
-  if (!s_dirty && (now - s_cached_at) < 60 && s_cached_at != 0) return s_next_ts;
+  // `now >= s_cached_at` : une horloge en avance de trois jours puis corrigée rendait l'âge
+  // négatif, donc « récent », et gardait trois jours la sonnerie de la fausse date.
+  if (!s_dirty && now >= s_cached_at && (now - s_cached_at) < 60 && s_cached_at != 0) return s_next_ts;
 
   s_dirty = false;
   s_cached_at = now;
@@ -183,8 +208,10 @@ time_t alarm_next_ring(time_t now) {
   // Au tout premier passage après un démarrage, `s_last_tick` vaut 0 : là, et
   // seulement là, on ouvre la fenêtre de grâce — un redémarrage ou une OTA à
   // 06:44 ne doit pas avaler le réveil de 06:45.
-  const time_t not_before = (s_last_tick > 0) ? s_last_tick : (now - ALARM_GRACE_S);
-  const time_t floor_ts = (not_before > s_skip_before) ? not_before : s_skip_before;
+  // Si l'horloge vient d'être corrigée : voir dernier_examen().
+  const time_t not_before = (s_last_tick > 0) ? dernier_examen(now) : (now - ALARM_GRACE_S);
+  const time_t plancher = (s_plancher_suspect || plancher_futur(now)) ? 0 : s_skip_before;
+  const time_t floor_ts = (not_before > plancher) ? not_before : plancher;
 
   // 8 jours : couvre toutes les combinaisons jour-de-semaine + une semaine de
   // congés complète en mode calendrier avec repos silencieux.
@@ -217,11 +244,48 @@ static void oublier_reprise_perimee(time_t now) {
     s_reprise_restauree = false;
 }
 
+// L'horloge vient de reculer de plus d'ALARM_REPRISE_S sous le plancher (ou la flash en a
+// rendu un aussi loin) : la sonnerie qu'il marque comme faite a sonné à une fausse heure,
+// la vraie doit sonner. Un recul plus petit le garde : le réveil a sonné un peu trop tôt,
+// il ne sonne pas une seconde fois.
+// Le doute se lève de deux façons :
+//   - l'horloge saute par-dessus le plancher : c'est elle qui retardait, la sonnerie est
+//     faite, rien d'antérieur à `now` ne repart ;
+//   - le temps s'écoule normalement jusqu'au plancher, ou pendant ALARM_REPRISE_S (une
+//     sonnerie faite serait alors trop vieille pour être rattrapée) : le plancher était
+//     faux, on l'abandonne, en flash aussi. Le dernier tick suffit alors à ne rien répéter,
+//     tant que l'horloge ne saute plus.
+static void verifier_plancher(time_t now) {
+    if (!s_plancher_suspect) {
+        const bool recul = s_last_tick - now > ALARM_REPRISE_S && s_skip_before > now;
+        if (!recul && !plancher_futur(now)) return;
+        s_plancher_suspect = true;
+        s_suspect_depuis = now;
+    } else {
+        const bool saut = now - s_last_tick > 60 || s_last_tick - now > 60;
+        if (saut) s_suspect_depuis = now;
+        if (now < s_skip_before && now - s_suspect_depuis < ALARM_REPRISE_S) return;
+        s_plancher_suspect = false;
+        // Jamais 0 : tab5_alarm_memoire (tab5-alarm.yaml) relirait le mauvais plancher en flash.
+        s_skip_before = saut ? now - 1 : now - ALARM_REPRISE_S;
+    }
+    s_dirty = true;
+}
+
+// Répétition plus loin que la durée demandée : l'horloge a reculé. Sans ce recalage, elle
+// attendrait la fausse date et bloquerait tous les réveils d'ici là.
+static void recaler_repetition(time_t now) {
+    if (s_snooze_until == 0 || s_reprise_restauree) return;
+    if (s_snooze_until - now > s_snooze_duree) s_snooze_until = now + s_snooze_duree;
+}
+
 static bool alarm_due_(time_t now) {
   // Désactiver le réveil doit tout couper, y compris une répétition en cours :
   // c'est `alarm_dismiss()` (appelé par la bascule d'activation) qui s'en
   // charge, pas ce test. Ici, un snooze armé passe donc bien avant le reste.
   oublier_reprise_perimee(now);
+  verifier_plancher(now);
+  recaler_repetition(now);
   if (s_snooze_until > 0) {
     if (now < s_snooze_until) return false;
     s_sonnerie_ts = s_snooze_until;
@@ -235,6 +299,7 @@ static bool alarm_due_(time_t now) {
   if (next == 0 || now < next) return false;
 
   s_skip_before = next;  // cette sonnerie-ci est consommée
+  s_plancher_suspect = false;
   s_sonnerie_ts = next;
   s_snooze_count = 0;
   alarm_invalidate();
@@ -256,7 +321,8 @@ bool alarm_due(time_t now) {
 void alarm_snooze(time_t now, int minutes) {
   if (minutes < 1) minutes = 1;
   s_snooze_count++;
-  s_snooze_until = now + static_cast<time_t>(minutes) * 60;
+  s_snooze_duree = static_cast<time_t>(minutes) * 60;
+  s_snooze_until = now + s_snooze_duree;
   s_reprise_restauree = false;
 }
 
@@ -292,8 +358,11 @@ void alarm_reset_state() {
   s_next_offset = -1;
   s_next_min = -1;
   s_skip_before = 0;
+  s_plancher_suspect = false;
+  s_suspect_depuis = 0;
   s_snooze_until = 0;
   s_snooze_count = 0;
+  s_snooze_duree = 0;
   s_sonnerie_ts = 0;
   s_reprise_restauree = false;
   s_restauration_faite = false;
@@ -456,55 +525,85 @@ float alarm_ring_gain(float base, int cycle, bool crescendo) {
 namespace {
 struct Rdv {
   time_t start = 0;
-  bool announced = false;
+  uint32_t empreinte = 0;
   std::string titre;
 };
 Rdv s_rdv[ALARM_RDV_MAX];
 int s_rdv_n = 0;
+
+// Empreintes des derniers rendez-vous annoncés, la plus récente en tête, 0 = place libre.
+// Autant de places que de rendez-vous : aucun n'est oublié tant que la liste ne change pas.
+uint32_t s_rdv_annonces[ALARM_RDV_MAX] = {};
+bool s_rdv_restaures = false;
+time_t s_rdv_derniere = 0;  // heure de la dernière annonce
+
+// FNV-1a de « epoch|titre ». Jamais 0, qui veut dire « place libre ».
+uint32_t rdv_empreinte(const std::string& entree) {
+    uint32_t h = 2166136261u;
+    for (const char c : entree) h = (h ^ static_cast<uint8_t>(c)) * 16777619u;
+    return h == 0 ? 1 : h;
+}
+
+bool rdv_annonce(const Rdv& r) {
+    for (const uint32_t e : s_rdv_annonces) {
+        if (e == r.empreinte) return true;
+    }
+    return false;
+}
+
+void rdv_marquer_annonce(const Rdv& r) {
+    for (int i = ALARM_RDV_MAX - 1; i > 0; i--) s_rdv_annonces[i] = s_rdv_annonces[i - 1];
+    s_rdv_annonces[0] = r.empreinte;
+}
+
+void rdv_vider_liste() {
+    for (Rdv& r : s_rdv) r = Rdv{};
+    s_rdv_n = 0;
+}
 }  // namespace
 
-
 void rdv_clear() {
-  for (int i = 0; i < ALARM_RDV_MAX; i++) {
-    s_rdv[i].start = 0;
-    s_rdv[i].announced = false;
-    s_rdv[i].titre.clear();
-  }
-  s_rdv_n = 0;
+    rdv_vider_liste();
+    for (uint32_t& e : s_rdv_annonces) e = 0;
+    s_rdv_restaures = false;
+    s_rdv_derniere = 0;
+}
+
+void rdv_restaurer_annonces(const uint32_t (&flash)[ALARM_RDV_MAX]) {
+    if (s_rdv_restaures) return;
+    s_rdv_restaures = true;
+    for (int i = 0; i < ALARM_RDV_MAX; i++) s_rdv_annonces[i] = flash[i];
+}
+
+bool rdv_copier_annonces(uint32_t (&flash)[ALARM_RDV_MAX]) {
+    bool change = false;
+    for (int i = 0; i < ALARM_RDV_MAX; i++) {
+        change = change || flash[i] != s_rdv_annonces[i];
+        flash[i] = s_rdv_annonces[i];
+    }
+    return change;
 }
 
 void rdv_store(const std::string& payload) {
-  // On mémorise ce qui a DÉJÀ été annoncé avant d'écraser la liste : HA repousse
-  // la même liste toutes les 5 minutes, et sans cet appariement par epoch chaque
-  // poussée ferait ré-annoncer le rendez-vous en cours en boucle.
-  time_t done[ALARM_RDV_MAX];
-  int done_n = 0;
-  for (int i = 0; i < s_rdv_n; i++) {
-    if (s_rdv[i].announced && done_n < ALARM_RDV_MAX) done[done_n++] = s_rdv[i].start;
-  }
+    rdv_vider_liste();  // pas les annonces faites : HA repousse la même liste toutes les 5 minutes
+    size_t pos = 0;
+    while (pos < payload.size() && s_rdv_n < ALARM_RDV_MAX) {
+        const size_t rec_end = payload.find('~', pos);
+        const std::string rec = payload.substr(pos, rec_end == std::string::npos ? std::string::npos : rec_end - pos);
+        pos = (rec_end == std::string::npos) ? payload.size() : rec_end + 1;
+        if (rec.empty()) continue;
 
-  rdv_clear();
-  size_t pos = 0;
-  while (pos < payload.size() && s_rdv_n < ALARM_RDV_MAX) {
-    const size_t rec_end = payload.find('~', pos);
-    const std::string rec = payload.substr(pos, rec_end == std::string::npos ? std::string::npos : rec_end - pos);
-    pos = (rec_end == std::string::npos) ? payload.size() : rec_end + 1;
-    if (rec.empty()) continue;
+        const size_t bar = rec.find('|');
+        if (bar == std::string::npos) continue;
+        const time_t ts = static_cast<time_t>(strtoll(rec.substr(0, bar).c_str(), nullptr, 10));
+        if (ts <= 0) continue;
 
-    const size_t bar = rec.find('|');
-    if (bar == std::string::npos) continue;
-    const time_t ts = static_cast<time_t>(strtoll(rec.substr(0, bar).c_str(), nullptr, 10));
-    if (ts <= 0) continue;
-
-    Rdv& r = s_rdv[s_rdv_n];
-    r.start = ts;
-    r.titre = rec.substr(bar + 1);
-    r.announced = false;
-    for (int k = 0; k < done_n; k++) {
-      if (done[k] == ts) { r.announced = true; break; }
+        Rdv& r = s_rdv[s_rdv_n];
+        r.start = ts;
+        r.titre = rec.substr(bar + 1);
+        r.empreinte = rdv_empreinte(rec);
+        s_rdv_n++;
     }
-    s_rdv_n++;
-  }
 }
 
 // « 14:30 » depuis un epoch, en heure locale.
@@ -518,26 +617,31 @@ static bool rdv_hhmm(time_t ts, char* out, size_t n) {
 bool rdv_due(time_t now, int lead_min, std::string& out_screen, std::string& out_speech) {
   if (now <= 0 || lead_min < 0) return false;
   const time_t lead = static_cast<time_t>(lead_min) * 60;
+  // Dans les deux sens : l'horloge recule parfois d'une seconde (SNTP). Un grand recul, lui,
+  // ne fait pas attendre la fausse heure.
+  const time_t depuis = now - s_rdv_derniere;
+  if (s_rdv_derniere > 0 && depuis > -RDV_ECART_S && depuis < RDV_ECART_S) return false;
 
   for (int i = 0; i < s_rdv_n; i++) {
-    Rdv& r = s_rdv[i];
-    if (r.announced || r.start <= 0) continue;
-    if (now < r.start - lead) continue;
-    // Rendez-vous déjà commencé depuis plus d'une minute quand on le découvre
-    // (poussée tardive, appareil rallumé) : on le marque lu sans rien annoncer.
-    if (now > r.start + 60) { r.announced = true; continue; }
-    r.announced = true;
+      const Rdv& r = s_rdv[i];
+      if (r.start <= 0 || now < r.start - lead) continue;
+      // Rendez-vous déjà commencé depuis plus d'une minute quand on le découvre
+      // (poussée tardive, appareil rallumé) : rien à annoncer. Il n'est pas marqué lu :
+      // si l'horloge était en avance, il s'annoncera à la bonne heure une fois corrigée.
+      if (now > r.start + 60 || rdv_annonce(r)) continue;
+      rdv_marquer_annonce(r);
+      s_rdv_derniere = now;
 
-    char h[8];
-    if (!rdv_hhmm(r.start, h, sizeof(h))) return false;
-    const int reste = static_cast<int>((r.start - now + 59) / 60);  // minutes, arrondi au-dessus
+      char h[8];
+      if (!rdv_hhmm(r.start, h, sizeof(h))) return false;
+      const int reste = static_cast<int>((r.start - now + 59) / 60);  // minutes, arrondi au-dessus
 
-    char scr[192];
-    if (reste > 0) {
-      snprintf(scr, sizeof(scr), tr("%s \xC2\xB7 %s (dans %d min)"), h, r.titre.c_str(), reste);
-    } else {
-      snprintf(scr, sizeof(scr), tr("%s \xC2\xB7 %s (maintenant)"), h, r.titre.c_str());
-    }
+      char scr[192];
+      if (reste > 0) {
+          snprintf(scr, sizeof(scr), tr("%s \xC2\xB7 %s (dans %d min)"), h, r.titre.c_str(), reste);
+      } else {
+          snprintf(scr, sizeof(scr), tr("%s \xC2\xB7 %s (maintenant)"), h, r.titre.c_str());
+      }
     out_screen = scr;
 
     // Version parlée : « 14 h 30 » plutôt que « 14:30 » (les moteurs TTS

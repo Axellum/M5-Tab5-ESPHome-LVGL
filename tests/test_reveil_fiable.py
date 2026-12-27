@@ -6,7 +6,11 @@ ce que le moteur pur (tools/test_alarm_clock.cpp) ne voit pas, dans les scripts 
 - La répétition et la sonnerie en cours survivent à un redémarrage : restaurées avant
   d'être recopiées, écrites en flash sans attendre.
 - Le volume du réveil ne devient pas celui de la tablette.
+- La sourdine de Home Assistant ne rend pas le réveil muet, et revient après lui.
+- « Arrêter » annule une répétition en attente.
 """
+import re
+
 import pytest
 import yaml
 from tests.commun import BaseChargeur, lire
@@ -127,14 +131,52 @@ def test_l_ecriture_en_flash_n_attend_pas(alarme):
     assert "global_preferences->sync()" in ecrire["lambda"]
 
 
+def test_la_duree_maximale_n_attend_pas_la_fin_d_une_piste(alarme):
+    """27/12/2026 : la limite n'était regardée qu'entre deux passages ; une piste de 80 s
+    dépassait une limite d'une minute."""
+    assert "max_ring_min" not in str(_script(alarme, "tab5_alarm_ring_loop"))
+    script = next(s for s in alarme["script"] if s["id"] == "tab5_alarm_limite")
+    assert script["mode"] == "restart", "chaque sonnerie repart d'une durée entière"
+    attente, fin = script["then"]
+    assert "g_alarm_cfg.max_ring_min * 60000UL" in attente["delay"]
+    # Le chrono d'une sonnerie arrêtée ou répétée finit dans le vide.
+    assert fin["if"]["condition"] == {"lambda": "return id(alarm_ringing);"}
+    actions = fin["if"]["then"]
+    assert {"script.stop": "tab5_alarm_ring_loop"} in actions and "rtttl.stop" in str(actions)
+    assert "esphome.tab5_alarm_timeout" in str(actions)
+    assert actions[-1] == {"script.execute": "tab5_alarm_ring_cleanup"}, "il coupe aussi le lecteur"
+    demarrage = _script(alarme, "tab5_alarm_ring_start")
+    assert _rang(demarrage, "tab5_alarm_limite") < _rang(demarrage, "tab5_alarm_ring_loop'")
+
+
+def test_la_fin_d_une_reponse_vocale_n_attend_pas_sans_fin():
+    """Un lecteur resté « en annonce » gardait « Stop » armé et l'écran éveillé."""
+    voix = yaml.load(lire("Tab5", "paquets", "tab5-assist.yaml"), Loader=_Chargeur)
+    attentes = [a["wait_until"] for a in voix["voice_assistant"]["on_end"] if "wait_until" in a]
+    assert len(attentes) == 2 and all(isinstance(a, dict) and a.get("timeout") for a in attentes)
+    assert int(attentes[1]["timeout"].rstrip("s")) >= 120, "une longue réponse n'est pas coupée"
+
+
 def test_les_globales_du_reveil():
     globales = {g["id"]: g for g in yaml.load(lire("Tab5", "paquets", "tab5-globals.yaml"), Loader=_Chargeur)["globals"]}
     assert globales["alarm_reprise_nvs"]["restore_value"] is True
     # Les réglages (number, select, datetime) lancent tab5_alarm_refresh dès leur setup(), à
     # 800 : la globale doit avoir lu la flash avant, sinon le moteur reçoit 0 et l'efface.
-    for nom in ("alarm_reprise_nvs", "alarm_skip_before"):
+    for nom in ("alarm_reprise_nvs", "alarm_skip_before", "rdv_annonces_nvs"):
         assert globales[nom]["setup_priority"] > 800, nom
     assert globales["alarm_url_muette"]["restore_value"] is False
+
+
+def test_un_rendez_vous_annonce_le_reste_apres_un_redemarrage(alarme):
+    """27/12/2026 : HA repousse sa liste dès la reconnexion, l'annonce faite était redite."""
+    globales = {g["id"]: g for g in yaml.load(lire("Tab5", "paquets", "tab5-globals.yaml"), Loader=_Chargeur)["globals"]}
+    assert globales["rdv_annonces_nvs"]["restore_value"] is True
+    places = re.search(r"ALARM_RDV_MAX = (\d+);", lire("Tab5", "socle", "alarm_clock.h")).group(1)
+    assert globales["rdv_annonces_nvs"]["type"] == f"uint32_t[{places}]"
+    memoire = str(_script(alarme, "tab5_alarm_memoire"))
+    assert 0 <= memoire.find("rdv_restaurer_annonces(") < memoire.find("rdv_copier_annonces("), \
+        "copier d'abord effacerait la flash"
+    assert {"script.execute": "tab5_alarm_memoire"} in _script(alarme, "tab5_rdv_announce")
 
 
 def test_le_volume_du_reveil_ne_devient_pas_celui_de_la_tablette(alarme):
@@ -144,3 +186,34 @@ def test_le_volume_du_reveil_ne_devient_pas_celui_de_la_tablette(alarme):
     # Juste après la sonnerie, le lecteur n'a pas encore repris l'ancien volume.
     remise = _script(alarme, "tab5_alarm_restore_volume")
     assert _rang(remise, "id(volume_push_ts) = millis()") < _rang(remise, "media_player.volume_set")
+
+
+def test_la_sourdine_de_ha_ne_rend_pas_le_reveil_muet(alarme):
+    """27/12/2026 : `set_volume()` ne lève pas un `media_player.volume_mute` de Home Assistant.
+    Levée sur le haut-parleur, pas par un `unmute` du lecteur, qui effacerait en flash la
+    sourdine voulue : un redémarrage pendant la sonnerie la perdrait."""
+    lever = {"speaker.mute_off": "tab5_speaker"}
+    cycle = _cycle(alarme)
+    assert cycle.index(lever) < _rang(cycle, "play_media"), "à chaque passage, adresse ou mélodie"
+    apercu = _script(alarme, "tab5_alarm_preview")
+    leve = _rang(apercu, "speaker.mute_off")
+    assert leve < _rang(apercu, "alarm_rtttl).play(")
+    assert apercu[leve]["if"] == {"condition": {"not": {"speaker.is_playing": "tab5_speaker"}}, "then": [lever]}, \
+        "une musique muette ne s'entend pas parce qu'on essaie une mélodie"
+    remise = _si(_script(alarme, "tab5_alarm_restore_volume"))[-1]
+    assert remise["condition"] == {"and": [{"media_player.is_muted": "speaker_player"},
+                                           {"lambda": "return !id(alarm_ringing);"}]}
+    assert remise["then"] == [{"speaker.mute_on": "tab5_speaker"}]
+    # Le nettoyage baisse alarm_ringing avant, sinon la remise ne se ferait jamais.
+    nettoyage = _script(alarme, "tab5_alarm_ring_cleanup")
+    assert _rang(nettoyage, "'id': 'alarm_ringing'") < _rang(nettoyage, "tab5_alarm_restore_volume")
+
+
+def test_arreter_annule_une_repetition_en_attente(alarme):
+    """27/12/2026 : la fenêtre Réveil le promet. Pas pendant un « Tester » ni un aperçu : c'est
+    eux qu'on arrête, et la répétition qui attend derrière doit rester."""
+    arret = _script(alarme, "tab5_alarm_stop")
+    for garde in ("!id(alarm_ringing)", "!id(tab5_alarm_preview).is_running()", "alarm_reprise() != 0"):
+        assert garde in arret[0]["lambda"]
+    assert arret[1] == {"script.stop": "tab5_alarm_preview"}, "après l'avoir regardé"
+    assert "alarm_ring_scheduled" in str(_si(arret)[0]["condition"]) and "alarm_dismiss" in str(_si(arret)[0]["then"])

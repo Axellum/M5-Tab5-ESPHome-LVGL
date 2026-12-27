@@ -1,0 +1,3 @@
+### Corrigé
+
+- **Un appareil lent ne bloque plus les autres** : une lampe ou un volet qui tardait à répondre retenait toutes les commandes suivantes de la tablette, « Stop » d'un volet compris, et les tuiles se figeaient. Chaque appareil a maintenant sa propre file ; deux touchers sur le même appareil gardent leur ordre. Pendant le démarrage d'une TV, les touches de la télécommande et marche/arrêt attendent de nouveau l'application demandée avant eux, sans retenir les lampes. À faire : copier `packages/tab5_commandes.yaml` (nouveau), `packages/tab5_tv.yaml` et le blueprint, puis redémarrer Home Assistant.

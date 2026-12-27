@@ -45,6 +45,7 @@
  *       nombre_pages() / meteo_afficher_page() la sautent sans elle.
  */
 #include "tab5_internal.h"
+#include "tab5_parse.h"
 #include "tab5_geometrie.h"
 #include "lvgl.h"
 #include <algorithm>
@@ -336,11 +337,13 @@ void peindre_heures(int n) {
     const float largeur = static_cast<float>(kGraphiqueL) / n;
     const int32_t lib = largeur < 80.0f ? static_cast<int32_t>(largeur) : 80;
     // Échelle des températures (4 degrés au moins) et de la pluie.
-    float lo = cal_heures_data[0].temp, hi = lo, mm_max = kPluieEchelleMin, somme = 0.0f;
+    float ts[kHeuresMax];
+    const int connues = temperatures_courbe(cal_heures_data, n, ts);
+    float lo = ts[0], hi = lo, mm_max = kPluieEchelleMin, somme = 0.0f;
     for (int k = 0; k < n; k++) {
         const HourForecastData& d = cal_heures_data[k];
-        lo = std::fmin(lo, d.temp);
-        hi = std::fmax(hi, d.temp);
+        lo = std::fmin(lo, ts[k]);
+        hi = std::fmax(hi, ts[k]);
         mm_max = std::fmax(mm_max, d.pluvio);
         somme += d.pluvio;
     }
@@ -363,8 +366,8 @@ void peindre_heures(int n) {
         if (minuit < 0 && k > 0 && h < hhmm_minutes(cal_heures_data[k - 1].heure_texte) / 60) minuit = k;
         const int32_t cx = static_cast<int32_t>(lroundf((k + 0.5f) * largeur));
         xs[k] = static_cast<float>(cx);
-        ys[k] = kCourbeBas - (d.temp - lo) / (hi - lo) * (kCourbeBas - kCourbeHaut);
-        moyenne += d.temp / n;
+        ys[k] = kCourbeBas - (ts[k] - lo) / (hi - lo) * (kCourbeBas - kCourbeHaut);
+        moyenne += ts[k] / n;
         const uint32_t ct = get_temperature_color(d.temp);
         // Heure : « Demain » à minuit, l'heure en cours en couleur d'accent.
         lv_obj_t* lh = s_h.heure[k];
@@ -377,6 +380,7 @@ void peindre_heures(int n) {
         const int32_t py = static_cast<int32_t>(lroundf(ys[k]));
         ui_style_couleur(s_h.point[k], LV_STYLE_BG_COLOR, ct);
         ui_poser(s_h.point[k], cx - kPoint / 2, py - kPoint / 2, kPoint, kPoint);
+        if (!std::isfinite(d.temp)) ui_hidden(s_h.point[k], true);  // « --° » : pas de point
         degres(buf, sizeof(buf), d.temp);
         ui_text(s_h.valeur[k], buf);
         ui_text_color(s_h.valeur[k], ct);
@@ -410,7 +414,7 @@ void peindre_heures(int n) {
     else ui_hidden(s_h.minuit, true);
     ui_poser(s_h.base, 0, kPluieBase, kGraphiqueL, 1);
     // Courbe : couleur de la température moyenne des heures montrées.
-    const int np = ui_courbe_lisse(xs, ys, n, kLisse, s_courbe_pts);
+    const int np = connues > 0 ? ui_courbe_lisse(xs, ys, n, kLisse, s_courbe_pts) : 0;
     ui_hidden(s_h.courbe, np < 2);
     if (np >= 2) {
         lv_obj_set_style_line_color(s_h.courbe, lv_color_hex(get_temperature_color(moyenne)), LV_PART_MAIN);
@@ -475,8 +479,9 @@ void peindre_maintenant(int n) {
     const int j = cal_index_for_offset(0);
     if (j >= 0 && !cal_jours_data[j].condition.empty()) {
         char mn[16], mx[16];
-        degres(mn, sizeof(mn), cal_jours_data[j].tmin);
-        degres(mx, sizeof(mx), cal_jours_data[j].tmax);
+        const bool absent = cal_jours_data[j].est_passe;  // pas de prévision reçue pour ce jour
+        degres(mn, sizeof(mn), absent ? NAN : cal_jours_data[j].tmin);
+        degres(mx, sizeof(mx), absent ? NAN : cal_jours_data[j].tmax);
         snprintf(buf, sizeof(buf), tr("Minimum %s · Maximum %s"), mn, mx);
         ui_text(u.min_max, buf);
     } else {
@@ -554,11 +559,14 @@ void peindre_jours() {
     float lo = NAN, hi = NAN;
     for (int o = 0; o < 15 && n < kJours; o++) {
         const int j = case_du_jour(o);
-        if (j < 0 || cal_jours_data[j].condition.empty()) continue;
+        // est_passe : HA n'a pas de prévision pour ce jour, il n'a pas de ligne.
+        if (j < 0 || cal_jours_data[j].condition.empty() || cal_jours_data[j].est_passe) continue;
         decalage[n] = o;
         cases[n++] = j;
-        lo = std::isnan(lo) ? cal_jours_data[j].tmin : std::fmin(lo, cal_jours_data[j].tmin);
-        hi = std::isnan(hi) ? cal_jours_data[j].tmax : std::fmax(hi, cal_jours_data[j].tmax);
+        for (float t : {cal_jours_data[j].tmin, cal_jours_data[j].tmax}) {
+            lo = std::fmin(lo, t);  // une température inconnue (NAN) ne compte pas
+            hi = std::fmax(hi, t);
+        }
     }
     const float actuelle = s_actuelle.temperature;
     if (n > 0 && std::isfinite(actuelle)) {
@@ -570,6 +578,7 @@ void peindre_jours() {
         ui_text(s_j.vide, tr("En attente de Home Assistant"));
         ui_text_color(s_j.vide, UIColor.TEXT_DIM);
     }
+    if (std::isnan(lo)) lo = hi = 0.0f;  // aucune température connue : aucune barre
     if (hi - lo < 1.0f) hi = lo + 1.0f;
     const auto x_de = [lo, hi](float t) {
         return kPisteX + static_cast<int32_t>(lroundf((t - lo) / (hi - lo) * kPisteL));
@@ -611,6 +620,12 @@ void peindre_jours() {
         ui_poser(s_j.tmax[r], kMaxX, y + kTexteDy, kTempL, LV_SIZE_CONTENT);
         const int32_t yb = y + (kLigneH - kPisteH) / 2;
         ui_poser(s_j.piste[r], kPisteX, yb, kPisteL, kPisteH);
+        if (r < n - 1) ui_poser(s_j.sep[r], kNomX, y + kLigneH - 1, kGraphiqueL - 2 * kNomX, 1);
+        // Une barre va d'une température à l'autre : s'il en manque une, la piste seule.
+        if (!std::isfinite(d.tmin) || !std::isfinite(d.tmax)) {
+            ui_hidden(s_j.barre[r], true);
+            continue;
+        }
         int32_t x0 = x_de(d.tmin), x1 = x_de(d.tmax);
         if (x1 - x0 < kPisteH) {
             const int32_t c = (x0 + x1) / 2;
@@ -620,7 +635,6 @@ void peindre_jours() {
         ui_style_couleur(s_j.barre[r], LV_STYLE_BG_COLOR, get_temperature_color(d.tmin));
         ui_style_couleur(s_j.barre[r], LV_STYLE_BG_GRAD_COLOR, get_temperature_color(d.tmax));
         ui_poser(s_j.barre[r], x0, yb, x1 - x0, kPisteH);
-        if (r < n - 1) ui_poser(s_j.sep[r], kNomX, y + kLigneH - 1, kGraphiqueL - 2 * kNomX, 1);
     }
     // La température du moment sur la ligne d'aujourd'hui.
     if (n > 0 && jour_connu && decalage[0] == 0 && std::isfinite(actuelle)) {

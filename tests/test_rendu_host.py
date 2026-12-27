@@ -120,8 +120,11 @@ def test_rendu_compile_une_fois_et_partage_le_programme():
     assert jobs["rendu"]["needs"] == "compiler"
     compiler = "\n".join(str(e.get("run", "")) for e in jobs["compiler"]["steps"])
     rendu = "\n".join(str(e.get("run", "")) for e in jobs["rendu"]["steps"])
-    assert "esphome compile tab5-rendu-host.yaml" in compiler
-    assert "esphome compile" not in rendu
+    # Sans la caméra interne, sauf un lancement à la main qui la demande.
+    assert 'esphome -s tab5_camera_interne "$CAMERA" compile tab5-rendu-host.yaml' in compiler
+    camera = [e["env"]["CAMERA"] for e in jobs["compiler"]["steps"] if "CAMERA" in e.get("env", {})]
+    assert camera == ["${{ inputs.camera || 'non' }}"]
+    assert " compile tab5-rendu-host" not in rendu
     assert any(e.get("with", {}).get("name") == "rendu-programme" for e in jobs["rendu"]["steps"])
     assert 'chmod +x "$prog"' in rendu  # un artefact perd le bit d'exécution
 

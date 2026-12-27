@@ -251,7 +251,9 @@ def test_alimentation_de_la_tv_comme_avant():
 def test_appli_depuis_une_page():
     alias, envoyees = _commande("tv", "appli", "netflix")
     assert alias.startswith("Télécommande : application")
-    assert envoyees == [("script.tab5_tv_app", None, {"app": "netflix"})]
+    # `demande` : l'heure de l'appui, pour ne pas rallumer une TV éteinte à la main depuis.
+    ((action, cible, donnees),) = envoyees
+    assert (action, cible, donnees.pop("demande") > 0, donnees) == ("script.tab5_tv_app", None, True, {"app": "netflix"})
 
 
 def test_une_branche_par_commande_du_popup():

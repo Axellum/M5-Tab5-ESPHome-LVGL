@@ -29,13 +29,16 @@
 #include "tab5_core.h"
 #include "tab5_geometrie.h"
 
-// ─── 1. Prévisions (tab5_maj_meteo_heures_bulk / tab5_maj_meteo_jours_bulk) ───
+// ─── 1. Prévisions (tab5_maj_previsions_heures_bulk / tab5_maj_previsions_jours_bulk) ───
 // Payloads « idx|heure|condition|temp|pluvio;… » et
 // « jour|nom|condition|tmin|tmax|repos|dimanche|passé|heures;… », un enregistrement par
 // « ; ». Lus dans un tampon de pile de kPrevisionsMax octets : l'appelant refuse avant un
 // payload plus long (payload_trop_long), au-delà la fin serait ignorée.
 constexpr size_t kPrevisionsMax = 2048;
 
+// Température ABSENTE (champ vide) = inconnue : NAN, « -- » à l'écran, jamais 0
+// (27/12/2026). HA envoie un champ vide quand sa source n'en donne pas ; un firmware d'avant le
+// lisait 0, comme le 0 envoyé jusque-là.
 // Bornes plausibles d'un nombre de prévision (correctif du lot F) : au-delà, ou non fini
 // (« nan », « inf », « 1e99 »), l'enregistrement entier est ignoré et le créneau garde ce
 // qu'il avait. Températures en °C comme en °F (records : -89 °C, 134 °F) ; pluie en mm
@@ -59,12 +62,30 @@ int previsions_premier_creneau(const char* payload);
 // journalise une fois par payload). Un index hors de 0 à 14 reste ignoré sans être compté.
 int previsions_heures_lire(const char* payload, HourForecastData heures[15]);
 
+// Température d'une prévision pour une tuile : l'entier le plus proche, jamais « -0 » ;
+// « -- » si elle est inconnue. Sans unité.
+void prevision_degres(char* out, size_t n, float t);
+
+// Températures des `n` heures pour TRACER leur courbe : une heure inconnue prend la place
+// entre ses deux voisines connues (celle de la plus proche en bout de courbe), pour que la
+// ligne ne tombe pas à 0. Une position, pas une mesure : ce qui s'écrit reste
+// `heures[k].temp`. Renvoie le nombre d'heures connues ; 0 : `t` est rempli de zéros.
+int temperatures_courbe(const HourForecastData* heures, int n, float* t);
+
 // Jours : enregistrement d'au moins 9 champs et de jour 0 à 14 → jours[jour] ; les trois
 // drapeaux valent vrai si le champ commence par « 1 ». Le jour 0 date le lot :
 // `ancre` = local_day_number_today() au moment de la lecture (-1 si l'heure n'est pas
 // réglée), comme cal_jours_anchor_day. Index et températures lus et refusés comme les
 // heures ; même valeur de retour (un jour 0 refusé ne touche pas l'ancre).
 int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_t& ancre);
+
+// ─── 1 bis. Date d'un capteur (tuiles, 27/12/2026) ───
+// État d'un capteur de date ou d'horodatage de HA écrit en clair, dans la langue de l'écran :
+// « 2026-12-28T05:30:00+00:00 » → « 28 Déc, 6 h 30 » (heure locale), « 2026-12-28 » →
+// « 28 Déc ». À plus de 300 jours, l'année remplace l'heure. Jamais « demain » : la tuile n'est
+// pas repeinte à minuit. Faux, `out` intact, si `iso` n'est pas exactement une date : c'est
+// alors un texte comme un autre.
+bool date_ha_ecrire(char* out, size_t n, const char* iso);
 
 // ─── 2. Vigilance (tab5_maj_alerte_meteo_france) ───
 // « phrase pluie|globale|vent|inondation|orages|pluie-inondation|neige-verglas|grand froid|
@@ -670,8 +691,6 @@ constexpr const char* kMusiqueVueCodes[static_cast<int>(MusiqueVue::NB)] = {
     "", "fav", "pl", "alb", "art", "rad", "pod", "rec", "det", "src", "rech", "plf", "err"};
 MusiqueVue musique_vue_lire(const Champ& c);
 const char* musique_vue_code(MusiqueVue v);
-// Les sept catégories de la bibliothèque (FAVORIS à RECENTS) : celles qu'on parcourt.
-bool musique_vue_categorie(MusiqueVue v);
 
 enum class MusiqueElementGenre : uint8_t {
     AUTRE,     // x
@@ -1171,14 +1190,6 @@ struct EnergieEchelle {
     float cumul_haut = 1.0f, cumul_bas = 0.25f, cumul_pas = 0.25f;
 };
 EnergieEchelle energie_echelle(const float* net, const float* cumul, int n, float projection);
-
-// Totaux de la vue sur `n` créneaux (sommes des valeurs connues, NAN si aucune) et taux
-// d'autoconsommation = autoconsommé / produit (0..1, NAN sans production).
-struct EnergieBilanTotaux {
-    float produit = NAN, autoconsomme = NAN, vendu = NAN, achete = NAN, consomme = NAN, gain = NAN;
-    float taux = NAN;
-};
-EnergieBilanTotaux energie_bilan_totaux(const float* produit, int n, const EnergieBilanLu& b);
 
 // Flux de l'instantané (page « Flux ») en W, depuis tab5_maj_energie : solaire ≥ 0, maison,
 // réseau (+ achat, − vente), batterie (+ charge, − décharge) ; NAN = inconnue (0 pour le

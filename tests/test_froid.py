@@ -20,10 +20,12 @@ la source d'alertes de `tab5_alertes.jinja` et le firmware. Ce fichier le fait :
 Ce n'est pas Home Assistant : seules les fonctions de modèle que le package appelle sont
 imitées."""
 import datetime as dt
+import functools
 import json
 import os
 import re
 
+import jinja2
 import pytest
 import yaml
 
@@ -58,7 +60,8 @@ DEMANDE = {
     "f": {"bas": 0, "haut": 5, "attention": 5, "gel": 0, "grave": 8, "critique": 10, "porte": 2},
     "c": {"bas": None, "haut": -18, "attention": -15, "gel": None, "grave": -12, "critique": -10, "porte": 4},
 }
-DUREES = {"duree_grave": 30, "duree_porte": 20, "duree_muet": 30}
+DUREES = {"duree_grave": 30, "duree_porte": 20, "duree_muet": 30, "duree_calme": 720, "duree_rappel": 120,
+          "duree_figee": 24 * 60, "duree_retour": 15}
 
 
 def _constante(nom, fichier=PARSE_H):
@@ -127,15 +130,31 @@ def test_listes_de_ha():
 
 # ─── Package : rendu des vrais modèles ─────────────────────────────────────────
 
+@functools.lru_cache(maxsize=1)
+def _paquet():
+    """Le package lu une fois : les tests de sonde figée rejouent des jours de calculs."""
+    return yaml.safe_load(_lire(PACKAGE))
+
+
 def _script():
-    return yaml.safe_load(_lire(PACKAGE))["script"]["tab5_froid_calculer"]
+    return _paquet()["script"]["tab5_froid_calculer"]
+
+
+@functools.lru_cache(maxsize=None)
+def _compile(modele):
+    return _env([], T0).compile(modele)
 
 
 def _env(etats, maintenant):
     env = _env_historique(etats, maintenant.astimezone(dt.timezone(dt.timedelta(hours=2))))
     env.globals["utcnow"] = lambda: maintenant
+    env.globals["is_state"] = lambda e, v: env.globals["states"](e) in ([v] if isinstance(v, str) else v)
+    env.globals["device_entities"] = lambda d: [e.entity_id for e in etats if d is not None and e.appareil == d]
+    env.globals["config_entry_id"] = lambda e: next((x.entree for x in etats if x.entity_id == e), None)
     env.tests["match"] = lambda v, motif: re.match(motif, str(v)) is not None  # test match de HA
     env.filters["regex_replace"] = lambda v, motif="", par="": re.sub(motif, par, str(v))  # filtre de HA
+    # Un modèle déjà compilé resert, avec les états de cet environnement-ci.
+    env.from_string = lambda modele: jinja2.Template.from_code(env, _compile(modele), env.make_globals(None))
     return env
 
 
@@ -146,18 +165,29 @@ class Maison:
         self.frigos, self.congelateurs = list(frigos), list(congelateurs)
         self.memoire = None
         self.capteurs = {}
+        self.prevenus = []
+        self.abonnement = "Yes"
 
-    def capteur(self, entite, etat, nom="Frigo cuisine", unite="°C"):
-        self.capteurs[entite] = EtatHA(entite, etat, friendly_name=nom, unit_of_measurement=unite)
+    def capteur(self, entite, etat, nom="Frigo cuisine", unite="°C", change=None, recu=None, appareil=None,
+                entree="zigbee"):
+        """change, recu = last_changed et last_reported de HA. Sans eux, une sonde vivante :
+        elle vient de redonner sa valeur à chaque calcul."""
+        e = EtatHA(entite, etat, appareil=appareil, friendly_name=nom, unit_of_measurement=unite)
+        e.last_changed, e.last_reported, e.entree = change, recu or change, entree
+        self.capteurs[entite] = e
 
     def calculer(self, maintenant, stats_h=None, stats_5=None):
         """Une exécution de script.tab5_froid_calculer : stats_* = réponses de
         get_statistics (None : l'action a échoué, sa variable n'existe pas)."""
         etats = list(self.capteurs.values()) + [
             EtatHA("input_text.tab5_choix_frigos", ",".join(self.frigos)),
-            EtatHA("input_text.tab5_choix_congelateurs", ",".join(self.congelateurs))]
+            EtatHA("input_text.tab5_choix_congelateurs", ",".join(self.congelateurs)),
+            EtatHA("input_select.tab5_alertes_froid", self.abonnement)]
         if self.memoire is not None:
             etats.append(EtatHA("sensor.tab5_froid", str(self.memoire["niveau"]), appareils=self.memoire["appareils"]))
+        vivantes = [e for e in self.capteurs.values() if e.last_reported is None]
+        for e in vivantes:
+            e.last_changed, e.last_reported = T0 - dt.timedelta(days=30), maintenant
         env = _env(etats, maintenant)
         seq = _script()["sequence"]
         ctx = {}
@@ -181,8 +211,15 @@ class Maison:
         trig = {"event": {"data": donnees}}
         self.memoire = {"niveau": _rendre(tenv, capteur["state"], {"trigger": trig}),
                         "appareils": _rendre(tenv, capteur["attributes"]["appareils"], {"trigger": trig})}
-        assert seq[5]["condition"] == "template" and "tab5_pret(appareil | default('')) == 'oui'" in seq[5]["value_template"]
-        pousse = envoi_tablettes(seq[6])
+        # Le téléphone, avant la garde de la tablette (tablette éteinte : le message part).
+        envoi = seq[5]["repeat"]
+        self.prevenus = _rendre(env, envoi["for_each"], ctx)
+        for e in vivantes:
+            e.last_changed = e.last_reported = None
+        assert envoi["sequence"] == [{"action": "script.turn_on", "target": {"entity_id": "script.tab5_froid_prevenir"},
+                                      "data": {"variables": {"alerte": "{{ repeat.item }}"}}}]
+        assert seq[6]["condition"] == "template" and "tab5_pret(appareil | default('')) == 'oui'" in seq[6]["value_template"]
+        pousse = envoi_tablettes(seq[7])
         assert pousse["action"] == "esphome.{{ tablette }}_tab5_maj_froid" and pousse["continue_on_error"] is True
         return demandes, str(_rendre(env, pousse["data"]["payload"], ctx))
 
@@ -191,7 +228,7 @@ class Maison:
 
 
 def _capteur_froid():
-    blocs = yaml.safe_load(_lire(PACKAGE))["template"]
+    blocs = _paquet()["template"]
     bloc = next(b for b in blocs if "triggers" in b)
     assert bloc["triggers"] == [{"trigger": "event", "event_type": "tab5_froid_bilan"}]
     capteur = bloc["sensor"][0]
@@ -398,6 +435,506 @@ def test_capteur_muet_pendant_un_niveau_grave_reste_grave():
         assert a["i"]["c"] == "chaud" and a["i"]["n"] == 2
     a = _suite(maison, CONGEL, "c", [(605, -19.0, [(10, -19.0, -19.1)])])
     assert (a["n"], a["c"], a["x"]["c"]) == (0, "ok", "chaud")
+
+# ─── Sonde figée : sa dernière valeur reste dans HA, plus rien n'arrive (27/12/2026) ───
+
+H = 60  # minutes
+
+
+class Sonde:
+    """Une sonde de congélateur telle que HA la montre. `recevoir` : la valeur arrive. HA garde alors last_reported, et
+    last_changed si elle change ; une intégration comme MQTT n'écrit rien pour une valeur
+    identique (`muette_si_egale`)."""
+
+    def __init__(self, valeur="-19.3", appareil=None, unite="°C", entite=CONGEL):
+        self.maison = Maison(frigos=(), congelateurs=(entite,))
+        self.entite, self.appareil, self.unite = entite, appareil, unite
+        self.minute, self.valeur, self.change, self.recu = 0, valeur, 0, 0
+        self.voisins = {}   # autres entités du même appareil : {entity_id: (état, minute reçue)}
+        self.vus = []       # (minute, niveau, cause) à chaque changement
+        self.messages = []  # messages au téléphone
+        self.heures = {}    # statistiques horaires
+        self.calculer()
+
+    def _quand(self, minute):
+        return T0 + dt.timedelta(minutes=minute)
+
+    def calculer(self, cinq=None):
+        maintenant = self._quand(self.minute)
+        self.maison.capteur(self.entite, self.valeur, nom="Congélateur", unite=self.unite, appareil=self.appareil,
+                            change=self._quand(self.change), recu=self._quand(self.recu))
+        for e, (etat, minute) in self.voisins.items():
+            self.maison.capteur(e, etat, appareil=self.appareil, change=self._quand(minute))
+        if cinq is None and re.fullmatch(r"-?[\d.]+", self.valeur):
+            cinq = [(m, float(self.valeur), float(self.valeur)) for m in (30, 25, 20, 15, 10, 5)]
+        _, self.payload = self.maison.calculer(maintenant, self.heures, _cinq(self.entite, cinq or [], maintenant))
+        a = self.maison.appareil(self.entite)
+        if not self.vus or self.vus[-1][1:] != (a["n"], a["c"]):
+            self.vus.append((self.minute, a["n"], a["c"]))
+        self.messages += self.maison.prevenus
+        return a
+
+    def recevoir(self, valeur=None, muette_si_egale=False):
+        valeur = self.valeur if valeur is None else valeur
+        if valeur != self.valeur:
+            self.valeur, self.change, self.recu = valeur, self.minute, self.minute
+        elif not muette_si_egale:
+            self.recu = self.minute
+
+    def attendre(self, minutes, chaque=None, faire=None):
+        """Le temps passe, un calcul par demi-heure (HA en fait un toutes les cinq minutes) ;
+        `faire` toutes les `chaque` minutes (une sonde qui parle)."""
+        fin = self.minute + minutes
+        while self.minute < fin:
+            self.minute = min(fin, self.minute - self.minute % 30 + 30)
+            if faire is not None and self.minute % chaque == 0:
+                faire()
+            a = self.calculer()
+        return a
+
+    def redemarrer(self, arret=0):
+        """HA s'arrête `arret` minutes puis redonne à chaque entité son dernier état : c'est une
+        nouvelle écriture, toute fraîche, de la même vieille valeur. Zigbee2MQTT la renvoie
+        encore 30 s plus tard."""
+        self.minute += arret + 1
+        self.change = self.recu = self.minute
+        self.voisins = {e: (etat, self.minute) for e, (etat, _) in self.voisins.items()}
+        self.calculer()
+        self.minute += 1
+        self.recu = self.minute
+        return self.calculer()
+
+    @property
+    def etat(self):
+        a = self.maison.appareil(self.entite)
+        return a["n"], a["c"]
+
+
+def test_sonde_figee_devient_capteur_muet():
+    """Le constat 3 de l'analyse : pile morte à -19,3 °C, le congélateur restait « Conforme »
+    trente jours et plus. Un jour sans rien recevoir : « Capteur muet », sans température."""
+    s = Sonde()
+    s.attendre(24 * H - 5)
+    assert s.etat == (0, "ok"), "avant un jour : rien"
+    a = s.attendre(6 * 24 * H)
+    assert s.vus == [(0, 0, "ok"), (24 * H, 1, "indispo")], "une fois, et elle y reste"
+    assert a["d"] == int(T0.timestamp()), "muet depuis la dernière réception"
+    f = _champs(s.payload)
+    assert f[2:5] == ["", "1", "indispo"], "la vieille température n'est plus montrée comme vraie"
+    assert s.messages == [], "orange : la tablette seulement, pas de message au téléphone"
+
+
+@pytest.mark.parametrize("chaque", [60, 12 * H, 23 * H])
+def test_sonde_qui_redonne_la_meme_valeur_n_est_pas_figee(chaque):
+    """« Rien de nouveau » n'est pas « figée » : HA note chaque réception, même identique."""
+    s = Sonde()
+    s.attendre(5 * 24 * H, chaque, s.recevoir)
+    assert s.vus == [(0, 0, "ok")]
+
+
+def test_sonde_qui_n_ecrit_que_si_la_valeur_change():
+    """MQTT (Zigbee2MQTT) : une température identique ne laisse aucune trace. Vingt heures à la
+    même valeur, puis un dixième : jamais « Capteur muet »."""
+    s = Sonde()
+    valeurs = ["-19.2", "-19.3"]
+
+    def parler():
+        if s.minute % (20 * H) == 0:
+            s.recevoir(valeurs[(s.minute // (20 * H)) % 2])
+        else:
+            s.recevoir(muette_si_egale=True)
+    s.attendre(5 * 24 * H, 60, parler)
+    assert s.vus == [(0, 0, "ok")]
+
+
+def test_sonde_immobile_mais_dont_la_pile_ou_l_humidite_parle():
+    """Même appareil : une autre de ses mesures arrive, la sonde vit. Quand elles se taisent
+    toutes, elle est muette ; une entité d'un autre appareil n'y change rien."""
+    s = Sonde(appareil="sonde_1")
+
+    def humidite():
+        s.voisins["sensor.congelateur_humidite"] = (str(40 + s.minute // H % 7), s.minute)
+    s.attendre(4 * 24 * H, 6 * H, humidite)
+    assert s.vus == [(0, 0, "ok")]
+    s.attendre(24 * H)
+    assert s.vus[1:] == [(5 * 24 * H, 1, "indispo")]
+
+
+def test_un_contact_du_meme_appareil_est_un_signe():
+    s = Sonde(appareil="sonde_1")
+
+    def contact():
+        s.voisins["binary_sensor.congelateur_porte"] = ("off", s.minute)
+    s.attendre(3 * 24 * H, 12 * H, contact)
+    assert s.vus == [(0, 0, "ok")]
+
+
+def test_entites_du_meme_appareil_qui_ne_prouvent_rien():
+    """Une entité voisine sans état, qui n'est pas une mesure (mise à jour, bouton) ou qui vient
+    d'une autre intégration (calcul de HA rattaché à la sonde), et un autre appareil ne font pas
+    passer une sonde morte pour vivante."""
+    s = Sonde(appareil="sonde_1")
+
+    def bruit():
+        s.voisins["sensor.congelateur_pile"] = ("unavailable", s.minute)
+        s.voisins["update.congelateur"] = ("off", s.minute)
+        s.maison.capteur("sensor.congelateur_moyenne", "-19.3", appareil="sonde_1", entree="statistics",
+                         change=s._quand(s.minute))
+        s.maison.capteur("sensor.autre", str(s.minute), appareil="sonde_2", change=s._quand(s.minute))
+    s.attendre(24 * H, 60, bruit)
+    assert s.vus == [(0, 0, "ok"), (24 * H, 1, "indispo")]
+
+
+def test_redemarrages_de_ha_ne_ressuscitent_pas_une_sonde_figee():
+    """Au redémarrage, HA réécrit la dernière valeur : « reçue à l'instant », mais c'est
+    l'ancienne. Un redémarrage chaque nuit ne doit ni cacher la panne, ni l'effacer."""
+    s = Sonde(appareil="sonde_1")
+    s.voisins["sensor.congelateur_pile"] = ("3", 0)
+    for _ in range(3):
+        s.attendre(10 * H)
+        s.redemarrer()
+    assert [v[1:] for v in s.vus] == [(0, "ok"), (1, "indispo")]
+    assert 24 * H <= s.vus[1][0] <= 24 * H + 10
+    for _ in range(5):
+        s.attendre(20 * H)
+        s.redemarrer()
+    assert len(s.vus) == 2, "déjà signalée : un redémarrage ne l'efface pas"
+
+
+def test_ha_arrete_quelques_heures():
+    s = Sonde()
+    s.attendre(20 * H)
+    s.redemarrer(arret=5 * H)
+    s.attendre(3 * H)
+    assert s.etat == (0, "ok"), "23 h d'écoute seulement"
+    s.attendre(2 * H)
+    assert s.etat == (1, "indispo")
+
+
+def test_ha_arrete_deux_jours_ne_rend_pas_muette_une_sonde_vivante():
+    """Le temps où HA était arrêté n'est pas un silence de la sonde."""
+    s = Sonde()
+    s.attendre(20 * H, 60, s.recevoir)
+    s.redemarrer(arret=48 * H)
+    s.attendre(12 * H, 12 * H, s.recevoir)
+    s.attendre(3 * 24 * H, 60, s.recevoir)
+    assert s.vus == [(0, 0, "ok")]
+
+
+def test_ha_arrete_n_efface_pas_une_sonde_deja_muette():
+    s = Sonde()
+    s.attendre(25 * H)
+    s.redemarrer(arret=10 * H)
+    s.attendre(5 * H)
+    assert s.vus == [(0, 0, "ok"), (24 * H, 1, "indispo")]
+
+
+def test_coupure_de_la_passerelle_puis_vieille_valeur():
+    """La passerelle Zigbee redémarre : « unavailable » quelques minutes, puis la même vieille
+    valeur. Ce retour ne prouve pas que la sonde parle."""
+    s = Sonde()
+    s.attendre(20 * H)
+    s.valeur, s.change, s.recu = "unavailable", s.minute, s.minute
+    s.attendre(10)
+    s.valeur, s.change, s.recu = "-19.3", s.minute, s.minute
+    s.attendre(6 * H)
+    assert s.vus == [(0, 0, "ok"), (24 * H + 30, 1, "indispo")]
+
+
+@pytest.mark.parametrize("coupure", [20 * H, 30 * H])
+def test_passerelle_coupee_longtemps_ne_rend_pas_muette_une_sonde_vivante(coupure):
+    """Relecture : le temps « unavailable » n'est pas un silence de la sonde. Au retour elle
+    redevient « Conforme », et une vraie panne est vue ensuite."""
+    s = Sonde()
+    s.attendre(3 * H)
+    s.valeur, s.change, s.recu = "unavailable", s.minute, s.minute
+    s.attendre(coupure)
+    s.valeur, s.change, s.recu = "-19.3", s.minute, s.minute
+    s.attendre(20 * H)
+    assert [v[1:] for v in s.vus] == [(0, "ok"), (1, "indispo"), (0, "ok")]
+    s.attendre(2 * H)
+    assert s.etat == (1, "indispo")
+
+
+def test_horloge_de_ha_corrigee():
+    """Un Home Assistant sans pile d'horloge recule puis avance : pas de sonde muette."""
+    s = Sonde()
+    s.attendre(10 * H, 60, s.recevoir)
+    s.minute -= 5 * H
+    s.change = s.recu = s.minute
+    s.attendre(H, 60, s.recevoir)
+    s.minute += 60 * H
+    s.attendre(3 * H, 60, s.recevoir)
+    assert s.vus == [(0, 0, "ok")]
+
+
+@pytest.mark.parametrize("valeur", ["-19.3", "-18.7"])
+def test_sonde_figee_qui_reparle(valeur):
+    """Pile changée : la première mesure, même identique, remet « Conforme »."""
+    s = Sonde()
+    s.attendre(30 * H)
+    assert s.etat == (1, "indispo")
+    s.minute += 5
+    s.recevoir(valeur)
+    a = s.calculer()
+    assert (a["n"], a["c"], a["v"]) == (0, "ok", float(valeur))
+    assert a["x"]["c"] == "indispo" and a["x"]["l"] == 30 * H + 5
+    s.attendre(20 * H, 60, s.recevoir)
+    assert s.etat == (0, "ok")
+
+
+def test_retour_d_une_sonde_figee_n_est_pas_une_porte_mal_fermee():
+    """Au retour, les statistiques des 30 dernières minutes sont celles de la valeur figée : un
+    congélateur réellement à -14,5 °C n'est pas « monté de 5 °C d'un coup » (rouge et message)."""
+    s = Sonde()
+    s.attendre(30 * H)
+    s.minute += 5
+    s.recevoir("-14.5")
+    figees = [(m, -19.3, -19.3) for m in (30, 25, 20, 15, 10, 5)]
+    for i in range(7):  # 30 minutes : les lignes figées sortent une à une
+        a = s.calculer([(m, *(((-14.5,) * 2) if m <= 5 * i else (-19.3,) * 2)) for m, _, _ in figees])
+        assert (a["n"], a["c"]) == (1, "chaud"), i
+        s.minute += 5
+    assert s.messages == []
+
+
+def test_sonde_figee_pendant_un_niveau_grave_reste_grave():
+    """À -8 °C puis plus rien : rouge « chaud », puis rouge « capteur muet », jamais orange ; le
+    téléphone n'a que l'alerte et son rappel, comme avant."""
+    s = Sonde("-8.4")
+    s.attendre(3 * 24 * H)
+    assert s.vus == [(0, 2, "chaud"), (24 * H, 2, "indispo")]
+    assert [(m["c"], m["l"]) for m in s.messages] == [("chaud", 0), ("chaud", 1)]
+
+
+@pytest.mark.parametrize("etat, unite", [("-18", "°C"), ("-18.5", "°C"), ("0", "°F"), ("-0.5", "°F"),
+                                         ("-0.3999999999999986", "°F"),   # -18 °C, converti par HA
+                                         ("-17.77777777777778", "°C")])   # 0 °F, converti par HA
+def test_degres_ronds_quelle_que_soit_l_unite(etat, unite):
+    s = Sonde(etat, unite=unite)
+    s.attendre(3 * 24 * H)
+    assert s.vus == [(0, 0, "ok")]
+
+
+def test_courbe_et_extremes_sans_les_heures_figees():
+    """HA continue de calculer ses statistiques sur la valeur figée : elles ne sont plus
+    montrées, celles d'avant l'arrêt le restent."""
+    s = Sonde()
+    s.attendre(24 * H - 30)
+    s.minute += 30
+    s.heures = _heures(CONGEL, {h: (-19.3, -19.4, -19.2) for h in range(24)}, s._quand(s.minute))
+    s.calculer()
+    f = _champs(s.payload)
+    assert (f[4], f[6], f[7], f[10]) == ("indispo", "-19.4", "-19.2", "-19.3" + 24 * ",")
+    s.attendre(2 * 24 * H)
+    s.heures = _heures(CONGEL, {h: (-19.3, -19.4, -19.2) for h in range(24)}, s._quand(s.minute))
+    s.calculer()
+    f = _champs(s.payload)
+    assert (f[4], f[6], f[7], f[10]) == ("indispo", "", "", 24 * ",")
+    s.valeur = "unavailable"  # la passerelle redémarre : elles ne reviennent pas
+    s.minute += 5
+    s.calculer()
+    f = _champs(s.payload)
+    assert (f[4], f[6], f[7], f[10]) == ("indispo", "", "", 24 * ",")
+
+
+def test_dernier_signe_moins_d_une_demi_heure_apres_le_precedent():
+    s = Sonde()
+    s.minute = 25
+    s.recevoir()
+    s.calculer()
+    s.attendre(24 * H - 10)
+    assert s.etat == (0, "ok")
+    s.minute = 24 * H + 25
+    assert s.calculer()["c"] == "indispo"
+
+
+def test_sonde_au_degre_pres_n_est_jamais_dite_figee():
+    """Un frigo connecté qui donne « -18 » sans décimale peut le garder des semaines : HA ne
+    peut pas le distinguer d'une panne, et une fausse alerte serait pire."""
+    s = Sonde("-18")
+    s.attendre(5 * 24 * H)
+    assert s.vus == [(0, 0, "ok")]
+    s = Sonde("-18.4")  # au dixième, arrêtée pile sur un nombre rond : vue quand même
+    s.attendre(60)
+    s.recevoir("-19.0")
+    s.calculer()
+    s.attendre(24 * H)
+    assert s.vus[1:] == [(25 * H, 1, "indispo")]
+
+
+def test_premiere_fois_apres_la_mise_a_jour():
+    """Mémoire d'avant ce correctif : une sonde figée depuis des jours se voit tout de suite,
+    et une sonde vivante reste « Conforme »."""
+    for age, attendu in ((9 * 24 * H, (1, "indispo")), (60, (0, "ok"))):
+        s = Sonde()
+        for a in s.maison.memoire["appareils"]:
+            for cle in "abfyz":
+                a.pop(cle, None)
+        s.minute = age
+        s.calculer()
+        assert s.etat == attendu
+
+
+def test_la_memoire_ne_bouge_pas_a_chaque_calcul():
+    """sensor.tab5_froid entre dans l'historique de HA à chaque changement : une sonde stable
+    ne doit pas y écrire toutes les cinq minutes."""
+    s = Sonde()
+    ecrits, avant = 0, None
+    for _ in range(12 * 12):
+        s.minute += 5
+        s.recevoir()
+        s.calculer()
+        ecrits += s.maison.memoire != avant
+        avant = s.maison.memoire
+    assert ecrits <= 12 * 4 + 1, "quatre écritures par heure au plus"
+
+
+def _mesurer(maison, minute, v, entite=CONGEL):
+    """Un calcul sur une valeur stable depuis 30 min ; rend les appareils à signaler."""
+    quand = T0 + dt.timedelta(minutes=minute)
+    maison.capteur(entite, "unavailable" if v is None else str(v), nom="Congélateur")
+    cinq = [] if v is None else [(m, v, v) for m in (30, 25, 20, 15, 10, 5)]
+    maison.calculer(quand, {}, _cinq(entite, cinq, quand))
+    return [(a["e"], a["c"], a["v"]) for a in maison.prevenus]
+
+
+def test_telephone_un_message_par_episode_grave():
+    """Audit de Home Assistant du 25/12/2026, point 2 : une alerte grave restait sur la
+    tablette. Un message au premier niveau 2, pas à chaque aller-retour, un nouveau après
+    12 h sans niveau 2 ; un capteur qui se tait pendant le niveau 2 n'en renvoie pas."""
+    maison = Maison(frigos=(), congelateurs=(CONGEL,))
+    assert _mesurer(maison, 0, -19.0) == []
+    assert _mesurer(maison, 5, -14.0) == [], "attention : pas de message"
+    assert _mesurer(maison, 10, -9.0) == [(CONGEL, "chaud", -9.0)]
+    for minute in range(15, 15 + 24 * 60, 60):  # une journée d'oscillations
+        assert _mesurer(maison, minute, -14.0) == [] and _mesurer(maison, minute + 30, -9.0) == []
+    fin = 15 + 23 * 60 + 30
+    assert _mesurer(maison, fin + 5, None) == [] and _mesurer(maison, fin + 60, None) == []
+    assert maison.appareil(CONGEL)["n"] == 2
+    assert _mesurer(maison, fin + 65, -19.0) == []
+    assert _mesurer(maison, fin + 65 + 719, -9.0) == [], "11 h 59 de calme"
+    assert _mesurer(maison, fin + 65 + 724, -19.0) == []
+    assert _mesurer(maison, fin + 65 + 724 + 720, -9.0) == [(CONGEL, "chaud", -9.0)]
+
+
+def test_telephone_rappel_si_le_niveau_grave_dure():
+    """Relecture du 25/12/2026 : après des jours d'oscillations, une vraie panne restait sans
+    message. Deux heures de niveau 2 sans interruption : un rappel, un seul."""
+    maison = Maison(frigos=(), congelateurs=(CONGEL,))
+    assert _mesurer(maison, 0, -9.0) == [(CONGEL, "chaud", -9.0)]
+    assert maison.prevenus[0]["l"] == 0
+    for minute in range(30, 3 * 24 * 60, 60):
+        assert _mesurer(maison, minute, -14.0) == [] and _mesurer(maison, minute + 30, -9.0) == []
+    debut = minute + 30
+    assert _mesurer(maison, debut + 119, 5.0) == []
+    assert _mesurer(maison, debut + 120, 5.0) == [(CONGEL, "chaud", 5.0)]
+    assert maison.prevenus[0]["l"] == 1
+    assert maison.prevenus[0]["d"] == int((T0 + dt.timedelta(minutes=debut)).timestamp())
+    avant = maison.appareil(CONGEL)
+    for heure in range(3, 48):
+        assert _mesurer(maison, debut + heure * 60, 5.0) == []
+    apres = maison.appareil(CONGEL)
+    assert [avant[c] for c in "hrw"] == [apres[c] for c in "hrw"], "rien ne bouge tant que le niveau dure"
+
+
+def test_telephone_un_rappel_au_plus_par_douze_heures():
+    """7 h de niveau grave, 10 min d'attention, cinq fois : pas un rappel à chaque reprise."""
+    maison = Maison(frigos=(), congelateurs=(CONGEL,))
+    envois = []
+    for minute in range(0, 5 * 430, 10):
+        for a in _mesurer(maison, minute, -14.0 if minute % 430 == 420 else -9.0) and maison.prevenus:
+            envois.append((minute, a["l"]))
+    assert envois[:2] == [(0, 0), (120, 1)]
+    rappels = [m for m, rappel in envois if rappel]
+    assert len(rappels) == 3 and all(b - a >= 720 for a, b in zip(rappels, rappels[1:]))
+
+
+def test_telephone_reabonne_apres_deux_heures_sans_rappel_aussitot():
+    maison = Maison(frigos=(), congelateurs=(CONGEL,))
+    maison.abonnement = "No"
+    for minute in range(0, 421, 60):
+        assert _mesurer(maison, minute, -9.0) == []
+    maison.abonnement = "Yes"
+    assert len(_mesurer(maison, 425, -9.0)) == 1 and _mesurer(maison, 430, -9.0) == []
+
+
+def test_telephone_desabonne():
+    maison = Maison(frigos=(), congelateurs=(CONGEL,))
+    maison.abonnement = "No"
+    assert _mesurer(maison, 0, -9.0) == []
+    assert maison.memoire["niveau"] == 2, "la tablette, elle, garde son niveau"
+    maison.abonnement = "Yes"
+    assert _mesurer(maison, 5, -9.0) == [(CONGEL, "chaud", -9.0)], "réabonné pendant le niveau 2"
+
+
+@pytest.mark.parametrize("suivi, entites, attendu", [
+    ("device_tracker.pixel", ["sensor.pixel_batterie", "notify.pixel"], "notify.pixel"),
+    ("device_tracker.pixel", ["sensor.pixel_batterie"], ""),   # pas d'entité notify : repli
+    ("person.moi", ["notify.pixel"], "notify.pixel"),  # la personne : son téléphone
+    ("person.moi", [], ""), ("Not set", ["notify.pixel"], ""),
+])
+def test_telephone_destinataire_et_texte(suivi, entites, attendu):
+    """Le téléphone de « Tab5 · phone », et lui seul ; sinon le canal des gardes."""
+    script = yaml.safe_load(_lire(PACKAGE))["script"]["tab5_froid_prevenir"]
+    variables, envoi, disque = script["sequence"]
+    env = _env([EtatHA("select.tab5_telephone", suivi),
+                EtatHA("person.moi", "home", source="device_tracker.box", device_trackers=[
+                    "device_tracker.box", "device_tracker.pixel"])], T0)
+    env.globals["device_id"] = lambda e: "appareil" if e == "device_tracker.pixel" else None
+    env.globals["device_entities"] = lambda d: entites if d == "appareil" else []
+    env.filters["timestamp_custom"] = lambda t, f: dt.datetime.fromtimestamp(t, UTC).strftime(f)
+    ctx = {"alerte": {"e": CONGEL, "nom": "", "t": "c", "v": -9.04, "c": "chaud", "d": int(T0.timestamp()), "l": 0}}
+    for nom, modele in variables["variables"].items():
+        ctx[nom] = str(env.from_string(modele).render(**ctx)).strip()
+    assert ctx["telephone"] == attendu
+    assert (ctx["titre"], ctx["texte"]) == ("Congélateur : trop chaud", "-9,0 °C, depuis 14:37.")
+    assert envoi["if"] == "{{ telephone != '' }}"
+    persistante, essais = envoi["then"]
+    assert persistante["action"] == "persistent_notification.create" and persistante["continue_on_error"] is True
+    note, envoyer = essais["repeat"]["sequence"][1:]
+    assert note == {"variables": {"avant_envoi": "{{ states(telephone) }}"}}
+    assert "avant_envoi" in variables["variables"], "déclarée hors de la boucle, sinon until ne la voit pas"
+    assert envoyer["action"] == "notify.send_message" and envoyer["continue_on_error"] is True
+    assert envoyer["target"] == {"entity_id": "{{ telephone }}"}
+    assert disque["action"] == "homeassistant.save_persistent_states"
+    assert envoi["else"][0]["action"] == "script.tab5_health_notify"
+    assert set(envoi["else"][0]["data"]) == {"notification_id", "title", "message"}
+
+
+def test_telephone_rappel_et_debut_d_un_autre_jour():
+    variables = yaml.safe_load(_lire(PACKAGE))["script"]["tab5_froid_prevenir"]["sequence"][0]["variables"]
+    env = _env([], T0)
+    env.filters["timestamp_custom"] = lambda t, f: dt.datetime.fromtimestamp(t, UTC).strftime(f)
+    debut = int((T0 - dt.timedelta(days=3)).timestamp())
+    ctx = {"alerte": {"e": CONGEL, "nom": "Cave", "t": "c", "v": 5, "c": "chaud", "d": debut, "l": 1}}
+    titre, texte = (str(env.from_string(variables[k]).render(**ctx)).strip() for k in ("titre", "texte"))
+    assert titre == "Cave : toujours trop chaud"
+    jour = (T0 - dt.timedelta(days=3)).strftime("%d/%m")
+    assert texte == f"5,0 °C, niveau grave depuis le {jour} à 14:37."
+
+
+@pytest.mark.parametrize("avant, etat, index, fini", [
+    (-3600, -1, 1, True),      # parti
+    ("unknown", -1, 1, True),  # parti, le tout premier
+    (-11, -11, 1, False),      # échec, un autre message était parti 11 s plus tôt
+    ("unavailable", "unavailable", 3, False), ("unavailable", "unknown", 3, False),
+    ("unavailable", "unavailable", 144, True),  # 12 h d'essais
+])
+def test_telephone_reessaie_tant_que_l_envoi_echoue(avant, etat, index, fini):
+    sequence = yaml.safe_load(_lire(PACKAGE))["script"]["tab5_froid_prevenir"]["sequence"]
+    until = sequence[1]["then"][1]["repeat"]["until"]
+    avant, valeur = ((T0 + dt.timedelta(seconds=x)).isoformat() if isinstance(x, int) else x for x in (avant, etat))
+    env = _env([EtatHA("notify.pixel", valeur)], T0)
+
+    def as_timestamp(v, defaut=None):
+        try:
+            return (dt.datetime.fromisoformat(v) if isinstance(v, str) else v).timestamp()
+        except ValueError:
+            return defaut
+    env.globals["as_timestamp"] = as_timestamp
+    rendu = env.from_string(until).render(telephone="notify.pixel", avant_envoi=avant, repeat={"index": index})
+    assert rendu == str(fini)
 
 
 def test_incident_garde_la_cause_la_plus_grave_et_le_plus_haut():

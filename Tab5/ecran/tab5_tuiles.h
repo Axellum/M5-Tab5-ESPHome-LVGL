@@ -208,6 +208,9 @@ void popup_appareil_appui();
 // tuiles. Choisit la ligne `idx` : surbrillance, arc, et current_light_slot = clé de la
 // tuile (tRT, ou lumiere_N en mode héritage).
 void popup_lumiere_choisir(int idx);
+// Arc relâché : sans Home Assistant la luminosité demandée est perdue, l'arc et le % reprennent
+// ceux de la lampe.
+void popup_lumiere_relacher();
 // « Tout éteindre » : pR / eteindre (toutes les lumières de la pièce affichée), lumieres /
 // eteindre en mode héritage.
 void popup_lumiere_tout_eteindre();

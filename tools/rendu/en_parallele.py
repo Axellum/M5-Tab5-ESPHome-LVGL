@@ -121,7 +121,7 @@ def ecrans_fermes(cible: Path) -> dict[str, str]:
     for bilan in sorted(cible.glob("ecrans-*.json")):
         mesures |= json.loads(bilan.read_text(encoding="utf-8"))
     fermes = {}
-    for nom in (e.nom for e in ECRANS):
+    for nom in (e.nom for e in ECRANS if not e.a_la_demande):
         vu = mesures.get(nom, {}).get("ecran")
         if vu is None or not (cible / f"{nom}.png").is_file():
             fermes[nom] = "pas de capture"

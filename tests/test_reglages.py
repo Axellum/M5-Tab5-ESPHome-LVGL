@@ -27,6 +27,10 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 TAB5 = REPO / "Tab5"
 POPUP = TAB5 / "ui_components" / "reglages_popup.yaml"
 SCRIPTS = TAB5 / "paquets" / "tab5-reglages.yaml"
+# Bas de la page Écran : sans, puis avec la caméra interne (substitution tab5_camera_interne).
+RALLUMER = {"non": TAB5 / "ui_components" / "reglages_rallumer.yaml",
+            "oui": TAB5 / "ui_components" / "reglages_rallumer-camera.yaml"}
+CAMERA = TAB5 / "paquets" / "tab5-camera-reglages.yaml"
 # Les traductions anglaises de l'écran (clé = le texte français du code).
 ANGLAIS = yaml.safe_load((TAB5 / "lang" / "en.yaml").read_text(encoding="utf-8"))
 
@@ -40,9 +44,12 @@ CHAMPS = {"REGLAGE_EXTINCTION": "extinction", "REGLAGE_OKAY_NABU": "okay_nabu", 
           "REGLAGE_LIMITE_CHARGE": "limite", "REGLAGE_ECONOMIE": "economie",
           "REGLAGE_BATTERIE_MONTEE": "montee", "REGLAGE_MODE_CHARGE": "mode_charge",
           "REGLAGE_WIFI_ECO": "wifi_eco", "REGLAGE_ANIMATIONS": "animations",
-          "REGLAGE_HORLOGE_FOND": "horloge_fond"}
+          "REGLAGE_HORLOGE_FOND": "horloge_fond", "REGLAGE_CAMERA": "camera",
+          "REGLAGE_CAMERA_MOUVEMENT": "camera_mouvement", "REGLAGE_CAMERA_REVEIL": "camera_reveil"}
+REGLAGES_CAMERA = {"REGLAGE_CAMERA": "tab5_camera_active", "REGLAGE_CAMERA_MOUVEMENT": "tab5_camera_mouvement_actif",
+                   "REGLAGE_CAMERA_REVEIL": "tab5_camera_reveil_ecran"}
 OUI_NON = ("REGLAGE_OKAY_NABU", "REGLAGE_TAPE", "REGLAGE_NUIT", "REGLAGE_BATTERIE_MONTEE",
-            "REGLAGE_HORLOGE_FOND")
+            "REGLAGE_HORLOGE_FOND", *REGLAGES_CAMERA)
 ONGLET = re.compile(r"file: reglages_onglet\.yaml, vars: \{ prefixe: reglages, id: (\w+), x: \d+, page: (\d+), label_text: \"([^\"]*)\" \}")
 # Conteneur de chaque page (reglages_popup.yaml ; la page Système est console_sys.yaml).
 PAGES = {"REGLAGES_PAGE_ECRAN": "reglages_page_ecran", "REGLAGES_PAGE_APPARENCE": "reglages_page_apparence",
@@ -69,11 +76,12 @@ def _nb(nom):
     return int(m.group(1))
 
 
-def _boutons():
-    """{nom du réglage: [(id, valeur, libellé)]}, dans l'ordre du popup."""
+def _boutons(camera="oui"):
+    """{nom du réglage: [(id, valeur, libellé)]}, dans l'ordre du popup, d'un firmware avec
+    ou sans la caméra interne."""
     noms = {n: nom for nom, n in _reglages().items()}
     rangees = {}
-    for ident, reglage, valeur, libelle in BOUTON.findall(_lire(POPUP)):
+    for ident, reglage, valeur, libelle in BOUTON.findall(_lire(POPUP) + _lire(RALLUMER[camera])):
         rangees.setdefault(noms[int(reglage)], []).append((ident, int(valeur), libelle))
     assert sum(len(b) for b in rangees.values()) >= 20, "le motif ne reconnaît plus les boutons du popup"
     return rangees
@@ -137,7 +145,7 @@ def test_oui_vaut_1_non_vaut_0_et_les_fleches_du_theme():
 
 
 def test_ouvrir_pose_chaque_bouton_a_son_index():
-    script = _lire(SCRIPTS)
+    script = _lire(SCRIPTS) + _lire(CAMERA)
     for nom, boutons in _boutons().items():
         champ = CHAMPS[nom]
         for ident, valeur, libelle in boutons:
@@ -225,3 +233,35 @@ def test_bouchon_du_rendu_comme_le_vrai_select():
     for ident in ("tab5_limite_charge", "tab5_mode_charge", "tab5_wifi_eco"):
         vrai = _options("tab5-sensors-diagnostics.yaml", ident)
         assert _options("rendu/bouchons.yaml", ident) == vrai, ident
+
+
+def test_sans_camera_aucune_ligne_de_camera():
+    """Le firmware publié (sans la caméra interne) garde ses deux rangées, et rien d'autre."""
+    sans, avec = _boutons("non"), _boutons("oui")
+    assert not set(sans) & set(REGLAGES_CAMERA)
+    assert set(avec) - set(sans) == set(REGLAGES_CAMERA)
+    for nom in ("REGLAGE_OKAY_NABU", "REGLAGE_TAPE"):
+        assert sans[nom] == avec[nom], nom
+    popup = _lire(POPUP)
+    assert popup.count("!include reglages_rallumer${ '-camera' if (tab5_camera_interne | default('non') "
+                       "| lower) == 'oui' else '' }.yaml") == 1
+    # Les widgets de la caméra ne sont nommés que par son paquet.
+    assert "reglages_camera" not in _lire(SCRIPTS)
+
+
+def test_reglages_de_la_camera_dans_les_deux_sens():
+    """Un interrupteur par réglage, le même pour l'écran et pour HA : le bouton l'écrit, son
+    changement (d'où qu'il vienne) repeint le popup."""
+    paquet = yaml.load(_lire(CAMERA), Loader=_Chargeur)
+    interrupteurs = {s["id"]: s for s in paquet["switch"]}
+    assert set(interrupteurs) == set(REGLAGES_CAMERA.values())
+    texte = _lire(CAMERA)
+    for nom, ident in REGLAGES_CAMERA.items():
+        assert {"script.execute": "tab5_reglages_sync_ui"} in interrupteurs[ident]["on_state"], ident
+        assert f"reglage == {nom}) poser(id({ident}))" in texte, nom
+        assert f"e.{CHAMPS[nom]} = id({ident}).state;" in texte, nom
+    assert interrupteurs["tab5_camera_active"]["restore_mode"] == "RESTORE_DEFAULT_OFF"
+    assert interrupteurs["tab5_camera_mouvement_actif"]["restore_mode"] == "RESTORE_DEFAULT_OFF"
+    script = _lire(SCRIPTS)
+    for crochet in ("camera_poser", "camera_lire", "camera_choisir"):
+        assert f"{crochet} != nullptr" in script and f"g_reglages_ui.{crochet} = " in texte, crochet

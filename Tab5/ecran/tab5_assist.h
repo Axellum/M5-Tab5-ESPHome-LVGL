@@ -44,6 +44,16 @@ void assist_set_pipeline_state(lv_obj_t* icon_mic, lv_obj_t* lbl_status, AssistS
 // accusé de réception « Stop » volet — le label du popup n'est pas touché.
 void assist_set_mic_state(lv_obj_t* icon_mic, AssistState st);
 
+// Home Assistant manque (27/12/2026) : « Erreur » comme pour toute panne de la voix, et
+// `message` à la place de la réponse du popup (« Réflexion... » y resterait). Au retour de
+// Home Assistant, assist_ha_revenu_ui() efface ce message, sauf si une réponse l'a remplacé.
+void assist_sans_ha_ui(lv_obj_t* icon_mic, lv_obj_t* lbl_status, lv_obj_t* lbl_response,
+                       const char* message, esphome::font::Font* font);
+void assist_ha_revenu_ui(lv_obj_t* lbl_status, lv_obj_t* lbl_response);
+
+// Le pipeline en est à « Écoute… » ou « Analyse… » : quelqu'un attend encore sa réponse.
+bool assist_attend_reponse();
+
 // Zone image de la réponse (service tab5_assist_reponse + callbacks online_image).
 enum class AssistImage : uint8_t {
     NONE,     // pas d'image : indication et image masquées
@@ -69,8 +79,9 @@ enum Action : uint8_t {
     VOLET_STOP,        // « Stop » pendant que le volet bouge : arrêt local + HA
     INTERRUPT_LISTEN,  // réponse en cours (va_stop_armed + audio) : on coupe et on ré-écoute
     START_PIPELINE,    // « Okay Nabu » au repos, wake word actif et HA joignable
+    SANS_HA,           // « Okay Nabu » au repos, wake word actif, mais HA manque : l'écran le dit
     IGNORE_STOP,       // « Stop » sans rien à arrêter
-    IGNORE_INACTIVE,   // « Okay Nabu » mais wake word désactivé ou HA injoignable
+    IGNORE_INACTIVE,   // « Okay Nabu » mais wake word désactivé
 };
 
 struct Inputs {
@@ -80,7 +91,7 @@ struct Inputs {
     bool va_stop_armed;
     bool audio_busy;         // haut-parleur actif, annonce en cours, ou pipeline pas démarré
     bool wake_word_enabled;  // switch tab5_wake_word_active
-    bool api_connected;
+    bool api_connected;      // HA écoute l'assistant (pas un autre client de l'API)
 };
 
 // Table de décision, dans l'ordre de priorité :
@@ -89,6 +100,7 @@ struct Inputs {
 //   va_stop_armed && audio_busy                    → INTERRUPT_LISTEN (Stop ou Okay Nabu)
 //   is_stop                                        → IGNORE_STOP
 //   wake_word_enabled && api_connected             → START_PIPELINE
+//   wake_word_enabled                              → SANS_HA
 //   sinon                                          → IGNORE_INACTIVE
 Action decide(const Inputs& in);
 const char* action_name(Action a);  // libellé pour les logs

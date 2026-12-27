@@ -190,6 +190,7 @@ def _environnement(etats, tablettes):
 
     env.globals.update(
         states=etats, state_attr=etats.attr, area_name=etats.aire, device_attr=device_attr,
+        state_translated=lambda e: etats.attr(e, "_mot") or etats(e),  # le mot affiché par HA
         integration_entities=lambda domaine: list(tablettes) if domaine == "esphome" else [],
         now=lambda: MAINTENANT, device_id=lambda e: None, device_entities=lambda d: [],
     )
@@ -274,8 +275,41 @@ class Passage:
             (b.get("alias") or "").startswith("Tuile : basculer") for b in d.get("choose", [])))["choose"]
         for b in branches:
             if self.modele(b["conditions"]):
-                return b["alias"], b["sequence"]
+                return b["alias"], deplier(b["sequence"])
         return None, []
+
+
+def _expression(valeur):
+    """« {{ x }} » → « x » ; un littéral YAML → son écriture Jinja."""
+    m = re.fullmatch(r"\{\{(.*)\}\}", valeur.strip(), re.S) if isinstance(valeur, str) else None
+    return f"({m.group(1)})" if m else repr(valeur)
+
+
+def deplier(sequence):
+    """Une branche du blueprint remplit `ordres` ; packages/tab5_commandes.yaml les exécute.
+    Ici : la même séquence, avec les actions que ces ordres deviennent (`si` / `sauf` → if,
+    « @etat » → l'état de l'entité visée)."""
+    etapes = []
+    for etape in sequence:
+        if "ordres" in etape.get("variables", {}):
+            for ordre in etape["variables"]["ordres"]:
+                action = {k: v for k, v in ordre.items() if k in ("action", "target", "data")}
+                if isinstance(action.get("data"), dict):
+                    action["data"] = {k: "{{ states(" + _expression(ordre["target"]["entity_id"]) + ") }}"
+                                      if v == "@etat" else v for k, v in action["data"].items()}
+                for cle, sens in (("si", "in"), ("sauf", "not in")):
+                    if cle in ordre:
+                        e, etats = (_expression(ordre[cle][k]) for k in ("entite", "etats"))
+                        action = {"if": "{{ states(" + e + f") {sens} {etats}" + " }}", "then": [action]}
+                etapes.append(action)
+        elif "choose" in etape:
+            etapes.append({**etape, "choose": [{**b, "sequence": deplier(b["sequence"])} for b in etape["choose"]],
+                           **({"default": deplier(etape["default"])} if "default" in etape else {})})
+        elif "if" in etape:
+            etapes.append({**etape, **{k: deplier(etape[k]) for k in ("then", "else") if k in etape}})
+        else:
+            etapes.append(etape)
+    return etapes
 
 
 def _defs(texte):
@@ -331,7 +365,8 @@ def _maison():
         Etat("script.cafe", "off", friendly_name="Café"),
         Etat("button.sonnette", "unknown", friendly_name="Sonnette"),
         Etat("valve.arrosage", "closed", friendly_name="Arrosage"),
-        Etat("fan.ventilo", "off", "Chambre", friendly_name="Ventilateur chambre"),
+        Etat("fan.ventilo", "off", "Chambre", friendly_name="Ventilateur chambre",
+             supported_features=49),
         Etat("calendar.agenda", "off", friendly_name="Agenda"),
         Etat("input_text.volet_serre_etat", "En_mouvement"),
         Etat("script.tab5_volet_action", "off"),
@@ -865,6 +900,21 @@ def test_un_changement_visible_pousse_sa_tuile_une_fois():
     tiede = Etat("light.chevet", "on", "Chambre", **{**chevet.attributes, "color_temp_kelvin": 3000})
     p = _passage(_changement("light.chevet", chevet, tiede, "piece_1"))
     assert p["tuiles_a_pousser"] == [] and not p.conditions()
+
+
+def test_un_capteur_de_texte_part_avec_le_mot_de_ha():
+    """Jamais un code brut à l'écran (27/12/2026) : HA traduit l'état d'un capteur de texte.
+    Une date part entière (la tablette l'écrit), une mesure et une absence sans changement."""
+    def pousse(etat, **attributs):
+        etats = _maison() + [Etat("sensor.lave_linge", etat, friendly_name="Lave-linge", **attributs)]
+        p = _passage(entrees={**ENTREES, "piece_1_tuiles": ["sensor.lave_linge"]}, etats=etats)
+        return _defs(p.etats_tuiles())[0][1:3]
+
+    assert pousse("charging", _mot="En charge") == ["En charge", "nan"]
+    assert pousse("2026-12-28T05:30:00+00:00", device_class="timestamp") == ["2026-12-28T05:30:00+00:00", "nan"]
+    assert pousse("21.4", _mot="faux") == ["21.4", "21.4"]
+    assert pousse("unavailable", _mot="Indisponible") == ["unavailable", "nan"]
+    assert pousse("unknown", _mot="Inconnu") == ["unknown", "nan"]
 
 
 def test_un_capteur_ne_part_qu_avec_les_mesures():

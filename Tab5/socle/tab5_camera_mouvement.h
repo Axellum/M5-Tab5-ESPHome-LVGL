@@ -20,6 +20,9 @@
  *     rapide sans branche par pixel pour une réduction de moins de 2 fois (vue en grand).
  *   - DetecteurMouvement n'utilise que des entiers (aucun flottant) et gère le
  *     rebouclage de millis() par soustraction signée.
+ *   - BoiteGrille passe une grille d'un cœur à l'autre : octets ET drapeau sous le même
+ *     verrou (fourni par l'appelant). Un drapeau atomique seul laissait le cœur 0 récrire
+ *     la grille pendant que le cœur 1 la copiait.
  * @ai_instruction Ne pas ajouter d'allocation dynamique ni d'appel ESPHome/LVGL ici.
  */
 #pragma once
@@ -279,11 +282,42 @@ inline void extraire_grille_luma_rgb565(const uint8_t* pixels, int largeur, int 
     }
 }
 
+// Dernière grille prête, passée de la tâche de décodage (cœur 0) à la boucle (cœur 1).
+// Verrou : prendre() et rendre(), une section critique courte (144 octets copiés). La grille
+// se calcule AVANT, dans un tampon à l'appelant : jamais de calcul sous le verrou.
+template <typename Verrou>
+class BoiteGrille {
+public:
+    void deposer(const uint8_t grille[kGrilleN]) {
+        verrou.prendre();
+        std::memcpy(octets_, grille, kGrilleN);
+        prete_ = true;
+        verrou.rendre();
+    }
+    // Faux, sans toucher à out, si rien de nouveau depuis la dernière lecture.
+    bool prendre(uint8_t out[kGrilleN]) {
+        if (out == nullptr) return false;
+        verrou.prendre();
+        const bool prete = prete_;
+        if (prete) std::memcpy(out, octets_, kGrilleN);
+        prete_ = false;
+        verrou.rendre();
+        return prete;
+    }
+    Verrou verrou;
+
+private:
+    uint8_t octets_[kGrilleN] = {};
+    bool prete_ = false;
+};
+
 struct ConfigMouvement {
     int sensibilite = 50;           // 1 (très peu sensible) .. 100 (très sensible)
     uint32_t maintien_ms = 15000;   // durée de maintien après le dernier mouvement
+    uint32_t sans_image_ms = 10000; // sans image analysée depuis ce délai : on ne sait plus
     uint32_t masque_ms = 2500;      // délai ignoré après changement de rétroéclairage
     uint8_t luma_min = 12;          // garde obscurité (0..255)
+    uint8_t luma_marge = 4;         // sortie du noir à luma_min + marge (pas de va-et-vient)
     uint8_t saut_global_max = 28;   // saut lumineux global = ré-ancrage sans alerte
 };
 
@@ -300,7 +334,9 @@ struct DetecteurMouvement {
     uint8_t ref[kGrilleN] = {};
     bool initialise = false;
     bool actif = false;
+    bool evalue = false;  // la dernière image comparable a été comparée ; faux dans le noir
     uint32_t dernier_mvt_ms = 0;
+    uint32_t derniere_image_ms = 0;
     uint32_t ignorer_jusqua_ms = 0;
     bool masque_pose = false;
 
@@ -308,7 +344,9 @@ struct DetecteurMouvement {
         std::memset(ref, 0, sizeof(ref));
         initialise = false;
         actif = false;
+        evalue = false;
         dernier_mvt_ms = 0;
+        derniere_image_ms = 0;
         ignorer_jusqua_ms = 0;
         masque_pose = false;
     }
@@ -319,6 +357,19 @@ struct DetecteurMouvement {
         if (!masque_pose || static_cast<int32_t>(fin - ignorer_jusqua_ms) > 0) {
             ignorer_jusqua_ms = fin;
             masque_pose = true;
+        }
+    }
+
+    // Vrai : « mouvement » ou « rien ne bouge » peut être dit. Un mouvement encore maintenu
+    // reste dit quand la lumière s'éteint ; après lui, la caméra aveugle ne sait plus.
+    bool sait() const { return evalue || actif; }
+
+    // Aucune image à analyser ce tour-ci (vidéo d'une autre caméra ouverte, capteur muet) :
+    // passé le délai, on ne sait plus, et la prochaine image servira de référence neuve.
+    void sans_image(uint32_t now_ms, uint32_t delai_ms) {
+        if (initialise && (now_ms - derniere_image_ms) >= delai_ms) {
+            initialise = false;
+            evalue = false;
         }
     }
 
@@ -336,6 +387,7 @@ struct DetecteurMouvement {
             return res;
         }
 
+        derniere_image_ms = now_ms;
         uint32_t somme_cur = 0;
         for (int i = 0; i < kGrilleN; i++) somme_cur += grille[i];
         const int moy_cur = static_cast<int>(somme_cur / kGrilleN);
@@ -350,19 +402,21 @@ struct DetecteurMouvement {
             }
         }
 
-        if (!initialise || masquage_actif) {
-            std::memcpy(ref, grille, kGrilleN);
-            initialise = true;
+        // Dans le noir, même masqué : rien à comparer, et la première image éclairée servira
+        // de référence (une lampe allumée n'est pas un mouvement).
+        if (moy_cur < cfg.luma_min) {
+            initialise = false;
+            evalue = false;
+            res.trop_sombre = true;
             res.masque = masquage_actif;
             res.actif = tic_maintien(now_ms, cfg.maintien_ms);
             return res;
         }
 
-        if (moy_cur < cfg.luma_min) {
-            for (int i = 0; i < kGrilleN; i++) {
-                ref[i] = static_cast<uint8_t>((static_cast<int>(ref[i]) * 3 + grille[i] + 2) / 4);
-            }
-            res.trop_sombre = true;
+        if (!initialise || masquage_actif) {
+            std::memcpy(ref, grille, kGrilleN);
+            initialise = true;
+            res.masque = masquage_actif;
             res.actif = tic_maintien(now_ms, cfg.maintien_ms);
             return res;
         }
@@ -377,6 +431,8 @@ struct DetecteurMouvement {
             res.actif = tic_maintien(now_ms, cfg.maintien_ms);
             return res;
         }
+
+        if (moy_cur >= cfg.luma_min + cfg.luma_marge) evalue = true;
 
         int s = cfg.sensibilite;
         if (s < 1) s = 1;

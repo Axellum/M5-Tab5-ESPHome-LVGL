@@ -16,6 +16,7 @@
  */
 #include "tab5_custom.h"
 #include "tab5_internal.h"
+#include "tab5_parse.h"
 #include "tab5_geometrie.h"
 #include "alarm_clock.h"
 #include "lvgl.h"
@@ -465,8 +466,13 @@ void refresh_daily_forecast(WeatherDaySlot slots[], int page_index,
         // `%x` attend un `unsigned int` ; `uint32_t` est un `long unsigned int`
         // sur cette cible -> -Wformat. La conversion est l'identité (32 bits des
         // deux côtés) et ces valeurs sont des couleurs RGB, bornées à 0xFFFFFF.
-        char buftx[64]; snprintf(buftx, sizeof(buftx), "#%06x %.0f# / ", (unsigned) cmax, data.tmax);
-        char buftn[64]; snprintf(buftn, sizeof(buftn), " #%06x %.0f# \xC2\xB0", (unsigned) cmin, data.tmin);
+        char tx[8], tn[8];
+        prevision_degres(tx, sizeof(tx), data.tmax);
+        prevision_degres(tn, sizeof(tn), data.tmin);
+        char buftx[64];
+        snprintf(buftx, sizeof(buftx), "#%06x %s# / ", (unsigned) cmax, tx);
+        char buftn[64];
+        snprintf(buftn, sizeof(buftn), " #%06x %s# \xC2\xB0", (unsigned) cmin, tn);
 
         ui_text(slot.max_lbl, data.est_passe ? "-- / " : buftx);
         ui_text(slot.min_lbl, data.est_passe ? "-- \xC2\xB0" : buftn);
@@ -522,7 +528,10 @@ void refresh_hourly_forecast(WeatherHourSlot slots[], int page_index,
         ui_text(slot.time_lbl, data.heure_texte.c_str());
         
         uint32_t c_t = get_temperature_color(data.temp);
-        char b_t[32]; snprintf(b_t, sizeof(b_t), "#%06x %.0f#\xC2\xB0", (unsigned) c_t, data.temp);  // cf. -Wformat plus haut
+        char deg[8];
+        prevision_degres(deg, sizeof(deg), data.temp);
+        char b_t[32];
+        snprintf(b_t, sizeof(b_t), "#%06x %s#\xC2\xB0", (unsigned) c_t, deg);  // cf. -Wformat plus haut
         ui_text(slot.temp_lbl, b_t);
         lv_label_set_recolor(slot.temp_lbl, true);
         ui_text_color(slot.temp_lbl, UIColor.TEXT_PRIMARY);

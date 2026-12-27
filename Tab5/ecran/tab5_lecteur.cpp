@@ -7,14 +7,16 @@
  *       ce que pousse tab5_maj_lecteur (lu par lecteurs_lire() / lecteur_etat_lire(),
  *       tab5_parse.h, section 9).
  *         - lecteur_recu() garde la liste et l'état (textes copiés par texte_ha_copier),
- *           repeint, et ne télécharge la pochette que si son adresse change ;
+ *           repeint, et ne télécharge la pochette que si son adresse change (une seule à la
+ *           fois, la dernière demandée ; un échec rapide est redemandé une fois) ;
  *         - lecteur_tic() (1 s) avance la position en lecture (lecteur_position()) et masque
  *           la mini-barre 5 min après une pause ;
  *         - le lecteur compact (peindre_zone) n'est peint que montré (s_zone_montre, posé par
  *           lecteur_zone_montrer() depuis zone_gauche_appliquer()), sinon marqué « sale » ;
  *         - les commandes partent en événement esphome.tab5_lecteur (ADR-0025) : la tablette
  *           montre tout de suite l'effet attendu (lecture / pause, aléatoire, répétition,
- *           muet, volume, position), HA confirme par sa poussée suivante ;
+ *           muet, volume, position), HA confirme par sa poussée suivante ; HA coupé, rien
+ *           ne part et rien ne change (envoyer() rend faux) ;
  *         - playlists favorites du blueprint (ADR-0068, 18/10/2026) : les noms poussés
  *           (clé « playlists » de tab5_maj_emplacements, les noms seuls), gardés ici et lus
  *           par tab5_musique.cpp (lecteur_playlists_nb, lecteur_playlist_nom), qui les peint
@@ -68,6 +70,9 @@ constexpr int32_t kPucesL = kLecteurCarteL - 2 * 24;   // rangée : les marges d
 constexpr int32_t kPucesCentreX = kLecteurCarteL / 2;  // milieu de la carte
 constexpr int32_t kMiniTexteL = acc_x(252);  // mini-barre : entre la vignette et le bouton
 constexpr uint32_t kPauseVisibleMs = 5u * 60u * 1000u;  // mini-barre après une pause
+constexpr uint32_t kImageReessaiMs = 10u * 1000u;       // pochette ratée : le seul nouvel essai
+constexpr uint32_t kImageEchecRapideMs = 2u * 1000u;    // au-delà, l'adresse n'a pas répondu
+constexpr uint32_t kImageMuetteMs = 10u * 60u * 1000u;  // … et n'est plus demandée pendant ce temps
 // Lecteur compact de la zone à gauche de l'horloge (lecteur_zone.yaml, ADR-0051 lot 2) :
 // pochette carrée sur la hauteur de la carte moins kZoneMarge d'air, colonne à sa droite
 // (titre, artiste, barre, boutons centrés sous elle). Valeurs du Tab5 ramenées à l'écran de
@@ -110,6 +115,16 @@ uint32_t s_pause_ms = 0;
 bool s_en_pause = false;
 bool s_image_prete = false;      // pochette décodée pour s_e.image
 char s_url_demandee[kLecteurUrlMax] = "";
+bool s_image_en_cours = false;   // s_url_demandee se télécharge (demander_image)
+int s_image_echecs = 0;          // échecs de s_url_demandee (reessayer_image)
+uint32_t s_image_demande_ms = 0;
+uint32_t s_image_ratee_ms = 0;
+struct Muette {
+    uint32_t adresse = 0;  // empreinte ; 0 : libre
+    uint32_t ms = 0;
+};
+Muette s_muettes[8];  // les dernières adresses restées sans réponse (image_muette)
+int s_muette_i = 0;
 char s_base[64] = "";            // http://hôte:8123, d'après le client API de HA
 bool s_glisse[2] = {false, false};  // un curseur est tenu : la poussée ne le bouge pas
 bool s_zone_montre = false;      // le lecteur compact est le contenu de la zone gauche
@@ -176,11 +191,14 @@ const char* glyphe_genre(LecteurGenre g) {
 
 // ─── Événements ───
 
-void envoyer(const char* action, const char* valeur = "") {
-    if (ui().envoyer == nullptr) return;
+// Faux, rien d'envoyé, sans Home Assistant : la commande serait perdue, l'appelant ne montre
+// donc pas son effet.
+bool envoyer(const char* action, const char* valeur = "") {
+    if (ui().envoyer == nullptr || ha_injoignable()) return false;
     char lecteur[8];
     std::snprintf(lecteur, sizeof(lecteur), "%d", s_e.lu.actif);
     ui().envoyer(action, lecteur, valeur);
+    return true;
 }
 
 // ─── Peinture ───
@@ -375,7 +393,7 @@ void peindre_popup() {
     // Conseil : où choisir les lecteurs, ou comment allumer.
     const char* conseil = "";
     if (s_e.lu.etat == LecteurEtat::AUCUN && s_recu)
-        conseil = tr("Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique ».");
+        conseil = tr("Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players ».");
     ui_hidden(u.conseil, conseil[0] == '\0');
     if (conseil[0] != '\0') ui_text(u.conseil, conseil);
     ui_hidden(u.btn[LECTEUR_BTN_ALLUMER], allume() || !a(LECTEUR_F_ALLUMER));
@@ -539,12 +557,58 @@ void peindre() {
     peindre_pochette();
 }
 
-// Pochette : téléchargée seulement si son adresse change ; aucune → image libérée.
-void demander_image() {
-    if (std::strcmp(s_url_demandee, s_e.image) == 0) return;
-    std::snprintf(s_url_demandee, sizeof(s_url_demandee), "%s", s_e.image);
+// Cette adresse vient de rester sans réponse. La demander fige l'écran jusqu'au délai de
+// http_request (12 s, tab5-assist.yaml) : pas deux fois de suite, même si le morceau revient.
+// Pas pour toujours : son hôte a pu être rallumé.
+bool image_muette(const char* url) {
+    if (url[0] == '\0') return false;
+    const uint32_t h = esphome::fnv1a_hash(url), ms = esphome::millis();
+    for (const Muette& m : s_muettes)
+        if (m.adresse == h && ms - m.ms < kImageMuetteMs) return true;
+    return false;
+}
+
+void telecharger_image() {
     s_image_prete = false;
-    if (ui().image != nullptr) ui().image(s_e.image);
+    s_image_en_cours = s_url_demandee[0] != '\0';
+    s_image_demande_ms = esphome::millis();
+    ui().image(s_url_demandee);  // en dernier : on_error peut arriver pendant l'appel
+}
+
+// Pochette : téléchargée seulement si son adresse change ; aucune → image libérée.
+// [AI-WARNING] Une à la fois : online_image ignore une adresse donnée pendant un
+// téléchargement (« Image already being updated », ESPHome 2026.12), puis annonce la fin de
+// l'ancienne. Une adresse neuve attend donc cette fin (image_finie). Libérer (« ») coupe le
+// téléchargement, et ESPHome n'annonce alors rien.
+void demander_image() {
+    if (ui().image == nullptr || std::strcmp(s_url_demandee, s_e.image) == 0) return;
+    if (s_image_en_cours && s_e.image[0] != '\0') return;
+    s_image_echecs = 0;
+    if (image_muette(s_e.image)) {  // la note, comme sans pochette ; revu à la poussée suivante
+        s_url_demandee[0] = '\0';
+        s_image_prete = false;
+        ui().image("");
+        return;
+    }
+    std::snprintf(s_url_demandee, sizeof(s_url_demandee), "%s", s_e.image);
+    telecharger_image();
+}
+
+// Fin d'un téléchargement. Faux si le morceau a changé entre-temps : son résultat est jeté,
+// la pochette du morceau montré est demandée.
+bool image_finie() {
+    s_image_en_cours = false;
+    if (std::strcmp(s_url_demandee, s_e.image) == 0) return true;
+    demander_image();
+    return false;
+}
+
+// Une pochette ratée est redemandée une seule fois, HA joignable, et seulement après un échec
+// rapide (refus, erreur de HA) : jamais après une adresse qui n'a pas répondu (image_muette).
+void reessayer_image() {
+    if (s_image_echecs != 1 || s_image_en_cours) return;
+    if (esphome::millis() - s_image_ratee_ms < kImageReessaiMs || ha_injoignable()) return;
+    telecharger_image();
 }
 
 }  // namespace
@@ -598,6 +662,7 @@ void lecteur_ouvrir(const std::string& cle) {
 }
 
 void lecteur_tic() {
+    reessayer_image();
     if (ui().mini != nullptr && !lv_obj_is_hidden(ui().mini) && !mini_visible()) peindre_mini();
     if (popup_ouvert() && allume() && en_lecture()) peindre_position();
     if (s_zone_montre && en_lecture()) peindre_zone_position();
@@ -609,6 +674,8 @@ void lecteur_image_prete(const lv_image_dsc_t* dsc) {
         lecteur_image_erreur();
         return;
     }
+    if (!image_finie()) return;
+    s_image_echecs = 0;
     // Même descripteur, pixels neufs : LVGL ne doit rien garder de l'image d'avant. COVER :
     // l'image garde ses proportions et remplit le cadre (360 × 360, vignette de 56 × 56,
     // pochette du lecteur compact),
@@ -626,6 +693,15 @@ void lecteur_image_prete(const lv_image_dsc_t* dsc) {
 }
 
 void lecteur_image_erreur() {
+    if (!image_finie()) return;
+    s_image_ratee_ms = esphome::millis();
+    if (s_image_ratee_ms - s_image_demande_ms < kImageEchecRapideMs) {
+        s_image_echecs++;
+    } else {
+        s_image_echecs = 2;  // plus de nouvel essai
+        s_muettes[s_muette_i] = {esphome::fnv1a_hash(s_url_demandee), s_image_ratee_ms};
+        s_muette_i = (s_muette_i + 1) % 8;
+    }
     s_image_prete = false;
     peindre_pochette();
 }
@@ -634,11 +710,10 @@ void lecteur_hote_ha(const std::string& adresse) { ha_base_depuis_hote(adresse.c
 
 void lecteur_appui(int bouton) {
     if (ui_appui_glisse()) return;
-    char v[8] = "";
     switch (bouton) {
         case LECTEUR_BTN_LECTURE:
             if (!a(LECTEUR_F_LECTURE)) return;
-            envoyer("lecture");
+            if (!envoyer("lecture")) return;
             // L'effet attendu tout de suite ; la poussée de HA le confirme.
             s_e.lu.etat = en_lecture() ? LecteurEtat::PAUSE : LecteurEtat::LECTURE;
             s_recu_ms = esphome::millis();
@@ -653,8 +728,8 @@ void lecteur_appui(int bouton) {
             return;
         case LECTEUR_BTN_ALEATOIRE:
             if (!a(LECTEUR_F_ALEATOIRE)) return;
+            if (!envoyer("aleatoire", s_e.lu.aleatoire == 1 ? "0" : "1")) return;
             s_e.lu.aleatoire = s_e.lu.aleatoire == 1 ? 0 : 1;
-            envoyer("aleatoire", s_e.lu.aleatoire == 1 ? "1" : "0");
             break;
         case LECTEUR_BTN_REPETITION: {
             if (!a(LECTEUR_F_REPETITION)) return;
@@ -662,18 +737,17 @@ void lecteur_appui(int bouton) {
             const LecteurRepetition r = s_e.lu.repetition == LecteurRepetition::TOUT  ? LecteurRepetition::UNE
                                         : s_e.lu.repetition == LecteurRepetition::UNE ? LecteurRepetition::NON
                                                                                       : LecteurRepetition::TOUT;
-            s_e.lu.repetition = r;
             const char* code = "off";
             if (r == LecteurRepetition::TOUT) code = "all";
             else if (r == LecteurRepetition::UNE) code = "one";
-            envoyer("repetition", code);
+            if (!envoyer("repetition", code)) return;
+            s_e.lu.repetition = r;
             break;
         }
         case LECTEUR_BTN_MUET:
             if (!a(LECTEUR_F_MUET)) return;
+            if (!envoyer("muet", s_e.lu.muet == 1 ? "0" : "1")) return;
             s_e.lu.muet = s_e.lu.muet == 1 ? 0 : 1;
-            std::snprintf(v, sizeof(v), "%d", s_e.lu.muet);
-            envoyer("muet", v);
             break;
         case LECTEUR_BTN_ALLUMER:
             if (a(LECTEUR_F_ALLUMER)) envoyer("allumer");
@@ -695,7 +769,12 @@ void lecteur_curseur(int curseur, bool relache) {
         if (!relache || !a(LECTEUR_F_POSITION)) return;
         char v[16];
         std::snprintf(v, sizeof(v), "%.0f", p);
-        envoyer("position", v);
+        if (!envoyer("position", v)) {
+            // La barre revient à la position connue, au début si HA n'en donne pas.
+            lv_slider_set_value(u.position, 0, LV_ANIM_OFF);
+            peindre_position();
+            return;
+        }
         s_e.lu.position = p;
         s_recu_ms = esphome::millis();
     } else if (curseur == LECTEUR_CURSEUR_VOLUME) {
@@ -707,15 +786,16 @@ void lecteur_curseur(int curseur, bool relache) {
         ui_text(u.volume_texte, t);
         if (!relache || !a(LECTEUR_F_VOLUME)) return;
         std::snprintf(t, sizeof(t), "%d", vol);
-        envoyer("volume", t);
-        s_e.lu.volume = vol;
-        if (vol > 0 && s_e.lu.muet == 1) s_e.lu.muet = 0;  // HA rétablit le son en réglant le volume
+        if (envoyer("volume", t)) {
+            s_e.lu.volume = vol;
+            if (vol > 0 && s_e.lu.muet == 1) s_e.lu.muet = 0;  // HA rétablit le son en réglant le volume
+        }
         peindre_volume();
     }
 }
 
 void lecteur_puce(int i) {
-    if (ui_appui_glisse() || i < 0 || i >= s_n || i == s_e.lu.actif) return;
+    if (ui_appui_glisse() || i < 0 || i >= s_n || i == s_e.lu.actif || ha_injoignable()) return;
     char lecteur[8];
     std::snprintf(lecteur, sizeof(lecteur), "%d", i);
     if (ui().envoyer != nullptr) ui().envoyer("choisir", lecteur, "");

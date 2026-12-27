@@ -112,6 +112,9 @@ class Ecran:
     # False : l'image change d'un run à l'autre sans que l'écran ait changé (graine tirée
     # de l'horloge monotone, qui n'est pas figée) ; capturée, mais pas comparée.
     stable: bool = True
+    # True : capturé seulement s'il est nommé (`--seulement`) — un écran que le rendu ordinaire
+    # n'a pas (caméra interne : `-s tab5_camera_interne oui`).
+    a_la_demande: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -1921,6 +1924,10 @@ ECRANS: tuple[Ecran, ...] = (
     # vers la gauche parti d'un bouton montre la page Apparence sans appuyer le bouton.
     Ecran("reglages-apparence", (Toucher(*BOUTON_SYS), REGLAGES_GLISSER_DEPUIS_UN_BOUTON)),
     Ecran("reglages", (Toucher(*BOUTON_SYS),)),
+    # Page Écran d'un firmware avec la caméra interne : « Caméra » et « Détection de
+    # mouvement » sur Oui, puis remises sur Non (rendu-host.yml, entrée « camera »).
+    Ecran("reglages-camera", (Toucher(*BOUTON_SYS), Toucher(147, 638), Toucher(543, 638)),
+          (Toucher(740, 638), Toucher(340, 638)), a_la_demande=True),
     Ecran("reglages-curseur", (Toucher(*BOUTON_SYS), REGLAGES_GLISSER_CURSEUR),
           (REGLAGES_CURSEUR_A_100,)),
     Ecran("reglages-langue", (Toucher(*BOUTON_SYS), Toucher(*REGLAGES_PAGES["apparence"]),

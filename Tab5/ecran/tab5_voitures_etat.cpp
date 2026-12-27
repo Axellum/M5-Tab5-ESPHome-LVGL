@@ -131,12 +131,6 @@ int32_t haut(lv_obj_t* l) {
     return f != nullptr ? lv_font_get_line_height(f) : 0;
 }
 
-// Un label posé à (x, y) sur `l` px de large (texte coupé par « … » au-delà).
-void poser_texte(lv_obj_t* lbl, const char* txt, int32_t x, int32_t y, int32_t l) {
-    texte_ha_coupe(lbl, txt, l);
-    ui_poser(lbl, x, y, l, LV_SIZE_CONTENT);
-}
-
 lv_obj_t* enfant(lv_obj_t* parent, int i) { return lv_obj_get_child(parent, i); }
 
 // --- Données ------------------------------------------------------------------------------
@@ -331,13 +325,13 @@ void peindre_haut(int c, const Voit& v, int rang, int32_t w, int32_t h) {
         ui_text(k.puce_icone, ico);
         ui_text_color(k.puce_icone, couleur);
         ui_text_color(k.puce, couleur);
-        poser_texte(k.puce, mot, x + col - w_txt, kHautCarte + (h_nom - h_txt) / 2, w_txt);
+        voitures_poser_texte(k.puce, mot, x + col - w_txt, kHautCarte + (h_nom - h_txt) / 2, w_txt);
         ui_poser(k.puce_icone, x + col - w_txt - kEcartPuce - w_ico, kHautCarte + (h_nom - h_ico) / 2, LV_SIZE_CONTENT,
                  LV_SIZE_CONTENT);
         reserve = w_txt + kEcartPuce + w_ico + 16;
     }
     ui_text_color(k.nom, rang == 1 ? UIColor.ACCENT : UIColor.ACCENT_ALT);
-    poser_texte(k.nom, nom, x, kHautCarte, std::max<int32_t>(col - reserve, 40));
+    voitures_poser_texte(k.nom, nom, x, kHautCarte, std::max<int32_t>(col - reserve, 40));
 
     // --- Pressions : le texte de chacune, la plus large donne la marge de chaque côté --------
     char txt[kPneus][24];
@@ -386,7 +380,7 @@ void peindre_haut(int c, const Voit& v, int rang, int32_t w, int32_t h) {
         const int32_t px = pl.avant ? vx + vl + kEcartLibelle : vx - kEcartLibelle - lw;
         ui_style_num(k.pression[p], LV_STYLE_TEXT_ALIGN, pl.avant ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_RIGHT);
         ui_text_color(k.pression[p], bas ? UIColor.WARNING : (connu ? UIColor.TEXT_PRIMARY : UIColor.TEXT_DIM));
-        poser_texte(k.pression[p], txt[p], px, cy - h_p / 2, lw);
+        voitures_poser_texte(k.pression[p], txt[p], px, cy - h_p / 2, lw);
     }
 }
 
@@ -413,11 +407,11 @@ void peindre_bas(int c, const Voit& v, int32_t w, int32_t h) {
         const char* lib = tr(kLibelles[l]);
         const int32_t w_lib = ui_largeur_texte(k.libelle[l], lib);
         ui_text_color(k.libelle[l], UIColor.TEXT_DIM);
-        poser_texte(k.libelle[l], lib, w_ico + kEcartLibelle, (pas - haut(k.libelle[l])) / 2, w_lib);
+        voitures_poser_texte(k.libelle[l], lib, w_ico + kEcartLibelle, (pas - haut(k.libelle[l])) / 2, w_lib);
         const int32_t vx = w_ico + kEcartLibelle + w_lib + 16;
         ui_text_color(k.valeur[l], val.couleur);
         ui_style_num(k.valeur[l], LV_STYLE_TEXT_ALIGN, LV_TEXT_ALIGN_RIGHT);
-        poser_texte(k.valeur[l], val.texte, vx, (pas - haut(k.valeur[l])) / 2, std::max<int32_t>(col - vx, 40));
+        voitures_poser_texte(k.valeur[l], val.texte, vx, (pas - haut(k.valeur[l])) / 2, std::max<int32_t>(col - vx, 40));
     }
 }
 

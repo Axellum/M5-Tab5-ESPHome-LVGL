@@ -125,7 +125,9 @@ def _analyser(brut):
 
 
 def _as_datetime(valeur):
-    """Filtre as_datetime de HA : un texte qui n'est pas une date donne None."""
+    """Filtre as_datetime de HA : un texte qui n'est pas une date donne None, une valeur absente lève."""
+    if valeur is None:
+        raise ValueError("as_datetime got invalid input 'None'")
     if isinstance(valeur, dt.datetime):
         return valeur
     try:

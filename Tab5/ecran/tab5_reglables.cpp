@@ -37,7 +37,8 @@
  *       clim) ; le blueprint borne la valeur et choisit l'action par le domaine de
  *       l'entité, qu'il ne commande que si elle est dans sa liste. − / + : la valeur
  *       affichée change tout de suite (optimiste), un seul envoi par geste (script
- *       tab5_debounce_reglable, 250 ms, comme la clim) ; la clé, la commande et la
+ *       tab5_debounce_reglable, 250 ms, comme la clim), puis revient au dernier état réel si
+ *       HA ne la confirme pas (Ordre, tab5_ordre.h) ; la clé, la commande et la
  *       valeur sont prises au geste, et un changement d'appareil envoie d'abord ce qui
  *       attend. Définitions en NVS (« REG1 ») : la tuile montre le bon appareil dès le
  *       démarrage ; les états attendent HA (« -- »).
@@ -52,6 +53,7 @@
 #include "tab5_geometrie.h"
 #include "tab5_tuiles_icones.h"
 #include "tab5_modele_ha.h"
+#include "tab5_ordre.h"
 #include "lvgl.h"
 #include <esp_attr.h>
 #include <algorithm>
@@ -126,6 +128,7 @@ constexpr float kPasTablette = 5.0f;
 
 EXT_RAM_BSS_ATTR Modele s_m;
 EXT_RAM_BSS_ATTR Etat s_etats[kHA];
+Ordre<float> s_ordres[kHA];  // valeurs réglées ici, pas encore confirmées par HA (tab5_ordre.h)
 uint32_t s_choix = kIdClim;
 // Le choix gardé en NVS : celui d'un geste. Le défilement « auto » (reglables_tour) change
 // s_choix sans l'écrire (une écriture par tour userait la flash) : au démarrage, la tuile
@@ -270,6 +273,8 @@ bool actif(const Def& d, const Etat& e) {
 // Couleur de l'icône (et de la valeur d'une clim) selon le type et l'état, comme les
 // tuiles : hors ligne grisé, éteint discret.
 uint32_t couleur_icone(const Def& d, const Etat& e) {
+    // Un volet sans retour d'état obéit : pas grisé, comme sa tuile.
+    if (type_de(d) == Type::VOL && e.recu && modele_ha::volet_sans_etat(e.brut)) return UIColor.TEXT_DIM;
     if (hors_ligne(e)) return UIColor.INACTIVE;
     if (!actif(d, e)) return UIColor.TEXT_DIM;
     switch (type_de(d)) {
@@ -506,6 +511,30 @@ void repeindre() {
 
 // ─── Commandes ──────────────────────────────────────────────────────────────────────
 
+// La montre des délais d'un ordre : tourne seulement tant qu'il en reste un.
+constexpr uint32_t kOrdresTicMs = 500;
+lv_timer_t* s_ordres_timer = nullptr;
+void roue_reglable_suivre();
+
+void ordres_tic(lv_timer_t* timer) {
+    bool reste = false, change = false;
+    for (int i = 0; i < kHA; i++) {
+        if (s_ordres[i].expirer(s_etats[i].valeur, esphome::millis())) {
+            ESP_LOGW("tab5.reglables", "r%d : ordre sans confirmation en %u s, retour a l'etat reel", i,
+                     static_cast<unsigned>(kOrdreMs / 1000));
+            change = true;
+        }
+        reste = reste || s_ordres[i].attend;
+    }
+    if (change) {
+        repeindre();
+        roue_reglable_suivre();
+    }
+    if (reste) return;
+    lv_timer_delete(timer);
+    s_ordres_timer = nullptr;
+}
+
 void envoyer_attente() {
     if (s_attente.cle[0] == '\0') return;
     const Attente a = s_attente;
@@ -607,6 +636,8 @@ int roue_reglable_composer(int i, RoueBouton b[kRoueRegBoutons], RoueReglable& r
 void roue_reglable_envoyer(int i, const char* commande, const char* valeur) {
     if (g_reglables_ui.envoyer == nullptr) return;
     envoyer_attente();  // un − / + en attente part d'abord
+    // La roue ne montre que ce que HA confirme : le − / + d'avant n'est plus ce qu'on veut voir.
+    if (s_ordres[i].abandonner(s_etats[i].valeur)) repeindre();
     const char cle[3] = {'r', static_cast<char>('0' + i), '\0'};
     g_reglables_ui.envoyer(cle, commande, valeur);
 }
@@ -723,6 +754,7 @@ bool reglables_definir(const std::string& payload) {
     for (int i = 0; i < kHA; i++)
         if (std::memcmp(&neuf.d[i], &s_m.d[i], sizeof(Def)) != 0) {
             etat_vider(s_etats[i]);
+            s_ordres[i] = {};
             if (s_attente.cle[0] == 'r' && s_attente.cle[1] == '0' + i) s_attente.cle[0] = '\0';
         }
     s_m = neuf;
@@ -743,10 +775,11 @@ bool reglables_etat_recu(const char* cle, size_t n_cle, const char* reste, size_
     std::memset(e.brut, 0, sizeof(e.brut));
     if (k > 0) std::memcpy(e.brut, f[0].p, std::min(f[0].n, kEtat - 1));
     e.valeur = k > 1 ? champ_nombre(f[1], NAN) : NAN;
-    // Un geste en cours sur cet appareil : la valeur affichée reste la sienne (l'état qui
-    // arrive est celui d'avant le geste), comme la consigne de la clim.
-    if (s_attente.cle[0] == 'r' && s_attente.cle[1] == '0' + i) e.valeur = s_attente.valeur;
     e.recu = true;
+    // Un ordre pas encore confirmé : la valeur affichée reste la sienne (l'état qui arrive est
+    // celui d'avant le geste), comme la consigne de la clim.
+    s_ordres[i].recevoir(e.valeur, ordre_nombre_confirme(s_ordres[i], e.valeur, s_m.d[i].pas));
+    if (hors_ligne(e)) s_ordres[i].abandonner(e.valeur);
     repeindre();
     if (s_rr.i == i) roue_reglable_suivre();
     return true;
@@ -789,11 +822,18 @@ void reglables_pas(int sens) {
     const Def& d = s_m.d[en.i];
     Etat& e = s_etats[en.i];
     if (hors_ligne(e) || std::isnan(e.valeur)) return;  // valeur inconnue : rien à compter
-    const float v = suivante(e.valeur, d.min, d.max, d.pas, sens);
+    float v = suivante(e.valeur, d.min, d.max, d.pas, sens);
+    // HA arrondit à l'unité (ventilateur à trois vitesses : 33 pour 33,33) : ce cran est celui
+    // où l'appareil se trouve déjà, l'ordre serait sans effet. Le suivant.
+    if (d.pas > 1.0f && std::fabs(v - e.valeur) < 0.5f) v = suivante(v, d.min, d.max, d.pas, sens);
+    // Un ventilateur choisit sa vitesse par excès : 66,66 envoyé 67 par le blueprint donnerait la
+    // troisième sur trois. L'entier du dessous, celui que HA affiche pour cette vitesse.
+    if (type_de(d) == Type::VEN) v = std::floor(v + 0.02f);
     if (v == e.valeur) return;
     // Une valeur en attente pour un autre appareil part d'abord.
     if (s_attente.cle[0] != '\0' && !(s_attente.cle[1] == '0' + en.i)) envoyer_attente();
-    e.valeur = v;
+    s_ordres[en.i].donner(e.valeur, v, esphome::millis());
+    if (s_ordres_timer == nullptr) s_ordres_timer = lv_timer_create(ordres_tic, kOrdresTicMs, nullptr);
     s_attente.cle[0] = 'r';
     s_attente.cle[1] = static_cast<char>('0' + en.i);
     s_attente.cle[2] = '\0';

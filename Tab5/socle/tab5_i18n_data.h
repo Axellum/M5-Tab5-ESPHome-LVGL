@@ -8,9 +8,12 @@
 static const uint8_t kI18nLangCount = 7;
 static const char* const kI18nLangNames[] = {"Français", "English", "Deutsch", "Nederlands", "Español", "Italiano", "Türkçe"};
 static const char* const kI18nLangCodes[] = {"fr", "en", "de", "nl", "es", "it", "tr"};
-static const uint16_t kI18nKeyCount = 1414;
+static const uint16_t kI18nKeyCount = 1417;
 
 static const char* const kI18nCtx[] = {
+    "",
+    "",
+    "",
     "",
     "",
     "",
@@ -1719,6 +1722,7 @@ static const char* const kI18nKeys[] = {
     "Calibre à plat AVANT de jouer : le nudge mesure l'écart avec cette référence,\npas l'inclinaison absolue. Poser la tablette, puis appuyer.",
     "Calibrer à plat",
     "Calme",
+    "Caméra",
     "Caméras",
     "Capsule",
     "Capteur",
@@ -1746,9 +1750,9 @@ static const char* const kI18nKeys[] = {
     "Chargement...",
     "Charges",
     "Chaud",
-    "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA ».",
-    "Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis ».",
-    "Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique ».",
+    "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server ».",
+    "Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors ».",
+    "Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players ».",
     "Choisissez-les dans le blueprint, section « Énergie : voitures ».",
     "Choix du mode, de la couleur, du niveau et de la pendule",
     "Chute nette. Reprends ton souffle.",
@@ -1821,7 +1825,7 @@ static const char* const kI18nKeys[] = {
     "DIFFICULTÉ",
     "Dames internationales — dames volantes",
     "Damier",
-    "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs ».",
+    "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers ».",
     "Dans la normale {de_mois}",
     "De %s à %s%s",
     "Dehors, prévu",
@@ -1865,6 +1869,7 @@ static const char* const kI18nKeys[] = {
     "Désactivés — l'inclinaison est ignorée",
     "Détails",
     "Détection BMI270",
+    "Détection de mouvement",
     "Détecté",
     "Déverrouillées",
     "EFFACER LES STATISTIQUES",
@@ -2426,6 +2431,7 @@ static const char* const kI18nKeys[] = {
     "Réunissez les 6 parts de camembert, puis rejoignez le centre pour la question finale.\n\nLancez le dé avec le bouton, ou secouez la tablette.\nTouchez ensuite l'une des cases surlignées : vous choisissez votre direction,\nmais jamais de demi-tour en cours de déplacement.\n\nBonne réponse : vous rejouez.   Mauvaise réponse : au suivant.\n\nLes 6 grandes cases cerclées de blanc sont les QG de catégorie :\nelles seules rapportent une part de camembert.\nUne case violette à point blanc = Rejouer, relancez immédiatement le dé.\nLe centre sans les 6 parts = question de la catégorie de votre choix.\nLe centre avec les 6 parts = finale : l'équipe suivante choisit la catégorie,\net une bonne réponse remporte la partie.",
     "Réveil",
     "Réveil actif",
+    "Réveil de l'écran",
     "Réveil éteint",
     "Réveiller",
     "SECOUSSE = LANCER LE DÉ",
@@ -3137,6 +3143,7 @@ static const char* const kI18n_en[] = {
     "Calibrate flat BEFORE playing: the nudge is measured from this reference,\nnot from the absolute tilt. Lay the tablet flat, then tap.",  // "Calibre à plat AVANT de jouer : le nudge mesure l'écart avec cette référence,\npas l'inclinaison absolue. Poser la tablette, puis appuyer."
     "Calibrate flat",  // "Calibrer à plat"
     "Calm",  // "Calme"
+    "Camera",  // "Caméra"
     "Cameras",  // "Caméras"
     "Capsule",  // "Capsule"
     "Sensor",  // "Capteur"
@@ -3164,9 +3171,9 @@ static const char* const kI18n_en[] = {
     "Loading...",  // "Chargement..."
     "Charges",  // "Charges"
     "Warm",  // "Chaud"
-    "Choose its sensors in Home Assistant: lists “Tab5 · serveur IA · AI server”.",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA »."
-    "Choose your sensors in Home Assistant: “Tab5 · capteurs suivis · tracked sensors”.",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis »."
-    "Choose your players in Home Assistant: “Tab5 · lecteurs de musique · music players”.",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique »."
+    "Choose its sensors in Home Assistant: lists “Tab5 · AI server”.",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server »."
+    "Choose your sensors in Home Assistant: “Tab5 · tracked sensors”.",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors »."
+    "Choose your players in Home Assistant: “Tab5 · music players”.",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players »."
     "Choose them in the blueprint, section “Energy: cars”.",  // "Choisissez-les dans le blueprint, section « Énergie : voitures »."
     "Choose mode, color, level and clock",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Clean fall. Catch your breath.",  // "Chute nette. Reprends ton souffle."
@@ -3239,7 +3246,7 @@ static const char* const kI18n_en[] = {
     "DIFFICULTY",  // "DIFFICULTÉ"
     "International draughts — flying kings",  // "Dames internationales — dames volantes"
     "Checkerboard",  // "Damier"
-    "In Home Assistant: Settings > Devices & services > Entities, search for “Tab5 · réfrigérateurs · fridges” or “Tab5 · congélateurs · freezers”.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "In Home Assistant: Settings > Devices & services > Entities, search for “Tab5 · fridges” or “Tab5 · freezers”.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers »."
     "Normal for {de_mois}",  // "Dans la normale {de_mois}"
     "From %s to %s%s",  // "De %s à %s%s"
     "Outdoors, forecast",  // "Dehors, prévu"
@@ -3283,6 +3290,7 @@ static const char* const kI18n_en[] = {
     "Off — tilt is ignored",  // "Désactivés — l'inclinaison est ignorée"
     "Details",  // "Détails"
     "BMI270 detection",  // "Détection BMI270"
+    "Motion detection",  // "Détection de mouvement"
     "Detected",  // "Détecté"
     "Unlocked",  // "Déverrouillées"
     "CLEAR STATISTICS",  // "EFFACER LES STATISTIQUES"
@@ -3844,6 +3852,7 @@ static const char* const kI18n_en[] = {
     "Collect all 6 wedges, then reach the hub for the final question.\n\nRoll the die with the button, or shake the tablet.\nThen tap one of the highlighted spaces: you choose your direction,\nbut you can never turn back mid-move.\n\nCorrect answer: you roll again.   Wrong answer: next team.\n\nThe 6 large white-ringed spaces are the category headquarters:\nonly they award a wedge.\nA purple space with a white dot = Roll Again, roll the die right away.\nThe hub without all 6 wedges = a question in the category of your choice.\nThe hub with all 6 wedges = final: the next team picks the category,\nand a correct answer wins the game.",  // "Réunissez les 6 parts de camembert, puis rejoignez le centre pour la question finale.\n\nLancez le dé avec le bouton, ou secouez la tablette.\nTouchez ensuite l'une des cases surlignées : vous choisissez votre direction,\nmais jamais de demi-tour en cours de déplacement.\n\nBonne réponse : vous rejouez.   Mauvaise réponse : au suivant.\n\nLes 6 grandes cases cerclées de blanc sont les QG de catégorie :\nelles seules rapportent une part de camembert.\nUne case violette à point blanc = Rejouer, relancez immédiatement le dé.\nLe centre sans les 6 parts = question de la catégorie de votre choix.\nLe centre avec les 6 parts = finale : l'équipe suivante choisit la catégorie,\net une bonne réponse remporte la partie."
     "Alarm",  // "Réveil"
     "Alarm on",  // "Réveil actif"
+    "Wake the screen",  // "Réveil de l'écran"
     "Alarm off",  // "Réveil éteint"
     "Wake up",  // "Réveiller"
     "SHAKE = ROLL THE DIE",  // "SECOUSSE = LANCER LE DÉ"
@@ -4555,6 +4564,7 @@ static const char* const kI18n_de[] = {
     "VOR dem Spiel flach kalibrieren: Der Nudge misst die Abweichung davon,\nnicht die absolute Neigung. Tablet hinlegen, dann tippen.",  // "Calibre à plat AVANT de jouer : le nudge mesure l'écart avec cette référence,\npas l'inclinaison absolue. Poser la tablette, puis appuyer."
     "Flach kalibrieren",  // "Calibrer à plat"
     "Ruhig",  // "Calme"
+    "Kamera",  // "Caméra"
     "Kameras",  // "Caméras"
     "Kapsel",  // "Capsule"
     "Sensor",  // "Capteur"
@@ -4582,9 +4592,9 @@ static const char* const kI18n_de[] = {
     "Lädt...",  // "Chargement..."
     "Laden",  // "Charges"
     "Warm",  // "Chaud"
-    "Wähle seine Sensoren in Home Assistant: Listen „Tab5 · serveur IA · AI server“.",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA »."
-    "Wähle deine Sensoren in Home Assistant: „Tab5 · capteurs suivis · tracked sensors“.",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis »."
-    "Wähle deine Player in Home Assistant: „Tab5 · lecteurs de musique · music players“.",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique »."
+    "Wähle seine Sensoren in Home Assistant: Listen „Tab5 · AI server“.",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server »."
+    "Wähle deine Sensoren in Home Assistant: „Tab5 · tracked sensors“.",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors »."
+    "Wähle deine Player in Home Assistant: „Tab5 · music players“.",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players »."
     "Wähle sie im Blueprint, Bereich „Énergie : voitures · Energy: cars“.",  // "Choisissez-les dans le blueprint, section « Énergie : voitures »."
     "Modus, Farbe, Stufe und Uhr wählen",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Glatter Sturz. Atme durch.",  // "Chute nette. Reprends ton souffle."
@@ -4657,7 +4667,7 @@ static const char* const kI18n_de[] = {
     "SCHWIERIGKEIT",  // "DIFFICULTÉ"
     "Internationale Dame — fliegende Damen",  // "Dames internationales — dames volantes"
     "Schachbrett",  // "Damier"
-    "In Home Assistant: Einstellungen > Geräte & Dienste > Entitäten, nach „Tab5 · réfrigérateurs · fridges“ oder „Tab5 · congélateurs · freezers“ suchen.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "In Home Assistant: Einstellungen > Geräte & Dienste > Entitäten, nach „Tab5 · fridges“ oder „Tab5 · freezers“ suchen.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers »."
     "Normal für {de_mois}",  // "Dans la normale {de_mois}"
     "Von %s bis %s%s",  // "De %s à %s%s"
     "Draußen, Prognose",  // "Dehors, prévu"
@@ -4701,6 +4711,7 @@ static const char* const kI18n_de[] = {
     "Aus — Neigung wird ignoriert",  // "Désactivés — l'inclinaison est ignorée"
     "Details",  // "Détails"
     "BMI270-Erkennung",  // "Détection BMI270"
+    "Bewegungserkennung",  // "Détection de mouvement"
     "Erkannt",  // "Détecté"
     "Entriegelt",  // "Déverrouillées"
     "STATISTIK LÖSCHEN",  // "EFFACER LES STATISTIQUES"
@@ -5262,6 +5273,7 @@ static const char* const kI18n_de[] = {
     "Alle 6 Wissensecken sammeln, dann zur Finalfrage in die Mitte ziehen.\n\nWürfeln per Knopf oder durch Schütteln des Tablets.\nDann ein markiertes Feld antippen: Die Richtung ist frei wählbar,\naber während des Zugs wird nie umgekehrt.\n\nRichtige Antwort: nochmal würfeln.   Falsche Antwort: nächstes Team.\n\nDie 6 großen, weiß umrandeten Felder sind die Kategorie-Hauptfelder:\nnur sie bringen eine Wissensecke.\nEin lila Feld mit weißem Punkt = Nochmal: sofort erneut würfeln.\nDie Mitte ohne alle 6 Ecken = Frage aus einer Kategorie nach Wahl.\nDie Mitte mit allen 6 Ecken = Finale: Das nächste Team wählt die Kategorie,\nund eine richtige Antwort gewinnt das Spiel.",  // "Réunissez les 6 parts de camembert, puis rejoignez le centre pour la question finale.\n\nLancez le dé avec le bouton, ou secouez la tablette.\nTouchez ensuite l'une des cases surlignées : vous choisissez votre direction,\nmais jamais de demi-tour en cours de déplacement.\n\nBonne réponse : vous rejouez.   Mauvaise réponse : au suivant.\n\nLes 6 grandes cases cerclées de blanc sont les QG de catégorie :\nelles seules rapportent une part de camembert.\nUne case violette à point blanc = Rejouer, relancez immédiatement le dé.\nLe centre sans les 6 parts = question de la catégorie de votre choix.\nLe centre avec les 6 parts = finale : l'équipe suivante choisit la catégorie,\net une bonne réponse remporte la partie."
     "Wecker",  // "Réveil"
     "Wecker an",  // "Réveil actif"
+    "Bildschirm wecken",  // "Réveil de l'écran"
     "Wecker aus",  // "Réveil éteint"
     "Aufwecken",  // "Réveiller"
     "SCHÜTTELN = WÜRFELN",  // "SECOUSSE = LANCER LE DÉ"
@@ -5973,6 +5985,7 @@ static const char* const kI18n_nl[] = {
     "Kalibreer plat VOOR je speelt: de nudge meet vanaf deze referentie,\nniet vanaf de absolute helling. Leg de tablet plat en tik.",  // "Calibre à plat AVANT de jouer : le nudge mesure l'écart avec cette référence,\npas l'inclinaison absolue. Poser la tablette, puis appuyer."
     "Plat kalibreren",  // "Calibrer à plat"
     "Kalm",  // "Calme"
+    "Camera",  // "Caméra"
     "Camera's",  // "Caméras"
     "Capsule",  // "Capsule"
     "Sensor",  // "Capteur"
@@ -6000,9 +6013,9 @@ static const char* const kI18n_nl[] = {
     "Laden...",  // "Chargement..."
     "Laden",  // "Charges"
     "Warm",  // "Chaud"
-    "Kies de sensoren in Home Assistant: lijsten „Tab5 · serveur IA · AI server”.",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA »."
-    "Kies je sensoren in Home Assistant: „Tab5 · capteurs suivis · tracked sensors”.",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis »."
-    "Kies je spelers in Home Assistant: „Tab5 · lecteurs de musique · music players”.",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique »."
+    "Kies de sensoren in Home Assistant: lijsten „Tab5 · AI server”.",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server »."
+    "Kies je sensoren in Home Assistant: „Tab5 · tracked sensors”.",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors »."
+    "Kies je spelers in Home Assistant: „Tab5 · music players”.",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players »."
     "Kies ze in de blueprint, sectie „Énergie : voitures · Energy: cars”.",  // "Choisissez-les dans le blueprint, section « Énergie : voitures »."
     "Kies modus, kleur, niveau en klok",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Zuivere val. Kom even op adem.",  // "Chute nette. Reprends ton souffle."
@@ -6075,7 +6088,7 @@ static const char* const kI18n_nl[] = {
     "MOEILIJKHEID",  // "DIFFICULTÉ"
     "Internationaal dammen — vliegende dammen",  // "Dames internationales — dames volantes"
     "Dambord",  // "Damier"
-    "In Home Assistant: Instellingen > Apparaten en diensten > Entiteiten, zoek „Tab5 · réfrigérateurs · fridges” of „Tab5 · congélateurs · freezers”.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "In Home Assistant: Instellingen > Apparaten en diensten > Entiteiten, zoek „Tab5 · fridges” of „Tab5 · freezers”.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers »."
     "Normaal voor {de_mois}",  // "Dans la normale {de_mois}"
     "Van %s tot %s%s",  // "De %s à %s%s"
     "Buiten, verwacht",  // "Dehors, prévu"
@@ -6119,6 +6132,7 @@ static const char* const kI18n_nl[] = {
     "Uit — kantelen wordt genegeerd",  // "Désactivés — l'inclinaison est ignorée"
     "Details",  // "Détails"
     "BMI270-detectie",  // "Détection BMI270"
+    "Bewegingsdetectie",  // "Détection de mouvement"
     "Gedetecteerd",  // "Détecté"
     "Ontgrendeld",  // "Déverrouillées"
     "STATISTIEKEN WISSEN",  // "EFFACER LES STATISTIQUES"
@@ -6680,6 +6694,7 @@ static const char* const kI18n_nl[] = {
     "Verzamel alle 6 partjes en ga dan naar het midden voor de slotvraag.\n\nGooi de dobbelsteen met de knop, of schud de tablet.\nTik dan op een van de gemarkeerde vakken: je kiest zelf je richting,\nmaar tijdens een zet mag je nooit omkeren.\n\nGoed antwoord: je gooit opnieuw.   Fout antwoord: volgende team.\n\nDe 6 grote wit omrande vakken zijn de hoofdvakken per categorie:\nalleen die leveren een partje op.\nEen paars vak met witte stip = Nog eens, gooi meteen opnieuw.\nHet midden zonder de 6 partjes = vraag uit een categorie naar keuze.\nHet midden met alle 6 partjes = finale: het volgende team kiest de categorie,\nen een goed antwoord wint het spel.",  // "Réunissez les 6 parts de camembert, puis rejoignez le centre pour la question finale.\n\nLancez le dé avec le bouton, ou secouez la tablette.\nTouchez ensuite l'une des cases surlignées : vous choisissez votre direction,\nmais jamais de demi-tour en cours de déplacement.\n\nBonne réponse : vous rejouez.   Mauvaise réponse : au suivant.\n\nLes 6 grandes cases cerclées de blanc sont les QG de catégorie :\nelles seules rapportent une part de camembert.\nUne case violette à point blanc = Rejouer, relancez immédiatement le dé.\nLe centre sans les 6 parts = question de la catégorie de votre choix.\nLe centre avec les 6 parts = finale : l'équipe suivante choisit la catégorie,\net une bonne réponse remporte la partie."
     "Wekker",  // "Réveil"
     "Wekker aan",  // "Réveil actif"
+    "Scherm wekken",  // "Réveil de l'écran"
     "Wekker uit",  // "Réveil éteint"
     "Wekken",  // "Réveiller"
     "SCHUDDEN = DOBBELEN",  // "SECOUSSE = LANCER LE DÉ"
@@ -7391,6 +7406,7 @@ static const char* const kI18n_es[] = {
     "Calibra en plano ANTES de jugar: el nudge se mide desde esta referencia,\nno desde la inclinación absoluta. Apoya la tableta y toca.",  // "Calibre à plat AVANT de jouer : le nudge mesure l'écart avec cette référence,\npas l'inclinaison absolue. Poser la tablette, puis appuyer."
     "Calibrar en plano",  // "Calibrer à plat"
     "Calma",  // "Calme"
+    "Cámara",  // "Caméra"
     "Cámaras",  // "Caméras"
     "Cápsula",  // "Capsule"
     "Sensor",  // "Capteur"
@@ -7418,9 +7434,9 @@ static const char* const kI18n_es[] = {
     "Cargando...",  // "Chargement..."
     "Cargas",  // "Charges"
     "Cálido",  // "Chaud"
-    "Elige sus sensores en Home Assistant: listas «Tab5 · serveur IA · AI server».",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA »."
-    "Elige tus sensores en Home Assistant: «Tab5 · capteurs suivis · tracked sensors».",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis »."
-    "Elige tus reproductores en Home Assistant: «Tab5 · lecteurs de musique · music players».",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique »."
+    "Elige sus sensores en Home Assistant: listas «Tab5 · AI server».",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server »."
+    "Elige tus sensores en Home Assistant: «Tab5 · tracked sensors».",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors »."
+    "Elige tus reproductores en Home Assistant: «Tab5 · music players».",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players »."
     "Elígelos en el blueprint, sección «Énergie : voitures · Energy: cars».",  // "Choisissez-les dans le blueprint, section « Énergie : voitures »."
     "Elige modo, color, nivel y reloj",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Caída limpia. Recupera el aliento.",  // "Chute nette. Reprends ton souffle."
@@ -7493,7 +7509,7 @@ static const char* const kI18n_es[] = {
     "DIFICULTAD",  // "DIFFICULTÉ"
     "Damas internacionales — damas voladoras",  // "Dames internationales — dames volantes"
     "Damero",  // "Damier"
-    "En Home Assistant: Configuración > Dispositivos y servicios > Entidades, busca «Tab5 · réfrigérateurs · fridges» o «Tab5 · congélateurs · freezers».",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "En Home Assistant: Configuración > Dispositivos y servicios > Entidades, busca «Tab5 · fridges» o «Tab5 · freezers».",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers »."
     "Dentro de lo normal en {de_mois}",  // "Dans la normale {de_mois}"
     "De %s a %s%s",  // "De %s à %s%s"
     "Fuera, prevista",  // "Dehors, prévu"
@@ -7537,6 +7553,7 @@ static const char* const kI18n_es[] = {
     "Desactivados — se ignora la inclinación",  // "Désactivés — l'inclinaison est ignorée"
     "Detalles",  // "Détails"
     "Detección BMI270",  // "Détection BMI270"
+    "Detección de movimiento",  // "Détection de mouvement"
     "Detectado",  // "Détecté"
     "Desbloqueadas",  // "Déverrouillées"
     "BORRAR ESTADÍSTICAS",  // "EFFACER LES STATISTIQUES"
@@ -8098,6 +8115,7 @@ static const char* const kI18n_es[] = {
     "Reúne los 6 quesitos y luego ve al centro para la pregunta final.\n\nTira el dado con el botón o sacude la tableta.\nDespués toca una de las casillas resaltadas: tú eliges la dirección,\npero nunca puedes dar media vuelta durante el movimiento.\n\nAcierto: vuelves a tirar.   Fallo: turno del siguiente.\n\nLas 6 casillas grandes con borde blanco son las sedes de categoría:\nsolo ellas dan un quesito.\nCasilla violeta con punto blanco = Otra tirada: tira el dado de nuevo.\nEl centro sin los 6 quesitos = pregunta de la categoría que elijas.\nEl centro con los 6 quesitos = final: el equipo siguiente elige la categoría,\ny una respuesta correcta gana la partida.",  // "Réunissez les 6 parts de camembert, puis rejoignez le centre pour la question finale.\n\nLancez le dé avec le bouton, ou secouez la tablette.\nTouchez ensuite l'une des cases surlignées : vous choisissez votre direction,\nmais jamais de demi-tour en cours de déplacement.\n\nBonne réponse : vous rejouez.   Mauvaise réponse : au suivant.\n\nLes 6 grandes cases cerclées de blanc sont les QG de catégorie :\nelles seules rapportent une part de camembert.\nUne case violette à point blanc = Rejouer, relancez immédiatement le dé.\nLe centre sans les 6 parts = question de la catégorie de votre choix.\nLe centre avec les 6 parts = finale : l'équipe suivante choisit la catégorie,\net une bonne réponse remporte la partie."
     "Alarma",  // "Réveil"
     "Alarma activa",  // "Réveil actif"
+    "Encender la pantalla",  // "Réveil de l'écran"
     "Alarma apagada",  // "Réveil éteint"
     "Despertar",  // "Réveiller"
     "SACUDIR = TIRAR EL DADO",  // "SECOUSSE = LANCER LE DÉ"
@@ -8809,6 +8827,7 @@ static const char* const kI18n_it[] = {
     "Calibra in piano PRIMA di giocare: il nudge si misura da questo riferimento,\nnon dall'inclinazione assoluta. Appoggia il tablet, poi tocca.",  // "Calibre à plat AVANT de jouer : le nudge mesure l'écart avec cette référence,\npas l'inclinaison absolue. Poser la tablette, puis appuyer."
     "Calibra in piano",  // "Calibrer à plat"
     "Calma",  // "Calme"
+    "Telecamera",  // "Caméra"
     "Telecamere",  // "Caméras"
     "Capsula",  // "Capsule"
     "Sensore",  // "Capteur"
@@ -8836,9 +8855,9 @@ static const char* const kI18n_it[] = {
     "Caricamento...",  // "Chargement..."
     "Ricariche",  // "Charges"
     "Caldo",  // "Chaud"
-    "Scegli i suoi sensori in Home Assistant: liste «Tab5 · serveur IA · AI server».",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA »."
-    "Scegli i tuoi sensori in Home Assistant: «Tab5 · capteurs suivis · tracked sensors».",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis »."
-    "Scegli i tuoi lettori in Home Assistant: «Tab5 · lecteurs de musique · music players».",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique »."
+    "Scegli i suoi sensori in Home Assistant: liste «Tab5 · AI server».",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server »."
+    "Scegli i tuoi sensori in Home Assistant: «Tab5 · tracked sensors».",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors »."
+    "Scegli i tuoi lettori in Home Assistant: «Tab5 · music players».",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players »."
     "Scegli le auto nel blueprint, sezione «Énergie : voitures · Energy: cars».",  // "Choisissez-les dans le blueprint, section « Énergie : voitures »."
     "Scegli modalità, colore, livello e orologio",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Caduta netta. Riprendi fiato.",  // "Chute nette. Reprends ton souffle."
@@ -8911,7 +8930,7 @@ static const char* const kI18n_it[] = {
     "DIFFICOLTÀ",  // "DIFFICULTÉ"
     "Dama internazionale — dame volanti",  // "Dames internationales — dames volantes"
     "Scacchiera",  // "Damier"
-    "In Home Assistant: Impostazioni > Dispositivi e servizi > Entità, cerca «Tab5 · réfrigérateurs · fridges» o «Tab5 · congélateurs · freezers».",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "In Home Assistant: Impostazioni > Dispositivi e servizi > Entità, cerca «Tab5 · fridges» o «Tab5 · freezers».",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers »."
     "Nella norma di {de_mois}",  // "Dans la normale {de_mois}"
     "Dalle %s alle %s%s",  // "De %s à %s%s"
     "Fuori, prevista",  // "Dehors, prévu"
@@ -8955,6 +8974,7 @@ static const char* const kI18n_it[] = {
     "Disattivati — l'inclinazione è ignorata",  // "Désactivés — l'inclinaison est ignorée"
     "Dettagli",  // "Détails"
     "Rilevamento BMI270",  // "Détection BMI270"
+    "Rilevamento movimento",  // "Détection de mouvement"
     "Rilevato",  // "Détecté"
     "Sbloccate",  // "Déverrouillées"
     "CANCELLA LE STATISTICHE",  // "EFFACER LES STATISTIQUES"
@@ -9516,6 +9536,7 @@ static const char* const kI18n_it[] = {
     "Raccogli i 6 spicchi, poi raggiungi il centro per la domanda finale.\n\nTira il dado con il pulsante, o scuoti il tablet.\nPoi tocca una delle caselle evidenziate: scegli tu la direzione,\nma senza mai tornare indietro durante lo spostamento.\n\nRisposta esatta: tiri ancora.   Risposta sbagliata: passi la mano.\n\nLe 6 grandi caselle cerchiate di bianco sono le sedi di categoria:\nsolo loro fanno vincere uno spicchio.\nUna casella viola con un punto bianco = Tira ancora, ritira subito il dado.\nIl centro senza i 6 spicchi = domanda della categoria che preferisci.\nIl centro con i 6 spicchi = finale: la squadra successiva sceglie la categoria,\ne una risposta esatta vince la partita.",  // "Réunissez les 6 parts de camembert, puis rejoignez le centre pour la question finale.\n\nLancez le dé avec le bouton, ou secouez la tablette.\nTouchez ensuite l'une des cases surlignées : vous choisissez votre direction,\nmais jamais de demi-tour en cours de déplacement.\n\nBonne réponse : vous rejouez.   Mauvaise réponse : au suivant.\n\nLes 6 grandes cases cerclées de blanc sont les QG de catégorie :\nelles seules rapportent une part de camembert.\nUne case violette à point blanc = Rejouer, relancez immédiatement le dé.\nLe centre sans les 6 parts = question de la catégorie de votre choix.\nLe centre avec les 6 parts = finale : l'équipe suivante choisit la catégorie,\net une bonne réponse remporte la partie."
     "Sveglia",  // "Réveil"
     "Sveglia attiva",  // "Réveil actif"
+    "Riaccendi lo schermo",  // "Réveil de l'écran"
     "Sveglia spenta",  // "Réveil éteint"
     "Risveglia",  // "Réveiller"
     "SCOSSA = TIRA IL DADO",  // "SECOUSSE = LANCER LE DÉ"
@@ -10227,6 +10248,7 @@ static const char* const kI18n_tr[] = {
     "Oynamadan ÖNCE düz kalibre et: dürtme bu referanstan ölçülür,\nmutlak eğimden değil. Tableti yatır, sonra dokun.",  // "Calibre à plat AVANT de jouer : le nudge mesure l'écart avec cette référence,\npas l'inclinaison absolue. Poser la tablette, puis appuyer."
     "Düz kalibre et",  // "Calibrer à plat"
     "Sakin",  // "Calme"
+    "Kamera",  // "Caméra"
     "Kameralar",  // "Caméras"
     "Kapsül",  // "Capsule"
     "Sensör",  // "Capteur"
@@ -10254,9 +10276,9 @@ static const char* const kI18n_tr[] = {
     "Yükleniyor...",  // "Chargement..."
     "Şarjlar",  // "Charges"
     "Sıcak",  // "Chaud"
-    "Sensörlerini Home Assistant'ta seçin: “Tab5 · serveur IA · AI server” listeleri.",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA »."
-    "Sensörlerinizi Home Assistant'ta seçin: “Tab5 · capteurs suivis · tracked sensors”.",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis »."
-    "Oynatıcılarınızı Home Assistant'ta seçin: “Tab5 · lecteurs de musique · music players”.",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique »."
+    "Sensörlerini Home Assistant'ta seçin: “Tab5 · AI server” listeleri.",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server »."
+    "Sensörlerinizi Home Assistant'ta seçin: “Tab5 · tracked sensors”.",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors »."
+    "Oynatıcılarınızı Home Assistant'ta seçin: “Tab5 · music players”.",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players »."
     "Bunları blueprint'te “Énergie : voitures · Energy: cars” bölümünden seçin.",  // "Choisissez-les dans le blueprint, section « Énergie : voitures »."
     "Mod, renk, seviye ve saat seçimi",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Temiz bir düşüş. Nefes al.",  // "Chute nette. Reprends ton souffle."
@@ -10329,7 +10351,7 @@ static const char* const kI18n_tr[] = {
     "ZORLUK",  // "DIFFICULTÉ"
     "Uluslararası dama — uçan damalar",  // "Dames internationales — dames volantes"
     "Damalı",  // "Damier"
-    "Home Assistant'ta: Ayarlar > Cihazlar ve hizmetler > Varlıklar, “Tab5 · réfrigérateurs · fridges” veya “Tab5 · congélateurs · freezers” arayın.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "Home Assistant'ta: Ayarlar > Cihazlar ve hizmetler > Varlıklar, “Tab5 · fridges” veya “Tab5 · freezers” arayın.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers »."
     "{de_mois} normalinde",  // "Dans la normale {de_mois}"
     "%s – %s%s",  // "De %s à %s%s"
     "Dışarı, tahmin",  // "Dehors, prévu"
@@ -10373,6 +10395,7 @@ static const char* const kI18n_tr[] = {
     "Kapalı — eğim yok sayılır",  // "Désactivés — l'inclinaison est ignorée"
     "Ayrıntılar",  // "Détails"
     "BMI270 algılama",  // "Détection BMI270"
+    "Hareket algılama",  // "Détection de mouvement"
     "Algılandı",  // "Détecté"
     "Kilitsiz",  // "Déverrouillées"
     "İSTATİSTİKLERİ SİL",  // "EFFACER LES STATISTIQUES"
@@ -10934,6 +10957,7 @@ static const char* const kI18n_tr[] = {
     "6 dilimi topla, sonra final sorusu için merkeze ulaş.\n\nZarı düğmeyle at ya da tableti salla.\nSonra vurgulanan karelerden birine dokun: yönü sen seçersin,\nama hareket sırasında asla geri dönemezsin.\n\nDoğru yanıt: tekrar atarsın.   Yanlış yanıt: sıra sonrakinde.\n\nBeyaz halkalı 6 büyük kare kategori merkezleridir:\nyalnız bunlar dilim kazandırır.\nBeyaz noktalı mor kare = Tekrar at, zarı hemen yeniden at.\n6 dilim yokken merkez = istediğin kategoriden soru.\n6 dilimle merkez = final: sıradaki takım kategoriyi seçer,\nve doğru yanıt oyunu kazandırır.",  // "Réunissez les 6 parts de camembert, puis rejoignez le centre pour la question finale.\n\nLancez le dé avec le bouton, ou secouez la tablette.\nTouchez ensuite l'une des cases surlignées : vous choisissez votre direction,\nmais jamais de demi-tour en cours de déplacement.\n\nBonne réponse : vous rejouez.   Mauvaise réponse : au suivant.\n\nLes 6 grandes cases cerclées de blanc sont les QG de catégorie :\nelles seules rapportent une part de camembert.\nUne case violette à point blanc = Rejouer, relancez immédiatement le dé.\nLe centre sans les 6 parts = question de la catégorie de votre choix.\nLe centre avec les 6 parts = finale : l'équipe suivante choisit la catégorie,\net une bonne réponse remporte la partie."
     "Alarm",  // "Réveil"
     "Alarm açık",  // "Réveil actif"
+    "Ekranı uyandır",  // "Réveil de l'écran"
     "Alarm kapalı",  // "Réveil éteint"
     "Uyandır",  // "Réveiller"
     "SALLAMA = ZAR AT",  // "SECOUSSE = LANCER LE DÉ"

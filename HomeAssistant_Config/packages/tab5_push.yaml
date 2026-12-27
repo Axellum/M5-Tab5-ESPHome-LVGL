@@ -99,12 +99,12 @@ automation:
     # jusqu'à 10 s). En single, un esphome.tab5_connected arrivé pendant ce temps était
     # abandonné (« Already running »), alors que la météo actuelle, les probabilités et
     # le volet ne partent QU'à la (re)connexion : ils restaient ceux d'avant la coupure.
-    # En file, il repart juste après. max 3 : la reconnexion, le passage des 10 min et
-    # un changement d'agenda tiennent ; au-delà, rien de neuf à pousser (chaque passage
-    # relit l'état courant), abandon sans avertissement.
+    # En file, il repart juste après. max 10 (3 jusqu'au 27/12/2026) : au démarrage de HA,
+    # l'agenda et la source météo qui se chargent peuvent prendre les trois places ; la
+    # connexion d'un écran était alors abandonnée sans un mot : pour lui, ni météo
+    # actuelle ni volet jusqu'à leur prochain changement. Au-delà de 10, l'abandon s'écrit dans le journal de HA.
     mode: queued
-    max: 3
-    max_exceeded: silent
+    max: 10
     id: tab5_ha_hmi_updater
     description: >-
       Poussée complète du Tab5. Prévisions jours/heures et pluie à chaque passage ;
@@ -425,7 +425,22 @@ automation:
                         {% endfor %}
                         {% set fcasts = agg.l %}
                       {% else %}
-                        {% set fcasts = brut %}
+                        {# Rangées par date locale, comme ci-dessus : après minuit, la liste du
+                           fournisseur commence encore à hier ; d'autres commencent à demain.
+                           Un jour absent de la liste reste vide (« -- »). Météo-France date ses jours
+                           à minuit UTC : sa date est alors celle du texte, l'heure locale la
+                           ramènerait à la veille aux Antilles. #}
+                        {% set par_date = namespace(l=[]) %}
+                        {% for j in range(15) %}
+                          {% set d = (now() + timedelta(days=j)).strftime('%Y-%m-%d') %}
+                          {% set jn = namespace(e={}) %}
+                          {% for e in brut %}
+                            {% set dt = (e.get('datetime') or '') | as_datetime %}
+                            {% if not jn.e and dt is not none and (dt if dt.strftime('%H%M%S%f%z') == '000000000000+0000' else dt | as_local).strftime('%Y-%m-%d') == d %}{% set jn.e = e %}{% endif %}
+                          {% endfor %}
+                          {% set par_date.l = par_date.l + [jn.e] %}
+                        {% endfor %}
+                        {% set fcasts = par_date.l %}
                       {% endif %}
                       {% set days_names = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"] %}
                       {% set ns = namespace(result="") %}
@@ -445,9 +460,9 @@ automation:
                            UndefinedError AVANT le | float(0) — payload jamais rendu, action sautée
                            en silence par continue_on_error, icônes figées. #}
                         {% set condition = fcasts[i].get('condition') | default('unknown', true) if i < fcasts|length else 'unknown' %}
-                        {% set tmin = fcasts[i].get('templow') | float(0) if i < fcasts|length else 0 %}
-                        {% set tmax = fcasts[i].get('temperature') | float(0) if i < fcasts|length else 0 %}
-                        {% set est_passe = 'false' if i < fcasts|length else 'true' %}
+                        {% set tmin = fcasts[i].get('templow') | float('') if i < fcasts|length and fcasts[i] else 0 %}
+                        {% set tmax = fcasts[i].get('temperature') | float('') if i < fcasts|length and fcasts[i] else 0 %}
+                        {% set est_passe = 'false' if i < fcasts|length and fcasts[i] else 'true' %}
                         {% set est_dimanche = target_dt.strftime('%w') == '0' %}
                         {% set est_repos = target_date not in jours_travail %}
                         {% set ns.result = ns.result ~ i ~ "|" ~ nom_jour ~ "|" ~ condition ~ "|" ~ tmin ~ "|" ~ tmax ~ "|" ~ ("1" if est_repos else "0") ~ "|" ~ ("1" if est_dimanche else "0") ~ "|" ~ ("1" if est_passe == 'true' else "0") ~ "|" ~ jours_travail.get(target_date, '') ~ ";" %}
@@ -538,7 +553,7 @@ automation:
                                 {# .get() : au-delà de ~48 h Météo-France n'envoie plus
                                    `precipitation` (constaté le 25/09/2026) — cf. prévisions jours. #}
                                 {% set condition = fcasts[i].get('condition') | default('unknown', true) %}
-                                {% set temp = fcasts[i].get('temperature') | float(0) %}
+                                {% set temp = fcasts[i].get('temperature') | float('') %}
                                 {% set pluvio = fcasts[i].get('precipitation') | float(0) %}
                                 {% set de_jour = fcasts[i].get('is_daytime') %}
                                 {% if de_jour is not boolean %}
@@ -557,7 +572,7 @@ automation:
                               {% else %}
                                 {% set heure_texte = '00:00' %}
                                 {% set condition = 'unknown' %}
-                                {% set temp = 0 %}
+                                {% set temp = '' %}
                                 {% set pluvio = 0 %}
                               {% endif %}
                               {% set ns.result = ns.result ~ i ~ "|" ~ heure_texte ~ "|" ~ condition ~ "|" ~ temp ~ "|" ~ pluvio ~ ";" %}
@@ -762,10 +777,13 @@ automation:
                     - condition: template
                       value_template: "{{ not is_state(reveil, 'on') }}"
                   sequence:
-                    - action: light.turn_off
-                      continue_on_error: true
+                    # Script parallèle : si la caméra de la tablette voit bouger, il attend.
+                    - action: script.turn_on
                       target:
-                        entity_id: "{{ ecran }}"
+                        entity_id: script.tab5_ecran_depart
+                      data:
+                        variables:
+                          appareil: "{{ repeat.item }}"
 
 
   - id: tab5_theme_jour_nuit
@@ -919,6 +937,32 @@ script:
       - variables:
           ecran: "{% from 'tab5_tablette.jinja' import tab5_entite %}{{ tab5_entite(appareil, 'ecran') }}"
           reveil: "{% from 'tab5_tablette.jinja' import tab5_entite %}{{ tab5_entite(appareil, 'reveil_en_cours') }}"
+      - condition: template
+        value_template: "{{ ecran != '' and is_state(ecran, 'on') and not is_state(reveil, 'on') }}"
+      - action: light.turn_off
+        continue_on_error: true
+        target:
+          entity_id: "{{ ecran }}"
+
+  # Téléphone parti (lancé par la même automatisation) : l'écran s'éteint tout de suite, ou,
+  # si la caméra de la tablette voit bouger (elle le rallumerait), dès qu'elle ne voit plus
+  # rien. Le départ n'arrive qu'une fois : sans cette attente, l'écran resterait allumé. Le
+  # retour du téléphone annule.
+  tab5_ecran_depart:
+    alias: "Tab5 — screen off when the phone leaves"
+    mode: parallel
+    max: 10
+    fields:
+      appareil:
+        description: "device_id de l'écran"
+    sequence:
+      - variables:
+          ecran: "{% from 'tab5_tablette.jinja' import tab5_entite %}{{ tab5_entite(appareil, 'ecran') }}"
+          reveil: "{% from 'tab5_tablette.jinja' import tab5_entite %}{{ tab5_entite(appareil, 'reveil_en_cours') }}"
+      # Tablette hors ligne : on attend son retour (« plus de mouvement » n'y veut rien dire).
+      - wait_template: "{% from 'tab5_tablette.jinja' import tab5_voit_bouger %}{{ (has_value(ecran) and tab5_voit_bouger(appareil) != 'oui') or is_state('sensor.tab5_telephone_suivi', 'home') }}"
+      - condition: template
+        value_template: "{{ not is_state('sensor.tab5_telephone_suivi', 'home') }}"
       - condition: template
         value_template: "{{ ecran != '' and is_state(ecran, 'on') and not is_state(reveil, 'on') }}"
       - action: light.turn_off

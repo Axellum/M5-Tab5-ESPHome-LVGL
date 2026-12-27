@@ -336,7 +336,8 @@ obj:
                     on_short_click:
                       - lambda: |-
                           lv_obj_set_hidden(id(overlay_confirm_ha), true);
-                          if (id(lbl_sys_ha_val) != nullptr) {
+                          // Sans Home Assistant, l'événement ci-dessous est perdu : l'état reste.
+                          if (id(lbl_sys_ha_val) != nullptr && !ha_injoignable()) {
                             lv_label_set_text(id(lbl_sys_ha_val), tr("Redémarrage..."));
                             lv_obj_set_style_text_color(id(lbl_sys_ha_val), lv_color_hex(UIColor.WARNING), LV_PART_MAIN);
                           }

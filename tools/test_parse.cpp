@@ -120,7 +120,13 @@ static void test_previsions_heures() {
     vider(h);
     ign = previsions_heures_lire("6|a|b|abc|", h);
     expect(h[6].heure_texte == "a" && h[6].temp == 0.0f && h[6].pluvio == 0.0f && ign == 0,
-           "heures [figé] : nombre illisible ou vide = 0 (atof ; HA envoie 0 pour une valeur absente)");
+           "heures [figé] : nombre illisible, ou pluie vide = 0 (atof ; HA envoie 0 pour une pluie absente)");
+
+    // Température absente (27/12/2026) : inconnue, pas 0.
+    vider(h);
+    ign = previsions_heures_lire("6|14:00|cloudy||0.4", h);
+    expect(std::isnan(h[6].temp) && h[6].pluvio == 0.4f && h[6].condition == "cloudy" && ign == 0,
+           "heures : température vide = inconnue, le reste du créneau gardé");
 
     // Nombres non finis ou hors des bornes plausibles : enregistrement ignoré, le créneau
     // garde sa valeur d'avant (pas de « nan° » ni d'infini à l'écran).
@@ -220,6 +226,67 @@ static void test_previsions_jours() {
     expect(d[0].nom_jour.empty() && d[2].nom_jour.empty() && ancre == -7 && ign == 3,
            "jours [corrigé] : index illisible ignoré (plus le jour 0), jour 0 refusé sans toucher l'ancre, "
            "température au-delà de 150 refusée");
+
+    vider(d);
+    ign = previsions_jours_lire("0|Auj|sunny||2|0|0|0|;1|Lun|sunny|-3||0|0|0|", d, ancre);
+    expect(std::isnan(d[0].tmin) && d[0].tmax == 2.0f && d[1].tmin == -3.0f && std::isnan(d[1].tmax) && ign == 0,
+           "jours : mini ou maxi vide = inconnue, l'autre gardée");
+}
+
+static void test_temperatures_ecrites() {
+    const auto ecrit = [](float t) {
+        char b[8];
+        prevision_degres(b, sizeof(b), t);
+        return std::string(b);
+    };
+    expect(ecrit(-0.3f) == "0" && ecrit(-0.5f) == "-1" && ecrit(0.4f) == "0" && ecrit(-12.6f) == "-13" &&
+               ecrit(150.0f) == "150",
+           "température écrite : entier le plus proche, jamais « -0 »");
+    expect(ecrit(NAN) == "--", "température écrite : inconnue = « -- »");
+
+    HourForecastData h[15];
+    float t[15];
+    vider(h);
+    for (int k = 0; k < 6; k++) h[k].temp = NAN;
+    expect(temperatures_courbe(h, 6, t) == 0 && t[0] == 0.0f && t[5] == 0.0f, "courbe : rien de connu");
+    h[1].temp = 10.0f;
+    h[4].temp = 16.0f;
+    expect(temperatures_courbe(h, 6, t) == 2 && t[0] == 10.0f && t[1] == 10.0f && t[2] == 12.0f && t[3] == 14.0f &&
+               t[4] == 16.0f && t[5] == 16.0f,
+           "courbe : une heure inconnue entre ses voisines, la plus proche en bout");
+    expect(std::isnan(h[2].temp), "courbe : les données restent inconnues");
+}
+
+static void test_date_capteur() {
+    setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+    tzset();
+    g_now = 1798390000;  // 27 décembre 2026
+    const auto ecrit = [](const char* iso) {
+        char b[40] = "intact";
+        const bool lu = date_ha_ecrire(b, sizeof(b), iso);
+        return (lu ? std::string() : std::string("non:")) + b;
+    };
+    expect(ecrit("2026-12-28T05:30:00+00:00") ==
+               "28 D\xC3\xA9"
+               "c, 6 h 30",
+           "date : UTC ramenée à l'heure locale");
+    expect(ecrit("2026-12-28T23:30:00.123456Z") ==
+               "29 D\xC3\xA9"
+               "c, 0 h 30",
+           "date : fractions, Z, jour suivant");
+    expect(ecrit("2026-07-01T10:05:00-04:00") == "1 Juil, 16 h 05", "date : décalage négatif, heure d'été");
+    expect(ecrit("2026-12-28 06:30:00") ==
+               "28 D\xC3\xA9"
+               "c, 6 h 30",
+           "date : sans fuseau, déjà locale");
+    expect(ecrit("2026-12-28") ==
+               "28 D\xC3\xA9"
+               "c",
+           "date : jour seul");
+    expect(ecrit("2031-05-01T10:00:00+00:00") == "1 Mai 2031", "date : lointaine, l'année");
+    for (const char* t : {"", "En charge", "2026", "2026-13-01", "2026-02-30", "2026-12-28 au soir", "2026-12-28T06:3",
+                          "2026-12-28T25:00:00", "2026-12-28T06:30:00+0", "+026-12-28", "12-28-2026"})
+        expect(ecrit(t) == "non:intact", "date : un autre texte reste tel quel");
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -1286,11 +1353,9 @@ static void test_musique_refs() {
            "ref : rang d'une source");
     expect(std::strcmp(musique_vue_code(MusiqueVue::ARTISTES), "art") == 0 &&
                musique_vue_lire(ch("rec")) == MusiqueVue::RECENTS && musique_vue_lire(ch("")) == MusiqueVue::INCONNUE &&
-               musique_vue_categorie(MusiqueVue::FAVORIS) && musique_vue_categorie(MusiqueVue::RECENTS) &&
-               !musique_vue_categorie(MusiqueVue::DETAIL) && !musique_vue_categorie(MusiqueVue::INCONNUE) &&
                musique_vue_lire(ch("plf")) == MusiqueVue::PLAYLISTS_FAVORITES &&
                std::strcmp(musique_vue_code(MusiqueVue::PLAYLISTS_FAVORITES), "plf") == 0 &&
-               !musique_vue_categorie(MusiqueVue::PLAYLISTS_FAVORITES) && musique_vue_lire(ch("err")) == MusiqueVue::ERREUR,
+               musique_vue_lire(ch("err")) == MusiqueVue::ERREUR,
            "vues : codes de l'événement");
 }
 
@@ -1885,16 +1950,6 @@ static void test_energie_bilan() {
     energie_bilan_lire(ch("|1"), 24, b);
     c = energie_bilan_creneau(2.0f, b, 0);
     expect(proche(c.autoconsomme, 1.0f) && std::isnan(c.consomme), "bilan : sans compteur d'achat, consommé inconnu");
-
-    const float prod[3] = {3.0f, 3.0f, NAN};
-    energie_bilan_lire(ch("€|1;5;|2;0;1|0.5;;"), 24, b);
-    EnergieBilanTotaux t = energie_bilan_totaux(prod, 3, b);
-    expect(proche(t.produit, 6.0f) && proche(t.autoconsomme, 2.0f) && proche(t.vendu, 6.0f) &&
-               proche(t.achete, 3.0f) && proche(t.consomme, 5.0f) && proche(t.gain, 0.5f) &&
-               proche(t.taux, 2.0f / 6.0f),
-           "bilan : totaux et taux d'autoconsommation");
-    t = energie_bilan_totaux(nullptr, 3, b);
-    expect(std::isnan(t.produit) && std::isnan(t.taux) && proche(t.achete, 3.0f), "bilan : sans production, pas de taux");
 
     // ADR-0062 : prod, conso, estime ajoutés en fin.
     expect(energie_bilan_lire(ch("|0;2|1;0||3;4|2;5|1"), 31, b) && b.prod_choisie && b.conso_choisie && b.estime &&
@@ -2808,6 +2863,8 @@ int main() {
 
     test_previsions_heures();
     test_previsions_jours();
+    test_temperatures_ecrites();
+    test_date_capteur();
     test_vigilance();
     test_alertes_ha();
     test_alerte_texte();

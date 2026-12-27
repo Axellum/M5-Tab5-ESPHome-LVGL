@@ -1,0 +1,71 @@
+# ============================================================================
+# [AI-CONTEXT]
+# @file tab5-camera-reglages.yaml
+# @role Les trois interrupteurs de la caméra interne réglables sur la tablette (Réglages,
+#       page Écran) et dans Home Assistant (26/12/2026) :
+#         - « Tab5 Caméra » : interrupteur général, COUPÉ par défaut, gardé au redémarrage ;
+#         - « Tab5 Caméra Détection mouvement » : coupée par défaut ;
+#         - « Tab5 Caméra Réveil écran » : un mouvement rallume l'écran.
+#       Une seule entité par réglage : l'écran et HA écrivent la même, et chaque changement
+#       repeint le popup (tab5_reglages_sync_ui). Rien à synchroniser.
+# @architecture_constraint Chargé par tab5-camera-interne.yaml (la tablette) et par
+#       Tab5/rendu/bouchons-camera.yaml (rendu hors tablette), jamais sans la caméra : les
+#       widgets sont dans reglages_rallumer-camera.yaml. Le script tab5_camera_appliquer, qui
+#       arrête ou relance le capteur, est fourni par le paquet qui charge celui-ci.
+# ============================================================================
+switch:
+  - platform: template
+    id: tab5_camera_active
+    name: "Tab5 Caméra"
+    icon: mdi:cctv
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      - script.execute: tab5_camera_appliquer
+      - script.execute: tab5_reglages_sync_ui
+
+  - platform: template
+    id: tab5_camera_mouvement_actif
+    name: "Tab5 Caméra Détection mouvement"
+    icon: mdi:motion-sensor
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      - script.execute: tab5_reglages_sync_ui
+
+  - platform: template
+    id: tab5_camera_reveil_ecran
+    name: "Tab5 Caméra Réveil écran"
+    icon: mdi:monitor-eye
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state:
+      - script.execute: tab5_reglages_sync_ui
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            g_reglages_ui.camera_poser = [](ReglagesUI& u) {
+              u.camera[0] = id(reglages_camera_oui);
+              u.camera[1] = id(reglages_camera_non);
+              u.camera_mouvement[0] = id(reglages_camera_mouvement_oui);
+              u.camera_mouvement[1] = id(reglages_camera_mouvement_non);
+              u.camera_reveil[0] = id(reglages_camera_reveil_oui);
+              u.camera_reveil[1] = id(reglages_camera_reveil_non);
+            };
+            g_reglages_ui.camera_lire = [](ReglagesEtat& e) {
+              e.camera = id(tab5_camera_active).state;
+              e.camera_mouvement = id(tab5_camera_mouvement_actif).state;
+              e.camera_reveil = id(tab5_camera_reveil_ecran).state;
+            };
+            g_reglages_ui.camera_choisir = [](int reglage, bool oui) {
+              auto poser = [oui](esphome::switch_::Switch* s) { if (oui) s->turn_on(); else s->turn_off(); };
+              if (reglage == REGLAGE_CAMERA) poser(id(tab5_camera_active));
+              else if (reglage == REGLAGE_CAMERA_MOUVEMENT) poser(id(tab5_camera_mouvement_actif));
+              else if (reglage == REGLAGE_CAMERA_REVEIL) poser(id(tab5_camera_reveil_ecran));
+            };
