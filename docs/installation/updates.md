@@ -6,6 +6,10 @@
 
 **In this order: the Home Assistant files first, then the firmware**, unless the notes say the contract is « compatible both ways »: then neither needs the other. Each release says what it asks of you, by way of installing, in its notes ([releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases); [what a release asks of you](#what-a-release-asks-of-you)).
 
+## Home Assistant first
+
+From the release that follows 3.12.1 (built with ESPHome 2026.12), the firmware needs **Home Assistant 2026.9.0 or newer**. If your tablet runs an older firmware, update Home Assistant **before** the tablet. With an older Home Assistant, every entity of the updated tablet looks new at the first connection: Home Assistant removes and recreates them, and the helpers built on them (statistics, trend, template helpers made in the interface) delete themselves ([ESPHome's announcement](https://esphome.io/blog/2026/12/16/esphome-2026-12/)). In the right order, nothing to do: the tablet keeps its settings.
+
 ## The firmware, from Home Assistant
 
 A tablet installed from the [install page](flash.md) gets its updates from Home Assistant: its « Firmware » entity reads the published manifest every 6 hours, and *Install* downloads the image, which the tablet checks against the project key ([ADR-0022](../decisions/0022-published-firmware-pages-channels.md)). Not willing to wait: run the action `homeassistant.update_entity` on that entity.
@@ -102,6 +106,10 @@ Then `secrets.yaml` can go (keep the old key only if you may flash 2.x again), a
 ---
 
 **Dans cet ordre : les fichiers Home Assistant d'abord, puis le firmware**, sauf si les notes disent que le contrat est « compatible dans les deux sens » : l'un n'a alors pas besoin de l'autre. Chaque release dit ce qu'elle vous demande, selon votre façon d'installer, dans ses notes ([releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases) ; [ce qu'une release vous demande](#ce-quune-release-vous-demande)).
+
+## Home Assistant d'abord
+
+À partir de la release qui suit la 3.12.1 (compilée avec ESPHome 2026.12), le firmware demande **Home Assistant 2026.9.0 ou plus récent**. Si votre tablette a un firmware plus ancien, mettez Home Assistant à jour **avant** elle. Avec un Home Assistant plus ancien, chaque entité de la tablette mise à jour lui semble neuve à la première connexion : il les supprime et les recrée, et les aides construites dessus (statistiques, tendance, modèles créés dans l'interface) se suppriment toutes seules ([l'annonce d'ESPHome](https://esphome.io/blog/2026/12/16/esphome-2026-12/), en anglais). Dans le bon ordre, rien à faire : la tablette garde ses réglages.
 
 ## Le firmware, depuis Home Assistant
 
