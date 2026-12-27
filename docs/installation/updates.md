@@ -6,6 +6,8 @@
 
 **In this order: the Home Assistant files first, then the firmware**, unless the notes say the contract is « compatible both ways »: then neither needs the other. Each release says what it asks of you, by way of installing, in its notes ([releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases); [what a release asks of you](#what-a-release-asks-of-you)).
 
+**An update went wrong?** [Going back to the previous version](going-back.md), Home Assistant files and firmware.
+
 ## Home Assistant first
 
 From the release that follows 3.12.1 (built with ESPHome 2026.12), the firmware needs **Home Assistant 2026.9.0 or newer**. If your tablet runs an older firmware, update Home Assistant **before** the tablet. With an older Home Assistant, every entity of the updated tablet looks new at the first connection: Home Assistant removes and recreates them, and the helpers built on them (statistics, trend, template helpers made in the interface) delete themselves ([ESPHome's announcement](https://esphome.io/blog/2026/12/16/esphome-2026-12/)). In the right order, nothing to do: the tablet keeps its settings.
@@ -106,6 +108,8 @@ Then `secrets.yaml` can go (keep the old key only if you may flash 2.x again), a
 ---
 
 **Dans cet ordre : les fichiers Home Assistant d'abord, puis le firmware**, sauf si les notes disent que le contrat est « compatible dans les deux sens » : l'un n'a alors pas besoin de l'autre. Chaque release dit ce qu'elle vous demande, selon votre façon d'installer, dans ses notes ([releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases) ; [ce qu'une release vous demande](#ce-quune-release-vous-demande)).
+
+**Une mise à jour s'est mal passée ?** [Revenir à la version précédente](going-back.md#version-française), fichiers Home Assistant et firmware.
 
 ## Home Assistant d'abord
 
