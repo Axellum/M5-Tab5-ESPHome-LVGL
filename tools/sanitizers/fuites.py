@@ -65,7 +65,7 @@ SEUIL_BLOCS = 1.0
 SEUIL_OCTETS = 256.0
 # Une image de caméra en fait 259 200 au moins ; les objets de la fenêtre, quelques milliers.
 IMAGES_RENDUES = 100_000
-TEMOIN = 2000            # une allocation sur 2000 fuit
+TEMOIN = 200             # une allocation sur 200 fuit : au moins trois blocs par tour partout
 ALIAS_ECRAN = {"System console": "Settings"}   # une page des Réglages (tab5_modal_registry_init)
 DUREE_MAX_S = 240
 
