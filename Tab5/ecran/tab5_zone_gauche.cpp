@@ -289,7 +289,7 @@ void construire() {
 }
 
 void cacher_tout() {
-    for (lv_obj_t* o : {s_g.base, s_g.aire, s_g.courbe, s_g.pluie}) ui_hidden(o, true);
+    for (lv_obj_t* o : {s_g.base, s_g.aire, s_g.courbe, s_g.pluie, s_g.trait}) ui_hidden(o, true);
     for (lv_obj_t* o : s_g.barre) ui_hidden(o, true);
     for (lv_obj_t* o : s_g.point) ui_hidden(o, true);
     for (lv_obj_t* o : s_g.valeur) ui_hidden(o, true);

@@ -985,19 +985,14 @@ void peindre_epaules(int r, int t, lv_obj_t* gauche, lv_obj_t* droite, lv_obj_t*
     }
 }
 
-// La carte des heures de la place P. L'accueil classique les range de droite à gauche ; dans
-// l'interface « Journée » (ADR-0090), la prochaine heure est sur la grande carte, la première.
-int carte_heure(int place) { return interface_journee() ? kPlacesTuiles - 1 - place : place; }
-
 // Widgets de la place P sur le calque météo de la page courante (journalier : pages 2 à
 // 4, mêmes objets ; horaire : pages 0 et 1).
 void widgets_meteo(int place, lv_obj_t*& gauche, lv_obj_t*& droite, lv_obj_t*& bouton) {
     const TuilesUI& u = g_tuiles_ui;
     const bool jours = g_central_ctx.forecast_page >= 2;
-    const int h = carte_heure(place);
-    gauche = jours ? u.jour_g[place] : u.heure_g[h];
-    droite = jours ? u.jour_d[place] : u.heure_d[h];
-    bouton = jours ? u.jour_bouton[place] : u.heure_bouton[h];
+    gauche = jours ? u.jour_g[place] : u.heure_g[place];
+    droite = jours ? u.jour_d[place] : u.heure_d[place];
+    bouton = jours ? u.jour_bouton[place] : u.heure_bouton[place];
 }
 
 // L'élément entier de la place `p` dans `d`, -1 si elle est vide ou coupée.
@@ -1721,7 +1716,6 @@ void tuile_appui(int place, bool long_appui) {
     if (!g_central_ctx.ha_mode && !s_appareils_meteo) return;
     // L'élément entier de la place (ADR-0066) ; une place coupée : ses cases ont chacune
     // leur cible (case_appui, tab5_tuiles_cases.cpp).
-    if (!cartes_affichees() && g_central_ctx.forecast_page < 2) place = carte_heure(place);
     const int t = element_de_place(place);
     if (t >= 0) tuile_appui_piece(piece_courante(), t, long_appui);
 }

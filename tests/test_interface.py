@@ -350,13 +350,18 @@ def test_journee_garde_la_coupe_des_appareils():
     assert "pc.coupe != pl.coupe || pc.l != q.l || pc.h != q.h" in cases
 
 
-def test_journee_les_heures_dans_l_ordre_de_lecture():
-    tuiles = lire(source("tab5_tuiles.cpp"))
-    assert "interface_journee() ? kPlacesTuiles - 1 - place : place" in tuiles
-    assert "g_tuiles_ui.heure_bouton[kPlacesTuiles - 1 - p]" in _fonction(JOURNEE, "void heure(int p) {")
-    # Le classique : la carte la plus à gauche est la dernière heure (forecast_hourly.yaml).
+def test_journee_la_prochaine_heure_en_grand():
+    """Le bouton, les épaules et le titre de la place p sont ceux de la carte de g_hour_slots[p]."""
+    slots = re.findall(r"g_hour_slots\[(\d)\] = \{id\(h(\d)_time\)", lire("tab5-ha-hmi.yaml"))
+    assert len(slots) == 5
+    tuiles = lire(source("tab5-tuiles.yaml"))
+    for place, h in slots:
+        assert f"u.heure_bouton[{place}] = id(btn_h{h}_action);" in tuiles
+        assert f"u.heure_titre[{place}] = id(h{h}_time);" in tuiles
+    # Le slot 0, la prochaine heure, est la carte de gauche de l'accueil classique.
     heures = lire(TAB5 / "ui_components" / "forecast_hourly.yaml")
-    assert re.findall(r'idx: "(\d)", tuile: "(\d)"', heures) == [(str(4 - i), str(i)) for i in range(5)]
+    assert re.findall(r'idx: "(\d)", tuile: "(\d)"', heures) == [(h, place) for place, h in slots]
+    assert "g_tuiles_ui.heure_bouton[p]" in _fonction(JOURNEE, "void heure(int p) {")
 
 
 def test_journee_rend_la_courbe_et_ses_objets():

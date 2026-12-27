@@ -59,6 +59,16 @@ In the tablet's [settings](settings.md) (Display page, « Interface »), or with
 
 A **long press** on the large card opens the navigation wheel; a **swipe** on it changes the forecast page or the room. The other gestures of the home screen stay the same, except the tap on the second temperature, which does nothing here: the compact music player, the tracked sensor and the decorations of the themes only show in the classic layout.
 
+## A third layout: the day in large
+
+**Today**, chosen in the same place, shows the first card large, on the left under the clock, and the four others in a grid beside it. The three buttons, the microphone, Domo and Discu are in a bar on the left edge.
+
+- **The forecast**: today in large, with the curve of the coming hours under it and a line on the present time. Swipe for the hours (the next hour in large) and the following days, as usual.
+- **The devices of a room**: the first device in large, the room name at the top. With more than five devices the cards are cut in two, then in four, as in the classic layout, the large one last; the room name then stands above it. **Tap** the room name for the House popup, **long press** it for the navigation wheel.
+- **The band** above the small cards: one alert with a round button that marks it as read, or two side by side; a tap opens the Alerts popup. Without an alert, the rain, the schedule and the messages take turns there; a spoken answer or the schedule of the day you touch comes first. A **long press** opens the navigation wheel.
+
+As in **Alerts**, the compact music player, the tracked sensor and the decorations of the themes only show in the classic layout.
+
 ## Row under the clock (11)
 
 Up to three lines of four sensors, plus the plants line, chosen in the « Tab5 — emplacements » blueprint (section « Sous l'horloge · Under the clock »). With two lines or more they take turns, just before the central card changes (every 32 seconds by default, set in the blueprint), and small dashes under the row show which line is on. « Fixe » in the blueprint (« Défilement · Scrolling ») stops the turns: the line then changes only with a tap.
@@ -148,6 +158,16 @@ Dans les [réglages](settings.md#version-française) de la tablette (page Écran
 - **Dessous**, une ou deux lignes : la pluie de l'heure, puis tour à tour le planning, le message et les vigilances déjà lues ; un tap passe à la suivante. Le nom de la pièce, les dates d'une page de prévisions et la réponse parlée s'y affichent aussi.
 
 Un **appui long** sur la grande carte ouvre la roue de navigation ; un **glissé** y change de page de prévisions ou de pièce. Les autres gestes de l'accueil restent les mêmes, sauf le tap sur la seconde température, qui ne fait rien ici : le lecteur compact, le capteur suivi et les décors des thèmes ne s'affichent que dans la mise en page classique.
+
+## Une troisième mise en page : la journée en grand
+
+**Journée**, au même endroit, montre la première carte en grand, à gauche sous l'horloge, et les quatre autres en grille à côté. Les trois boutons, le micro, Domo et Discu sont dans une barre au bord gauche.
+
+- **Les prévisions** : aujourd'hui en grand, avec dessous la courbe des heures à venir et un trait sur l'heure qu'il est. Glisser montre les heures (la prochaine en grand) et les jours suivants, comme d'habitude.
+- **Les appareils d'une pièce** : le premier appareil en grand, le nom de la pièce en haut. Au-delà de cinq appareils, les cartes se coupent en deux puis en quatre comme dans l'accueil classique, la grande en dernier ; le nom de la pièce passe alors au-dessus d'elle. Un **appui** sur ce nom ouvre la fenêtre Maison, un **appui long** la roue de navigation.
+- **La bande** au-dessus des petites cartes : une alerte avec un bouton rond qui la marque lue, ou deux côte à côte ; un appui ouvre la fenêtre Alertes. Sans alerte, la pluie, le planning et les messages y passent à tour de rôle ; une réponse vocale ou le planning du jour touché passe devant. Un **appui long** ouvre la roue de navigation.
+
+Comme dans **Alertes**, le lecteur de musique compact, le capteur suivi et les décors des thèmes ne se montrent que dans l'accueil classique.
 
 ## Rangée sous l'horloge (11)
 

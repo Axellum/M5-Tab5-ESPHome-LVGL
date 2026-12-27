@@ -48,7 +48,7 @@ The top of the screen never changes:
 - **Compact climate card**: the temperature and its target, with − / + buttons.
 - **Row under the clock**: the plants and up to three lines of sensors.
 
-A second layout, **Alerts**, chosen in the settings like a theme, shows the alerts large in place of the clock and of the centre card, and the curve of the hours when there is none ([manual](notice/home.md#another-layout-alerts-in-large)).
+A second layout, **Alerts**, chosen in the settings like a theme, shows the alerts large in place of the clock and of the centre card, and the curve of the hours when there is none ([manual](notice/home.md#another-layout-alerts-in-large)). A third one, **Today**, shows the first card large, with its curve, the four others beside it and the buttons in a bar on the left ([manual](notice/home.md#a-third-layout-the-day-in-large)).
 
 What a tap and a long press on the clock and on the top buttons do can be chosen in the blueprint.
 

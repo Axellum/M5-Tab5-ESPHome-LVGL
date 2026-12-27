@@ -156,14 +156,12 @@ void jour(int p) {
     changer_police(s.min_lbl, police(u.texte_45));
 }
 
-// La prochaine heure en grand, les suivantes dans l'ordre de lecture : à l'inverse de l'accueil
-// classique, qui range les heures de droite à gauche (carte_heure, tab5_tuiles.cpp).
 void heure(int p) {
     const InterfaceUI& u = g_interface_ui;
     const WeatherHourSlot& s = g_hour_slots[p];
     lv_obj_t* const bas = parent(s.temp_lbl);
     lv_obj_t* const corps = parent(s.icon_l1);
-    lv_obj_t* const o[NB_QUI] = {s.icon_l1, s.icon_l2, g_tuiles_ui.heure_bouton[kPlacesTuiles - 1 - p], parent(s.time_lbl), bas,
+    lv_obj_t* const o[NB_QUI] = {s.icon_l1, s.icon_l2, g_tuiles_ui.heure_bouton[p], parent(s.time_lbl), bas,
                                  s.temp_lbl, s.prob_lbl, nullptr, enfant(bas, 0)};
     cellule(corps, p);
     changer_num(corps, LV_STYLE_Y, 0);
