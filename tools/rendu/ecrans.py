@@ -1410,7 +1410,7 @@ ECRANS: tuple[Ecran, ...] = (
           (Attendre(8.5), _panneau(3))),
     # Interface « Alertes » (ADR-0090) : sans alerte (la courbe des heures), une, deux, six
     # alertes, une vigilance orange, la réponse vocale, le nom de la pièce en mode HA, puis le
-    # thème au cadre le plus arrondi et un thème clair.
+    # thème au cadre le plus arrondi. En clair : la série « clair » (rendu-host.yml) les refait tous.
     Ecran("accueil-interface-calme", (INTERFACE_ALERTES,), (INTERFACE_CLASSIQUE,)),
     Ecran("accueil-interface-une-alerte", (_alertes_ha("sensor.porte#1|Orange|Porte entrée : pile à 12 %"), _panneau(3),
                                            INTERFACE_ALERTES),
@@ -1429,8 +1429,6 @@ ECRANS: tuple[Ecran, ...] = (
     Ecran("accueil-interface-gelule", (Choisir("Thème", THEME_CADRE_GELULE), _alertes_ha(ALERTES_HA), _panneau(3),
                                        INTERFACE_ALERTES),
           (INTERFACE_CLASSIQUE, _alertes_ha(""), Choisir("Thème", THEME_PAR_DEFAUT), _panneau(3))),
-    Ecran("accueil-interface-clair", (Choisir("Clair ou sombre", "Light"), INTERFACE_ALERTES),
-          (INTERFACE_CLASSIQUE, Choisir("Clair ou sombre", "Dark"))),
     # Batterie de la tablette montée : icône en fin de bandeau d'état, glyphe et couleur
     # selon le niveau (échelle du téléphone), éclair pendant la charge.
     Ecran("accueil-batterie-pleine", (_batterie(True, 95.0),), SANS_BATTERIE),
