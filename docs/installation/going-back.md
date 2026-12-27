@@ -11,32 +11,34 @@ An update went wrong and you want the version from before: put back **the Home A
 
 ## Is it worth it?
 
-First unplug the tablet, wait ten seconds, plug it back in (if it has a battery, also turn it off), then look at the [known incidents](../troubleshooting.md). Go back if the tablet stays unusable: it freezes, restarts by itself, or a function you need no longer works.
+First unplug the tablet, wait ten seconds, plug it back in (with a battery: a double click on its button turns it off, one click turns it on), then look at the [known incidents](../troubleshooting.md). Go back if the tablet stays unusable: it freezes, restarts by itself, or a function you need no longer works.
 
 **What you keep and what you lose**, as long as you never erase the tablet:
 
 | | |
 |---|---|
 | **Kept** | the tablet's Wi-Fi, its link with Home Assistant (nothing to pair again), your « Tab5 · » lists, your rooms and tiles, the history |
-| **To set again** | from 3.13 (its betas included) to 3.12.1 or older, the tablet's own small settings: alarm clock, language, theme, screen auto-off, charge limit… They go back to their factory value, or to the one they had before the update ([why](https://esphome.io/blog/2026/12/16/esphome-2026-12/)). **Write them down first**, from the tablet's device page in Home Assistant |
+| **To set again** | from 3.13 (its betas included) to 3.12.1 or older, the tablet's own small settings: alarm clock, language, theme, screen auto-off, charge limit… They go back to their factory value, or to the one they had before the update ([why](https://esphome.io/blog/2026/12/16/esphome-2026-12/)). **Write them down first**, from the tablet's device page in Home Assistant. Tablet unavailable? Open each setting: its history shows the last value |
 | **Lost** | what the newer version had added, and the changes you made by hand in the project's files |
 
 **Do not go back to an older Home Assistant**: the older versions of the tablet work with the current one. One exception: if your weather warnings come from Météo-France, do not go below the 3.12.1 files, or Home Assistant 2026.12 and later would show a red warning as green.
 
 ## 1. Find the version and its files
 
-1. Which version did you have before? With the « Tab5 » integration, open the `tab5_sauvegardes` folder in [Home Assistant's `config` folder](README.md#where-is-the-config-folder): take the most recent dated folder whose name does not end with the version you have now: `20261226-221500_3.12.1` means 3.12.1. Otherwise, take the version just below yours that is not marked « Pre-release » on the [releases page](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases).
+1. Which version did you have before? With the « Tab5 » integration, open the `tab5_sauvegardes` folder in [Home Assistant's `config` folder](README.md#where-is-the-config-folder): take the most recent dated folder whose name does not end with the version you have now (the « Firmware » entity shows it): `20261226-221500_3.12.1` means 3.12.1. Otherwise, take the version just below yours that is not marked « Pre-release » on the [releases page](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases).
 2. On that page, open that version, unfold *Assets* at the bottom, and download two files:
     - `tab5_home_assistant.zip`;
-    - the `.factory.bin` of your device: `tab5-ha-hmi-st7123.factory.bin`, `…-st7121…`, `…-ili9881c…` or `…-waveshare-7b…`. Take the display chip you chose at the installation; it is also on the [sticker on the back](flash.md#from-the-install-page).
+    - the `.factory.bin` of your device (not needed on a Tab5 that leaves a beta for the current stable version): `tab5-ha-hmi-st7123.factory.bin`, `…-st7121…`, `…-ili9881c…` or `…-waveshare-7b…`. Take the display chip you chose at the installation; it is also on the [sticker on the back](flash.md#from-the-install-page).
 
 ## 2. Put the Home Assistant files back
 
 The same steps whether you installed with the Marketplace, HACS or by hand. In the Marketplace or HACS, do **not** pick an older version: both advise against it for going back.
 
-1. Copy the `packages`, `custom_templates` and `blueprints` folders of `config` to your computer, just in case, then unzip `tab5_home_assistant.zip` next to them.
+You need the `config` folder open on your computer. With Home Assistant OS, that means *Samba share* ([how](README.md#where-is-the-config-folder)): *File editor* is not enough here.
+
+1. Copy the `packages`, `custom_templates` and `blueprints` folders of `config` into a new folder of your computer, just in case. Unzip `tab5_home_assistant.zip` into **another, empty folder**.
 2. Copy the **files**, folder by folder, and accept to replace those already there: the archive's `packages` files into `config/packages`, those of `custom_templates` into `config/custom_templates`, and `tab5_emplacements.yaml` into `config/blueprints/automation/tab5`. On a Mac, never drag a whole folder: « Replace » would delete your own files in it.
-3. In `config/packages` and `config/custom_templates`, look for files starting with `tab5_` that are not in the unzipped archive: the newer version added them. Move them out of `config`. From 3.13.0-rc.1 to 3.12.1 there are none.
+3. In `config/packages` and `config/custom_templates`, look for files starting with `tab5_` that are not in the unzipped archive: the newer version added them. Move them out of `config`, unless you created them yourself. From 3.13.0-rc.1 to 3.12.1 there are none.
 4. *Developer tools → YAML → Check configuration*, then *Settings → ⋮ → Restart Home Assistant*.
 
 **It worked if** the entity « Tab5 · HA files version » shows the version you wanted. Until the tablet follows, a notification may ask you to update these files: do not follow it, it goes away once the tablet is back on the older version.
@@ -50,17 +52,17 @@ Two special cases: if you imported the blueprint from its address, also copy `ta
 **For any other version, on a Tab5**, use Espressif's tool (the maker of the chip), which takes a file from your computer:
 
 1. Plug the tablet into the computer and open [ESP Tool](https://espressif.github.io/esptool-js/) in Chrome or Edge.
-2. *Connect*, then pick « USB JTAG/serial debug unit ». Failure? Put the tablet in [download mode](flash.md#if-it-does-not-work) and try again.
+2. *Connect*, then pick « USB JTAG/serial debug unit ». Failure? Put the tablet in [download mode](flash.md#if-it-does-not-work), **reload the page (F5)** and press *Connect* again.
 3. In *Flash Address*, replace `0x1000` with **`0x0`**. In *File*, pick your `.factory.bin`.
 4. Leave *Erase all* unticked and never press *Erase Flash*: either one erases the Wi-Fi, the Home Assistant key and every setting.
-5. *Program*, and wait for « Leaving... » in the black box: it is done. A line « Error » instead: start again from item 2, without erasing. If the tablet does not restart, press its reset button briefly.
+5. *Program*, and wait for « Leaving... » in the black box: it is done. A line « Error » instead: **reload the page (F5)** and start again from item 2, without erasing. If the tablet does not restart, press its reset button briefly.
 
 **On a Waveshare 7B**, the browser never got through on the author's board; this goes through a small program, esptool:
 
-1. Install [Python](https://www.python.org/downloads/). On Windows, tick « Add python.exe to PATH » in its first window.
-2. Plug the computer into the « USB TO UART » port and find its name. Windows: Device Manager, « Ports », for example `COM10`. Mac: type `ls /dev/cu.*` in the terminal of item 3. Linux: `/dev/ttyACM0` or `/dev/ttyUSB0`.
-3. Open a terminal in the folder of the downloaded file. Windows: open that folder in the file explorer, type `cmd` in its address bar, *Enter*. Mac: in *Terminal*, type `cd ` and drop the folder on the window, *Enter*.
-4. Type these two lines, with your port instead of `COM10` (on a Mac or Linux, `python3` instead of `python`). « Hash of data verified » says it worked:
+1. Install [Python](https://www.python.org/downloads/). On Windows, accept what it offers to set up.
+2. Open a terminal in the folder of the downloaded file. Windows: open that folder in the file explorer, type `cmd` in its address bar, *Enter*. Mac: open *Terminal*, type `cd`, **then a space**, drop the folder on the window, *Enter*.
+3. Plug the computer into the board's « USB TO UART » port and find that port's name. Windows: Device Manager, « Ports », for example `COM10`. Mac: type `ls /dev/cu.*` in the terminal; the name is the whole line, `/dev/cu.` included. Several names? Unplug the board and look again: the one that disappears is the board's.
+4. Type these two lines, with your port instead of `COM10` (on a Mac, `python3` instead of `python`). « Hash of data verified » says it worked:
 
     ```bash
     python -m pip install esptool
@@ -74,6 +76,7 @@ You compile your own firmware? Compile the older version again from its tag and 
 - The home screen comes back and fills up. In Home Assistant, the « Firmware » entity shows the older version as installed.
 - **Set the alarm clock again before the night**, then the settings you wrote down.
 - If the faulty version is a stable one, the « Firmware » entity offers it again: **do not press *Install***. With the « Tab5 » integration, do not tick « Install the files of this version again now » either: it would put the newer files back.
+- You left a beta? Also switch beta versions off for Tab5 in HACS, or it will offer you the files of the next one.
 - When a newer version comes out, update as usual ([updates](updates.md)), then **check the alarm clock and the settings again**: those you had in the faulty version may come back.
 
 Tell what went wrong in an [issue](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/issues), with both version numbers: that is how it gets fixed.
@@ -93,32 +96,34 @@ Une mise à jour s'est mal passée et vous voulez la version d'avant : remettez 
 
 ## Est-ce la peine ?
 
-Débranchez d'abord la tablette, attendez dix secondes, rebranchez-la (si elle a une batterie, éteignez-la aussi), puis regardez les [incidents connus](../troubleshooting.md#version-française). Revenez en arrière si elle reste inutilisable : elle se fige, redémarre toute seule, ou une fonction dont vous avez besoin ne marche plus.
+Débranchez d'abord la tablette, attendez dix secondes, rebranchez-la (avec une batterie : un double clic sur son bouton l'éteint, un clic la rallume), puis regardez les [incidents connus](../troubleshooting.md#version-française). Revenez en arrière si elle reste inutilisable : elle se fige, redémarre toute seule, ou une fonction dont vous avez besoin ne marche plus.
 
 **Ce que vous gardez et ce que vous perdez**, tant que vous n'effacez jamais la tablette :
 
 | | |
 |---|---|
 | **Gardé** | le Wi-Fi de la tablette, son lien avec Home Assistant (rien à associer de nouveau), vos listes « Tab5 · », vos pièces et vos tuiles, l'historique |
-| **À régler de nouveau** | d'une 3.13 (bêtas comprises) à une 3.12.1 ou plus ancienne, les petits réglages de la tablette elle-même : réveil, langue, thème, extinction de l'écran, limite de charge… Ils reviennent à leur valeur d'usine, ou à celle d'avant la mise à jour ([pourquoi](https://esphome.io/blog/2026/12/16/esphome-2026-12/), en anglais). **Notez-les avant**, depuis la page de l'appareil dans Home Assistant |
+| **À régler de nouveau** | d'une 3.13 (bêtas comprises) à une 3.12.1 ou plus ancienne, les petits réglages de la tablette elle-même : réveil, langue, thème, extinction de l'écran, limite de charge… Ils reviennent à leur valeur d'usine, ou à celle d'avant la mise à jour ([pourquoi](https://esphome.io/blog/2026/12/16/esphome-2026-12/), en anglais). **Notez-les avant**, depuis la page de l'appareil dans Home Assistant. Tablette indisponible ? Ouvrez chaque réglage : son historique montre la dernière valeur |
 | **Perdu** | ce que la version plus récente avait ajouté, et ce que vous aviez changé à la main dans les fichiers du projet |
 
 **Ne revenez pas à un Home Assistant plus ancien** : les anciennes versions de la tablette marchent avec l'actuel. Une exception : si vos vigilances viennent de Météo-France, ne descendez pas sous les fichiers de la 3.12.1, sinon une vigilance rouge s'affiche en vert avec Home Assistant 2026.12 et suivants.
 
 ## 1. Trouver la version et ses fichiers
 
-1. Quelle version aviez-vous avant ? Avec l'intégration « Tab5 », ouvrez le dossier `tab5_sauvegardes` dans le [dossier `config` de Home Assistant](README.md#où-trouver-le-dossier-config) : prenez le dossier daté le plus récent dont le nom ne se termine pas par la version que vous avez maintenant : `20261226-221500_3.12.1` veut dire la 3.12.1. Sinon, prenez la version juste en dessous de la vôtre qui n'est pas marquée « Pre-release » sur la [page des releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases).
+1. Quelle version aviez-vous avant ? Avec l'intégration « Tab5 », ouvrez le dossier `tab5_sauvegardes` dans le [dossier `config` de Home Assistant](README.md#où-trouver-le-dossier-config) : prenez le dossier daté le plus récent dont le nom ne se termine pas par la version que vous avez maintenant (l'entité « Firmware » la donne) : `20261226-221500_3.12.1` veut dire la 3.12.1. Sinon, prenez la version juste en dessous de la vôtre qui n'est pas marquée « Pre-release » sur la [page des releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases).
 2. Sur cette page, ouvrez cette version, dépliez *Assets* tout en bas, et téléchargez deux fichiers :
     - `tab5_home_assistant.zip` ;
-    - le `.factory.bin` de votre appareil : `tab5-ha-hmi-st7123.factory.bin`, `…-st7121…`, `…-ili9881c…` ou `…-waveshare-7b…`. Prenez la puce d'écran choisie à l'installation ; elle est aussi sur l'[autocollant au dos](flash.md#depuis-la-page-dinstallation).
+    - le `.factory.bin` de votre appareil (inutile sur un Tab5 qui quitte une bêta pour la stable du moment) : `tab5-ha-hmi-st7123.factory.bin`, `…-st7121…`, `…-ili9881c…` ou `…-waveshare-7b…`. Prenez la puce d'écran choisie à l'installation ; elle est aussi sur l'[autocollant au dos](flash.md#depuis-la-page-dinstallation).
 
 ## 2. Remettre les fichiers Home Assistant
 
 Les mêmes étapes que vous ayez installé par le Marketplace, HACS ou à la main. Dans le Marketplace ou HACS, ne choisissez **pas** une version plus ancienne : tous deux le déconseillent pour revenir en arrière.
 
-1. Copiez les dossiers `packages`, `custom_templates` et `blueprints` de `config` sur votre ordinateur, par précaution, puis décompressez `tab5_home_assistant.zip` à côté.
+Il faut le dossier `config` ouvert sur votre ordinateur. Avec Home Assistant OS, cela passe par *Samba share* ([comment](README.md#où-trouver-le-dossier-config)) : *File editor* ne suffit pas ici.
+
+1. Copiez les dossiers `packages`, `custom_templates` et `blueprints` de `config` dans un nouveau dossier de votre ordinateur, par précaution. Décompressez `tab5_home_assistant.zip` dans **un autre dossier, vide**.
 2. Copiez les **fichiers**, dossier par dossier, en acceptant de remplacer ceux qui y sont : ceux de `packages` dans `config/packages`, ceux de `custom_templates` dans `config/custom_templates`, et `tab5_emplacements.yaml` dans `config/blueprints/automation/tab5`. Sur un Mac, ne glissez jamais un dossier entier : « Remplacer » effacerait vos propres fichiers.
-3. Dans `config/packages` et `config/custom_templates`, cherchez les fichiers commençant par `tab5_` qui ne sont pas dans l'archive décompressée : la version plus récente les avait ajoutés. Sortez-les de `config`. De la 3.13.0-rc.1 à la 3.12.1, il n'y en a aucun.
+3. Dans `config/packages` et `config/custom_templates`, cherchez les fichiers commençant par `tab5_` qui ne sont pas dans l'archive décompressée : la version plus récente les avait ajoutés. Sortez-les de `config`, sauf si vous les avez créés vous-même. De la 3.13.0-rc.1 à la 3.12.1, il n'y en a aucun.
 4. *Outils de développement → YAML → Vérifier la configuration*, puis *Paramètres → ⋮ → Redémarrer Home Assistant*.
 
 **C'est bon si** l'entité « Tab5 · HA files version » affiche la version voulue. Tant que la tablette n'a pas suivi, une notification peut demander de mettre ces fichiers à jour : ne la suivez pas, elle disparaît une fois la tablette revenue à l'ancienne version.
@@ -132,17 +137,17 @@ Deux cas particuliers : si vous avez importé le blueprint par son adresse, copi
 **Pour toute autre version, sur un Tab5**, prenez l'outil d'Espressif (le fabricant de la puce), en anglais, qui accepte un fichier de votre ordinateur :
 
 1. Branchez la tablette à l'ordinateur et ouvrez [ESP Tool](https://espressif.github.io/esptool-js/) dans Chrome ou Edge.
-2. *Connect*, puis choisissez « USB JTAG/serial debug unit ». Échec ? Mettez la tablette en [mode téléchargement](flash.md#si-ça-ne-marche-pas) et recommencez.
+2. *Connect*, puis choisissez « USB JTAG/serial debug unit ». Échec ? Mettez la tablette en [mode téléchargement](flash.md#si-ça-ne-marche-pas), **rechargez la page (F5)** et refaites *Connect*.
 3. Dans *Flash Address*, remplacez `0x1000` par **`0x0`**. Dans *File*, choisissez votre `.factory.bin`.
 4. Laissez *Erase all* décoché et n'appuyez jamais sur *Erase Flash* : l'un comme l'autre efface le Wi-Fi, la clé de Home Assistant et tous les réglages.
-5. *Program*, et attendez « Leaving... » dans le cadre noir : c'est fini. Une ligne « Error » à la place : reprenez au point 2, sans effacer. Si la tablette ne redémarre pas, appuyez brièvement sur son bouton reset.
+5. *Program*, et attendez « Leaving... » dans le cadre noir : c'est fini. Une ligne « Error » à la place : **rechargez la page (F5)** et reprenez au point 2, sans effacer. Si la tablette ne redémarre pas, appuyez brièvement sur son bouton reset.
 
 **Sur une Waveshare 7B**, le navigateur n'est jamais passé sur la carte de l'auteur ; on passe par un petit programme, esptool :
 
-1. Installez [Python](https://www.python.org/downloads/). Sous Windows, cochez « Add python.exe to PATH » dans sa première fenêtre.
-2. Branchez l'ordinateur au port « USB TO UART » et trouvez son nom. Windows : Gestionnaire de périphériques, « Ports », par exemple `COM10`. Mac : tapez `ls /dev/cu.*` dans le terminal du point 3. Linux : `/dev/ttyACM0` ou `/dev/ttyUSB0`.
-3. Ouvrez un terminal dans le dossier du fichier téléchargé. Windows : ouvrez ce dossier dans l'explorateur de fichiers, tapez `cmd` dans sa barre d'adresse, *Entrée*. Mac : dans *Terminal*, tapez `cd ` et déposez le dossier sur la fenêtre, *Entrée*.
-4. Tapez ces deux lignes, avec votre port à la place de `COM10` (sur un Mac ou Linux, `python3` à la place de `python`). « Hash of data verified » dit que c'est bon :
+1. Installez [Python](https://www.python.org/downloads/). Sous Windows, acceptez ce qu'il propose de mettre en place.
+2. Ouvrez un terminal dans le dossier du fichier téléchargé. Windows : ouvrez ce dossier dans l'explorateur de fichiers, tapez `cmd` dans sa barre d'adresse, *Entrée*. Mac : ouvrez *Terminal*, tapez `cd`, **puis une espace**, déposez le dossier sur la fenêtre, *Entrée*.
+3. Branchez l'ordinateur au port « USB TO UART » de la carte et trouvez le nom de ce port. Windows : Gestionnaire de périphériques, « Ports », par exemple `COM10`. Mac : tapez `ls /dev/cu.*` dans le terminal ; le nom est la ligne entière, `/dev/cu.` compris. Plusieurs noms ? Débranchez la carte et regardez de nouveau : celui qui disparaît est le sien.
+4. Tapez ces deux lignes, avec votre port à la place de `COM10` (sur un Mac, `python3` à la place de `python`). « Hash of data verified » dit que c'est bon :
 
     ```bash
     python -m pip install esptool
@@ -156,6 +161,7 @@ Vous compilez votre firmware ? Recompilez l'ancienne version depuis son tag et e
 - L'accueil revient et se remplit. Dans Home Assistant, l'entité « Firmware » donne l'ancienne version comme installée.
 - **Réglez de nouveau le réveil avant la nuit**, puis les réglages notés.
 - Si la version fautive est une stable, l'entité « Firmware » la propose de nouveau : **n'appuyez pas sur *Installer***. Avec l'intégration « Tab5 », ne cochez pas non plus « Réinstaller maintenant les fichiers de cette version » : cela remettrait les fichiers plus récents.
+- Vous quittez une bêta ? Désactivez aussi les versions bêta de Tab5 dans HACS, sinon il vous proposera les fichiers de la suivante.
 - Quand une version plus récente sort, mettez à jour comme d'habitude ([mises à jour](updates.md#version-française)), puis **vérifiez encore le réveil et les réglages** : ceux que vous aviez dans la version fautive peuvent revenir.
 
 Dites ce qui n'allait pas dans un [ticket](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/issues), avec les deux numéros de version : c'est ainsi que ça se corrige.
