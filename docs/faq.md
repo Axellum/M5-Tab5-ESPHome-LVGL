@@ -94,7 +94,7 @@ The Tab5 is powered through USB-C. M5Stack gives no input rating: a 5 V / 2 A ch
 
 ### What is different on the Waveshare 7B?
 
-It is a cheaper and bigger 7-inch screen (1024×600) built around the same ESP32-P4 and ESP32-C6, with less on board: no motion sensor, so the eight games are left out by default, no clock chip, so the time comes from the network at each start, and no battery gauge. The home screen is the Tab5's layout brought to 1024×600. Its firmware installs from the same install page since 3.9.0 ([what changes on screen](waveshare-7b.md#what-changes-on-screen)).
+It is a cheaper and bigger 7-inch screen (1024×600) built around the same ESP32-P4 and ESP32-C6, with less on board: no motion sensor, so the eight games are left out by default, no clock chip, so the time comes from the network at each start, and no battery gauge. The home screen is the Tab5's layout brought to 1024×600. Its firmware is published with each release since 3.9.0 and installs from a computer ([step by step](installation/flash.md#on-a-waveshare-7b); [what changes on screen](waveshare-7b.md#what-changes-on-screen)).
 
 ---
 
@@ -192,4 +192,4 @@ Le Tab5 est alimenté par l'USB-C. M5Stack ne donne aucune valeur d'entrée : un
 
 ### Qu'est-ce qui change sur la Waveshare 7B ?
 
-C'est un écran de 7 pouces (1024×600) moins cher et plus grand, construit autour du même ESP32-P4 et du même ESP32-C6, avec moins de choses à bord : pas de capteur de mouvement, donc les huit jeux sont écartés par défaut, pas de puce d'horloge, donc l'heure vient du réseau à chaque démarrage, et pas de jauge de batterie. L'écran d'accueil est la disposition du Tab5 ramenée à 1024×600. Son firmware s'installe depuis la même page d'installation depuis la 3.9.0 ([ce qui change à l'écran](waveshare-7b.md#ce-qui-change-à-lécran)).
+C'est un écran de 7 pouces (1024×600) moins cher et plus grand, construit autour du même ESP32-P4 et du même ESP32-C6, avec moins de choses à bord : pas de capteur de mouvement, donc les huit jeux sont écartés par défaut, pas de puce d'horloge, donc l'heure vient du réseau à chaque démarrage, et pas de jauge de batterie. L'écran d'accueil est la disposition du Tab5 ramenée à 1024×600. Son firmware est publié à chaque release depuis la 3.9.0 et s'installe depuis un ordinateur ([pas à pas](installation/flash.md#sur-une-waveshare-7b) ; [ce qui change à l'écran](waveshare-7b.md#ce-qui-change-à-lécran)).
