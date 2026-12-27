@@ -323,6 +323,9 @@ light:
     on_turn_on:
       # Dalle réveillée et voile noir retiré, puis LVGL reprend (script plus bas).
       - script.execute: tab5_dalle_rallumer
+      # Accueil « Appareils » (ADR-0089) : remis pendant l'attente de 120 ms du script, avant
+      # que LVGL reprenne ; rien avec la météo.
+      - lambda: 'accueil_reveil();'
       # Nuit de l'écran (tab5-ha-controls.yaml) : un écran rallumé n'est plus « éteint par la
       # nuit » ; s'il l'est à nouveau, l'extinction auto le redira.
       - globals.set: { id: ecran_eteint_par_nuit, value: 'false' }

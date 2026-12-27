@@ -5,7 +5,7 @@
 #       changer sur l'écran sans passer par Home Assistant. Quatre pages depuis le
 #       08/10/2026, changées au doigt (glisser à gauche ou à droite, en boucle) ou par
 #       leur nom en haut, à côté du titre (celle affichée en couleur d'accent) :
-#         - « Écran » : luminosité (curseur), extinction auto (6 choix), rallumer l'écran
+#         - « Écran » : luminosité (curseur), accueil au démarrage (2, ADR-0089), extinction auto (6 choix), rallumer l'écran
 #           à « Okay Nabu », rallumer l'écran d'une tape (Oui / Non) ;
 #         - « Apparence » : thème (précédent / suivant), clair ou sombre (3), nuit du
 #           mode Auto (Oui / Non) et animations (3) côte à côte, langue (une pastille
@@ -35,7 +35,7 @@
 #       1185 (1168 px utiles). Batterie (et Système) : deux cartes de 589 de large (x 24
 #       et 637). Dans une carte : titre à y 14, rangées à partir de y 60 (titre de rangée
 #       reglages_rangee.yaml : icône 32 px + libellé sur 40 px ; commande 40 px plus bas,
-#       56 px de haut). ÉCRAN et BATTERIE : 4 rangées au pas de 141 (dernière commande
+#       56 px de haut). ÉCRAN y 60 : luminosité 17..591, accueil 611..1185. ÉCRAN et BATTERIE : 4 rangées au pas de 141 (dernière commande
 #       523..579). APPARENCE : 3 rangées au pas de 119, puis les langues sur deux lignes
 #       (457..513, 523..579). Deux rangées côte à côte (09/10/2026) : APPARENCE y 298,
 #       nuit 17..591 et animations 611..1185 ; BATTERIE y 60, limite 17..289 et mode de
@@ -104,14 +104,14 @@ obj:
 
                       # Luminosité du rétroéclairage (lumière « Display Backlight »). 10 % au
                       # moins : à 0, la lumière s'éteindrait (et LVGL avec elle).
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 60, w: 1168, icon: "\U000F00DF", label_text: "Luminosité" } }
-                      - label: { id: reglages_lum_valeur, text: "100 %", align: TOP_RIGHT, x: -22, y: "${ 60 * (reglages_h | int) // 552 - 2 }", text_font: roboto_32_b }
+                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 60, w: 574, icon: "\U000F00DF", label_text: "Luminosité" } }
+                      - label: { id: reglages_lum_valeur, text: "100 %", align: TOP_RIGHT, x: "${ 0 - 616 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 - 2 }", text_font: roboto_32_b }
                       - slider:
                           id: reglages_lum_slider
                           align: TOP_LEFT
                           x: ${ 30 * (corps_w | int) // 1202 }
                           y: ${ 60 * (reglages_h | int) // 552 + 58 }
-                          width: ${ 1142 * (corps_w | int) // 1202 }
+                          width: ${ 548 * (corps_w | int) // 1202 }
                           height: 20
                           min_value: 10
                           max_value: 100
@@ -133,6 +133,12 @@ obj:
                             - script.execute:
                                 id: tab5_reglages_luminosite
                                 pourcent: !lambda 'return (int) x;'
+
+                      # Accueil au démarrage (27/12/2026, ADR-0089), à droite de la luminosité :
+                      # options du select « Tab5 Accueil au démarrage », dans son ordre.
+                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 611, y: 60, w: 574, icon: "\U000F02DC", label_text: "Accueil au démarrage" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_accueil_0, x: 611, y: 100, w: 282, reglage: 18, valeur: 0, label_text: "Météo" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_accueil_1, x: 903, y: 100, w: 282, reglage: 18, valeur: 1, label_text: "Appareils" } }
 
                       # Extinction auto : options du select « Tab5 Extinction auto de l'écran »,
                       # dans son ordre (tab5-ha-controls.yaml).

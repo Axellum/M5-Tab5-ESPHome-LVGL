@@ -1676,3 +1676,5 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Station {station}, à {km} km": "Station {station}, {km} km entfernt"
 "Station {station}": "Station {station}"
 "Météo-France, normales 1991-2020": "Météo-France, Normalwerte 1991-2020"
+# --- Accueil au démarrage (Réglages ▸ Écran, ADR-0089) ---
+"Accueil au démarrage": "Startbildschirm"

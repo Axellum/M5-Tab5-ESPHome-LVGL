@@ -34,6 +34,7 @@ A tap on the Home Assistant button: each card shows a device of the room, like a
 
 **More than five devices in a room** (up to twenty). The five places stay; from the sixth device of the room's list, the last cards are cut in two (top and bottom), then in four: at six devices the fifth card is cut in two, at ten all five, at eleven one whole card, three cut in two and one cut in four, at twenty five cards cut in four. The first devices of the blueprint's list keep whole cards. A half shows the device's icon, its name and its value (« 21.4 °C », « On »…); a quarter its icon, its value and, when there is room, its name. The icon's colour gives the state, like the round badge of a whole card. Each part is a button of its own: tap and long press do what they do on a whole card of that device (table below); a swipe that starts on it still changes the room.
 - Another tap on the Home Assistant button: back to the weather. Device mode never goes back by itself.
+- **Devices as the home screen**: with **Home screen at startup** on **Devices** ([Settings](settings.md), Screen page), device mode comes back after a restart, when the screen wakes up and when the home screen is asked for. Everything above the cards stays as on the weather home screen, on every room: planning, rain, weather warnings, alerts, temperatures. The room's name takes one more turn in the central card, and shows first when you change rooms.
 
 ## Tap and long press, by device
 
@@ -124,6 +125,7 @@ Un tap sur le bouton Home Assistant : chaque carte montre un appareil de la piè
 
 **Plus de cinq appareils dans une pièce** (jusqu'à vingt). Les cinq places restent ; dès le sixième appareil de la liste de la pièce, les dernières cartes sont coupées en deux (haut et bas), puis en quatre : à six appareils, la cinquième carte est coupée en deux, à dix les cinq, à onze une carte entière, trois coupées en deux et une en quatre, à vingt cinq cartes coupées en quatre. Les premiers appareils de la liste du blueprint gardent des cartes entières. Une moitié montre l'icône de l'appareil, son nom et sa valeur (« 21.4 °C », « Allumé »…) ; un quart son icône, sa valeur et, s'il y a la place, son nom. La couleur de l'icône donne l'état, comme la pastille ronde d'une carte entière. Chaque morceau est un bouton à lui seul : tap et appui long font ce qu'ils font sur une carte entière de cet appareil (tableau plus bas) ; un glissement qui part de lui change toujours de pièce.
 - Un nouveau tap sur le bouton Home Assistant : retour à la météo. Le mode appareils ne revient jamais seul à la météo.
+- **Les appareils comme accueil** : avec **Accueil au démarrage** sur **Appareils** ([Réglages](settings.md#version-française), page Écran), le mode appareils revient après un redémarrage, au réveil de l'écran et quand l'accueil est demandé. Tout ce qui est au-dessus des cartes reste comme sur l'accueil météo, dans toutes les pièces : planning, pluie, vigilance, alertes, températures. Le nom de la pièce prend un tour de plus dans la carte centrale, et s'affiche en premier quand vous changez de pièce.
 
 ## Tap et appui long, par appareil
 

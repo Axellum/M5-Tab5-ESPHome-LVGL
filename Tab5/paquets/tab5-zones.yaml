@@ -78,6 +78,9 @@ script:
           u.assist_discu = id(btn_assist_pipe_discu);
           u.assist_cerveau = id(lbl_assist_cerveau);
           zones_apply_ui();
+          // Accueil « Appareils » montré ici au démarrage : la mention « prévisions
+          // périmées », relue juste avant, n'a rien à dire sur les appareils.
+          if (g_central_ctx.ha_mode) previsions_fraicheur_tick(id(previsions_perimees), id(lbl_previsions_perimees));
           // Zone à gauche de l'horloge (ADR-0051) : vocal, graphique, lecteur ou capteur, d'après la
           // NVS puis le blueprint (clé « gauche »), avant la première image.
           ZoneGaucheUI& g = g_zone_gauche_ui;

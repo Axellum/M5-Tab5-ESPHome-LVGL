@@ -56,6 +56,11 @@ struct CentralPanelCtx {
     // courante, la carte centrale son titre ; le rotateur n'a pas la main. Seule source
     // (plus de global show_switches), basculé par tuiles_mode_ha() (tab5_tuiles.cpp).
     bool ha_mode = false;
+    // Accueil « Appareils » (select « Tab5 Accueil au démarrage », ADR-0089), posé par
+    // accueil_regler() : le mode HA est l'accueil, et sa carte centrale fait tourner le
+    // titre de la pièce avec les panneaux de l'accueil ; le reste du haut est
+    // celui de la météo (tuiles_piece_mode_ha). Faux (le départ) : tout est comme avant.
+    bool accueil_appareils = false;
 };
 
 // Contexte global unique (initialise dans tab5-ha-hmi.yaml on_boot ou premier usage).
@@ -115,7 +120,7 @@ void rain_phrase_tick();
 
 // Rotateur carte centrale : 0 planning, 1 pluie, 2 vigilance MF, 3 info (phrase test),
 // 4-7 alertes HA individuelles (8s, même timer global).
-constexpr int kCentralPanelCount = 8;
+constexpr int kCentralPanelCount = 9;  // le dernier : titre de la pièce (accueil « Appareils »)
 constexpr int kHaAlertPanelBase = 4;
 constexpr int kHaAlertSlotCount = 4;
 
@@ -171,6 +176,15 @@ void show_temporary_planning(int tuile, lv_obj_t* lbl_planning,
 // Vrai pendant les 6 s du planning du tap (son timer tourne). Lu par les scripts du
 // rotateur et par la poussée des prévisions (bandeau planning laissé tel quel).
 bool temp_planning_active();
+// La carte centrale est-elle celle de l'accueil ? Page 2 de la météo, ou mode HA avec
+// l'accueil « Appareils » (toutes les pièces) : la réponse vocale s'y affiche.
+bool central_a_l_accueil();
+// Les panneaux du rotateur peuvent-ils tourner et répondre au doigt ? Page d'accueil de la
+// météo, ou mode HA avec l'accueil « Appareils » ; jamais pendant le planning du tap.
+bool central_panneaux_a_l_ecran();
+// Tour automatique (tab5_central_rotator_auto) : le panneau suivant, sauf quand une pièce
+// vient d'être choisie en mode HA (son nom reste au moins 4 s).
+void central_tour_auto();
 
 // Réponse vocale IA : carte centrale dédiée (8s), défilement si phrase longue.
 void show_vocal_response_ui(const std::string& texte,

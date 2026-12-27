@@ -739,7 +739,9 @@ void meteo_page_accueil();
 void pagination_afficher(lv_obj_t* const* pbars, int n, int page);
 // Carte centrale au changement de mode HA (ctx.ha_mode déjà posé) : fin du planning
 // temporaire et de la réponse vocale, puis titre de la pièce ou panneaux habituels.
-void central_mode_ha(lv_obj_t* page_title_wrap, lv_obj_t* lbl_page_title, CentralPanelCtx& ctx);
+// `piece_choisie` : une pièce vient d'être choisie (accueil « Appareils », ADR-0089 : son nom d'abord).
+void central_mode_ha(lv_obj_t* page_title_wrap, lv_obj_t* lbl_page_title, CentralPanelCtx& ctx,
+                     bool piece_choisie = false);
 
 // --- Thèmes (ADR-0029, lot 2), appelées par theme_rejouer_ui() de tab5_theme.cpp ---
 int theme_index_actif();

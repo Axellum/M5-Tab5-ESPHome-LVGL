@@ -293,8 +293,11 @@ script:
           // exactement le même état derrière soi.
           ModalRegistry::close_all();
           id(assist_popup_open) = false;
-          // « Accueil » quitte aussi le mode HA (ADR-0023) : la météo de la page revient.
-          if (e == Ecran::ACCUEIL) tuiles_mode_ha(false);
+          // « Accueil » quitte aussi le mode HA (ADR-0023) : la météo de la page revient ; ou
+          // il l'affiche, si l'accueil choisi est « Appareils » (ADR-0089).
+          if (e == Ecran::ACCUEIL) accueil_montrer();
+          // « Prévisions périmées » suit tout de suite, comme avec le bouton HA.
+          if (g_central_ctx.ha_mode) previsions_fraicheur_tick(id(previsions_perimees), id(lbl_previsions_perimees));
 
           // Ouverture : celle que le registre donne à la fenêtre (son script), sinon
           // animate_popup_open(). L'Arcade est une autre page LVGL, pas une fenêtre.

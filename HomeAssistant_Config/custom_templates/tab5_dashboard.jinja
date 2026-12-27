@@ -117,6 +117,7 @@ tab5_dashboard: {{ dict(a, macro=macro, version=v) | tojson }}
   ('appareils_meteo', 'switch', '(tab5_appareils_sur_la_meteo|devices_on_the_weather)'),
   ('horloge_fond', 'switch', '(tab5_fond_de_l_horloge|clock_background)'),
   ('okay_nabu', 'switch', '(tab5_rallumer_l_ecran_a_okay_nabu|wake_screen_on_okay_nabu)'),
+  ('accueil', 'select', '(tab5_accueil_au_demarrage|home_screen_at_startup)'),
   ('extinction', 'select', '(tab5_extinction_auto_de_l_ecran|screen_auto_off)'),
   ('extinction_batterie', 'switch', '(tab5_extinction_auto_sur_batterie_seulement|screen_auto_off_on_battery_only)'),
   ('economie', 'select', '(tab5_economie_d_energie|power_saving)'), ('sur_batterie', 'binary_sensor', '(tab5_sur_batterie|on_battery)'),
@@ -741,6 +742,7 @@ views:
 {%- for cle, fr_, en_, icone in [('langue', "Langue de l'écran", 'Screen language', 'mdi:translate'),
                                   ('theme', 'Thème', 'Theme', 'mdi:palette'),
                                   ('theme_mode', 'Clair ou sombre', 'Light or dark', 'mdi:theme-light-dark'),
+                                  ('accueil', 'Accueil au démarrage', 'Home screen at startup', 'mdi:home-switch'),
                                   ('extinction', "Extinction auto de l'écran", 'Screen auto-off', 'mdi:monitor-off')] %}
 {%- if T[cle] %}
           - type: tile
@@ -2525,6 +2527,12 @@ views:
     'es': 'Decoración de temas',
     'it': 'Decorazioni temi',
     'tr': 'Tema süslemeleri'},
+  'Accueil au démarrage': {
+    'de': 'Startbildschirm',
+    'nl': 'Startscherm',
+    'es': 'Pantalla de inicio',
+    'it': 'Schermata iniziale',
+    'tr': 'Açılış ekranı'},
   'Appareils sur la météo': {
     'de': 'Geräte auf der Vorhersage',
     'nl': 'Apparaten op de verwachting',

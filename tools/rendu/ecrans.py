@@ -198,6 +198,19 @@ def _panneau(n: int) -> Service:
     return Service("rendu_panneau", (("panneau", n),), apres=5.0)
 
 
+# Accueil au démarrage (ADR-0089).
+ACCUEIL_APPAREILS = Choisir("Tab5 Accueil au démarrage", "Devices")
+ACCUEIL_METEO = (Choisir("Tab5 Accueil au démarrage", "Weather"), _panneau(3))
+# Ce que Home Assistant envoie sans aucune entité météo (tab5_push.yaml, blueprint) : conditions
+# inconnues, « @- » (pas de source de pluie), barres vides, zone « meteo » absente.
+SANS_METEO = (
+    Service("tab5_maj_zones", (("absentes", build_zones_absentes(frozenset({"meteo"}))),)),
+    Service("tab5_maj_meteo_actuelle", (("condition", "unknown"), ("temperature", "nan"), ("humidite", "nan"))),
+    Service("tab5_maj_alerte_meteo_france", (("payload", build_alerte_payload(phrase_pluie="@-")),)),
+    Service("tab5_maj_pluie_1h_bulk", (("payload", "".join(f"{i}|0;" for i in range(9))),)),
+)
+
+
 # ---------------------------------------------------------------------------
 # Écran principal (paysage 1280×720).
 # ---------------------------------------------------------------------------
@@ -631,11 +644,11 @@ REGLAGES_ANNULER = (510, 446)
 # Gestes dans le popup : vers la gauche = page suivante, en boucle. Le premier part du
 # bouton « Non » de « Rallumer l'écran d'une tape » (x 606-1185, y 523-579 de la carte) :
 # la page change et le bouton ne se déclenche pas au relâché (« reglages », capturé
-# ensuite, montre toujours « Oui »). Le second glisse le curseur de luminosité (y 205-225
+# ensuite, montre toujours « Oui »). Le second glisse le curseur de luminosité (x 70-617, y 205-225
 # à l'écran) : son réglage, pas une page ; le dernier le remet à 100 %.
 REGLAGES_GLISSER_DEPUIS_UN_BOUTON = Glisser(1100, 638, 500, 638, dans_popup=True)
-REGLAGES_GLISSER_CURSEUR = Glisser(900, 215, 400, 215, dans_popup=True)
-REGLAGES_CURSEUR_A_100 = Glisser(400, 215, 1270, 215, dans_popup=True)
+REGLAGES_GLISSER_CURSEUR = Glisser(500, 215, 250, 215, dans_popup=True)
+REGLAGES_CURSEUR_A_100 = Glisser(250, 215, 900, 215, dans_popup=True)
 
 # Popup Température (ADR-0032, historique_popup.yaml) : appui long sur la température de
 # la pièce (btn_reglables_liste, aussi le carrousel des clims au toucher court ; x 859-1051
@@ -1217,6 +1230,8 @@ METEO_SCENE_3 = (
     Service("tab5_maj_pluie_1h_bulk", (("payload", build_pluie_1h_bulk_payload(_S3.pluie_1h)),)),
     Service("tab5_maj_alerte_meteo_france", (("payload", VIGILANCE_SCENE_3),)),
 )
+# Retour de la météo après SANS_METEO (accueil-appareils-sans-meteo).
+AVEC_METEO = (Service("tab5_maj_zones", (("absentes", build_zones_absentes(frozenset())),)),) + METEO_SCENE_3
 # Noms des pages en haut (reglages_onglet.yaml, mêmes places que ceux des Réglages) et un
 # geste dans le popup, vers la gauche (page suivante), parti du verre de la carte des
 # heures, sous ses barres de pluie (y 645 à l'écran : zone 1166 × 404 à y 87 + 166 + 14).
@@ -1363,6 +1378,23 @@ ECRANS: tuple[Ecran, ...] = (
     # Mode HA : les cartes de chaque pièce (remplace « accueil-interrupteurs », les cinq
     # cartes fixes d'avant la 3.2, devenu « accueil-ha-piece-1 »).
     *ecrans_des_pieces(PIECES),
+    # Accueil « Appareils » (ADR-0089) : le haut de l'accueil, les cartes de la pièce ; le nom de
+    # la pièce (son tour, puis une autre pièce choisie) ; une vigilance ; les alertes de HA ;
+    # « Home » demandé depuis la météo ; aucune météo reliée ; et le retour à « Météo »,
+    # identique à l'accueil.
+    Ecran("accueil-appareils", (ACCUEIL_APPAREILS, _panneau(3)), ACCUEIL_METEO),
+    Ecran("accueil-appareils-piece", (ACCUEIL_APPAREILS, _panneau(8)), ACCUEIL_METEO),
+    Ecran("accueil-appareils-piece-2", (ACCUEIL_APPAREILS, HA_VERS_LA_GAUCHE), (HA_VERS_LA_DROITE,) + ACCUEIL_METEO),
+    Ecran("accueil-appareils-sans-meteo", (ACCUEIL_APPAREILS,) + SANS_METEO + (_panneau(0),),
+          AVEC_METEO + ACCUEIL_METEO),
+    Ecran("accueil-appareils-vigilance",
+          (ACCUEIL_APPAREILS, Service("tab5_maj_alerte_meteo_france", (("payload", VIGILANCE_ORANGE),)), _panneau(2)),
+          (Service("tab5_maj_alerte_meteo_france", (("payload", VIGILANCE_SCENE_3),)),) + ACCUEIL_METEO),
+    Ecran("accueil-appareils-alertes-ha",
+          (ACCUEIL_APPAREILS, Service("tab5_maj_alertes_ha_bulk", (("payload", ALERTES_HA),)), _panneau(4)),
+          (Service("tab5_maj_alertes_ha_bulk", (("payload", ""),)),) + ACCUEIL_METEO),
+    Ecran("accueil-appareils-home", (ACCUEIL_APPAREILS, Toucher(*BOUTON_HA), Aller("Home"), _panneau(3)), ACCUEIL_METEO),
+    Ecran("accueil-appareils-retour-meteo", (ACCUEIL_APPAREILS,) + ACCUEIL_METEO),
     # Tuiles coupées (ADR-0066) : le Salon à 6, 8, 11 et 20 éléments, en mode HA ; à 8, la
     # météo (places coupées sans épaules).
     *(Ecran(f"accueil-ha-{n}-elements", salon_de(n) + (Toucher(*BOUTON_HA),), (Toucher(*BOUTON_HA),) + SALON_DE_LA_DEMO)
@@ -1558,6 +1590,11 @@ ECRANS: tuple[Ecran, ...] = (
     Ecran("roue-navigation-tablette", (Long(*CARTE_CENTRALE), nav(NAV_TABLETTE)), (ROUE_FERMER, ROUE_FERMER)),
     # Agenda ▸ : Météo (ADR-0043) en tête, puis Calendrier, Réveil et Caméras (ADR-0049).
     Ecran("roue-navigation-agenda", (Long(*CARTE_CENTRALE), nav(NAV_AGENDA)), (ROUE_FERMER, ROUE_FERMER)),
+    # Aucune météo reliée à HA (ADR-0089) : la même famille sans « Météo ».
+    Ecran("roue-navigation-agenda-sans-meteo",
+          (Service("tab5_maj_zones", (("absentes", build_zones_absentes(frozenset({"meteo"}))),)),
+           Long(*CARTE_CENTRALE), nav(NAV_AGENDA)),
+          (ROUE_FERMER, ROUE_FERMER, Service("tab5_maj_zones", (("absentes", build_zones_absentes(frozenset())),)))),
     # Une pièce choisie dans la roue : le mode HA sur elle, sans swipe.
     Ecran("roue-navigation-bureau", (Long(*CARTE_CENTRALE), nav(NAV_PIECES), NAV_BUREAU), RETOUR_PIECE_CLIMAT),
     # Les popups d'une tuile ouverts sans tuile (ADR-0042) : les lumières de la pièce

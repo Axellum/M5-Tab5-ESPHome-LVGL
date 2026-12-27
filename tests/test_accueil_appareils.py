@@ -1,0 +1,64 @@
+"""Accueil au démarrage, météo ou appareils (ADR-0089) : le départ ne change rien, le mode
+appareils revient au démarrage, au réveil et sur « Home », avec les alertes."""
+import re
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parents[1]
+
+
+def _lire(*chemin):
+    return RACINE.joinpath(*chemin).read_text(encoding="utf-8")
+
+
+def _fonction(source, signature):
+    debut = source.index(signature)
+    return source[debut:source.index("\n}\n", debut)]
+
+
+def test_meteo_au_depart_et_garde_en_memoire():
+    bloc = _lire("Tab5", "paquets", "tab5-ha-controls.yaml").split("id: tab5_accueil\n", 1)[1].split("\nswitch:", 1)[0]
+    assert 'initial_option: "Weather"' in bloc and "restore_value: true" in bloc
+    assert "accueil_regler(i == 1);" in bloc
+    assert "bool accueil_appareils = false;" in _lire("Tab5", "ecran", "tab5_central.h")
+
+
+def test_revient_au_reveil_avant_que_lvgl_reprenne():
+    for fichier in ("tab5-hardware.yaml", "carte-waveshare-7b.yaml"):
+        allumage = _lire("Tab5", "paquets", fichier).split("on_turn_on:", 1)[1]
+        # Juste après le script, qui attend 120 ms avant lvgl.resume (test_dalle_nuit.py).
+        assert re.search(r"- script\.execute: tab5_dalle_rallumer\n(\s+#.*\n)*\s+- lambda: 'accueil_reveil\(\);'",
+                         allumage), fichier
+    tuiles = _lire("Tab5", "ecran", "tab5_tuiles.cpp")
+    assert "if (s_charge && g_central_ctx.accueil_appareils)" in _fonction(tuiles, "void accueil_reveil()")
+
+
+def test_revient_au_demarrage_sans_l_on_boot():
+    tuiles = _fonction(_lire("Tab5", "ecran", "tab5_tuiles.cpp"), "void tuiles_appliquer_ui()")
+    assert "if (s_accueil_attente && !aucun_appareil()) accueil_montrer(false);" in tuiles
+    assert "accueil_" not in _lire("tab5-ha-hmi.yaml")
+    # Les panneaux de la carte centrale sont connus avant la première image.
+    pose = _lire("Tab5", "paquets", "tab5-tuiles.yaml").split("if (g_central_ctx.accueil_appareils) {", 1)[1].split("}", 1)[0]
+    on_boot = _lire("tab5-ha-hmi.yaml")
+    lignes = [ligne.strip() for ligne in pose.splitlines() if "g_central_ctx." in ligne]
+    assert len(lignes) == 8 and all(ligne in on_boot for ligne in lignes)
+
+
+def test_le_haut_reste_celui_de_l_accueil():
+    central = _lire("Tab5", "ecran", "tab5_central.cpp")
+    assert "return ctx.ha_mode && ctx.accueil_appareils;" in central
+    actifs = _fonction(central, "static bool central_panel_is_active(")
+    assert "{!ctx.planning_off, ctx.has_rain, ctx.has_mf_alerts, ctx.has_info," in actifs, "rien ne sort de la carte"
+    assert "titre_en_rotation(ctx)};" in actifs
+    piece = _fonction(_lire("Tab5", "ecran", "tab5_tuiles.cpp"), "int tuiles_piece_mode_ha()")
+    assert "if (g_central_ctx.accueil_appareils) return -1;" in piece, "températures et tuile − / + de l'accueil"
+    assert "central_a_l_accueil() && texte.size() > 0" in _lire("Tab5", "paquets", "tab5-assist.yaml")
+    scripts = _lire("Tab5", "paquets", "tab5-scripts.yaml")
+    assert scripts.count("central_panneaux_a_l_ecran()") == 3, "tour, tap et acquittement"
+
+
+def test_entree_meteo_du_menu():
+    roue = _lire("Tab5", "ecran", "tab5_roue_navigation.cpp")
+    assert "if (e == Ecran::METEO) return !zone_absente(Zone::METEO);" in _fonction(roue, "bool propose(")
+    # Seulement l'entrée : « Aller à l'écran » ouvre toujours la fenêtre.
+    zones = _lire("Tab5", "ecran", "tab5_zones.cpp")
+    assert "Zone::METEO" not in _fonction(zones, "bool ecran_sans_zone(")

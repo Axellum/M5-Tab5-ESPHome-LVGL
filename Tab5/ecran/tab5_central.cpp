@@ -67,18 +67,29 @@ void ui_police(lv_obj_t* obj, esphome::font::Font* f) {
 // changer de page ou de mode les termine (liberer_carte) puis pose le titre ou le
 // panneau de la nouvelle page (update_central_forecast_page_ui).
 //
-// Le rotateur (panneaux 0-7) n'a la main sur la carte centrale que sur l'accueil
-// (page 2), hors planning temporaire et hors réponse vocale. Ailleurs la carte
+// Le rotateur (panneaux 0-8) n'a la main sur la carte centrale que sur l'accueil (page 2,
+// ou toutes les pièces avec l'accueil « Appareils », plus bas), hors planning temporaire et hors réponse vocale. Ailleurs la carte
 // appartient au titre de page ou à l'overlay : une mise à jour de drapeaux (push
 // HA d'alertes ou d'info, acquittement, fin de réponse vocale) y réaffichait un
 // panneau transparent par-dessus (audit du 25/09/2026, §2.4). Seuls les drapeaux et
 // l'index sont alors tenus à jour ; l'affichage revient au rotateur quand il
 // retrouve la main (retour sur la page 2, fin du planning ou de la réponse vocale).
-// En mode HA (ADR-0023), la carte porte le titre de la pièce, sur toutes les pages.
+// En mode HA (ADR-0023), la carte porte le titre de la pièce, sur toutes les pages ; avec
+// l'accueil « Appareils » (ADR-0089), ce titre est un panneau du rotateur (kPanneauTitre) :
+// un tour de plus après ceux de l'accueil météo, qui restent tous, sur toutes les pièces.
+static bool titre_en_rotation(const CentralPanelCtx& ctx) { return ctx.ha_mode && ctx.accueil_appareils; }
+
 static bool rotator_owns_card(const CentralPanelCtx& ctx) {
-    return ctx.forecast_page == FORECAST_MAIN_PAGE && !ctx.vocal_shown && !temp_planning_active() &&
-           !ctx.ha_mode;
+    if (ctx.vocal_shown || temp_planning_active()) return false;
+    if (titre_en_rotation(ctx)) return true;
+    return ctx.forecast_page == FORECAST_MAIN_PAGE && !ctx.ha_mode;
 }
+
+bool central_a_l_accueil() {
+    return g_central_ctx.forecast_page == FORECAST_MAIN_PAGE || titre_en_rotation(g_central_ctx);
+}
+
+bool central_panneaux_a_l_ecran() { return !temp_planning_active() && central_a_l_accueil(); }
 
 // Titre de la carte centrale sur les pages de previsions autres que l'accueil : les
 // bornes reelles des 5 tuiles visibles, ex
@@ -178,12 +189,17 @@ void central_rejouer_theme() {
 
 // Les 8 panneaux du rotateur, rangés par index (0 planning, 1 pluie, 2 vigilance
 // MF, 3 info, 4-7 alertes HA) : une seule liste pour les accès par index et les
-// boucles « tout masquer » / « tout arrêter » (audit du 26/09/2026, lot 7.1).
+// boucles « tout masquer » / « tout arrêter » (audit du 26/09/2026, lot 7.1). Le neuvième,
+// le titre de la pièce, n'en est un qu'avec l'accueil « Appareils » (nul sinon).
 static std::array<lv_obj_t*, kCentralPanelCount> central_wraps(const CentralPanelCtx& ctx) {
     return {ctx.planning_wrap, ctx.rain_wrap, ctx.alert_cont, ctx.info_wrap,
-            ctx.ha_wrap[0], ctx.ha_wrap[1], ctx.ha_wrap[2], ctx.ha_wrap[3]};
+            ctx.ha_wrap[0], ctx.ha_wrap[1], ctx.ha_wrap[2], ctx.ha_wrap[3],
+            titre_en_rotation(ctx) ? g_tuiles_ui.titre_cadre : nullptr};
 }
-static constexpr int kInfoPanel = 3;  // info_wrap dans central_wraps()
+static constexpr int kInfoPanel = 3;     // info_wrap dans central_wraps()
+static constexpr int kPanneauTitre = 8;  // titre de la pièce dans central_wraps()
+static uint32_t s_titre_ms = 0;          // dernière pièce montrée (central_mode_ha)
+constexpr uint32_t kTitreMinMs = 4000;   // la pièce qu'on vient de choisir reste lisible
 
 static lv_obj_t* central_panel_wrapper(int panel, CentralPanelCtx& ctx) {
     if (panel < 0 || panel >= kCentralPanelCount) return nullptr;
@@ -195,7 +211,8 @@ static lv_obj_t* central_panel_wrapper(int panel, CentralPanelCtx& ctx) {
 static bool central_panel_is_active(int panel, const CentralPanelCtx& ctx) {
     if (panel < 0 || panel >= kCentralPanelCount) return false;
     const bool active[kCentralPanelCount] = {!ctx.planning_off, ctx.has_rain, ctx.has_mf_alerts, ctx.has_info,
-                                             ctx.has_ha[0], ctx.has_ha[1], ctx.has_ha[2], ctx.has_ha[3]};
+                                             ctx.has_ha[0], ctx.has_ha[1], ctx.has_ha[2], ctx.has_ha[3],
+                                             titre_en_rotation(ctx)};
     return active[panel];
 }
 
@@ -223,6 +240,13 @@ void advance_central_panel_rotator(CentralPanelCtx& ctx) {
         attempts++;
     }
     aller_au_panneau(next_panel, ctx);
+}
+
+void central_tour_auto() {
+    CentralPanelCtx& ctx = g_central_ctx;
+    if (titre_en_rotation(ctx) && ctx.current_panel == kPanneauTitre &&
+        lv_tick_elaps(s_titre_ms) < kTitreMinMs) return;
+    advance_central_panel_rotator(ctx);
 }
 
 // Une alerte rouge qui arrive passe en premier (plan des alertes du 06/10/2026) : elle
@@ -575,7 +599,10 @@ void update_central_forecast_page_ui(int forecast_page,
         if (w) lv_obj_set_hidden(w, true);
     lv_obj_set_hidden(page_title_wrap, true);
 
-    if (forecast_page == 2 && !ctx.ha_mode) {
+    const bool titre = titre_en_rotation(ctx);
+    // Accueil « Appareils » : le texte du titre suit la pièce, même caché par une alerte.
+    if (titre) set_forecast_page_title_text(forecast_page, lbl_page_title, ctx);
+    if (titre || (forecast_page == 2 && !ctx.ha_mode)) {
         // Panneau courant inactif (planning retiré, lot 5) : la synchro choisit le
         // suivant, ou laisse la carte vide.
         if (!central_panel_is_active(ctx.current_panel, ctx)) {
@@ -917,10 +944,20 @@ int forecast_page_suivante(int page, bool gauche) {
     return meteo_page_suivante(page, gauche, tuiles_pages_meteo());
 }
 
-void central_mode_ha(lv_obj_t* page_title_wrap, lv_obj_t* lbl_page_title, CentralPanelCtx& ctx) {
+void central_mode_ha(lv_obj_t* page_title_wrap, lv_obj_t* lbl_page_title, CentralPanelCtx& ctx, bool piece_choisie) {
     // Comme un changement de page : le planning du tap et la réponse vocale cèdent la
     // carte (sinon le timer de 6 s réaffichait l'ancien titre par-dessus la pièce).
     liberer_carte(ctx);
+    if (ctx.accueil_appareils) {
+        // Une transition du rotateur en cours masquerait le titre à sa fin.
+        for (lv_obj_t* w : central_wraps(ctx)) couper_animation(w);
+        couper_animation(page_title_wrap);
+        // La pièce qu'on vient de choisir : son nom d'abord, les autres panneaux ensuite.
+        if (ctx.ha_mode && piece_choisie) {
+            ctx.current_panel = kPanneauTitre;
+            s_titre_ms = lv_tick_get();
+        }
+    }
     update_central_forecast_page_ui(ctx.forecast_page, page_title_wrap, lbl_page_title, ctx);
 }
 

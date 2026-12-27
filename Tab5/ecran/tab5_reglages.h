@@ -59,11 +59,13 @@ enum ReglageId : int {
     REGLAGE_WIFI_ECO = 11,        // select « Tab5 Wi-Fi éco » (index)
     REGLAGE_ANIMATIONS = 12,      // select « Tab5 Animations » (index)
     REGLAGE_HORLOGE_FOND = 13,    // interrupteur « Tab5 Fond de l'horloge » (10/10/2026)
+    REGLAGE_ACCUEIL = 18,         // select « Tab5 Accueil au démarrage » (ADR-0089) ; 14 à 17 : pris par #710 et #718
 };
 
 // Boutons à choix : autant que d'options (Oui/Non : 0 = Oui, 1 = Non). Langues : une
 // pastille par langue de Tab5/lang/, nom natif écrit par reglages_preparer().
 constexpr int REGLAGES_NB_EXTINCTION = 6;
+constexpr int REGLAGES_NB_ACCUEILS = 2;  // « Météo », « Appareils »
 constexpr int REGLAGES_NB_MODES = 3;
 constexpr int REGLAGES_NB_LANGUES = 7;
 constexpr int REGLAGES_NB_LIMITES = 2;   // « 100 % », « 80 % » (LimiteCharge, tab5_batterie.h)
@@ -78,6 +80,7 @@ struct ReglagesUI {
     lv_obj_t* popup = nullptr;                        // reglages_popup
     lv_obj_t* lum_slider = nullptr;                   // reglages_lum_slider
     lv_obj_t* lum_valeur = nullptr;                   // reglages_lum_valeur (« 80 % »)
+    lv_obj_t* accueil[REGLAGES_NB_ACCUEILS] = {};
     lv_obj_t* extinction[REGLAGES_NB_EXTINCTION] = {};
     lv_obj_t* okay_nabu[2] = {};
     lv_obj_t* tape[2] = {};
@@ -116,6 +119,7 @@ extern ReglagesUI g_reglages_ui;
 // luminosité du rétroéclairage en %).
 struct ReglagesEtat {
     int luminosite = 100;
+    int accueil = 0;
     int extinction = 0;
     bool okay_nabu = true;
     bool tape = true;

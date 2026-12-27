@@ -1707,3 +1707,5 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Station {station}, à {km} km": "{station} istasyonu, {km} km uzakta"
 "Station {station}": "{station} istasyonu"
 "Météo-France, normales 1991-2020": "Météo-France, 1991-2020 normalleri"
+# --- Accueil au démarrage (Réglages ▸ Écran, ADR-0089) ---
+"Accueil au démarrage": "Açılış ekranı"
