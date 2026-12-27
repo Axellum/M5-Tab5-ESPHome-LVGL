@@ -86,6 +86,7 @@ script:
             u.animations[2] = id(reglages_animations_2);
             u.interface[0] = id(reglages_interface_0);
             u.interface[1] = id(reglages_interface_1);
+            u.interface[2] = id(reglages_interface_2);
             u.horloge_fond[0] = id(reglages_horloge_fond_oui);
             u.horloge_fond[1] = id(reglages_horloge_fond_non);
             u.batt_etat = id(reglages_batt_etat);

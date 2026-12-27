@@ -9,7 +9,11 @@
  *         - « Alertes » : une grande carte montre les alertes et les vigilances à lire, en
  *           une ou deux bandes de couleur lisibles de loin ; sans alerte, la courbe des
  *           heures. L'horloge, les températures et la tuile − / + passent à gauche, les trois
- *           boutons du haut en colonne à droite.
+ *           boutons du haut en colonne à droite ;
+ *         - « Journée » : les boutons et le vocal dans une barre à gauche, et la première carte
+ *           (la journée et sa courbe des heures, ou le premier appareil de la pièce) en grand ;
+ *           les quatre autres en grille à droite, sous une bande qui porte les alertes
+ *           (tab5_interface_journee.cpp).
  * @architecture_constraint Les widgets de l'accueil sont DÉPLACÉS, jamais dupliqués : la
  *       table des déplacements (tab5_interface.cpp) garde leur place d'origine et la rend.
  *       Le contenu de la grande carte est créé en y entrant, détruit en la quittant.
@@ -28,10 +32,11 @@
 enum class InterfaceAccueil : uint8_t {
     CLASSIQUE = 0,
     ALERTES = 1,
+    JOURNEE = 2,
     NB,
 };
 
-// Une ligne par widget déplacé : l'ordre est celui de la table kPlaces (tab5_interface.cpp).
+// Les widgets que déplacent les tables kPlacesAlertes et kPlacesJournee (tab5_interface.cpp).
 enum InterfaceWidget : uint8_t {
     IW_HORLOGE = 0,     // clock_tile
     IW_HEURES,          // btn_horloge_heures
@@ -64,6 +69,9 @@ enum InterfaceWidget : uint8_t {
     IW_RANGEE_PASTILLES,// rangee_pastilles
     IW_COURBE,          // zone_graphique
     IW_REGLABLES,       // reglables_panneau
+    IW_CLIM_TUILE,      // climate_controls_zone (la tuile − / +)
+    IW_PAGINATION,      // pagination_container
+    IW_PERIMEES,        // previsions_perimees
     IW_NB,
 };
 
@@ -85,6 +93,8 @@ struct InterfaceUI {
     esphome::font::Font* icone_70 = nullptr;    // mdi_font_70
     esphome::font::Font* icone_56 = nullptr;    // mdi_font_pas
     esphome::font::Font* icone_alerte = nullptr;// mdi_font_alert
+    esphome::font::Font* texte_45 = nullptr;    // roboto_45_b, les textes de la grande carte (« Journée »)
+    esphome::font::Font* chiffres_55 = nullptr; // roboto_55_b, sa température
     void (*lue)(int alerte) = nullptr;          // rond « vu » : 0-3 une alerte de HA, -1 la vigilance
     void (*alertes)() = nullptr;                // popup Alertes
     void (*maison)() = nullptr;                 // popup Maison (appui sur le nom de la pièce)
@@ -100,9 +110,11 @@ bool interface_choisir(int index);
 // Met l'écran d'accord avec le choix ; sans effet s'il l'est déjà. Vrai si l'écran a changé.
 // Script tab5_interface_ui, à la fin de tab5_zones_apply.
 bool interface_appliquer();
-// L'interface « Alertes » est à l'écran : la carte centrale est masquée, la grande carte la
-// remplace. Lu par le script tab5_dismiss_info_tap et par les modules dont une cote change.
+// Une autre interface que « Classique » est à l'écran : la carte centrale est masquée,
+// interface_panneau la remplace. Lu par le script tab5_dismiss_info_tap et par les modules dont
+// une cote change dans les deux ; interface_journee() pour celles de « Journée » seule.
 bool interface_grande();
+bool interface_journee();
 // Un tour de la carte centrale (script tab5_central_rotator_auto, 8 s) : alertes et ligne
 // suivantes. Sans effet dans l'interface classique.
 void interface_tour();

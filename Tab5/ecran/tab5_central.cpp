@@ -921,6 +921,7 @@ static void apply_forecast_page(int old_page, int page, lv_dir_t dir,
         tuiles_peindre_meteo();
 
         update_central_forecast_page_ui(page, page_title_wrap, lbl_page_title, ctx);
+        interface_page_changee();
 }
 
 // Une seule recette pour les pastilles des pages, de la carte des pièces et de la rangée
@@ -958,6 +959,7 @@ void central_mode_ha(lv_obj_t* page_title_wrap, lv_obj_t* lbl_page_title, Centra
     // carte (sinon le timer de 6 s réaffichait l'ancien titre par-dessus la pièce).
     liberer_carte(ctx);
     update_central_forecast_page_ui(ctx.forecast_page, page_title_wrap, lbl_page_title, ctx);
+    interface_page_changee();
 }
 
 void handle_swipe_gesture(lv_dir_t dir, int32_t pt_y,

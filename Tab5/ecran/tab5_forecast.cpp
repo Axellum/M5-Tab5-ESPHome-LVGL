@@ -465,10 +465,13 @@ void refresh_daily_forecast(WeatherDaySlot slots[], int page_index,
         // `%x` attend un `unsigned int` ; `uint32_t` est un `long unsigned int`
         // sur cette cible -> -Wformat. La conversion est l'identité (32 bits des
         // deux côtés) et ces valeurs sont des couleurs RGB, bornées à 0xFFFFFF.
-        char buftx[64]; snprintf(buftx, sizeof(buftx), "#%06x %.0f# / ", (unsigned) cmax, data.tmax);
+        // La grande carte de l'interface « Journée » (ADR-0090) met la minimale sous la maximale.
+        const bool empile = i == 0 && interface_journee();
+        char buftx[64];
+        snprintf(buftx, sizeof(buftx), empile ? "#%06x %.0f\xC2\xB0#" : "#%06x %.0f# / ", (unsigned) cmax, data.tmax);
         char buftn[64]; snprintf(buftn, sizeof(buftn), " #%06x %.0f# \xC2\xB0", (unsigned) cmin, data.tmin);
 
-        ui_text(slot.max_lbl, data.est_passe ? "-- / " : buftx);
+        ui_text(slot.max_lbl, !data.est_passe ? buftx : (empile ? "--" : "-- / "));
         ui_text(slot.min_lbl, data.est_passe ? "-- \xC2\xB0" : buftn);
         const IconCond ic = icon_cond_update(s_day_icon_cond[i], data.condition);
         if (ic != IconCond::SAME) update_meteo_icon(slot.icon_l1, slot.icon_l2, data.condition, f_card, f_card_s);

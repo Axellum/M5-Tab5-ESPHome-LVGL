@@ -137,8 +137,9 @@ obj:
                       # Interface de l'accueil (ADR-0090) : options du select « Tab5 Interface », dans
                       # son ordre (tab5-interface.yaml).
                       - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 809, y: 60, w: 376, icon: "\U000F04F6", label_text: "Interface" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_0, x: 809, y: 100, w: 183, reglage: 19, valeur: 0, label_text: "Classique" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_1, x: 1002, y: 100, w: 183, reglage: 19, valeur: 1, label_text: "Alertes" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_0, x: 809, y: 100, w: 120, reglage: 19, valeur: 0, label_text: "Classique" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_1, x: 937, y: 100, w: 120, reglage: 19, valeur: 1, label_text: "Alertes" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_2, x: 1065, y: 100, w: 120, reglage: 19, valeur: 2, label_text: "Journée" } }
 
                       # Extinction auto : options du select « Tab5 Extinction auto de l'écran »,
                       # dans son ordre (tab5-ha-controls.yaml).

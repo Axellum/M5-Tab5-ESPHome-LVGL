@@ -9,19 +9,23 @@
  *         - aucune : la courbe des heures (zone_graphique, tab5_zone_gauche.cpp) ;
  *         - dessous, une ou deux lignes : la pluie, puis le planning, l'info, le nom de la
  *           pièce ou le titre de page ; une réponse vocale prend toute la place.
+ *       « Journée » : la même carte en une bande (kForme), une alerte ou deux côte à côte, sinon
+ *       une ligne ; ses cartes sont dans tab5_interface_journee.cpp.
  * @architecture_constraint Rien n'est dupliqué : la carte centrale est masquée mais continue
  *       de vivre (tab5_central.cpp garde les drapeaux, les textes et leurs minuteurs) ; la
  *       grande carte RELIT ces textes. Chaque propriété changée sur un widget de l'accueil
  *       passe par changer(), qui la note ; quitter() rend tout dans l'ordre inverse.
  * @memory_constraint L'interface classique ne coûte rien : ni objet, ni minuteur, ni mémoire.
- *       « Alertes » : un bloc (Etat) et 24 petits objets en PSRAM (lv_malloc), créés en
- *       entrant, détruits en sortant.
+ *       Les autres, une à la fois : un bloc (Etat), la liste de ce qui a changé et 24 à 26 petits
+ *       objets en PSRAM (lv_malloc), créés en entrant, détruits en sortant.
  * @performance_constraint peindre() relit l'état quatre fois par seconde, en calcule
  *       l'empreinte et ne touche à LVGL que si elle a changé : au repos, rien n'est redessiné.
  * @ai_instruction Cotes : celles du Tab5 (1280 × 720), ramenées à l'écran de la carte par
  *       cote_x() / cote_y(). Icônes : MDI_CODE_TARGETS (tools/check_tab5_code_rules.py).
- * @tests tests/test_interface.py ; captures accueil-interface-* (tools/rendu/ecrans.py)
+ * @tests tests/test_interface.py ; captures accueil-interface-* et accueil-journee-*
+ *        (tools/rendu/ecrans.py)
  */
+#include "tab5_interface_priv.h"
 #include "tab5_internal.h"
 #include "tab5_fetes_logique.h"
 #include "tab5_geometrie.h"
@@ -33,19 +37,20 @@
 
 InterfaceUI g_interface_ui;
 
+using namespace interface_accueil;
+
 namespace {
 
 InterfaceAccueil s_choix = InterfaceAccueil::CLASSIQUE;
 InterfaceAccueil s_montree = InterfaceAccueil::CLASSIQUE;
 
-// ─── Place des widgets dans l'interface « Alertes » ────────────────────────────────────
+// ─── Place des widgets dans chaque interface ───────────────────────────────────────────
 // Cotes du Tab5, relatives à l'alignement que chaque widget a dans le YAML. kG : inchangé.
-constexpr int16_t kG = INT16_MIN;
 struct Place {
     InterfaceWidget w;
     int16_t x, y, l, h;
 };
-constexpr Place kPlaces[] = {
+constexpr Place kPlacesAlertes[] = {
     {IW_HORLOGE, -418, 4, kG, kG},  // TOP_MID : x 22 à 423, la colonne de gauche
     {IW_HEURES, 22, 4, kG, 128},
     {IW_MINUTES, 222, 4, kG, 128},
@@ -78,19 +83,61 @@ constexpr Place kPlaces[] = {
     {IW_COURBE, 440, 20, 680, 156},
     {IW_REGLABLES, 440, 110, kG, kG},  // la liste de la tuile − / +, à sa droite
 };
+constexpr Place kPlacesJournee[] = {
+    // La barre de gauche, de haut en bas.
+    {IW_BOUTON_MAISON, 10, 10, 112, 100},
+    {IW_BOUTON_REGLAGES, 10, 123, 112, 100},
+    {IW_BOUTON_MANETTE, 10, 236, 112, 100},
+    {IW_VOCAL, 0, 360, 132, 360},
+    {IW_DOMO, 10, 9, 112, 100},
+    {IW_MICRO, 31, 139, kG, kG},
+    {IW_MICRO_APPUI, 10, 117, 112, 114},
+    {IW_DISCU, 10, 239, 112, 100},
+    // L'horloge, au-dessus de la grande carte.
+    {IW_HORLOGE, -284, 33, kG, kG},  // TOP_MID : x 156 à 557
+    {IW_HEURES, 156, 33, kG, 128},
+    {IW_MINUTES, 356, 33, kG, 128},
+    {IW_DATE, 156, 161, kG, 54},
+    {IW_FROID, 522, 33, kG, kG},
+    // À droite : les températures et les plantes, puis Ok Nabu et la tuile − / +.
+    {IW_CLIMAT, 576, 8, 684, 170},
+    {IW_RANGEE_SALON, 2, -41, kG, kG},
+    {IW_RANGEE_SERRE, -318, -41, kG, kG},
+    {IW_TEMP_GAUCHE, 0, 12, 182, kG},
+    {IW_TEMP_DROITE, -316, 12, 182, kG},
+    {IW_CLIM_TUILE, 158, kG, 368, kG},
+    {IW_MOINS, kG, kG, 84, kG},
+    {IW_PLUS, kG, kG, 84, kG},
+    {IW_RANGEE, 461, 13, 318, kG},  // TOP_MID : x 942 à 1260
+    {IW_RANGEE_APPUI, 461, 13, 318, kG},
+    {IW_RANGEE_PASTILLES, 461, 88, kG, kG},
+    {IW_NABU, 576, 106, 300, kG},
+    {IW_NABU_ECOUTE, kG, kG, 296, kG},
+    {IW_NABU_A, kG, kG, 296, kG},
+    {IW_NABU_B, kG, kG, 296, kG},
+    {IW_NABU_PASTILLES, 576, 183, 300, kG},
+    {IW_LECTEUR_MINI, 576, 106, 300, kG},
+    // Sous la bande.
+    {IW_PAGINATION, 763, 281, kG, kG},
+    {IW_PERIMEES, kG, 283, kG, kG},
+    {IW_COURBE, 0, 256, 408, 206},  // dans la grande carte des prévisions (journee_peindre)
+};
 
-constexpr int32_t cote_x(int32_t v) { return v < 0 ? -acc_x(-v) : acc_x(v); }
-constexpr int32_t cote_y(int32_t v) { return v < 0 ? -acc_y(-v) : acc_y(v); }
-
-// La grande carte.
-constexpr int32_t kX = acc_x(440), kY = acc_y(20), kL = acc_x(680), kH = acc_y(308);
-constexpr int32_t kBande1 = acc_y(136);     // une seule alerte
-constexpr int32_t kBande2 = acc_y(112);     // chacune des deux
-constexpr int32_t kCourbeH = acc_y(158);    // la courbe des heures, sans alerte
-constexpr int32_t kIconeX = acc_x(62);      // milieu des icônes
-constexpr int32_t kTexteX = acc_x(116);
+// La carte qui remplace la carte centrale.
+struct Forme {
+    int32_t x, y, l, h;
+    int32_t bande1, bande2;    // hauteur d'une alerte : seule, ou chacune des deux
+    int32_t courbe;            // la courbe des heures, sans alerte (0 : elle est ailleurs)
+    int32_t icone_x, texte_x;  // milieu des icônes, début des textes
+    int32_t rond;              // le bouton « vu »
+    int32_t ecart;             // 0 : les deux alertes l'une sous l'autre ; sinon côte à côte
+};
+constexpr Forme kFormes[] = {
+    {acc_x(440), acc_y(20), acc_x(680), acc_y(308), acc_y(136), acc_y(112), acc_y(158), acc_x(62), acc_x(116), acc_y(72), 0},
+    {acc_x(576), acc_y(196), acc_x(684), acc_y(84), acc_y(84), acc_y(84), 0, acc_x(48), acc_x(92), acc_y(60), acc_x(14)},
+};
+const Forme& forme() { return kFormes[interface_journee() ? 1 : 0]; }
 constexpr int32_t kBord = acc_x(24);
-constexpr int32_t kRond = acc_y(72);        // le bouton « vu »
 constexpr int32_t kRayonMax = 36;           // cadre très arrondi (Capsule) : le joint reste droit
 constexpr int kBandes = 2;
 constexpr int kLignes = 2;
@@ -122,6 +169,8 @@ struct Ligne {
 struct Vue {
     int32_t nb;
     int32_t nl;
+    int32_t page;              // « Journée » : la page de la météo, -1 une pièce
+    char piece[96];            // et le nom de la pièce
     Bande bande[kBandes];
     Ligne ligne[kLignes];
     char vocal[512];           // réponse vocale : plus longue que ce que la place peut montrer
@@ -141,16 +190,18 @@ struct BandeUI {
 struct LigneUI {
     lv_obj_t *icone, *texte, *droite;
 };
-// Autant d'écritures que de cotes données dans kPlaces, plus celles d'entrer().
-constexpr int nb_cotes() {
+// Autant d'écritures que de cotes données dans la table, plus celles d'entrer() et, pour
+// « Journée », de journee_entrer().
+template <size_t N>
+constexpr int nb_cotes(const Place (&t)[N]) {
     int n = 0;
-    for (const Place& p : kPlaces) n += (p.x != kG) + (p.y != kG) + (p.l != kG) + (p.h != kG);
+    for (const Place& p : t) n += (p.x != kG) + (p.y != kG) + (p.l != kG) + (p.h != kG);
     return n;
 }
-constexpr int kEcrituresMax = nb_cotes() + 12;
+constexpr int kAutresEcritures = 18;
 struct Etat {
-    int nb_ecritures;
-    Ecriture ecritures[kEcrituresMax];
+    int nb_ecritures, ecritures_max;
+    Ecriture* ecritures;
     lv_timer_t* minuteur;
     BandeUI bande[kBandes];
     LigneUI ligne[kLignes];
@@ -167,9 +218,13 @@ struct Etat {
 };
 Etat* s_e = nullptr;
 
+}  // namespace
+
+namespace interface_accueil {
+namespace {
 void changer(lv_obj_t* o, lv_style_prop_t prop, lv_style_value_t v) {
     if (o == nullptr || s_e == nullptr) return;
-    if (s_e->nb_ecritures >= kEcrituresMax) {
+    if (s_e->nb_ecritures >= s_e->ecritures_max) {
         ESP_LOGE("tab5.interface", "Trop de propriétés changées");
         return;
     }
@@ -179,6 +234,8 @@ void changer(lv_obj_t* o, lv_style_prop_t prop, lv_style_value_t v) {
     e.avait = lv_obj_get_local_style_prop(o, prop, &e.avant, LV_PART_MAIN) == LV_STYLE_RES_FOUND;
     lv_obj_set_local_style_prop(o, prop, v, LV_PART_MAIN);
 }
+}  // namespace
+
 void changer_num(lv_obj_t* o, lv_style_prop_t prop, int32_t n) {
     lv_style_value_t v;
     v.num = n;
@@ -192,12 +249,20 @@ void changer_police(lv_obj_t* o, const lv_font_t* f) {
 }
 
 const lv_font_t* police(esphome::font::Font* f) { return f != nullptr ? f->get_lv_font() : nullptr; }
+
 // La police du thème, lue dans son style : elle suit un changement de thème.
 const lv_font_t* police(const lv_style_t* s) {
     lv_style_value_t v;
     if (s == nullptr || lv_style_get_prop(s, LV_STYLE_TEXT_FONT, &v) != LV_STYLE_RES_FOUND) return nullptr;
     return static_cast<const lv_font_t*>(v.ptr);
 }
+
+bool piece_affichee() { return g_central_ctx.ha_mode || g_central_ctx.forecast_page >= kPagesMeteo; }
+
+}  // namespace interface_accueil
+
+namespace {
+
 void poser_police(lv_obj_t* o, const lv_font_t* f) {
     if (o == nullptr || f == nullptr || lv_obj_get_style_text_font(o, LV_PART_MAIN) == f) return;
     lv_obj_set_style_text_font(o, f, LV_PART_MAIN);
@@ -346,7 +411,8 @@ bool ligne_imposee(Ligne& l) {
     if (u.titre_cadre == nullptr || lv_obj_is_hidden(u.titre_cadre)) return false;
     const char* t = texte_de(u.titre);
     if (t[0] == '\0') return false;
-    const bool piece = g_central_ctx.ha_mode || g_central_ctx.forecast_page >= kPagesMeteo;
+    const bool piece = piece_affichee();
+    if (piece && interface_journee()) return false;  // déjà sur la grande carte
     icone(l, piece ? "\U000F04B9" : "\U000F0E17", police(u.icone_70), UIBandeau.TEXT_DIM);  // sofa, calendar-month
     if (piece) l.police = police(u.style_date);
     snprintf(l.texte, sizeof(l.texte), "%s", t);
@@ -406,6 +472,23 @@ void poser_borne(lv_obj_t* l, int32_t x, int32_t y, int32_t largeur, int32_t hau
     ui_poser(l, x, y, largeur, hauteur);
 }
 
+// Un texte à la ligne dans (l × h), centré sur cy : la police `f`, `repli` s'il n'y tient pas,
+// puis « … ».
+void ecrire_dans(lv_obj_t* o, const char* t, const lv_font_t* f, const lv_font_t* repli, uint32_t couleur, int32_t x,
+                 int32_t cy, int32_t l, int32_t h) {
+    int32_t voulue = 0, max = 0;
+    for (const lv_font_t* essai : {f, repli}) {
+        f = essai;
+        const int32_t hl = ligne_h(f);
+        max = hl > 0 ? h / hl * hl : h;
+        voulue = taille(t, f, l).y;
+        if (voulue <= max) break;
+    }
+    const int32_t hauteur = std::min(voulue, max);
+    ecrire(o, t, f, couleur);
+    poser_borne(o, x, cy - hauteur / 2, l, hauteur);
+}
+
 uint32_t couleur_niveau(int32_t niveau) {
     if (niveau >= 3) return UIColor.ERROR;
     if (niveau == 2) return UIColor.ALERT_ORANGE;
@@ -454,24 +537,37 @@ void majuscule(char* t) {
     else if (a == 0xC3 && b >= 0xA0 && b <= 0xBE && b != 0xB7) t[1] = static_cast<char>(b - 0x20);
 }
 
-void peindre_bande(int i, const Bande& v, int32_t h, lv_point_t bord, int32_t rayon) {
+void peindre_bande(int i, const Bande& v, int nb, int32_t h, lv_point_t bord, int32_t rayon) {
     const InterfaceUI& u = g_interface_ui;
+    const Forme& f = forme();
     const BandeUI& b = s_e->bande[i];
-    const int32_t y = i * h - bord.y, cy = y + h / 2, x = -bord.x;
+    const bool cote_a_cote = f.ecart > 0;
+    const int32_t larg = cote_a_cote ? (f.l - (nb - 1) * f.ecart) / nb : f.l;
+    const int32_t x = (cote_a_cote ? i * (larg + f.ecart) : 0) - bord.x;
+    const int32_t y = (cote_a_cote ? 0 : i * h) - bord.y, cy = y + h / 2;
     const uint32_t fond = couleur_niveau(v.niveau), encre = encre_sur(fond);
     // En haut, les coins de la carte ; le bas toujours droit (pas de rayon par coin en LVGL 9 :
     // un rectangle droit couvre la moitié basse).
     ui_style_couleur(b.fond, LV_STYLE_BG_COLOR, fond);
     ui_style_couleur(b.bas, LV_STYLE_BG_COLOR, fond);
     ui_style_num(b.fond, LV_STYLE_RADIUS, rayon);
-    if (i == 0) ui_poser(b.fond, x, y, kL, h);
-    else ui_hidden(b.fond, true);
-    const int32_t haut = i == 0 ? h / 2 : 0;
-    ui_poser(b.bas, x, y + haut, kL, h - haut);
-    ecrire_icone(b.icone, v.glyphe, v.police, encre, x + kIconeX, cy);
-    // Le rond « vu » ; sans lui, le texte va jusqu'au bord.
-    const bool rond = v.sans_rond == 0;
-    const int32_t rx = x + kL - kBord + (rond ? -kRond : acc_x(14));
+    if (cote_a_cote) {
+        // Chaque alerte est sa propre carte, arrondie partout.
+        ui_poser(b.fond, x, y, larg, h);
+        ui_hidden(b.bas, true);
+    } else {
+        if (i == 0) ui_poser(b.fond, x, y, larg, h);
+        else ui_hidden(b.fond, true);
+        const int32_t haut = i == 0 ? h / 2 : 0;
+        ui_poser(b.bas, x, y + haut, larg, h - haut);
+    }
+    // Le rond « vu » ; sans lui, le texte va jusqu'au bord. À deux côte à côte, la place est aux
+    // textes : l'appui ouvre le popup Alertes, où elles se marquent lues.
+    const bool serree = cote_a_cote && nb > 1;
+    const bool rond = v.sans_rond == 0 && !serree;
+    const int32_t kRond = f.rond, kTexteX = serree ? acc_x(78) : f.texte_x;
+    ecrire_icone(b.icone, v.glyphe, v.police, encre, x + (serree ? acc_x(42) : f.icone_x), cy);
+    const int32_t rx = x + larg - kBord + (rond ? -kRond : acc_x(serree ? 24 : 14));
     ui_hidden(b.rond, !rond);
     ui_hidden(b.coche, !rond);
     if (rond) {
@@ -482,15 +578,17 @@ void peindre_bande(int i, const Bande& v, int32_t h, lv_point_t bord, int32_t ra
     int32_t place = rx - acc_x(14) - (x + kTexteX);
     ui_hidden(b.compte, v.compte[0] == '\0');
     if (v.compte[0] != '\0') {
-        const lv_font_t* f = police(u.petite);
-        const int32_t l = taille(v.compte, f).x;
-        ecrire(b.compte, v.compte, f, encre);
+        const lv_font_t* fc = police(u.petite);
+        const int32_t l = taille(v.compte, fc).x;
+        ecrire(b.compte, v.compte, fc, encre);
         ui_poser(b.compte, rx - acc_x(14) - l, y + acc_y(8), LV_SIZE_CONTENT, LV_SIZE_CONTENT);
         place -= l + acc_x(10);
     }
-    // Un titre et une ligne dessous quand ils tiennent, sinon tout le texte à la ligne.
+    // Un titre et une ligne dessous quand ils tiennent, sinon tout le texte à la ligne. Une bande
+    // basse (« Journée ») a d'autres tailles à essayer avant.
     const lv_font_t* grande = police(u.style_date);
     const lv_font_t* moyenne = police(u.style_titre);
+    const lv_font_t* petite = police(u.petite);
     char titre[sizeof(v.texte)], suite[sizeof(v.texte)];
     size_t fin = 0, debut = 0;
     separer(v.texte, fin, debut);
@@ -498,46 +596,38 @@ void peindre_bande(int i, const Bande& v, int32_t h, lv_point_t bord, int32_t ra
     if (fin > 0) titre[fin] = '\0';
     snprintf(suite, sizeof(suite), "%s", fin > 0 ? v.texte + debut : "");
     majuscule(suite);
-    const int32_t hg = ligne_h(grande), hm = ligne_h(moyenne);
-    if (taille(titre, grande).x <= place && taille(suite, moyenne).x <= place) {
-        const int32_t y0 = cy - (suite[0] != '\0' ? hg + hm : hg) / 2;
-        ecrire(b.titre, titre, grande, encre);
-        poser_borne(b.titre, x + kTexteX, y0, place, hg);
-        ui_hidden(b.texte, suite[0] == '\0');
-        if (suite[0] == '\0') return;
-        ecrire(b.texte, suite, moyenne, encre);
-        poser_borne(b.texte, x + kTexteX, y0 + hg, place, hm);
+    const lv_font_t* const essais[][2] = {{grande, moyenne}, {grande, petite}, {moyenne, petite}};
+    const int nb_essais = cote_a_cote ? 3 : 1;
+    for (int k = 0; k < nb_essais; k++) {
+        const lv_font_t *ft = essais[k][0], *fs = essais[k][1];
+        const int32_t ht = ligne_h(ft), hs = suite[0] != '\0' ? ligne_h(fs) : 0;
+        if ((cote_a_cote && ht + hs > h) || taille(titre, ft).x > place || taille(suite, fs).x > place) continue;
+        const int32_t y0 = cy - (ht + hs) / 2;
+        ecrire(b.titre, titre, ft, encre);
+        poser_borne(b.titre, x + kTexteX, y0, place, ht);
+        ui_hidden(b.texte, hs == 0);
+        if (hs == 0) return;
+        ecrire(b.texte, suite, fs, encre);
+        poser_borne(b.texte, x + kTexteX, y0 + ht, place, hs);
         return;
     }
     ui_hidden(b.titre, true);
-    const int32_t voulue = taille(v.texte, moyenne, place).y;
-    const int32_t max = hm > 0 ? (h - acc_y(8)) / hm * hm : h;
-    const int32_t hauteur = std::min(voulue, max);
-    ecrire(b.texte, v.texte, moyenne, encre);
-    poser_borne(b.texte, x + kTexteX, cy - hauteur / 2, place, hauteur);
+    ecrire_dans(b.texte, v.texte, moyenne, cote_a_cote ? petite : moyenne, encre, x + kTexteX, cy, place,
+                h - acc_y(cote_a_cote ? 4 : 8));
 }
 
 void peindre_ligne(const LigneUI& l, const Ligne& v, int32_t cy, int32_t h, int32_t x0) {
     const InterfaceUI& u = g_interface_ui;
-    ecrire_icone(l.icone, v.glyphe, v.police_icone, v.couleur_icone, x0 + kIconeX, cy);
-    const int32_t x = x0 + kTexteX, place = kL - kBord - kTexteX;
+    const Forme& g = forme();
+    ecrire_icone(l.icone, v.glyphe, v.police_icone, v.couleur_icone, x0 + g.icone_x, cy);
+    const int32_t x = x0 + g.texte_x, place = g.l - kBord - g.texte_x;
     const lv_font_t* f = v.police != nullptr ? v.police : police(u.style_titre);
     int32_t droite = v.droite[0] != '\0' ? taille(v.droite, f).x : 0;
     const int32_t ecart = droite > 0 ? acc_x(16) : 0;
     if (v.plusieurs != 0) {
         // Trop longue pour la police moyenne : la petite, puis « … ».
-        const char* t = s_e->vue.vocal;
-        int32_t voulue = 0, max = 0;
-        for (const lv_font_t* essai : {f, police(u.petite)}) {
-            f = essai;
-            const int32_t hl = ligne_h(f);
-            max = hl > 0 ? (h - acc_y(12)) / hl * hl : h;
-            voulue = taille(t, f, place).y;
-            if (voulue <= max) break;
-        }
-        const int32_t hauteur = std::min(voulue, max);
-        ecrire(l.texte, t, f, UIBandeau.TEXT_PRIMARY);
-        poser_borne(l.texte, x, cy - hauteur / 2, place, hauteur);
+        ecrire_dans(l.texte, s_e->vue.vocal, f, police(u.petite), UIBandeau.TEXT_PRIMARY, x, cy, place,
+                    h - acc_y(g.ecart > 0 ? 4 : 12));
         ui_hidden(l.droite, true);
         return;
     }
@@ -561,11 +651,22 @@ void peindre_trait(lv_obj_t* t, bool montre, int32_t y, int32_t x0, uint32_t cou
     if (!montre) return;
     ui_style_couleur(t, LV_STYLE_BG_COLOR, couleur);
     ui_style_num(t, LV_STYLE_BG_OPA, opa);
-    ui_poser(t, x0 + kBord, y - 1, kL - 2 * kBord, 2);
+    ui_poser(t, x0 + kBord, y - 1, forme().l - 2 * kBord, 2);
+}
+
+// Entre deux alertes côte à côte, la page : pas le fond de la carte qui les porte.
+void fond_carte(bool montre) {
+    lv_obj_t* const p = g_interface_ui.panneau;
+    for (lv_style_prop_t prop : {LV_STYLE_BG_OPA, LV_STYLE_BORDER_OPA, LV_STYLE_SHADOW_OPA}) {
+        if (montre) lv_obj_remove_local_style_prop(p, prop, LV_PART_MAIN);
+        else ui_style_num(p, prop, LV_OPA_TRANSP);
+    }
 }
 
 void peindre(bool tour) {
     if (s_e == nullptr) return;
+    const Forme& f = forme();
+    const bool journee = interface_journee();
     // Toutes les alertes à lire, puis les deux de ce tour.
     Bande* const a = s_e->alertes;
     Vue& v = s_e->vue;
@@ -581,6 +682,8 @@ void peindre(bool tour) {
     }
     if (tour) s_e->suite++;
     v.nb = std::min(n, kBandes);
+    // Une seule bande : la réponse vocale et le planning du jour touché passent devant l'alerte.
+    if (journee && (g_central_ctx.vocal_shown || temp_planning_active())) v.nb = 0;
     const int total = n + central_alertes_en_attente();
     for (int i = 0; i < v.nb; i++) {
         const int k = (s_e->premiere + i) % n;
@@ -588,7 +691,13 @@ void peindre(bool tour) {
         if (total > kBandes) snprintf(v.bande[i].compte, sizeof(v.bande[i].compte), "%d/%d", k + 1, total);
         s_e->cle[i] = static_cast<int8_t>(a[k].cle);
     }
-    v.nl = lignes(v.ligne, v.nb == kBandes ? 1 : 2);
+    if (journee) {
+        v.nl = v.nb > 0 ? 0 : lignes(v.ligne, 1);
+        v.page = piece_affichee() ? -1 : g_central_ctx.forecast_page;
+        if (v.page < 0) snprintf(v.piece, sizeof(v.piece), "%s", texte_de(g_interface_ui.titre));
+    } else {
+        v.nl = lignes(v.ligne, v.nb == kBandes ? 1 : 2);
+    }
 
     const uint32_t e = empreinte(&v, sizeof(v));
     if (e == s_e->empreinte) return;
@@ -597,17 +706,23 @@ void peindre(bool tour) {
     // Où commence l'intérieur de la carte : un thème peut n'avoir de bordure qu'en bas (Capsule).
     const lv_point_t bord{lv_obj_get_style_space_left(p, LV_PART_MAIN), lv_obj_get_style_space_top(p, LV_PART_MAIN)};
     const int32_t rayon = lv_obj_get_style_radius(p, LV_PART_MAIN);
-    const int32_t h = v.nb == 1 ? kBande1 : kBande2;
-    const int32_t bas = v.nb > 0 ? v.nb * h : kCourbeH;
+    const int32_t h = v.nb == 1 ? f.bande1 : f.bande2;
+    const int32_t bas = v.nb == 0 ? f.courbe : (journee ? f.h : v.nb * h);
     s_e->bas_bandes = v.nb > 0 ? bas : 0;
     for (int i = 0; i < kBandes; i++) {
-        if (i < v.nb) peindre_bande(i, v.bande[i], h, bord, rayon);
+        if (i < v.nb) peindre_bande(i, v.bande[i], v.nb, h, bord, rayon);
         else cacher(s_e->bande[i]);
     }
-    const int32_t part = v.nl > 0 ? (kH - bas) / v.nl : 0;
+    const int32_t part = v.nl > 0 ? (f.h - bas) / v.nl : 0;
     for (int i = 0; i < kLignes; i++) {
         if (i < v.nl) peindre_ligne(s_e->ligne[i], v.ligne[i], bas + part * i + part / 2 - bord.y, part, -bord.x);
         else cacher(s_e->ligne[i]);
+    }
+    if (journee) {
+        fond_carte(v.nb < kBandes);
+        journee_peindre(v.piece);
+        zone_gauche_appliquer();
+        return;
     }
     // Un trait entre deux bandes de la même couleur, ou sous la courbe ; un entre deux lignes.
     if (v.nb == kBandes) {
@@ -641,9 +756,11 @@ void sur_courbe(lv_event_t* /*e*/) { roue_navigation_ouvrir(); }
 
 // Le nom de la pièce est-il sur la dernière ligne, et l'appui dessus ? (y dans la carte)
 bool appui_sur_la_piece(int32_t y) {
+    if (interface_journee()) return false;  // sur la grande carte (tab5_interface_journee.cpp)
     if (g_central_ctx.vocal_shown || temp_planning_active() || !maison_titre_appui_valide()) return false;
-    const int32_t bas = s_e->bas_bandes > 0 ? s_e->bas_bandes : kCourbeH;
-    return s_e->vue.nl > 0 && y >= kH - (kH - bas) / s_e->vue.nl;
+    const Forme& f = forme();
+    const int32_t bas = s_e->bas_bandes > 0 ? s_e->bas_bandes : f.courbe;
+    return s_e->vue.nl > 0 && y >= f.h - (f.h - bas) / s_e->vue.nl;
 }
 
 // Une bande : le popup Alertes. Les lignes : le nom de la pièce ouvre le popup Maison, le
@@ -686,25 +803,44 @@ void theme() {
     lv_obj_remove_local_style_prop(u.panneau, LV_STYLE_RADIUS, LV_PART_MAIN);
     if (lv_obj_get_style_radius(u.panneau, LV_PART_MAIN) > kRayonMax) lv_obj_set_style_radius(u.panneau, kRayonMax, LV_PART_MAIN);
     poser_police(u.lbl_nabu, police(u.style_titre));
+    if (interface_journee()) journee_theme();
 }
 
-bool entrer() {
-    InterfaceUI& u = g_interface_ui;
-    s_e = static_cast<Etat*>(lv_malloc_zeroed(sizeof(Etat)));
-    if (s_e == nullptr) {
-        ESP_LOGW("tab5.interface", "Mémoire refusée : l'accueil classique reste");
-        return false;
-    }
-    for (const Place& p : kPlaces) {
-        lv_obj_t* o = u.widget[p.w];
+template <size_t N>
+void placer(const Place (&t)[N]) {
+    for (const Place& p : t) {
+        lv_obj_t* o = g_interface_ui.widget[p.w];
         if (p.x != kG) changer_num(o, LV_STYLE_X, cote_x(p.x));
         if (p.y != kG) changer_num(o, LV_STYLE_Y, cote_y(p.y));
         if (p.l != kG) changer_num(o, LV_STYLE_WIDTH, cote_x(p.l));
         if (p.h != kG) changer_num(o, LV_STYLE_HEIGHT, cote_y(p.h));
     }
+}
+
+// L'interface s_montree, déjà choisie (interface_appliquer).
+bool entrer() {
+    InterfaceUI& u = g_interface_ui;
+    const bool journee = interface_journee();
+    const int max = kAutresEcritures + (journee ? nb_cotes(kPlacesJournee) + journee_ecritures() : nb_cotes(kPlacesAlertes));
+    s_e = static_cast<Etat*>(lv_malloc_zeroed(sizeof(Etat)));
+    if (s_e != nullptr) s_e->ecritures = static_cast<Ecriture*>(lv_malloc(static_cast<size_t>(max) * sizeof(Ecriture)));
+    if (s_e == nullptr || s_e->ecritures == nullptr) {
+        ESP_LOGW("tab5.interface", "Mémoire refusée : l'accueil classique reste");
+        if (s_e != nullptr) lv_free(s_e);
+        s_e = nullptr;
+        return false;
+    }
+    s_e->ecritures_max = max;
+    if (journee) placer(kPlacesJournee);
+    else placer(kPlacesAlertes);
     // La rangée FLEX de chaque panneau Ok Nabu a la largeur de son panneau (rangee_panneau.yaml).
     for (InterfaceWidget w : {IW_NABU_A, IW_NABU_B})
         if (u.widget[w] != nullptr) changer_num(lv_obj_get_child(u.widget[w], 0), LV_STYLE_WIDTH, cote_x(296));
+    // De même les trois panneaux sous l'horloge (plantes et capteurs, rangee.yaml), plus étroits.
+    for (int i = 0; journee && u.widget[IW_RANGEE] != nullptr && i < 3; i++) {
+        lv_obj_t* const panneau = lv_obj_get_child(u.widget[IW_RANGEE], i);
+        for (lv_obj_t* o : {panneau, lv_obj_get_child(panneau, 0)}) changer_num(o, LV_STYLE_WIDTH, cote_x(318));
+    }
     changer_police(u.widget[IW_MICRO], police(u.icone_70));
     changer_police(u.lbl_nabu, police(u.style_titre));
     // L'horloge est posée sur la page, sans tuile (son fond : horloge_fond_rejouer).
@@ -715,8 +851,9 @@ bool entrer() {
     changer_num(u.widget[IW_COURBE], LV_STYLE_BG_OPA, LV_OPA_TRANSP);  // la courbe : sur la carte elle-même
 
     ui_hidden(u.centrale, true);
-    ui_poser(u.panneau, kX, kY, kL, kH);
-    lv_obj_move_to_index(u.widget[IW_COURBE], lv_obj_get_index(u.panneau));  // devant la carte
+    ui_poser(u.panneau, forme().x, forme().y, forme().l, forme().h);
+    if (journee) journee_entrer();
+    else lv_obj_move_to_index(u.widget[IW_COURBE], lv_obj_get_index(u.panneau));  // devant la carte
     for (int i = 0; i < kBandes; i++) {
         BandeUI& b = s_e->bande[i];
         b.fond = ui_rectangle(u.panneau, LV_OPA_COVER, 0);
@@ -755,6 +892,8 @@ void quitter() {
     lv_obj_remove_event_cb(u.widget[IW_COURBE], sur_courbe);
     ui_hidden(u.panneau, true);
     lv_obj_clean(u.panneau);
+    fond_carte(true);
+    if (interface_journee()) journee_quitter();
     lv_obj_move_to_index(u.widget[IW_COURBE], lv_obj_get_index(u.widget[IW_VOCAL]) + 1);  // sa place du YAML
     while (s_e->nb_ecritures > 0) {
         const Ecriture& e = s_e->ecritures[--s_e->nb_ecritures];
@@ -762,6 +901,7 @@ void quitter() {
         else lv_obj_remove_local_style_prop(e.o, e.prop, LV_PART_MAIN);
     }
     ui_hidden(u.centrale, false);
+    lv_free(s_e->ecritures);
     lv_free(s_e);
     s_e = nullptr;
 }
@@ -770,11 +910,17 @@ void quitter() {
 
 // ─── API (tab5_interface.h, tab5_internal.h) ───────────────────────────────────────────
 
-bool interface_grande() { return s_montree == InterfaceAccueil::ALERTES; }
+bool interface_grande() { return s_montree != InterfaceAccueil::CLASSIQUE; }
+bool interface_journee() { return s_montree == InterfaceAccueil::JOURNEE; }
 
 void interface_tour() { peindre(true); }
 
-bool interface_courbe() { return s_e != nullptr && s_e->bas_bandes == 0; }
+void interface_page_changee() { peindre(false); }
+
+bool interface_courbe() {
+    if (interface_journee()) return !piece_affichee() && g_central_ctx.forecast_page <= 2;
+    return s_e != nullptr && s_e->bas_bandes == 0;
+}
 
 bool interface_sous_le_doigt() {
     lv_indev_t* indev = lv_indev_active();
@@ -783,6 +929,8 @@ bool interface_sous_le_doigt() {
     lv_area_t z;
     lv_indev_get_point(indev, &p);
     lv_obj_get_coords(g_interface_ui.panneau, &z);
+    // « Journée » : ses cartes aussi, qui commencent plus haut que la rangée classique.
+    if (interface_journee() && p.y >= cote_y(240) && p.x >= cote_x(140)) return true;
     return p.x >= z.x1 && p.x <= z.x2 && p.y >= z.y1 && p.y <= z.y2;
 }
 
@@ -796,9 +944,10 @@ bool interface_choisir(int index) {
 
 bool interface_appliquer() {
     if (g_interface_ui.panneau == nullptr || s_choix == s_montree) return false;
+    const bool cartes = interface_journee() || s_choix == InterfaceAccueil::JOURNEE;
     if (interface_grande()) quitter();
-    s_montree = InterfaceAccueil::CLASSIQUE;
-    if (s_choix == InterfaceAccueil::ALERTES && entrer()) s_montree = InterfaceAccueil::ALERTES;
+    s_montree = s_choix;
+    if (interface_grande() && !entrer()) s_montree = InterfaceAccueil::CLASSIQUE;
     // Les modules dont une cote suit l'interface.
     zones_bandeau_placer();
     horloge_fond_rejouer();
@@ -806,9 +955,10 @@ bool interface_appliquer() {
     rangee_rejouer_theme();
     lecteur_rejouer_theme();
     accueil_temperatures_ui();
+    if (cartes) journee_cartes();
     peindre(false);
     zone_gauche_appliquer();
-    ESP_LOGI("tab5.interface", "Accueil : %s", interface_grande() ? "alertes" : "classique");
+    ESP_LOGI("tab5.interface", "Accueil : %s", !interface_grande() ? "classique" : (interface_journee() ? "journée" : "alertes"));
     return true;
 }
 

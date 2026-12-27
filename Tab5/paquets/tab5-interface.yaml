@@ -20,6 +20,7 @@ select:
     options:
       - "Classic"
       - "Alerts"
+      - "Today"
     initial_option: "Classic"
     on_value:
       - lambda: |-
@@ -73,6 +74,9 @@ script:
             u.widget[IW_RANGEE_PASTILLES] = id(rangee_pastilles);
             u.widget[IW_COURBE] = id(zone_graphique);
             u.widget[IW_REGLABLES] = id(reglables_panneau);
+            u.widget[IW_CLIM_TUILE] = id(climate_controls_zone);
+            u.widget[IW_PAGINATION] = id(pagination_container);
+            u.widget[IW_PERIMEES] = id(previsions_perimees);
             u.centrale = id(central_card);
             u.lbl_nabu = id(lbl_ok_nabu);
             u.planning = id(lbl_planning_text);
@@ -87,6 +91,8 @@ script:
             u.icone_70 = id(mdi_font_70);
             u.icone_56 = id(mdi_font_pas);
             u.icone_alerte = id(mdi_font_alert);
+            u.texte_45 = id(roboto_45_b);
+            u.chiffres_55 = id(roboto_55_b);
             // Mêmes gestes que les bandeaux de la carte centrale (tab5-scripts.yaml).
             u.lue = [](int alerte) {
               if (alerte < 0) id(tab5_dismiss_info_tap).execute();

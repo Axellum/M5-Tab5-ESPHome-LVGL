@@ -198,13 +198,18 @@ def _panneau(n: int) -> Service:
     return Service("rendu_panneau", (("panneau", n),), apres=5.0)
 
 
-# Interface de l'accueil « Alertes » (ADR-0090, select « Tab5 Interface ») : la grande carte.
-# Ses lignes et ses alertes ne tournent qu'avec le rotateur de la carte centrale, arrêté ici
+# Interfaces de l'accueil « Alertes » et « Journée » (ADR-0090, select « Tab5 Interface »).
+# Leurs lignes et leurs alertes ne tournent qu'avec le rotateur de la carte centrale, arrêté ici
 # (rendu_panneau). Chaque écran revient à l'interface classique : les captures suivantes,
 # comparées à leurs références, prouvent que tout est rendu à sa place.
 INTERFACE_ALERTES = Choisir("Tab5 Interface", "Alerts")
 INTERFACE_CLASSIQUE = Choisir("Tab5 Interface", "Classic")
 INTERFACE_BOUTON_HA = (1197, 65)  # btn_control_ha, premier de la colonne de droite
+INTERFACE_JOURNEE = Choisir("Tab5 Interface", "Today")
+INTERFACE_JOURNEE_BOUTON_HA = (66, 60)  # le même, en haut de la barre de gauche
+# Deux textes plus longs que leur bande (la première ligne, puis tout le texte).
+ALERTES_HA_LONGUES = ("sensor.congelateur#1|Rouge|Congélateur du garage : température trop haute depuis deux heures;"
+                      "binary_sensor.fenetre#1|Orange|Fenêtre de la chambre d'amis ouverte alors que le chauffage tourne")
 
 
 def _alertes_ha(payload: str) -> Service:
@@ -1431,6 +1436,40 @@ ECRANS: tuple[Ecran, ...] = (
           (INTERFACE_CLASSIQUE, _alertes_ha(""), Choisir("Thème", THEME_PAR_DEFAUT), _panneau(3))),
     Ecran("accueil-interface-clair", (Choisir("Clair ou sombre", "Light"), INTERFACE_ALERTES),
           (INTERFACE_CLASSIQUE, Choisir("Clair ou sombre", "Dark"))),
+    # Interface « Journée » (ADR-0090) : la grande carte et sa courbe, la bande avec une et deux
+    # alertes, un texte long, la réponse vocale, un jour touché ; les heures et les jours 5 à 9 ;
+    # les appareils d'une pièce, entiers puis coupés (ADR-0066) ; un thème clair, un cadre arrondi.
+    Ecran("accueil-journee-calme", (INTERFACE_JOURNEE,), (INTERFACE_CLASSIQUE,)),
+    Ecran("accueil-journee-une-alerte", (_alertes_ha("sensor.porte#1|Orange|Porte entrée : pile à 12 %"), _panneau(3),
+                                         INTERFACE_JOURNEE),
+          (INTERFACE_CLASSIQUE, _alertes_ha(""), _panneau(3))),
+    Ecran("accueil-journee-deux-alertes", (_alertes_ha(ALERTES_HA), _panneau(3), INTERFACE_JOURNEE),
+          (INTERFACE_CLASSIQUE, _alertes_ha(""), _panneau(3))),
+    Ecran("accueil-journee-alerte-longue", (_alertes_ha(ALERTES_HA_LONGUES.split(";")[0]), _panneau(3), INTERFACE_JOURNEE),
+          (INTERFACE_CLASSIQUE, _alertes_ha(""), _panneau(3))),
+    Ecran("accueil-journee-alertes-longues", (_alertes_ha(ALERTES_HA_LONGUES), _panneau(3), INTERFACE_JOURNEE),
+          (INTERFACE_CLASSIQUE, _alertes_ha(""), _panneau(3))),
+    Ecran("accueil-journee-reponse-vocale",
+          (INTERFACE_JOURNEE, Service("tab5_maj_reponse_vocale", (("texte", "Le volet de la serre est fermé."),)),),
+          (Attendre(8.5), INTERFACE_CLASSIQUE, _panneau(3))),
+    Ecran("accueil-journee-heures", (INTERFACE_JOURNEE, VERS_LA_DROITE), (VERS_LA_GAUCHE, INTERFACE_CLASSIQUE)),
+    Ecran("accueil-journee-jours-5-9", (INTERFACE_JOURNEE, VERS_LA_GAUCHE), (VERS_LA_DROITE, INTERFACE_CLASSIQUE)),
+    Ecran("accueil-journee-piece", (INTERFACE_JOURNEE, Toucher(*INTERFACE_JOURNEE_BOUTON_HA)),
+          (Toucher(*INTERFACE_JOURNEE_BOUTON_HA), INTERFACE_CLASSIQUE)),
+    *(Ecran(f"accueil-journee-{n}-elements", salon_de(n) + (INTERFACE_JOURNEE, Toucher(*INTERFACE_JOURNEE_BOUTON_HA)),
+            (Toucher(*INTERFACE_JOURNEE_BOUTON_HA), INTERFACE_CLASSIQUE) + SALON_DE_LA_DEMO)
+      for n in (6, 11, 20)),
+    Ecran("accueil-journee-gelule", (Choisir("Thème", THEME_CADRE_GELULE), _alertes_ha(ALERTES_HA), _panneau(3),
+                                     INTERFACE_JOURNEE),
+          (INTERFACE_CLASSIQUE, _alertes_ha(""), Choisir("Thème", THEME_PAR_DEFAUT), _panneau(3))),
+    Ecran("accueil-journee-clair", (Choisir("Clair ou sombre", "Light"), _alertes_ha(ALERTES_HA), _panneau(3),
+                                    INTERFACE_JOURNEE),
+          (INTERFACE_CLASSIQUE, _alertes_ha(""), Choisir("Clair ou sombre", "Dark"), _panneau(3))),
+    Ecran("accueil-journee-clair-20-elements",
+          (Choisir("Clair ou sombre", "Light"),) + salon_de(20)
+          + (INTERFACE_JOURNEE, Toucher(*INTERFACE_JOURNEE_BOUTON_HA)),
+          (Toucher(*INTERFACE_JOURNEE_BOUTON_HA), INTERFACE_CLASSIQUE) + SALON_DE_LA_DEMO
+          + (Choisir("Clair ou sombre", "Dark"),)),
     # Batterie de la tablette montée : icône en fin de bandeau d'état, glyphe et couleur
     # selon le niveau (échelle du téléphone), éclair pendant la charge.
     Ecran("accueil-batterie-pleine", (_batterie(True, 95.0),), SANS_BATTERIE),

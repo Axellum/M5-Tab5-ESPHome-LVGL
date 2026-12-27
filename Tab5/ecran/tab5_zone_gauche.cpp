@@ -185,6 +185,7 @@ struct Graphique {
     lv_obj_t* heure[kLibellesHeures] = {};
     lv_obj_t* pluie = nullptr;
     lv_obj_t* vide = nullptr;
+    lv_obj_t* trait = nullptr;  // l'heure qu'il est, dans l'interface « Journée » seulement (ADR-0090)
     bool sale = true;  // à repeindre (données ou thème changés pendant qu'il était caché)
 };
 Graphique s_g;
@@ -251,7 +252,8 @@ int32_t utile(bool largeur) {
 
 // Étalée sur la grande carte de l'interface « Alertes » (ADR-0090), la courbe prend les
 // couleurs de cette carte, sombre dans certains thèmes clairs.
-const Palette& palette_courbe() { return interface_grande() ? UIBandeau : UIColor; }
+bool etalee() { return interface_grande() && !interface_journee(); }
+const Palette& palette_courbe() { return etalee() ? UIBandeau : UIColor; }
 
 // Couleurs fixes de ce qui est créé ici (le reste suit les valeurs à chaque peinture).
 void couleurs() {
@@ -546,7 +548,7 @@ void peindre() {
         bas_t = c - kEcartMin / 2.0f;
         haut_t = c + kEcartMin / 2.0f;
     }
-    const bool grande = interface_grande();
+    const bool grande = etalee();
     const int32_t y_haut = grande ? kCourbeHautGrande : kCourbeHaut;
     const int32_t y_bas = h - (grande ? kCourbeBasPiedGrande : kCourbeBasPied), base = h - kBasePied;
     const float pas = static_cast<float>(w - 2 * kMarge) / n;
@@ -610,6 +612,16 @@ void peindre() {
     // de pluie à droite, sur la même ligne.
     const int pas_heures = n >= 12 ? 4 : (n / kLibellesHeures > 0 ? n / kLibellesHeures : 1);
     const int32_t y_heure = h - kHeurePied;
+    // « Journée » : un trait sur l'heure qu'il est, la première, son heure de la même couleur.
+    if (interface_journee()) {
+        if (s_g.trait == nullptr) s_g.trait = ui_rectangle(g_zone_gauche_ui.graphique, LV_OPA_COVER, 2);
+        ui_style_couleur(s_g.trait, LV_STYLE_BG_COLOR, UIColor.SUCCESS);
+        ui_poser(s_g.trait, px(0) - 2, y_haut - 16, 4, base - y_haut + 16);
+    } else if (s_g.trait != nullptr) {
+        lv_obj_delete(s_g.trait);
+        s_g.trait = nullptr;
+    }
+    ui_text_color(s_g.heure[0], interface_journee() ? UIColor.SUCCESS : palette_courbe().TEXT_SOFT);
     for (int i = 0; i < kLibellesHeures; i++) {
         const int k = i * pas_heures;
         if (k >= n) {

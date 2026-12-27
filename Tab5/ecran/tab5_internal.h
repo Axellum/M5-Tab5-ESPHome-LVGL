@@ -751,6 +751,8 @@ void vigilance_rejouer();
 void rain_bars_rejouer();
 void rain_predict_rejouer();
 void tuiles_rejouer_theme();
+// Interface de l'accueil changée (tab5_interface_journee.cpp) : cartes et cases à leur place.
+void tuiles_replacer();
 void rangee_rejouer_theme();
 // Mesures des capteurs (températures, pots, carte PC), clim et plantes de l'accueil.
 void cartes_rejouer_theme();
@@ -771,8 +773,20 @@ void zone_gauche_rejouer_theme();
 void zone_gauche_redimensionnee();
 
 // --- Interfaces de l'accueil au choix (tab5_interface.cpp, ADR-0090) ---
-// La courbe des heures est-elle à l'écran dans l'interface « Alertes » (aucune alerte) ?
+// La courbe des heures est-elle à l'écran (« Alertes » : sans alerte ; « Journée » : sur la
+// grande carte des prévisions, sauf celles des jours 5 à 14) ?
 bool interface_courbe();
+// Page de la météo ou pièce changée (tab5_central.cpp) : tout de suite, sans attendre la
+// relecture. Sans effet dans l'interface classique.
+void interface_page_changee();
+// Interface « Journée » : la place `p` (0 la grande carte) dans son calque. `q` garde les cotes
+// de l'appelant dans les autres ; une grande carte coupée laisse le nom de la pièce au-dessus.
+struct CartePlace {
+    int32_t x, y, l, h;
+};
+void interface_carte(int p, bool coupee, CartePlace& q);
+// Largeur du nom et de l'état d'une carte d'appareil : `classique`, ou celle de « Journée ».
+int32_t interface_carte_texte(int p, int32_t classique);
 // Le doigt est-il sur la grande carte ? Un glissé y change de page ou de pièce, comme sur la
 // carte centrale. Faux dans l'interface classique.
 bool interface_sous_le_doigt();

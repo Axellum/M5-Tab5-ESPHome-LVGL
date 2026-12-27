@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Interfaces de l'accueil au choix (ADR-0090) : « Classique » et « Alertes ».
+"""Interfaces de l'accueil au choix (ADR-0090) : « Classique », « Alertes » et « Journée ».
 
-L'interface « Alertes » ne duplique rien : elle déplace les widgets de l'accueil et pose une
-grande carte à la place de l'horloge et de la carte centrale. On vérifie :
+Les deux autres ne dupliquent rien : elles déplacent les widgets de l'accueil et posent une
+carte à la place de la carte centrale ; « Journée » agrandit en plus la première carte des
+prévisions, des heures et des appareils. On vérifie :
 - les mêmes interfaces, dans le même ordre, dans l'énumération, le select et les Réglages ;
-- chaque widget de la table reçu une fois, du bon type d'id, et déplacé par kPlaces ;
+- chaque widget de la table reçu une fois, du bon type d'id, et déplacé par une des tables ;
 - les places : dans l'écran, au-dessus des tuiles, sans chevauchement, sur le Tab5 et la 7B ;
 - le retour : tout ce qui est changé passe par changer(), donc est rendu, et la table des
   écritures est assez grande ;
@@ -12,7 +13,9 @@ grande carte à la place de l'horloge et de la carte centrale. On vérifie :
   entrant seulement ;
 - au repos, rien n'est repeint (empreinte), et rien ne bouge sans le rotateur de la carte
   centrale ;
-- les modules dont une cote suit l'interface la lisent."""
+- les modules dont une cote suit l'interface la lisent ;
+- « Journée » : les cartes dans l'écran sans se chevaucher, le rang des enfants lus dans les
+  gabarits, la coupe des appareils inchangée, les heures dans l'ordre de lecture."""
 import re
 
 import pytest
@@ -20,6 +23,7 @@ import pytest
 from tests.commun import TAB5, avec_jetons, geometrie_cpp, lire, source
 
 CPP = lire(TAB5 / "ecran" / "tab5_interface.cpp")
+JOURNEE = lire(TAB5 / "ecran" / "tab5_interface_journee.cpp")
 ENTETE = lire(TAB5 / "ecran" / "tab5_interface.h")
 PAQUET = lire(TAB5 / "paquets" / "tab5-interface.yaml")
 LVGL = lire(TAB5 / "paquets" / "tab5-lvgl.yaml")
@@ -36,9 +40,9 @@ def _widgets():
     return [n for n in re.findall(r"^\s*(IW_\w+)", corps, re.M) if n != "IW_NB"]
 
 
-def _places():
+def _places(table="Alertes"):
     """{widget: (x, y, l, h)}, cotes du Tab5, None = inchangée."""
-    corps = re.search(r"constexpr Place kPlaces\[\] = \{(.*?)\n\};", CPP, re.S).group(1)
+    corps = re.search(rf"constexpr Place kPlaces{table}\[\] = \{{(.*?)\n\}};", CPP, re.S).group(1)
     lignes = re.findall(r"\{(IW_\w+), ([^}]+)\}", corps)
     return {nom: tuple(None if v.strip() == "kG" else int(v) for v in vals.split(",")) for nom, vals in lignes}
 
@@ -47,7 +51,7 @@ def test_les_memes_interfaces_partout():
     enum = re.search(r"enum class InterfaceAccueil[^{]*\{(.*?)\};", ENTETE, re.S).group(1)
     noms = [n for n in re.findall(r"^\s*([A-Z]+)\b", enum, re.M) if n != "NB"]
     options = re.search(r"options:\n((?:\s+- \"[^\"]+\"\n)+)", PAQUET).group(1).count("- ")
-    assert noms == ["CLASSIQUE", "ALERTES"]
+    assert noms == ["CLASSIQUE", "ALERTES", "JOURNEE"]
     assert options == len(noms)
     assert f"REGLAGES_NB_INTERFACES = {len(noms)};" in REGLAGES
     # L'accueil de toujours au départ, et un index inconnu y ramène.
@@ -63,15 +67,18 @@ def test_chaque_widget_est_pose_et_deplace():
     for nom, ident in poses:
         assert re.search(rf"\bid: \"?{ident}\b", declares) or "rangee_pastilles.yaml" in declares and ident.endswith(
             "_pastilles"), ident
-    assert set(_places()) == set(widgets), "un widget de la table sans place, ou l'inverse"
+    # La liste de la tuile − / + ne bouge que dans « Alertes », ces trois-là que dans « Journée ».
+    propres = {"IW_CLIM_TUILE", "IW_PAGINATION", "IW_PERIMEES"}
+    assert set(_places()) == set(widgets) - propres, "un widget de la table sans place, ou l'inverse"
+    assert set(_places("Journee")) == set(widgets) - {"IW_REGLABLES"}
     # panneau en dernier : interface_appliquer() ne fait rien tant qu'il est nul.
     champs = re.findall(r"^            u\.(\w+)", PAQUET, re.M)
     assert champs[-1] == "panneau"
     assert "if (g_interface_ui.panneau == nullptr || s_choix == s_montree) return false;" in CPP
 
 
-def _rectangles(carte):
-    """{nom: (x0, y0, x1, y1)} de ce qui se voit et se touche dans « Alertes », sur `carte`."""
+def _cotes(carte):
+    """Géométrie de la carte, cote_x() et cote_y() (tab5_interface_priv.h)."""
     g = geometrie_cpp(carte)
     L, H = g["kEcranL"], g["kEcranH"]
 
@@ -81,6 +88,13 @@ def _rectangles(carte):
     def cy(v):
         return -((-v * H + 360) // 720) if v < 0 else (v * H + 360) // 720
 
+    return g, cx, cy
+
+
+def _rectangles(carte):
+    """{nom: (x0, y0, x1, y1)} de ce qui se voit et se touche dans « Alertes », sur `carte`."""
+    g, cx, cy = _cotes(carte)
+    L, H = g["kEcranL"], g["kEcranH"]
     p = _places()
     hx, hy = L // 2 - g["kAccHorlogeL"] // 2 + cx(p["IW_HORLOGE"][0]), cy(p["IW_HORLOGE"][1])
     lignel = g["kAccLigneL"]
@@ -112,11 +126,56 @@ def _rectangles(carte):
     }
 
 
+def _cartes_journee():
+    """Les cinq cartes et la grande quand elle est coupée, cotes du Tab5 dans leur calque."""
+    corps = re.search(r"constexpr Rect kCartes\[kPlacesTuiles\] = \{(.*?)\};", JOURNEE, re.S).group(1)
+    cartes = [tuple(map(int, r)) for r in re.findall(r"\{(\d+), (\d+), (\d+), (\d+)\}", corps)]
+    coupee = tuple(map(int, re.search(r"kGrandeCoupee = \{(\d+), (\d+), (\d+), (\d+)\};", JOURNEE).groups()))
+    return cartes, coupee
+
+
+def _rectangles_journee(carte):
+    """Le même relevé pour « Journée », cartes comprises."""
+    g, cx, cy = _cotes(carte)
+    L, H = g["kEcranL"], g["kEcranH"]
+    p = _places("Journee")
+    cadre = cy(70) + 2  # cadre_bas_h
+
+    def r(nom, hauteur=None, dx=0, dy=0):
+        x, y, w, h = p[nom]
+        return dx + cx(x), dy + cy(y), dx + cx(x) + cx(w), dy + cy(y) + (cy(h) if h is not None else hauteur)
+
+    vx, vy = cx(p["IW_VOCAL"][0]), cy(p["IW_VOCAL"][1])
+    hx, hy = L // 2 - g["kAccHorlogeL"] // 2 + cx(p["IW_HORLOGE"][0]), cy(p["IW_HORLOGE"][1])
+    clim = r("IW_CLIMAT")
+    milieu, large = (clim[0] + clim[2]) // 2 + cx(p["IW_CLIM_TUILE"][0]), cx(p["IW_CLIM_TUILE"][2])
+    droite = clim[2] + cx(p["IW_TEMP_DROITE"][0])
+    rangee = L // 2 + cx(p["IW_RANGEE"][0]), cx(p["IW_RANGEE"][2])
+    x_calque = int(re.search(r"kCalqueY = (\d+)", JOURNEE).group(1))
+    rect = {
+        "maison": r("IW_BOUTON_MAISON"), "reglages": r("IW_BOUTON_REGLAGES"), "manette": r("IW_BOUTON_MANETTE"),
+        "domo": r("IW_DOMO", dx=vx, dy=vy), "micro": r("IW_MICRO_APPUI", dx=vx, dy=vy),
+        "discu": r("IW_DISCU", dx=vx, dy=vy),
+        "bandeau": (cx(161), cy(5), cx(161) + 35 * 6 - 9, cy(5) + 26),
+        "horloge": (hx, hy, hx + g["kAccHorlogeL"], cy(p["IW_DATE"][1] + p["IW_DATE"][3])),
+        "temp_gauche": (clim[0], clim[1] + cy(12), clim[0] + cx(p["IW_TEMP_GAUCHE"][2]), clim[1] + cy(12) + cy(64)),
+        "temp_droite": (droite - cx(p["IW_TEMP_DROITE"][2]), clim[1] + cy(12), droite, clim[1] + cy(12) + cy(64)),
+        "clim": (milieu - large // 2, clim[3] - cadre, milieu - large // 2 + large, clim[3]),
+        "rangee": (rangee[0] - rangee[1] // 2, cy(13), rangee[0] + rangee[1] // 2, cy(13) + cy(70)),
+        "nabu": r("IW_NABU", hauteur=cadre),
+        "bande": (cx(576), cy(196), cx(576) + cx(684), cy(196) + cy(84)),
+    }
+    for i, (x, y, w, h) in enumerate(_cartes_journee()[0]):
+        rect[f"carte_{i}"] = (cx(x), cy(x_calque) + cy(y), cx(x) + cx(w), cy(x_calque) + cy(y) + cy(h))
+    return L, H, rect
+
+
 @pytest.mark.parametrize("carte", ["tab5", "waveshare-7b"])
-def test_rien_ne_se_chevauche_ni_ne_sort(carte):
-    L, H, rect = _rectangles(carte)
-    # Les tuiles des prévisions et leurs onglets commencent à y 442 (cote du Tab5).
-    bas = (430 * H + 360) // 720
+@pytest.mark.parametrize("interface", ["Alertes", "Journee"])
+def test_rien_ne_se_chevauche_ni_ne_sort(interface, carte):
+    L, H, rect = (_rectangles if interface == "Alertes" else _rectangles_journee)(carte)
+    # « Alertes » : les tuiles des prévisions et leurs onglets commencent à y 442 (cote du Tab5).
+    bas = (430 * H + 360) // 720 if interface == "Alertes" else H
     noms = list(rect)
     for nom, (x0, y0, x1, y1) in rect.items():
         assert x0 >= 0 and y0 >= 0 and x1 <= L and y1 <= bas, (carte, nom, rect[nom])
@@ -146,13 +205,16 @@ def test_tout_ce_qui_change_est_rendu():
     assert "lv_obj_remove_local_style_prop(e.o, e.prop, LV_PART_MAIN);" in quitter
     assert "ui_hidden(u.centrale, false);" in quitter and "lv_obj_clean(u.panneau);" in quitter
     assert "lv_timer_delete(s_e->minuteur);" in quitter and "lv_free(s_e);" in quitter
-    # La place des écritures : les cotes de kPlaces (comptées par nb_cotes()) et le reste.
+    assert "lv_free(s_e->ecritures);" in quitter and "journee_quitter();" in quitter
+    # La place des écritures : les cotes de la table (comptées par nb_cotes()) et le reste.
     reste = (2        # la rangée FLEX de nabu_a et nabu_b
+             + 6      # « Journée » : les trois panneaux sous l'horloge et leur rangée FLEX
              + 1 + 1  # polices du micro et d'Ok Nabu
              + 4      # bordure et ombre de l'horloge et de la courbe
              + 1)     # fond de la courbe
-    marge = int(re.search(r"kEcrituresMax = nb_cotes\(\) \+ (\d+);", CPP).group(1))
-    assert entrer.count("changer_") == 4 + 1 + 2 + 2 + 1, "une écriture de plus : la compter ici"
+    marge = int(re.search(r"kAutresEcritures = (\d+);", CPP).group(1))
+    assert entrer.count("changer_") == 1 + 1 + 2 + 2 + 1, "une écriture de plus : la compter ici"
+    assert _fonction(CPP, "void placer(const Place (&t)[N]) {").count("changer_") == 4
     assert marge >= reste
     # La courbe reprend son rang, juste après zone_vocal dans le YAML.
     assert "lv_obj_get_index(u.widget[IW_VOCAL]) + 1" in quitter
@@ -166,6 +228,7 @@ def test_l_interface_classique_ne_paie_rien():
     entrer = _fonction(CPP, "bool entrer() {")
     assert CPP.count("lv_timer_create(") == 1 == entrer.count("lv_timer_create(")
     assert "Etat* s_e = nullptr;" in CPP and CPP.count("lv_malloc_zeroed(") == 1 == entrer.count("lv_malloc_zeroed(")
+    assert CPP.count("lv_malloc(") == 1 == entrer.count("lv_malloc("), "la liste des écritures"
     assert _fonction(CPP, "void peindre(bool tour) {").count("if (s_e == nullptr) return;") == 1
     # Juste sous la carte centrale dans l'ordre de dessin : les fenêtres passent devant.
     ids = re.findall(r"^            id: (\w+)$", avec_jetons(LVGL), re.M)
@@ -214,3 +277,94 @@ def test_les_gestes_de_la_grande_carte():
     geste = _fonction(lire(source("tab5_central.cpp")), "void handle_swipe_gesture(")
     assert "if (pt_y < FORECAST_SWIPE_Y_MIN && !interface_sous_le_doigt()) return;" in geste
     assert "if (!interface_grande() || indev == nullptr) return false;" in _fonction(CPP, "bool interface_sous_le_doigt() {")
+
+
+# ─── « Journée » : les cartes (tab5_interface_journee.cpp) ─────────────────────────────────
+
+
+def _cotes_de(nom):
+    corps = re.search(rf"constexpr Cote {nom}\[\] = \{{(.*?)\}};", JOURNEE, re.S).group(1)
+    return re.findall(r"\{(\w+), ([^}]+)\}", corps)
+
+
+def test_journee_les_ecritures_sont_comptees():
+    """kEcritures = ce que jour(), heure(), appareil() et cellule() écrivent vraiment."""
+    def ecrit(nom):
+        return sum(v.strip() != "kG" for _, vals in _cotes_de(nom) for v in vals.split(","))
+
+    # cellule : x et y de la cellule, taille de la cellule et du corps.
+    cellule = 2 + 2 * 2
+    # heure : y du corps, sa police, et deux onglets sans fond, bordure ni ombre.
+    # appareil : y et taille ; largeur et rayon de la pastille et du bouton ; deux polices ou
+    # deux alignements.
+    attendu = (3 * 2
+               + ecrit("kJourGrand") + cellule + 3 + 4 * (ecrit("kJourPetit") + cellule + 1)
+               + ecrit("kHeureGrand") + cellule + 1 + 2 + 6 + 4 * (ecrit("kHeurePetit") + cellule + 1 + 1 + 6)
+               + ecrit("kAppareilGrand") + 3 + 4 + 2 + 4 * (ecrit("kAppareilPetit") + 3 + 4 + 2))
+    parts = dict(re.findall(r"constexpr int kEcritures(\w*) = (.*?);", JOURNEE))
+    formule = re.sub(r"kEcritures(\w+)", lambda m: f"({parts[m.group(1)]})", parts[""]).replace("kPetites", "4")
+    formule = re.sub(r"nb\((\w+)\)", lambda m: str(ecrit(m.group(1))), formule)
+    assert eval(formule, {"__builtins__": {}}) == attendu  # noqa: S307
+    # Et rien d'autre n'est écrit directement sur un widget de l'accueil, sauf l'y du premier
+    # jour (hauteur_jour, déjà noté par kJourGrand).
+    entrer = _fonction(JOURNEE, "void journee_entrer() {")
+    assert entrer.count("changer_num(") == 2
+    assert {"ICONE_1", "ICONE_2", "BOUTON", "BAS"} <= {q for q, _ in _cotes_de("kJourGrand")}
+
+
+def test_journee_le_rang_des_enfants_est_celui_des_gabarits():
+    ui = TAB5 / "ui_components"
+    # enfant(bas, 2) : la zone d'appui des températures d'un jour, après ses deux labels.
+    temp = lire(ui / "forecast_day_temp_tab.yaml").split("widgets:", 1)[1]
+    assert re.findall(r"^    - (\w+):", temp, re.M) == ["label", "label", "button"]
+    # enfant(bas, 0) : la goutte d'une heure.
+    heure = lire(ui / "forecast_hour_card.yaml")
+    assert heure.index("id: h${idx}_p_icon") < heure.index("id: h${idx}_prob") < heure.index("id: h${idx}_temp")
+    # enfant(carte, 1) : le bouton d'une carte d'appareil, après sa pastille.
+    carte = lire(ui / "switch_card.yaml").split("widgets:", 1)[1]
+    assert re.findall(r"^    - (\w+):", carte, re.M)[:2] == ["obj", "button"]
+    assert "enfant(bas, 2)" in JOURNEE and "enfant(bas, 0)" in JOURNEE and "enfant(carte, 1)" in JOURNEE
+    # Les trois panneaux sous l'horloge, premiers enfants de rangee_capteurs.
+    assert "lv_obj_get_child(u.widget[IW_RANGEE], i)" in CPP
+
+
+def test_journee_la_grande_carte_coupee_laisse_le_nom_de_la_piece():
+    cartes, coupee = _cartes_journee()
+    x, y, w, h = cartes[0]
+    assert (coupee[0], coupee[2]) == (x, w) and coupee[1] + coupee[3] == y + h
+    assert coupee[1] == cartes[1][1], "alignée sur les petites cartes"
+    peindre = _fonction(JOURNEE, "void journee_peindre(")
+    centre = int(re.search(r"cote_y\((\d+)\) - h / 2", peindre).group(1))
+    assert 0 < centre < coupee[1] - 20
+
+
+def test_journee_garde_la_coupe_des_appareils():
+    """ADR-0066 : la même disposition, dans des places d'une autre taille."""
+    tuiles, cases = lire(source("tab5_tuiles.cpp")), lire(source("tab5_tuiles_cases.cpp"))
+    assert "disposition::disposer(" not in JOURNEE
+    assert "interface_carte(p, !entiere, q);" in tuiles and "cases_peindre_place(p, pl, q, r);" in tuiles
+    # L'accueil classique passe ses propres cotes, laissées telles quelles.
+    assert "CartePlace q{x, kAccTuileY, kAccTuileL, kAccTuileH};" in tuiles
+    assert "if (!interface_journee() || p < 0 || p >= kPlacesTuiles) return;" in _fonction(JOURNEE, "void interface_carte(")
+    # Une place qui change de taille refait la mise en page de ses cases.
+    assert "pc.coupe != pl.coupe || pc.l != q.l || pc.h != q.h" in cases
+
+
+def test_journee_les_heures_dans_l_ordre_de_lecture():
+    tuiles = lire(source("tab5_tuiles.cpp"))
+    assert "interface_journee() ? kPlacesTuiles - 1 - place : place" in tuiles
+    assert "g_tuiles_ui.heure_bouton[kPlacesTuiles - 1 - p]" in _fonction(JOURNEE, "void heure(int p) {")
+    # Le classique : la carte la plus à gauche est la dernière heure (forecast_hourly.yaml).
+    heures = lire(TAB5 / "ui_components" / "forecast_hourly.yaml")
+    assert re.findall(r'idx: "(\d)", tuile: "(\d)"', heures) == [(str(4 - i), str(i)) for i in range(5)]
+
+
+def test_journee_rend_la_courbe_et_ses_objets():
+    quitter = _fonction(JOURNEE, "void journee_quitter() {")
+    assert "lv_obj_set_parent(courbe, page);" in quitter and "traverser(false);" in quitter
+    assert "lv_obj_delete(*o);" in quitter and "{&s_barre, &s_piece}" in quitter
+    # Le trait « maintenant » de la courbe s'en va avec l'interface.
+    gauche = lire(source("tab5_zone_gauche.cpp"))
+    assert "lv_obj_delete(s_g.trait);" in gauche
+    # La page changée se voit tout de suite, sans attendre la relecture.
+    assert lire(source("tab5_central.cpp")).count("interface_page_changee();") == 2

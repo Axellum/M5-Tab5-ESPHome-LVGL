@@ -173,6 +173,7 @@ esphome:
     - Tab5/ecran/tab5_meteo.h
     - Tab5/ecran/tab5_zone_gauche.h
     - Tab5/ecran/tab5_interface.h
+    - Tab5/ecran/tab5_interface_priv.h
     - Tab5/ecran/tab5_lecteur.h
     - Tab5/ecran/tab5_musique.h
     - Tab5/ecran/tab5_cameras.h
@@ -270,6 +271,7 @@ esphome:
     # viennent en graphique (ADR-0051, 10/10/2026).
     - Tab5/ecran/tab5_zone_gauche.cpp
     - Tab5/ecran/tab5_interface.cpp
+    - Tab5/ecran/tab5_interface_journee.cpp
     # Lecteur de musique : popup « Musique » et mini-barre de l'accueil (ADR-0050, 10/10/2026).
     - Tab5/ecran/tab5_lecteur.cpp
     # Musique de toute la maison : pages Pièces et Bibliothèque du popup Musique, par Music

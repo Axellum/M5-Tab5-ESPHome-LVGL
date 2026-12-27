@@ -261,10 +261,13 @@ bool bandeau_masquee(BandeauIcone i) {
 
 // Bandeau d'état (haut gauche) : les icônes visibles se suivent au pas de 35 px. Dans
 // l'interface « Alertes » (ADR-0090), à droite de la rangée, sous la colonne des boutons, le
-// bord droit de la dernière sur le leur.
+// bord droit de la dernière sur le leur ; dans « Journée », au-dessus de l'horloge.
 void bandeau_apply_ui() {
     int32_t x = 10, y = acc_y(10);
-    if (interface_grande()) {
+    if (interface_journee()) {
+        x = acc_x(161);
+        y = acc_y(5);
+    } else if (interface_grande()) {
         int visibles = 0;
         for (int i = 0; i < BANDEAU_NB; i++) visibles += bandeau_masquee(static_cast<BandeauIcone>(i)) ? 0 : 1;
         x = kEcranL - kAccMarge - 35 * visibles + 9;
