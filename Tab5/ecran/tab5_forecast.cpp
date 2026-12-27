@@ -183,7 +183,7 @@ constexpr uint32_t kMagicHeures = 0x50524831;    // « PRH1 »
 constexpr uint32_t kPrefKeyHeures = 0x70726872;  // « prhr »
 constexpr uint32_t kMagicRecues = 0x50525231;    // « PRR1 »
 constexpr uint32_t kPrefKeyRecues = 0x70727272;  // « prrr »
-// Un bloc horaire de HA tient en ~250 octets (cinq « idx|HH:MM|condition|temp|pluie ») ;
+// Un bloc horaire de HA tient en ~350 octets (cinq créneaux, champs facultatifs de l'ADR-0088 compris) ;
 // plus long, il n'est pas gardé (son bloc est vidé : rien de faux à la relecture).
 constexpr size_t kHeuresBlocSauve = 512;
 constexpr int kBlocsHeures = 3;

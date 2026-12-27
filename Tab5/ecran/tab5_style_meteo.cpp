@@ -45,7 +45,25 @@ int32_t courbe_y(const lv_point_precise_t* p, int n, int32_t x, int& i) {
     return static_cast<int32_t>(lroundf(x1 > x0 ? y0 + (y1 - y0) * (x - x0) / (x1 - x0) : y1));
 }
 
+bool hors_decoupe(const lv_layer_t* layer, int32_t x, int32_t y, int32_t w, int32_t h) {
+    const lv_area_t& c = layer->_clip_area;
+    return x > c.x2 || y > c.y2 || x + w <= c.x1 || y + h <= c.y1;
+}
+
+// Opacité des parents (fondu d'une page de tuiles) : un tracé à la main doit la prendre.
+lv_opa_t fondu(const lv_layer_t* layer, int32_t opa) { return LV_OPA_MIX2(opa, layer->opa); }
+
+// Bords d'une heure : jamais au-delà du début de la suivante (le voile, translucide, y
+// ferait un trait plus foncé).
+int32_t gauche_heure(const TraceHeures& t, int k) { return t.cx[k] - t.largeur / 2; }
+int32_t droite_heure(const TraceHeures& t, int k) {
+    const int32_t x = gauche_heure(t, k) + t.largeur;
+    return k + 1 < t.n ? std::min(x, gauche_heure(t, k + 1)) : x;
+}
+
 void rectangle(lv_layer_t* layer, const lv_draw_rect_dsc_t& d, int32_t x, int32_t y, int32_t w, int32_t h) {
+    // LVGL crée une tâche même hors du morceau d'écran à repeindre : on s'arrête avant.
+    if (hors_decoupe(layer, x, y, w, h)) return;
     const lv_area_t a = {x, y, x + w - 1, y + h - 1};
     lv_draw_rect(layer, &d, &a);
 }
@@ -65,12 +83,12 @@ void dessiner_bandes(const TraceHeures& t, lv_layer_t* layer, int32_t ox, int32_
         for (int e = 0; e < 3; e++) {
             if (!std::isfinite(etages[e])) continue;
             par_etage = true;
-            d.bg_opa = opacite_nuage(etages[e]);
+            d.bg_opa = fondu(layer, opacite_nuage(etages[e]));
             rectangle(layer, d, x, oy + t.bande_y + e * t.bande_pas, t.bande_l, t.bande_h);
         }
         if (par_etage || !std::isfinite(h.nuages)) continue;
         // Couverture totale seulement : une bande plus épaisse, au milieu.
-        d.bg_opa = opacite_nuage(h.nuages);
+        d.bg_opa = fondu(layer, opacite_nuage(h.nuages));
         rectangle(layer, d, x, oy + t.bande_y + t.bande_pas - 2, t.bande_l, t.bande_h + 4);
     }
 }
@@ -80,19 +98,24 @@ void dessiner_pluie(const TraceHeures& t, lv_layer_t* layer, int32_t ox, int32_t
     lv_draw_rect_dsc_t voile;
     lv_draw_rect_dsc_init(&voile);
     voile.bg_color = lv_color_hex(UIColor.METEO_PRECIP);
-    voile.bg_opa = LV_OPA_50;
+    voile.bg_opa = fondu(layer, LV_OPA_50);
     lv_draw_rect_dsc_t crete = voile;
-    crete.bg_opa = LV_OPA_COVER;
-    const lv_area_t& clip = layer->_clip_area;
+    crete.bg_opa = fondu(layer, LV_OPA_COVER);
     int i = 0;
     for (int k = 0; k < t.n; k++) {
-        const int32_t x0 = t.cx[k] - t.largeur / 2, x1 = x0 + t.largeur;
-        for (int32_t x = x0; x < x1; x += kPluiePas) {
-            const int32_t w = std::min(kPluiePas, x1 - x);
-            const int32_t y = courbe_y(t.pluie, t.n_pluie, x + w / 2, i);
-            if (y >= t.base || ox + x > clip.x2 || ox + x + w <= clip.x1) continue;
-            rectangle(layer, voile, ox + x, oy + y, w, t.base - y);
-            rectangle(layer, crete, ox + x, oy + y, w, 2);
+        const int32_t x0 = gauche_heure(t, k), x1 = droite_heure(t, k);
+        // Tranches voisines de même hauteur : un seul rectangle (pluie régulière, plateau).
+        int32_t debut = x0, y = courbe_y(t.pluie, t.n_pluie, x0 + kPluiePas / 2, i);
+        for (int32_t x = x0 + kPluiePas; debut < x1; x += kPluiePas) {
+            const int32_t suivant = x < x1 ? courbe_y(t.pluie, t.n_pluie, x + kPluiePas / 2, i) : y;
+            if (x < x1 && suivant == y) continue;
+            const int32_t w = std::min(x, x1) - debut;
+            if (y < t.base) {
+                rectangle(layer, voile, ox + debut, oy + y, w, t.base - y);
+                rectangle(layer, crete, ox + debut, oy + y, w, 2);
+            }
+            debut = std::min(x, x1);
+            y = suivant;
         }
     }
 }
@@ -102,15 +125,15 @@ void dessiner_lumiere(const TraceHeures& t, lv_layer_t* layer, int32_t ox, int32
     lv_draw_rect_dsc_t d;
     lv_draw_rect_dsc_init(&d);
     d.bg_color = lv_color_hex(UIColor.METEO_CELESTIAL);
-    d.bg_opa = LV_OPA_80;
+    d.bg_opa = fondu(layer, LV_OPA_80);
     d.radius = LV_RADIUS_CIRCLE;
-    const lv_area_t& clip = layer->_clip_area;
     int i = 0;
     for (int k = 0; k < t.n; k++) {
-        const int32_t x0 = t.cx[k] - t.largeur / 2 + kPointPas / 2, x1 = t.cx[k] + t.largeur / 2;
-        for (int32_t x = x0; x < x1; x += kPointPas) {
+        // Points aux multiples de kPointPas : le pas ne saute pas d'une heure à l'autre.
+        const int32_t x0 = (gauche_heure(t, k) + kPointPas - 1) / kPointPas * kPointPas;
+        for (int32_t x = x0; x < droite_heure(t, k); x += kPointPas) {
             const int32_t y = courbe_y(t.lumiere, t.n_lumiere, x, i);
-            if (y >= t.base - 1 || ox + x > clip.x2 || ox + x + kPointTaille <= clip.x1) continue;  // la nuit : rien
+            if (y >= t.base - 1) continue;  // la nuit : rien
             rectangle(layer, d, ox + x, oy + y - 1, kPointTaille, kPointTaille);
         }
     }
@@ -121,8 +144,13 @@ void dessiner_temperatures(const TraceHeures& t, lv_layer_t* layer, int32_t ox, 
     lv_draw_line_dsc_t d;
     lv_draw_line_dsc_init(&d);
     d.width = 4;
+    d.opa = fondu(layer, LV_OPA_COVER);
     d.round_start = d.round_end = 1;
     for (int j = 0; j + 1 < t.n_temp; j++) {
+        const int32_t xa = static_cast<int32_t>(t.temp[j].x), xb = static_cast<int32_t>(t.temp[j + 1].x);
+        const int32_t ya = static_cast<int32_t>(std::min(t.temp[j].y, t.temp[j + 1].y));
+        const int32_t yb = static_cast<int32_t>(std::max(t.temp[j].y, t.temp[j + 1].y));
+        if (hors_decoupe(layer, ox + xa - 4, oy + ya - 4, xb - xa + 9, yb - ya + 9)) continue;
         // Couleur de la température de l'heure la plus proche.
         const int k = std::min((j + TraceHeures::kLisse / 2) / TraceHeures::kLisse, t.n - 1);
         d.color = lv_color_hex(get_temperature_color(cal_heures_data[t.premier + k].temp));
@@ -139,6 +167,7 @@ void dessiner_fleches(const TraceHeures& t, lv_layer_t* layer, int32_t ox, int32
     for (int k = 0; k < t.n; k++) {
         const HourForecastData& h = cal_heures_data[t.premier + k];
         if (!std::isfinite(h.vent) || !std::isfinite(h.direction) || t.fleche_x[k] <= 0) continue;
+        if (hors_decoupe(layer, ox + t.fleche_x[k] - 11, oy + t.fleche_y - 11, 23, 23)) continue;
         const float a = h.direction * static_cast<float>(M_PI) / 180.0f;
         // Vecteur vers où va le vent, écran : y vers le bas.
         const float dx = -std::sin(a), dy = std::cos(a);
@@ -150,7 +179,7 @@ void dessiner_fleches(const TraceHeures& t, lv_layer_t* layer, int32_t ox, int32
         lv_draw_triangle_dsc_t d;
         lv_draw_triangle_dsc_init(&d);
         d.color = lv_color_hex(couleur_vent(h.vent));
-        d.opa = LV_OPA_COVER;
+        d.opa = fondu(layer, LV_OPA_COVER);
         for (float cote : {-6.0f, 6.0f}) {
             d.p[0] = point(8.0f, 0.0f);
             d.p[1] = point(-7.0f, cote);
@@ -443,7 +472,7 @@ void style_accueil_peindre(int premier) {
         ui_poser(u.point, t.cx[i] - 6, t.temp_y[i] - 6, 12, 12);
         // Teinte : la lumière de l'heure, du haut de la tuile à sa moitié.
         if (std::isfinite(h.lumiere) && h.lumiere >= 1.0f) {
-            const lv_opa_t opa = static_cast<lv_opa_t>(std::fmin(h.lumiere / kLumierePleine, 1.0f) * LV_OPA_40);
+            const lv_opa_t opa = static_cast<lv_opa_t>(std::fmin(h.lumiere / kLumierePleine, 1.0f) * static_cast<float>(LV_OPA_40));
             ui_style_couleur(u.teinte, LV_STYLE_BG_COLOR, UIColor.METEO_CELESTIAL);
             ui_style_couleur(u.teinte, LV_STYLE_BG_GRAD_COLOR, UIColor.METEO_CELESTIAL);
             ui_style_num(u.teinte, LV_STYLE_BG_MAIN_OPA, opa);

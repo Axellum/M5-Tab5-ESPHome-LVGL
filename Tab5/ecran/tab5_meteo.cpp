@@ -269,7 +269,12 @@ constexpr int32_t kNuagesBandePas = kNuagesRafale ? 13 : 8;
 constexpr int32_t kNuagesCourbeHaut = kNuagesBandeY + 3 * kNuagesBandePas + kValeurDy;
 constexpr int32_t kNuagesLigne = 24;            // une ligne de vent (roboto_22)
 constexpr int32_t kNuagesPluieH = hauteur_carte(50);
-static_assert(kCourbeBas - 2 * kNuagesLigne > kNuagesCourbeHaut || !kNuagesRafale, "Nuages : courbe sans place");
+// Bas de la zone de pluie, puis de la courbe, en « Nuages ».
+constexpr int32_t nuages_base(bool vents) {
+    return kPluieBase - (vents ? (kNuagesRafale ? 2 : 1) * kNuagesLigne - 14 : 0);
+}
+constexpr int32_t nuages_bas(bool vents) { return nuages_base(vents) - kNuagesPluieH - hauteur_carte(24); }
+static_assert(nuages_bas(true) - kNuagesCourbeHaut >= 30, "Nuages : la courbe n'a plus de place");
 
 struct Heures {
     lv_obj_t* colonne = nullptr;                // l'heure en cours, teintée
@@ -314,7 +319,6 @@ void construire_heures() {
     s_h.minuit = ui_rectangle(z, LV_OPA_40, 0);
     s_h.base = ui_rectangle(z, LV_OPA_40, 0);
     for (int k = 0; k < kHeuresMax; k++) s_h.barre[k] = ui_rectangle(z, LV_OPA_COVER, 4);
-    trace_creer(s_trace, z, 0, 0, kGraphiqueL, kZoneHeuresH);
     s_h.courbe = ui_ligne(z, 4);
     for (int k = 0; k < kHeuresMax; k++) {
         s_h.point[k] = ui_rectangle(z, LV_OPA_COVER, LV_RADIUS_CIRCLE);
@@ -322,11 +326,22 @@ void construire_heures() {
         icone_creer(s_h.icone[k], z, kIconeL, kIconeH);
         s_h.valeur[k] = texte(z, p, 80, LV_TEXT_ALIGN_CENTER);
         s_h.pluie[k] = texte(z, p, 80, LV_TEXT_ALIGN_CENTER);
-        s_h.vent[k] = texte(z, p, 80, LV_TEXT_ALIGN_LEFT);
-        s_h.rafale[k] = texte(z, p, 80, LV_TEXT_ALIGN_CENTER);
     }
     s_h.vide = texte(z, g_meteo_ui.police_grasse, kGraphiqueL, LV_TEXT_ALIGN_CENTER);
     lv_obj_align(s_h.vide, LV_ALIGN_CENTER, 0, 0);
+}
+
+// Au premier « Nuages » seulement : le tracé, glissé sous la courbe, et les textes du vent.
+void construire_nuages() {
+    if (s_trace.obj != nullptr) return;
+    lv_obj_t* z = g_meteo_ui.zone_heures;
+    trace_creer(s_trace, z, 0, 0, kGraphiqueL, kZoneHeuresH);
+    if (s_trace.obj == nullptr) return;
+    lv_obj_move_to_index(s_trace.obj, lv_obj_get_index(s_h.courbe));
+    for (int k = 0; k < kHeuresMax; k++) {
+        s_h.vent[k] = texte(z, g_meteo_ui.police, 80, LV_TEXT_ALIGN_LEFT);
+        s_h.rafale[k] = texte(z, g_meteo_ui.police, 80, LV_TEXT_ALIGN_CENTER);
+    }
 }
 
 void cacher_heures(int depuis) {
@@ -346,7 +361,7 @@ void cacher_heures(int depuis) {
 void peindre_vent(int k, const HourForecastData& d, int32_t cx, int32_t lib, int32_t y) {
     s_trace.fleche_x[k] = 0;
     ui_hidden(s_h.vent[k], !std::isfinite(d.vent));
-    ui_hidden(s_h.rafale[k], !kNuagesRafale || !std::isfinite(d.rafale));
+    ui_hidden(s_h.rafale[k], !kNuagesRafale || !std::isfinite(d.vent) || !std::isfinite(d.rafale));
     if (!std::isfinite(d.vent)) return;
     const uint32_t couleur = couleur_vent(d.vent);
     char buf[24];
@@ -375,9 +390,10 @@ void peindre_heures(int n) {
     const bool bandes = nuages && heures_ont_nuages(0, n);
     const bool vents = nuages && heures_ont_vent(0, n);
     const int32_t haut = bandes ? kNuagesCourbeHaut : kCourbeHaut;
-    const int32_t base = kPluieBase - (vents ? (kNuagesRafale ? 2 : 1) * kNuagesLigne - 14 : 0);
+    const int32_t base = nuages_base(vents);
     const int32_t texte_y = vents ? base + 2 : kPluieTexteY;
-    const int32_t bas = nuages ? base - kNuagesPluieH - hauteur_carte(24) : kCourbeBas;
+    const int32_t bas = nuages ? nuages_bas(vents) : kCourbeBas;
+    if (nuages) construire_nuages();
     ui_hidden(s_trace.obj, !nuages);
     ui_hidden(s_h.vide, n > 0);
     if (n == 0) {
@@ -465,7 +481,7 @@ void peindre_heures(int n) {
     cacher_heures(n);
     if (nuages) {
         s_trace.n = n;
-        s_trace.largeur = static_cast<int32_t>(largeur) + 1;  // jointif d'une heure à l'autre
+        s_trace.largeur = static_cast<int32_t>(largeur) + 1;  // arrondi au-dessus : jointif
         s_trace.bande_l = bandes ? static_cast<int32_t>(largeur) - 14 : 0;
         s_trace.bande_dx = -s_trace.bande_l / 2;
         s_trace.bande_y = kNuagesBandeY;
