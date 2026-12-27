@@ -119,3 +119,11 @@ def test_la_tache_lance_le_temoin_puis_l_essai():
     assert len(lancements) == 2 and lancements[0].endswith("--temoin") and "--temoin" not in lancements[1]
     assert "continue-on-error" not in job
     assert "esphome compile tab5-rendu-host.yaml" in job, "compté sans sanitizer : ASan remplace malloc"
+
+
+def test_l_essai_se_presente_comme_home_assistant():
+    """Le firmware ne traite une connexion que si le client porte ce nom : sous un autre, le parcours
+    « connexions » ne rejouait rien de notre code et restait vert avec une fuite."""
+    garde = 'client_info.find("Home Assistant")'
+    assert garde in lire("Tab5", "paquets", "tab5-api-logic.yaml")
+    assert "Home Assistant" in fuites.CLIENT_HA

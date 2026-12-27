@@ -24,7 +24,7 @@ Ce qu'il ne voit pas : la mémoire de la puce et son émiettement, le code propr
 (Wi-Fi, son, téléchargement et décodage des images, micro), les jeux, les gestes à l'intérieur des
 fenêtres, une fuite plus lente qu'un bloc par tour.
 
-Linux avec gcc et glibc ; sudo pour les réseaux séparés si l'on n'est pas root.
+Linux avec gcc et glibc, Python 3.12 ou plus ; sudo pour les réseaux séparés si l'on n'est pas root.
 Code de sortie : 1 si un parcours fuit ou ne se joue pas (avec --temoin : si un parcours ne voit rien).
 """
 
@@ -51,10 +51,12 @@ for _outil in ("demo", "rendu", "sanitizers"):
     sys.path.insert(0, str(RACINE / "tools" / _outil))
 
 import demo_pusher  # noqa: E402
-from ecrans import CAMERAS_DONNEES, _camera_vignette  # noqa: E402
+from ecrans import ALERTES_HA, CAMERAS_DONNEES, _camera_vignette  # noqa: E402
 from fuzz_services import GRAINES, connecter  # noqa: E402
 from scenarios import HISTORIQUE_CLES, HISTORIQUE_VUES, SCENES, build_zones_absentes  # noqa: E402
 
+# Le firmware ne traite une connexion (zones, journal, adresses) que si le client porte ce nom.
+CLIENT_HA = "Home Assistant (essai des fuites)"
 COMPTEUR = Path(__file__).resolve().parent / "compteur_memoire.c"
 
 CHAUFFE = 2
@@ -65,7 +67,7 @@ SEUIL_BLOCS = 1.0
 SEUIL_OCTETS = 256.0
 # Une image de caméra en fait 259 200 au moins ; les objets de la fenêtre, quelques milliers.
 IMAGES_RENDUES = 100_000
-TEMOIN = 50              # une allocation sur 50 fuit : cinq blocs par tour dans « connexions », le plus sobre
+TEMOIN = 200             # une allocation sur 200 fuit : quatre blocs par tour dans le parcours le plus sobre
 ALIAS_ECRAN = {"System console": "Settings"}   # une page des Réglages (tab5_modal_registry_init)
 DUREE_MAX_S = 240
 
@@ -83,6 +85,12 @@ def fuit(mesures: list[tuple[int, int]]) -> bool:
     """`mesures` : (blocs, octets) non rendus à la fin de chaque tour."""
     blocs, octets = zip(*mesures)
     return pente(blocs) >= SEUIL_BLOCS or pente(octets) >= SEUIL_OCTETS
+
+
+def ecouter_evenements(client) -> None:
+    """Sans cet abonnement, la tablette jette ses événements au lieu de les envoyer."""
+    client.subscribe_home_assistant_states_and_services(
+        on_state=lambda _etat: None, on_service_call=lambda _appel: None, on_state_sub=lambda _entite, _attribut: None)
 
 
 class Tablette:
@@ -108,11 +116,12 @@ class Tablette:
 
     async def ouvrir(self) -> None:
         demo_pusher.FICHIER_CLE_DEMO = self.dossier / "cle.txt"
-        self.client, self.cle = await connecter("127.0.0.1", None)
+        self.client, self.cle = await connecter("127.0.0.1", None, CLIENT_HA)
         entites, services = await self.client.list_entities_services()
         self.services = {s.name: s for s in services}
         self.entites = {e.name: e for e in entites}
         self.client.subscribe_states(lambda e: self.etats.__setitem__(e.key, getattr(e, "state", None)))
+        ecouter_evenements(self.client)
         await self.appeler("tab5_maj_zones", absentes=build_zones_absentes(frozenset()))
 
     def compte(self) -> tuple[int, int]:
@@ -159,6 +168,8 @@ async def _pousser_tout(t: Tablette) -> None:
         await demo_pusher._pousser_scene(t.client, t.services, scene, frozenset(), attendre=court, voitures=bool(i % 2))
         for service, graine in GRAINES.items():
             await t.appeler(service, **graine)
+        # Les scènes n'ont pas d'alertes ; une poussée identique à la précédente est ignorée.
+        await t.appeler("tab5_maj_alertes_ha_bulk", payload=ALERTES_HA)
         # La graine retire des zones (la climatisation) : leurs écrans ne s'ouvriraient plus.
         await t.appeler("tab5_maj_zones", absentes=build_zones_absentes(frozenset()))
     vues = list(HISTORIQUE_VUES)
@@ -224,9 +235,10 @@ async def cameras(t: Tablette, k: int) -> None:
 async def connexions(t: Tablette, k: int) -> None:
     """Home Assistant se connecte, lit tout et s'en va."""
     for _ in range(3):
-        client, _cle = await connecter("127.0.0.1", t.cle)
+        client, _cle = await connecter("127.0.0.1", t.cle, CLIENT_HA)
         await client.list_entities_services()
         client.subscribe_states(lambda _etat: None)
+        ecouter_evenements(client)
         await asyncio.sleep(0.05)
         await client.disconnect()
 
@@ -265,13 +277,27 @@ async def jouer(nom: str, programme: Path, dossier: Path, temoin: bool) -> dict:
     return {"parcours": nom, "mesures": mesures, "erreur": erreur, "fuite": erreur is None and fuit(mesures)}
 
 
+# Lancé en root. L'horloge s'écrit avant le premier processus fils, qui la fige ; `unshare` (la
+# commande) n'accepte pas de décalage négatif, d'où os.unshare (Python 3.12).
+ISOLER = """
+import os, subprocess, sys, time
+os.unshare(os.CLONE_NEWNET | 0x80)   # 0x80 : CLONE_NEWTIME, absent du module os
+with open("/proc/self/timens_offsets", "w") as f:
+    f.write(f"monotonic -{int(time.monotonic())} 0")
+subprocess.run(["ip", "link", "set", "lo", "up"], check=True)
+sys.exit(subprocess.run(sys.argv[1:]).returncode)
+"""
+
+
 def isoler(nom: str, args) -> dict:
-    """Rejoue ce script pour un seul parcours, dans un réseau à lui, sous l'utilisateur actuel."""
+    """Rejoue ce script pour un seul parcours, dans un réseau à lui, sous l'utilisateur actuel.
+    Son horloge monotone repart de zéro : c'est millis() pour la tablette virtuelle, qui refuse
+    sa première clé 30 min après l'allumage, celui de la machine sinon."""
     root = os.getuid() == 0
     droits = [] if root else ["setpriv", f"--reuid={os.getuid()}", f"--regid={os.getgid()}", "--init-groups"]
     # sudo efface l'environnement : seulement ce qui sert à lancer Python.
     env = [f"{k}={os.environ[k]}" for k in ("PATH", "HOME", "LANG", "LD_LIBRARY_PATH") if k in os.environ]
-    commande = [*([] if root else ["sudo"]), "unshare", "--net", "sh", "-c", 'ip link set lo up && exec "$@"', "sh",
+    commande = [*([] if root else ["sudo"]), sys.executable, "-c", ISOLER,
                 *droits, "env", "-i", *env, sys.executable, str(Path(__file__).resolve()), "--programme",
                 str(args.programme), "--resultats", str(args.resultats), "--ici", nom, *(["--temoin"] if args.temoin else [])]
     r = subprocess.run(commande, capture_output=True, text=True)
