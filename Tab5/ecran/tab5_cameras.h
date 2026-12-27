@@ -106,7 +106,7 @@ void cameras_locale_jpeg_recu(const uint8_t* data, size_t n);
 // Décision retournée chaque seconde par le détecteur de mouvement local.
 struct EtatCameraMouvement {
     bool actif = false;
-    bool evalue = false;   // images comparées ; faux à la mise en marche et dans le noir
+    bool evalue = false;   // images comparées ; faux à la mise en marche, dans le noir et sans image
     bool reveiller_ecran = false;
     bool maintenir_activite = false;
     uint8_t score_pct = 0;

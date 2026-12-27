@@ -1219,8 +1219,9 @@ static void test_camera_mouvement() {
     // Dans le noir, le détecteur ne sait pas : ni « mouvement », ni « rien ne bouge ».
     expect(!det.sait(), "mouvement : dans le noir, inconnu");
     std::memset(cadre, 13, sizeof(cadre));
-    det.evaluer(cadre, 6000, cfg);
-    expect(!det.sait(), "mouvement : juste au-dessus du seuil, encore inconnu");
+    det.evaluer(cadre, 6000, cfg);  // première image après le noir : référence
+    r = det.evaluer(cadre, 6500, cfg);
+    expect(!r.masque && !r.trop_sombre && !det.sait(), "mouvement : juste au-dessus du seuil, encore inconnu");
     std::memset(cadre, 20, sizeof(cadre));
     det.evaluer(cadre, 7000, cfg);
     expect(det.sait(), "mouvement : lumière revenue, on sait");
@@ -1241,6 +1242,34 @@ static void test_camera_mouvement() {
     expect(r.actif && det.sait(), "mouvement : maintenu dans le noir");
     r = det.evaluer(cadre, 17000, cfg);
     expect(!r.actif && !det.sait(), "mouvement : après le maintien dans le noir, inconnu");
+
+    // Lampe et écran éteints ensemble : le noir l'emporte sur le masquage.
+    det.reinitialiser();
+    det.evaluer(base, 1000, cfg);
+    det.evaluer(base, 2000, cfg);
+    expect(det.sait(), "mouvement : scène fixe, on sait");
+    det.ignorer_pendant(2500, 2500);
+    det.evaluer(cadre, 3000, cfg);
+    expect(!det.sait(), "mouvement : noir pendant un masquage, inconnu");
+
+    // Lampe faible rallumée sur une scène contrastée : pas un mouvement.
+    std::memset(cadre, 15, sizeof(cadre));
+    for (int i = 0; i < 20; i++) cadre[i] = 100;
+    r = det.evaluer(cadre, 6000, cfg);
+    expect(!r.declenche, "mouvement : première image éclairée = référence");
+
+    // Plus d'image (vidéo d'une autre caméra) : inconnu au bout de 10 s, reprise sans alerte.
+    det.reinitialiser();
+    det.evaluer(base, 1000, cfg);
+    det.evaluer(base, 2000, cfg);
+    det.sans_image(11999, cfg.sans_image_ms);
+    expect(det.sait(), "mouvement : 9,999 s sans image, on sait encore");
+    det.sans_image(12000, cfg.sans_image_ms);
+    expect(!det.sait(), "mouvement : 10 s sans image, inconnu");
+    std::memcpy(cadre, base, sizeof(cadre));
+    for (int i = 0; i < 12; i++) cadre[i] = 180;
+    r = det.evaluer(cadre, 60000, cfg);
+    expect(!r.declenche, "mouvement : reprise sans fausse alerte");
 
     // Masquage temporaire après changement de rétroéclairage.
     det.reinitialiser();

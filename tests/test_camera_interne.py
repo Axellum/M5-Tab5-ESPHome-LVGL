@@ -84,6 +84,7 @@ def test_detection_arretee_n_est_pas_une_absence():
     assert "camera_charge_prendre_grille(grille);" in inactif and "s_mvt_detecteur.reinitialiser();" in inactif
     # Arrêt, première image et noir : DetecteurMouvement::sait(), éprouvé par test_tab5_socle.cpp.
     assert "out.evalue = s_mvt_detecteur.sait();" in tic
+    assert "s_mvt_detecteur.sans_image(now, cfg.sans_image_ms);" in tic
     assert "s_mvt_detecteur.ignorer_pendant(now, kMasqueEcranMs);" in tic[tic.index("if (!s_mvt_en_marche) {"):]
 
 

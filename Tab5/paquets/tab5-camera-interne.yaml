@@ -174,7 +174,7 @@ interval:
               id(tab5_nuit_ecran).state,
               id(tab5_camera_reveil_ecran).state,
               (int) lroundf(id(tab5_camera_sensibilite).state));
-          // Détection arrêtée, aucune image encore comparée ou pièce noire : « inconnu » dans HA, jamais « pas
+          // Détection arrêtée, aucune image comparée (ou plus depuis 10 s) ou pièce noire : « inconnu » dans HA, jamais « pas
           // de mouvement ». Un « off » laisserait croire la pièce vide à une automatisation, qui
           // éteindrait l'écran.
           if (!e.evalue) {

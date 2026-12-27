@@ -1509,6 +1509,8 @@ EtatCameraMouvement cameras_mouvement_tic(bool active, bool sur_batterie, bool e
     } else {
         const bool avant = s_mvt_detecteur.actif;
         const bool apres = s_mvt_detecteur.tic_maintien(now, cfg.maintien_ms);
+        s_mvt_detecteur.sans_image(now, cfg.sans_image_ms);
+        if (!s_mvt_detecteur.sait()) s_mvt_dernier_score = 0;
         if (avant && !apres) {
             s_mvt_dernier_score = 0;
             ESP_LOGI("tab5.cameras", "mouvement caméra : fin");

@@ -591,6 +591,35 @@ def test_sa_propre_camera_comme_capteur_de_presence(mouvement, reveil, ecrans):
     assert _rend(env, "{{ tab5_presences('%s') }}" % mouvement) == ecrans
 
 
+def _depart(maison, telephone):
+    """script.tab5_ecran_depart joué pour le Tab5 : None s'il attend encore, sinon l'entité
+    qu'il éteint ('' : aucune)."""
+    script = _paquet("tab5_push.yaml")["script"]["tab5_ecran_depart"]
+    assert script["mode"] == "parallel"
+    env = _env(maison, dict(ECRANS), MAISON_REGLEE | {"sensor.tab5_telephone_suivi": telephone})
+    contexte = {"appareil": "d_tab5"}
+    for etape in script["sequence"]:
+        if "variables" in etape:
+            contexte |= {nom: _rend(env, modele, **contexte) for nom, modele in etape["variables"].items()}
+        elif "wait_template" in etape:
+            assert "timeout" not in etape
+            if _rend(env, etape["wait_template"], **contexte) != "True":
+                return None
+        elif "condition" in etape:
+            if _rend(env, etape["value_template"], **contexte) != "True":
+                return ""
+        else:
+            assert etape["action"] == "light.turn_off"
+            return _rend(env, etape["target"]["entity_id"], **contexte)
+    raise AssertionError("le script n'éteint rien")
+
+
+def _tab5_avec(maison, **roles):
+    modele, nom, entites = maison["d_tab5"]
+    noms = {"ecran": "light.tab5_display_backlight", "reveil": "binary_sensor.tab5_alarm_ringing"}
+    return dict(maison, d_tab5=(modele, nom, entites | {noms[r]: v for r, v in roles.items()}))
+
+
 @pytest.mark.parametrize("mouvement, reveil, telephone, fin_attente, eteint", [
     ("off", "on", "not_home", True, True),
     ("on", "on", "not_home", False, True),      # la tablette voit bouger : on attend la fin
@@ -608,16 +637,20 @@ def test_depart_du_telephone_et_camera_de_la_tablette(mouvement, reveil, telepho
     assert "tab5_voit_bouger" not in str(choix)
     assert choix["sequence"][0]["action"] == "script.turn_on", "sans attendre : un script par écran"
     assert choix["sequence"][0]["target"] == {"entity_id": "script.tab5_ecran_depart"}
-    script = _paquet("tab5_push.yaml")["script"]["tab5_ecran_depart"]
-    assert script["mode"] == "parallel"
-    attente, garde, _, etat, action = script["sequence"]
-    assert "timeout" not in attente and action["action"] == "light.turn_off"
-    env = _env(_avec_camera(mouvement, reveil), dict(ECRANS),
-               MAISON_REGLEE | {"sensor.tab5_telephone_suivi": telephone})
-    assert _rend(env, attente["wait_template"], appareil="d_tab5") == str(fin_attente)
-    assert _rend(env, garde["value_template"]) == str(eteint)
-    # Relu après l'attente : écran déjà éteint, ou réveil qui sonne, rien à faire.
-    assert "is_state(ecran, 'on')" in etat["value_template"] and "not is_state(reveil, 'on')" in etat["value_template"]
+    assert choix["sequence"][0]["data"] == {"variables": {"appareil": "{{ repeat.item }}"}}
+    maison = _tab5_avec(_avec_camera(mouvement, reveil), ecran="on", reveil="off")
+    attendu = "light.tab5_display_backlight" if eteint else ""
+    assert _depart(maison, telephone) == (attendu if fin_attente else None)
+
+
+def test_depart_du_telephone_ecran_eteint_reveil_ou_tablette_hors_ligne():
+    camera = _avec_camera("off")
+    assert _depart(_tab5_avec(camera, ecran="off", reveil="off"), "not_home") == ""
+    assert _depart(_tab5_avec(camera, ecran="on", reveil="on"), "not_home") == "", "un réveil qui sonne reste allumé"
+    # Coupure pendant l'attente : le mouvement n'est pas fini, on attend le retour de la tablette.
+    coupee = _tab5_avec(_avec_camera("unavailable", "unavailable"), ecran="unavailable", reveil="unavailable")
+    assert _depart(coupee, "not_home") is None
+    assert _depart(coupee, "home") == "", "téléphone revenu : fini"
 
 
 @pytest.mark.parametrize("h, attendu", [("03:00", "d_ancien,d_tab5"), ("23:30", "d_7b"), ("12:00", "")])
