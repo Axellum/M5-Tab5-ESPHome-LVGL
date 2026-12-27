@@ -378,7 +378,7 @@ bool zone_degrade_peindre(lv_obj_t* image, const lv_point_precise_t* pts, int np
     s_aire_perdu = perdu;
     // La courbe étalée (interface « Alertes », ADR-0090) : une image A8, l'opacité seule et la
     // couleur par le style, un octet par pixel ; elle tient dans le tampon de la zone s'il est
-    // déjà pris, sinon elle n'en prend que le tiers (~56 Kio). Le trait y est aussi, de la même
+    // déjà pris, sinon elle n'en prend que le tiers (~51 Kio). Le trait y est aussi, de la même
     // couleur : redessiné par lv_line à chaque image, en 84 segments à bouts ronds, il coûtait
     // la moitié de ce que cette interface ajoute au dessin de l'écran.
     const bool a8 = interface_grande();
