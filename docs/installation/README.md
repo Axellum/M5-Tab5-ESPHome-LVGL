@@ -54,6 +54,7 @@ Everything else is set in Home Assistant, with the mouse: the « Tab5 · » list
 - [Adapt to your home](adapt-to-your-home.md): rooms, solar energy, what disappears when you don't have it.
 - [Weather providers](weather.md): outside France, or another rain or warning source.
 - [Updates](updates.md): firmware from Home Assistant, Home Assistant files, coming from an older version.
+- [Going back to the previous version](going-back.md), when an update goes wrong.
 - [Build your own firmware](build.md), instead of step 2.
 
 ## First installation: nothing shows up?
@@ -123,6 +124,7 @@ Tout le reste se règle dans Home Assistant, à la souris : les listes « Tab5 �
 - [Adapter à sa maison](adapt-to-your-home.md#version-française) : pièces, énergie solaire, ce qui disparaît quand on ne l'a pas.
 - [Fournisseurs météo](weather.md#version-française) : hors de France, ou une autre source de pluie ou de vigilances.
 - [Mises à jour](updates.md#version-française) : le firmware depuis Home Assistant, les fichiers Home Assistant, depuis une ancienne version.
+- [Revenir à la version précédente](going-back.md#version-française), quand une mise à jour se passe mal.
 - [Compiler son propre firmware](build.md#version-française), à la place de l'étape 2.
 
 ## Première installation : rien n'apparaît ?
