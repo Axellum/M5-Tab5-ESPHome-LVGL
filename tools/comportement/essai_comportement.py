@@ -225,24 +225,37 @@ async def appareils(t: Tablette) -> None:
 async def climatisation(t: Tablette) -> None:
     """La clim : son mode, sa consigne en un seul envoi, et ce que Home Assistant en dit."""
     await maison(t)
-    clim = SCENES[0].clim
-    await t.appeler("tab5_maj_clim", **{**clim, "target": "21.0"})
+    clim = {**SCENES[0].clim, "target": "21.0"}
+
+    async def confirmer(**change: str) -> None:
+        """Home Assistant répond à chaque ordre par le nouvel état, comme en vrai."""
+        clim.update(change)
+        await t.appeler("tab5_maj_clim", **clim)
+
+    async def consigne(texte: str, attendu: str) -> None:
+        await bouton(t, texte, ("clim", "consigne", attendu))
+        await confirmer(target=str(float(attendu)))
+
+    await confirmer()
     # Les − et + de la carte de l'accueil, puis ceux de la fenêtre : deux codes différents.
     await t.attendre_vue(lambda vus: {PLUS, MOINS} <= {o.texte for o in vus}, 3, "− et + absents de l'accueil")
-    await bouton(t, PLUS, ("clim", "consigne", "21.5"))
-    await bouton(t, MOINS, ("clim", "consigne", "21"))
-    await t.appeler("tab5_maj_clim", **clim)
+    await consigne(PLUS, "21.5")
+    await consigne(MOINS, "21")
     await t.ouvrir("Air conditioning")
     await bouton(t, "Chaud", ("clim", "mode", "heat"))
+    await confirmer(mode="heat")
     await bouton(t, "Éteint", ("clim", "eteindre", ""))
-    await t.appeler("tab5_maj_clim", **{**clim, "target": "24.5"})
+    await confirmer(mode="off")
+    # Une télécommande a tout changé : personne n'a rien demandé à l'écran.
+    await confirmer(mode="heat", target="24.5")
     await t.attendre_vue(lambda vus: "24.5" in [o.texte for o in vus], 3, "consigne de 24,5 ° pas affichée")
     t.oublier()
     plus = (await t.trouver(PLUS)).centre
     await t.toucher(plus, 60)
     await t.toucher(plus, 60)
     await t.ordre(("clim", "consigne", "25.5"), "deux appuis sur +")
-    await bouton(t, MOINS, ("clim", "consigne", "25"))
+    await confirmer(target="25.5")
+    await consigne(MOINS, "25")
 
 
 async def musique(t: Tablette) -> None:
