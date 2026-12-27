@@ -164,6 +164,10 @@ class Tablette:
         # Deux doigts ne se chevauchent pas : LVGL lit le levé 33 ms après.
         await asyncio.sleep(duree / 1000 + 0.15)
 
+    async def glisser(self, de: tuple[int, int], a: tuple[int, int]) -> None:
+        await self.appeler("rendu_glisser", x1=de[0], y1=de[1], x2=a[0], y2=a[1])
+        await asyncio.sleep(0.33 + 0.15)
+
     async def ouvrir(self, ecran: str) -> None:
         self.choisir("Aller à l'écran", ecran)
         await self.attendre_fenetre(ecran, f"« {ecran} » ne s'ouvre pas")

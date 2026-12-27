@@ -4,7 +4,7 @@ name: Comportement (tablette virtuelle)
 # exprès dans le firmware, pytest en voyait une : il relit surtout le texte du code. Ici la
 # tablette virtuelle est touchée et pilotée comme par Home Assistant
 # (tools/comportement/essai_comportement.py) : fenêtres, ordres, états reçus, volume, veille.
-# Une seule tâche, ~5 min : compilation ~3 min, puis tous les scénarios côte à côte, 1 min 30.
+# Une seule tâche, ~4 min : compilation 1 min 40, puis tous les scénarios côte à côte, 2 min au plus.
 # Un fichier à part et non une tâche de rendu-host.yml, dont elle ne peut pas reprendre le
 # programme : il lui faut sa sonde et la vraie lumière de tab5-hardware.yaml.
 # Pas sur main : une PR est déjà essayée fusionnée avec lui, et la file des runners est longue.
@@ -44,15 +44,11 @@ jobs:
         run: |
           v=$(sed -n 's/^[[:space:]]*min_version:[[:space:]]*\([0-9][0-9.]*\).*/\1/p' tab5-ha-hmi.yaml | head -n 1)
           echo "esphome=$v" >> "$GITHUB_OUTPUT"
-      # Mêmes clés que la tâche « compiler » de rendu-host.yml, lues seulement : elle les écrit.
+      # Même clé que la tâche « compiler » de rendu-host.yml, lue seulement : elle l'écrit.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/pip
           key: pip-esphome-${{ steps.version.outputs.esphome }}-py3.13
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.platformio
-          key: pio-host-${{ steps.version.outputs.esphome }}
       - name: ESPHome à la version plancher (son aioesphomeapi sert à l'essai)
         env:
           ESPHOME_VERSION: ${{ steps.version.outputs.esphome }}

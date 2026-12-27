@@ -10,7 +10,8 @@ envoie : fenêtres, ordres, états reçus, volume, veille, économie d'énergie,
   place) ; seuls les gestes de l'accueil visent les points de tools/rendu/ecrans.py.
 - Chaque scénario a sa tablette neuve et son réseau (`unshare`, l'API écoute toujours sur 6053) ;
   ils tournent tous côte à côte, presque toujours à attendre.
-- Le rallumage au toucher et la veille viennent du vrai tab5-hardware.yaml (tablette.py).
+- Le rallumage au toucher et la veille viennent du vrai tab5-hardware.yaml (tablette.py). Le doigt,
+  lui, est virtuel : il ne passe ni par la dalle ni par l'écouteur tactile d'ESPHome.
 
 Ce qu'il ne voit pas : la dalle, le son, le Wi-Fi, les automatisations de Home Assistant, et
 la beauté de l'écran (tools/rendu/). Le réveil a son essai, tools/reveil/ ; les fuites de
@@ -51,6 +52,7 @@ from tablette import CONFIGURATION, Echec, Tablette, configuration  # noqa: E402
 
 CROIX, PLUS, MOINS = "\U000F0156", "\U000F0415", "\U000F0374"
 PRECEDENT, SUIVANT = "\U000F0141", "\U000F0142"
+HAUT, BAS, GAUCHE, DROITE = "\U000F005D", "\U000F0045", "\U000F004D", "\U000F0054"
 HAUT_PARLEUR = "\U000F057E"
 # Une page des Réglages, pas une fenêtre (tab5_modal_registry_init).
 ALIAS = {"System console": "Settings"}
@@ -59,7 +61,7 @@ MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août
 JOURS = ("Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim")
 # L'extinction est vérifiée toutes les 10 s (tab5-ha-controls.yaml).
 PAS_VEILLE_S = 10
-# Les scénarios de la veille et de l'inactivité prennent 60 à 90 s, les autres 10 à 40 s.
+# Les scénarios de la veille et de l'inactivité prennent 60 à 110 s, les autres 10 à 40 s.
 DUREE_MAX_S = 180
 
 
@@ -181,6 +183,21 @@ async def volets(t: Tablette) -> None:
     for payload, position, mot in (("t01|open|30|;", "30", "Partiel"), ("t01|closed|0|;", "0", "Fermé")):
         await etat(t, payload)
         await t.attendre_vue(lambda vus: {position, mot} <= set(sous(vus, "POSITION")), 3, f"{payload} mal affiché")
+    # Le tablier dessiné suit le doigt : vers le haut le volet s'ouvre, vers le bas il se ferme.
+    titre, ouvrir = await t.trouver("POSITION"), await t.trouver("Ouvrir")
+    dessin = max((o for o in t.objets if o.x1 > titre.x1 and o.y1 > titre.y2 and o.x2 < ouvrir.x1),
+                 key=lambda o: (o.x2 - o.x1) * (o.y2 - o.y1))
+    x, milieu = dessin.centre
+    for sens, course, mini, maxi in (("haut", -120, 65, 85), ("bas", 120, 15, 35)):
+        await etat(t, "t01|open|50|;")
+        t.oublier()
+        await t.glisser((x, milieu), (x, milieu + course))
+        await t.attendre(t.ordres, 3, f"volet glissé vers le {sens} : aucun ordre envoyé")
+        await asyncio.sleep(0.4)
+        t.lire()
+        [(cle, action, valeur), *reste] = t.ordres()
+        if reste or (cle, action) != ("t01", "position") or not mini <= float(valeur) <= maxi:
+            raise Echec(f"volet à 50 % glissé vers le {sens} : {t.ordres()}, entre {mini} et {maxi} % attendu")
 
 
 async def appareils(t: Tablette) -> None:
@@ -200,7 +217,9 @@ async def appareils(t: Tablette) -> None:
     if (vus := (await t.textes())).count(hors := "Hors lig…") != 1:  # la prise du portail, coupée faute de place
         raise Echec(f"un seul appareil est hors ligne, « {hors} » est écrit {vus.count(hors)} fois")
     await t.ouvrir("TV remote")
-    await bouton(t, "OK", ("tv", "touche", "KEY_ENTER"))
+    for texte, touche in (("OK", "ENTER"), (HAUT, "UP"), (BAS, "DOWN"), (GAUCHE, "LEFT"), (DROITE, "RIGHT"),
+                          (PLUS, "VOLUP"), (MOINS, "VOLDOWN")):
+        await bouton(t, texte, ("tv", "touche", f"KEY_{touche}"))
 
 
 async def climatisation(t: Tablette) -> None:
@@ -404,30 +423,59 @@ async def reveiller(t: Tablette, lampe: tuple[int, int]) -> None:
     if t.ordres():
         raise Echec(f"le doigt qui rallume l'écran commande aussi : {t.ordres()}")
     await tuile(t, lampe, ("t02", "basculer", ""), "écran rallumé")
-    fin = time.monotonic() + PAS_VEILLE_S + 2
+    await reste_allume(t, PAS_VEILLE_S + 2, "l'écran rallumé se rendort aussitôt")
+
+
+async def reste_allume(t: Tablette, duree: float, sinon: str) -> None:
+    fin = time.monotonic() + duree
     while time.monotonic() < fin:
         t.lire()
         if t.etat["ecran"] == "0":
-            raise Echec("l'écran rallumé se rendort aussitôt")
+            raise Echec(sinon)
         await asyncio.sleep(0.1)
+
+
+async def secteur(t: Tablette) -> None:
+    """« Sur batterie seulement » : sur secteur l'écran reste, sur batterie il s'éteint ; Home Assistant qui le rallume est écouté."""
+    t.choisir("Tab5 Extinction auto de l'écran", "1 min")
+    t.client.switch_command(t.entites["Tab5 Extinction auto sur batterie seulement"].key, True)
+    await t.toucher(ecrans.SOUS_HORLOGE)
+    await reste_allume(t, 60 + PAS_VEILLE_S + 2, "sur secteur, l'écran s'éteint malgré « sur batterie seulement »")
+    await t.appeler("essai_courant", amperes=0.6)
+    await t.attendre(lambda: t.etat["ecran"] == "0", PAS_VEILLE_S + 3, "sur batterie, l'écran ne s'éteint pas")
+    # Personne ne l'a touché depuis plus d'une minute : la minute repart de l'allumage.
+    t.lumiere(True)
+    await t.attendre(lambda: t.etat["ecran"] == "1", 3, "Home Assistant ne rallume pas l'écran")
+    await reste_allume(t, PAS_VEILLE_S + 2, "l'écran rallumé par Home Assistant se rendort aussitôt")
 
 
 async def nuit(t: Tablette) -> None:
     """La nuit, l'écran s'éteint même réglé sur « Jamais » ; il se rallume seul quand elle finit."""
     cle = t.entites["Tab5 Nuit (écran éteint)"].key
     await t.toucher(ecrans.SOUS_HORLOGE)
+    debut = time.monotonic()
     t.client.switch_command(cle, True)
     await t.attendre(lambda: t.etat["ecran"] == "0", 60 + PAS_VEILLE_S + 3, "la nuit n'éteint pas l'écran")
+    if (duree := time.monotonic() - debut) < 58:
+        raise Echec(f"la nuit éteint l'écran {duree:.0f} s après un toucher, au lieu d'une minute")
     t.client.switch_command(cle, False)
     await t.attendre(lambda: t.etat["ecran"] == "1" and t.etat["fige"] == "0", 3, "la fin de la nuit ne rallume pas l'écran")
+    # Éteint par quelqu'un et non par la nuit : la fin de la nuit le laisse éteint.
+    t.lumiere(False)
+    await t.attendre(lambda: t.etat["ecran"] == "0", 3, "Home Assistant n'éteint pas l'écran")
+    t.client.switch_command(cle, True)
+    await asyncio.sleep(0.5)
+    t.client.switch_command(cle, False)
+    await asyncio.sleep(1)
+    t.lire()
+    if t.etat["ecran"] != "0":
+        raise Echec("la fin de la nuit rallume un écran éteint exprès")
 
 
 async def eteindre(t: Tablette) -> None:
     """Home Assistant éteint et rallume l'écran ; éteint, un doigt le rallume ; allumé et réglé sur « Jamais », il reste."""
     await maison(t)
-    await asyncio.sleep(PAS_VEILLE_S + 2)
-    if t.etat["ecran"] != "1":
-        raise Echec("réglé sur « Jamais », l'écran s'éteint")
+    await reste_allume(t, PAS_VEILLE_S + 2, "réglé sur « Jamais », l'écran s'éteint")
     for _ in range(2):
         t.lumiere(False)
         await t.attendre(lambda: t.etat["ecran"] == "0" and t.etat["fige"] == "1", 3, "Home Assistant n'éteint pas l'écran")
@@ -472,7 +520,7 @@ async def connexion(t: Tablette) -> None:
 
 SCENARIOS = {f.__name__: f for f in (
     fenetres, gestes, inactivite, lampes, volets, appareils, climatisation, musique, meteo, calendrier, alertes, historique, froid,
-    volume, veille, nuit, eteindre, economie, connexion)}
+    volume, veille, secteur, nuit, eteindre, economie, connexion)}
 
 
 # ─── Lancement ──────────────────────────────────────────────────────────────

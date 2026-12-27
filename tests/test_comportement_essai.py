@@ -4,6 +4,7 @@
 L'essai lui-même demande une compilation de la tablette virtuelle : il tourne dans
 .github/workflows/comportement.yml, pas ici. Il est lancé comme un programme : ses modules ont
 des noms trop communs (tablette) pour le sys.path de tous les tests."""
+import re
 import subprocess
 import sys
 
@@ -27,6 +28,10 @@ def test_la_ci_compile_et_joue_tous_les_scenarios():
     assert 'essai_comportement.py --programme "$PROG"' in commandes and 'exit "$code"' in commandes
     assert "--seulement" not in commandes and "continue-on-error" not in texte
     chemins = (wf.get("on") or wf[True])["pull_request"]["paths"]
+    # Un scénario écrit mais pas inscrit ne serait jamais joué, sans que le total le dise.
+    ecrits = set(re.findall(r"^async def (\w+)\(t: Tablette\) -> None:\n    \"\"\"", lire("tools", "comportement", "essai_comportement.py"), re.M))
+    inscrits = _python("import essai_comportement as e; print(*e.SCENARIOS)").split()
+    assert ecrits - {"maison"} == set(inscrits)
     assert {"Tab5/**", "tab5-rendu-host.yaml", "tools/comportement/**"} <= set(chemins)
 
 
