@@ -172,7 +172,7 @@ def test_chaque_reglette_prend_les_couleurs_du_theme():
     trouvees = {}
     for p in sorted((TAB5 / "ui_components").glob("*.yaml")):
         for r in _reglettes(yaml.load(p.read_text(encoding="utf-8"), Loader=_Chargeur)):
-            trouvees[f"{p.name} : {r['id']}"] = (
+            trouvees[f"{p.name} : {r.get('id')}"] = (
                 r.get("styles"), (r.get("indicator") or {}).get("styles"), (r.get("knob") or {}).get("styles"))
     assert "assistant_popup.yaml : slider_assist_volume" in trouvees
     attendu = ("style_bg_arc_track", "style_bg_accent", "style_bg_soft")
