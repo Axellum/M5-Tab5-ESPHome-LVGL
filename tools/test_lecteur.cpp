@@ -34,7 +34,8 @@ static void expect(bool cond, const char* quoi) {
 // de l'ancienne ; release() coupe le téléchargement sans rien annoncer.
 struct ImageHA {
     bool en_cours = false;
-    bool refus = false;  // l'hôte ne répond pas : on_error part de set_url même
+    bool refus = false;  // l'hôte refuse ou ne répond pas : on_error part de set_url même
+    uint32_t gel = 0;    // … après cette attente, boucle bloquée (ms)
     std::string adresse;  // en cours, ou dernière téléchargée
     std::vector<std::string> demandes;
     uint8_t pixel = 0;
@@ -50,6 +51,7 @@ struct ImageHA {
         adresse = url;
         demandes.emplace_back(url);
         if (refus) {
+            g_test_millis += gel;
             lecteur_image_erreur();
             return;
         }
@@ -109,6 +111,7 @@ static void attendre(int secondes) {
 static void neuf() {  // plus aucun morceau, plus rien en cours
     pousser("", "", "off");
     g_img.refus = false;
+    g_img.gel = 0;
     g_img.demandes.clear();
     g_envois.clear();
     g_test_ha_injoignable = false;
@@ -174,16 +177,35 @@ static void test_pochette_ratee() {
     if (g_img.en_cours) g_img.finir();
     expect(pochette_montree(), "ratée puis réussie : montrée");
 
-    // Une adresse morte : un seul nouvel essai (chaque demande peut figer l'écran 12 s).
+    // Un refus immédiat : un seul nouvel essai.
     neuf();
     g_img.refus = true;
     pousser("A", "http://ha/A");
     attendre(600);
-    expect(g_img.demandes.size() == 2, "adresse morte : deux demandes en tout");
+    expect(g_img.demandes.size() == 2, "refus immédiat : deux demandes en tout");
     // Le morceau suivant repart avec ses propres essais.
     pousser("B", "http://ha/B");
     attendre(600);
-    expect(g_img.demandes.size() == 4, "adresse morte, morceau suivant : deux demandes aussi");
+    expect(g_img.demandes.size() == 4, "refus immédiat, morceau suivant : deux demandes aussi");
+
+    // Une adresse qui ne répond pas fige l'écran le temps du délai : jamais redemandée.
+    neuf();
+    g_img.refus = true;
+    g_img.gel = 12000;
+    pousser("A", "http://ha/A");
+    attendre(600);
+    expect(g_img.demandes.size() == 1, "sans réponse : jamais redemandée");
+    pousser("B", "http://ha/B");
+    attendre(600);
+    expect(g_img.demandes.size() == 2, "sans réponse, morceau suivant : une demande aussi");
+
+    // Le téléchargement commencé puis resté sans données : pas redemandé non plus.
+    neuf();
+    pousser("A", "http://ha/A");
+    attendre(12);
+    g_img.finir(false);
+    attendre(600);
+    expect(g_img.demandes.size() == 1, "resté sans données : jamais redemandée");
 
     // Home Assistant coupé : le nouvel essai attend son retour.
     neuf();

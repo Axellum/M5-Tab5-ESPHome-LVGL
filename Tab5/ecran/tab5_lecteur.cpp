@@ -8,7 +8,7 @@
  *       tab5_parse.h, section 9).
  *         - lecteur_recu() garde la liste et l'état (textes copiés par texte_ha_copier),
  *           repeint, et ne télécharge la pochette que si son adresse change (une seule à la
- *           fois, la dernière demandée ; ratée, elle est redemandée une fois) ;
+ *           fois, la dernière demandée ; un échec rapide est redemandé une fois) ;
  *         - lecteur_tic() (1 s) avance la position en lecture (lecteur_position()) et masque
  *           la mini-barre 5 min après une pause ;
  *         - le lecteur compact (peindre_zone) n'est peint que montré (s_zone_montre, posé par
@@ -71,6 +71,7 @@ constexpr int32_t kPucesCentreX = kLecteurCarteL / 2;  // milieu de la carte
 constexpr int32_t kMiniTexteL = acc_x(252);  // mini-barre : entre la vignette et le bouton
 constexpr uint32_t kPauseVisibleMs = 5u * 60u * 1000u;  // mini-barre après une pause
 constexpr uint32_t kImageReessaiMs = 10u * 1000u;       // pochette ratée : le seul nouvel essai
+constexpr uint32_t kImageEchecRapideMs = 2u * 1000u;    // au-delà, l'adresse n'a pas répondu
 // Lecteur compact de la zone à gauche de l'horloge (lecteur_zone.yaml, ADR-0051 lot 2) :
 // pochette carrée sur la hauteur de la carte moins kZoneMarge d'air, colonne à sa droite
 // (titre, artiste, barre, boutons centrés sous elle). Valeurs du Tab5 ramenées à l'écran de
@@ -115,7 +116,9 @@ bool s_image_prete = false;      // pochette décodée pour s_e.image
 char s_url_demandee[kLecteurUrlMax] = "";
 bool s_image_en_cours = false;   // s_url_demandee se télécharge (demander_image)
 int s_image_echecs = 0;          // échecs de s_url_demandee (reessayer_image)
+uint32_t s_image_demande_ms = 0;
 uint32_t s_image_ratee_ms = 0;
+bool s_image_sans_reponse = false;  // l'échec a duré : ne pas redemander
 char s_base[64] = "";            // http://hôte:8123, d'après le client API de HA
 bool s_glisse[2] = {false, false};  // un curseur est tenu : la poussée ne le bouge pas
 bool s_zone_montre = false;      // le lecteur compact est le contenu de la zone gauche
@@ -551,6 +554,7 @@ void peindre() {
 void telecharger_image() {
     s_image_prete = false;
     s_image_en_cours = s_url_demandee[0] != '\0';
+    s_image_demande_ms = esphome::millis();
     ui().image(s_url_demandee);  // en dernier : on_error peut arriver pendant l'appel
 }
 
@@ -576,10 +580,11 @@ bool image_finie() {
     return false;
 }
 
-// Une pochette ratée est redemandée une seule fois, HA joignable : une demande à une adresse
-// morte fige l'écran jusqu'au délai de http_request (12 s, tab5-assist.yaml).
+// Une pochette ratée est redemandée une seule fois, HA joignable, et seulement après un échec
+// rapide (refus, erreur de HA). Jamais après une adresse qui n'a pas répondu : la demande
+// fige l'écran jusqu'au délai de http_request (12 s, tab5-assist.yaml).
 void reessayer_image() {
-    if (s_image_echecs != 1 || s_image_en_cours) return;
+    if (s_image_echecs != 1 || s_image_sans_reponse || s_image_en_cours) return;
     if (esphome::millis() - s_image_ratee_ms < kImageReessaiMs || ha_injoignable()) return;
     telecharger_image();
 }
@@ -669,6 +674,7 @@ void lecteur_image_erreur() {
     if (!image_finie()) return;
     s_image_echecs++;
     s_image_ratee_ms = esphome::millis();
+    s_image_sans_reponse = s_image_ratee_ms - s_image_demande_ms >= kImageEchecRapideMs;
     s_image_prete = false;
     peindre_pochette();
 }
