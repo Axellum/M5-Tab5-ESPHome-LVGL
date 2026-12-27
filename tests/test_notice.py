@@ -31,6 +31,8 @@ ANNOTE = "accueil-annote"
 APPUIS_LONGS_CPP = {
     # Cases des tuiles coupées en deux ou en quatre (ADR-0066).
     "tab5_tuiles_cases.cpp": "tiles.md",
+    # Grande carte de l'interface « Alertes » (ADR-0090) : la roue de navigation.
+    "tab5_interface.cpp": "home.md",
 }
 
 APPUIS_LONGS = {

@@ -67,6 +67,7 @@ constexpr int32_t kPuceMinL = 96;
 constexpr int32_t kPucesL = kLecteurCarteL - 2 * 24;   // rangée : les marges de la pochette
 constexpr int32_t kPucesCentreX = kLecteurCarteL / 2;  // milieu de la carte
 constexpr int32_t kMiniTexteL = acc_x(252);  // mini-barre : entre la vignette et le bouton
+constexpr int32_t kMiniTexteGrandeL = acc_x(147);  // la même, plus étroite (interface « Alertes », ADR-0090)
 constexpr uint32_t kPauseVisibleMs = 5u * 60u * 1000u;  // mini-barre après une pause
 // Lecteur compact de la zone à gauche de l'horloge (lecteur_zone.yaml, ADR-0051 lot 2) :
 // pochette carrée sur la hauteur de la carte moins kZoneMarge d'air, colonne à sa droite
@@ -416,8 +417,9 @@ void peindre_mini() {
     if (!montre) return;
     const char* l1 = s_e.titre[0] != '\0' ? s_e.titre : (s_e.app[0] != '\0' ? s_e.app : s_e.nom);
     const char* l2 = s_e.artiste[0] != '\0' ? s_e.artiste : s_e.nom;
-    texte_ha_coupe(u.mini_titre, l1, kMiniTexteL);
-    texte_ha_coupe(u.mini_artiste, l2 == l1 ? "" : l2, kMiniTexteL);
+    const int32_t place = interface_grande() ? kMiniTexteGrandeL : kMiniTexteL;
+    texte_ha_coupe(u.mini_titre, l1, place);
+    texte_ha_coupe(u.mini_artiste, l2 == l1 ? "" : l2, place);
     ui_text(u.mini_ico, glyphe_lecture(en_lecture()));
     // Le bouton rond qui porte l'icône : masqué si le lecteur ne sait pas lire / pause.
     if (u.mini_ico != nullptr) ui_hidden(lv_obj_get_parent(u.mini_ico), !a(LECTEUR_F_LECTURE));

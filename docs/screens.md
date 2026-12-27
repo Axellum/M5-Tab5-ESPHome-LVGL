@@ -48,6 +48,8 @@ The top of the screen never changes:
 - **Compact climate card**: the temperature and its target, with − / + buttons.
 - **Row under the clock**: the plants and up to three lines of sensors.
 
+A second layout, **Alerts**, chosen in the settings like a theme, shows the alerts large in place of the clock and of the centre card, and the curve of the hours when there is none ([manual](notice/home.md#another-layout-alerts-in-large)).
+
 What a tap and a long press on the clock and on the top buttons do can be chosen in the blueprint.
 
 ![Home Assistant wall screen (ESP32-P4): the home screen with numbered zones: voice buttons, clock, top buttons, temperatures, climate, the row under the clock, central card and the bottom row](images/notice/accueil-annote-en.webp)
@@ -427,6 +429,8 @@ Le haut de l'écran ne change jamais :
 - **Trois boutons en haut à droite** : Home Assistant (les appareils à la place de la météo), les réglages (engrenage) et l'Arcade (manette). Un appui long sur chacun ouvre une autre fenêtre.
 - **Carte de climatisation compacte** : la température et sa consigne, avec les boutons − / +.
 - **Rangée sous l'horloge** : les plantes et jusqu'à trois lignes de capteurs.
+
+Une seconde mise en page, **Alertes**, choisie dans les réglages comme un thème, montre les alertes en grand à la place de l'horloge et de la carte centrale, et la courbe des heures quand il n'y en a pas ([notice](notice/home.md#une-autre-mise-en-page--les-alertes-en-grand)).
 
 Ce que font un appui et un appui long sur l'horloge et sur les boutons du haut se choisit dans le blueprint.
 

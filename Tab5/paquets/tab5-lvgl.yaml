@@ -600,6 +600,20 @@ lvgl:
 
               - !include { file: ../ui_components/ha_alert_panel.yaml, vars: { n: 3 } }
 
+        # Interface « Alertes » de l'accueil (ADR-0090) : la grande carte, à la place de
+        # l'horloge et de la carte centrale. Vide et masquée ici : tab5_interface.cpp la place,
+        # la remplit quand cette interface est choisie et la vide quand on la quitte.
+        - obj:
+            id: interface_panneau
+            align: TOP_LEFT
+            width: 1
+            height: 1
+            styles: style_bandeau_page
+            pad_all: 0
+            hidden: true
+            scrollable: false
+            scrollbar_mode: "OFF"
+
         # ==================== PAGINATION BARS ====================
         # Zone de pagination (points de navigation des pages forecast).
         # y 420 (demande d'Axel du 09/10/2026, 414 puis 417 avant) : les points (4 px) sont

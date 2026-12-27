@@ -174,10 +174,14 @@ def test_points_de_la_courbe_vivent_avec_elle():
 
 def test_degrade_et_pluie_lisibles():
     cpp = _lire(GAUCHE_CPP)
-    # Le dégradé sous la courbe : une image dont le descripteur vit avec elle, en ARGB8888
-    # (le dessin des images A8 n'est pas compilé), ses pixels pris une fois.
+    # Le dégradé sous la courbe : une image dont le descripteur vit avec elle, en ARGB8888,
+    # ses pixels pris une fois. Étalée (interface « Alertes », ADR-0090), en A8 teintée par le
+    # style : LVGL 9.6 la dessine sans l'option LV_DRAW_SW_SUPPORT_A8 (lv_draw_sw_img.c, une
+    # couleur unie à travers un masque), que demandent seulement une image tournée ou agrandie.
     assert re.search(r"^lv_image_dsc_t s_aire_dsc;", cpp, re.M)
-    assert "LV_COLOR_FORMAT_ARGB8888" in cpp and "LV_COLOR_FORMAT_A8" not in cpp
+    assert "header.cf = a8 ? LV_COLOR_FORMAT_A8 : LV_COLOR_FORMAT_ARGB8888;" in cpp
+    assert "const bool a8 = interface_grande();" in cpp and cpp.count("LV_COLOR_FORMAT_A8") == 1
+    assert "const size_t octets = a8 ? besoin : kAireOctets;" in cpp, "la zone classique garde son tampon"
     assert "lv_image_cache_drop(&s_aire_dsc);" in cpp
     assert cpp.count("heap_caps_malloc(") == 1 and "MALLOC_CAP_INTERNAL" not in cpp, \
         "PSRAM seulement : 156 Kio de mémoire interne priveraient le Wi-Fi"

@@ -198,6 +198,26 @@ def _panneau(n: int) -> Service:
     return Service("rendu_panneau", (("panneau", n),), apres=5.0)
 
 
+# Interface de l'accueil « Alertes » (ADR-0090, select « Tab5 Interface ») : la grande carte.
+# Ses lignes et ses alertes ne tournent qu'avec le rotateur de la carte centrale, arrêté ici
+# (rendu_panneau). Chaque écran revient à l'interface classique : les captures suivantes,
+# comparées à leurs références, prouvent que tout est rendu à sa place.
+INTERFACE_ALERTES = Choisir("Tab5 Interface", "Alerts")
+INTERFACE_CLASSIQUE = Choisir("Tab5 Interface", "Classic")
+INTERFACE_BOUTON_HA = (1197, 65)  # btn_control_ha, premier de la colonne de droite
+
+
+def _alertes_ha(payload: str) -> Service:
+    return Service("tab5_maj_alertes_ha_bulk", (("payload", payload),))
+
+
+def _vigilance(payload: str, scene: int) -> tuple:
+    """Phénomènes et bandeau info d'une scène de la démo."""
+    texte, couleur, meteo_id = SCENES[scene].info_texte
+    return (Service("tab5_maj_alerte_meteo_france", (("payload", payload),)),
+            Service("tab5_maj_info_texte", (("texte", texte), ("couleur", couleur), ("meteo_id", meteo_id))))
+
+
 # ---------------------------------------------------------------------------
 # Écran principal (paysage 1280×720).
 # ---------------------------------------------------------------------------
@@ -634,7 +654,7 @@ REGLAGES_ANNULER = (510, 446)
 # ensuite, montre toujours « Oui »). Le second glisse le curseur de luminosité (y 205-225
 # à l'écran) : son réglage, pas une page ; le dernier le remet à 100 %.
 REGLAGES_GLISSER_DEPUIS_UN_BOUTON = Glisser(1100, 638, 500, 638, dans_popup=True)
-REGLAGES_GLISSER_CURSEUR = Glisser(900, 215, 400, 215, dans_popup=True)
+REGLAGES_GLISSER_CURSEUR = Glisser(740, 215, 400, 215, dans_popup=True)
 REGLAGES_CURSEUR_A_100 = Glisser(400, 215, 1270, 215, dans_popup=True)
 
 # Popup Température (ADR-0032, historique_popup.yaml) : appui long sur la température de
@@ -1388,6 +1408,29 @@ ECRANS: tuple[Ecran, ...] = (
     Ecran("accueil-reponse-vocale",
           (Service("tab5_maj_reponse_vocale", (("texte", "Le volet de la serre est fermé."),)),),
           (Attendre(8.5), _panneau(3))),
+    # Interface « Alertes » (ADR-0090) : sans alerte (la courbe des heures), une, deux, six
+    # alertes, une vigilance orange, la réponse vocale, le nom de la pièce en mode HA, puis le
+    # thème au cadre le plus arrondi et un thème clair.
+    Ecran("accueil-interface-calme", (INTERFACE_ALERTES,), (INTERFACE_CLASSIQUE,)),
+    Ecran("accueil-interface-une-alerte", (_alertes_ha("sensor.porte#1|Orange|Porte entrée : pile à 12 %"), _panneau(3),
+                                           INTERFACE_ALERTES),
+          (INTERFACE_CLASSIQUE, _alertes_ha(""), _panneau(3))),
+    Ecran("accueil-interface-deux-alertes", (_alertes_ha(ALERTES_HA), _panneau(3), INTERFACE_ALERTES),
+          (INTERFACE_CLASSIQUE, _alertes_ha(""), _panneau(3))),
+    Ecran("accueil-interface-six-alertes", (_alertes_ha(ALERTES_HA_SIX), _panneau(3), INTERFACE_ALERTES),
+          (INTERFACE_CLASSIQUE, _alertes_ha(""), _panneau(3))),
+    Ecran("accueil-interface-vigilance", _vigilance(VIGILANCE_ORANGE, 1) + (_panneau(3), INTERFACE_ALERTES),
+          (INTERFACE_CLASSIQUE,) + _vigilance(VIGILANCE_SCENE_3, 2) + (_panneau(3),)),
+    Ecran("accueil-interface-reponse-vocale",
+          (INTERFACE_ALERTES, Service("tab5_maj_reponse_vocale", (("texte", "Le volet de la serre est fermé."),)),),
+          (Attendre(8.5), INTERFACE_CLASSIQUE, _panneau(3))),
+    Ecran("accueil-interface-piece", (INTERFACE_ALERTES, Toucher(*INTERFACE_BOUTON_HA)),
+          (Toucher(*INTERFACE_BOUTON_HA), INTERFACE_CLASSIQUE)),
+    Ecran("accueil-interface-gelule", (Choisir("Thème", THEME_CADRE_GELULE), _alertes_ha(ALERTES_HA), _panneau(3),
+                                       INTERFACE_ALERTES),
+          (INTERFACE_CLASSIQUE, _alertes_ha(""), Choisir("Thème", THEME_PAR_DEFAUT), _panneau(3))),
+    Ecran("accueil-interface-clair", (Choisir("Clair ou sombre", "Light"), INTERFACE_ALERTES),
+          (INTERFACE_CLASSIQUE, Choisir("Clair ou sombre", "Dark"))),
     # Batterie de la tablette montée : icône en fin de bandeau d'état, glyphe et couleur
     # selon le niveau (échelle du téléphone), éclair pendant la charge.
     Ecran("accueil-batterie-pleine", (_batterie(True, 95.0),), SANS_BATTERIE),

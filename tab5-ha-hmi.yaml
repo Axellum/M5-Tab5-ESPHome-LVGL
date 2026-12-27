@@ -172,6 +172,7 @@ esphome:
     - Tab5/ecran/tab5_piece_climat.h
     - Tab5/ecran/tab5_meteo.h
     - Tab5/ecran/tab5_zone_gauche.h
+    - Tab5/ecran/tab5_interface.h
     - Tab5/ecran/tab5_lecteur.h
     - Tab5/ecran/tab5_musique.h
     - Tab5/ecran/tab5_cameras.h
@@ -268,6 +269,7 @@ esphome:
     # Zone à gauche de l'horloge au choix : le vocal ou les prévisions des heures qui
     # viennent en graphique (ADR-0051, 10/10/2026).
     - Tab5/ecran/tab5_zone_gauche.cpp
+    - Tab5/ecran/tab5_interface.cpp
     # Lecteur de musique : popup « Musique » et mini-barre de l'accueil (ADR-0050, 10/10/2026).
     - Tab5/ecran/tab5_lecteur.cpp
     # Musique de toute la maison : pages Pièces et Bibliothèque du popup Musique, par Music
@@ -602,6 +604,7 @@ packages:
   # Zones optionnelles (lot 5) : APRES tab5_lvgl (widgets). Ses substitutions sont les
   # valeurs par défaut des entity_… : une clé de Tab5/user_entities.yaml l'emporte.
   tab5_zones: !include Tab5/paquets/tab5-zones.yaml
+  tab5_interface: !include Tab5/paquets/tab5-interface.yaml
   # Popup Réglages (06/10/2026) : APRES tab5_lvgl (widgets), ouvert par l'engrenage ou par HA.
   tab5_reglages: !include Tab5/paquets/tab5-reglages.yaml
   # Mode économie d'énergie (06/10/2026) : plafond du rétroéclairage, animations, cadence

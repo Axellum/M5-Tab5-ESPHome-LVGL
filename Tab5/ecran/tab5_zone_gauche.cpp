@@ -143,6 +143,10 @@ constexpr int kLisse = 6;                   // points de courbe entre deux heure
 constexpr int32_t kMarge = 22;
 constexpr int32_t kCourbeHaut = 40;         // y du plus chaud
 constexpr int32_t kCourbeBasPied = 80;      // le plus froid, à tant du bas
+// La courbe étalée sur la grande carte (interface « Alertes », ADR-0090) : plus basse que la
+// zone, elle prend l'air au-dessus et au-dessous.
+constexpr int32_t kCourbeHautGrande = 34;
+constexpr int32_t kCourbeBasPiedGrande = 62;
 constexpr int32_t kBasePied = 34;           // pied des barres de pluie, à tant du bas
 constexpr int32_t kPluieH = 26;             // barre de la plus forte pluie
 constexpr int32_t kPluieMin = 8;            // barre d'une pluie à peine mesurée : visible
@@ -189,7 +193,9 @@ lv_point_precise_t s_pts[(kHeuresMax - 1) * kLisse + 1];
 // ADR-0054 : jamais montrés ensemble). Une seule image le montre à la fois (s_aire_image) ;
 // celle qui le reprend vide l'autre et prévient son contenu (s_aire_perdu), qui se marque
 // « sale » et repeint son dégradé à sa prochaine apparition.
-uint8_t* s_aire_px = nullptr;  // pixels du remplissage (kAireLMax × kAireHMax × 4 octets)
+constexpr size_t kAireOctets = static_cast<size_t>(kAireLMax) * kAireHMax * 4;
+uint8_t* s_aire_px = nullptr;  // pixels du remplissage
+size_t s_aire_octets = 0;      // kAireOctets, ou moins s'il a été pris pour la courbe étalée
 lv_image_dsc_t s_aire_dsc;     // vit avec l'image : lv_image_set_src() ne le copie pas
 bool s_aire_trace = false;     // dégradé impossible déjà signalé (une trace, pas une par peinture)
 lv_obj_t* s_aire_image = nullptr;
@@ -301,6 +307,16 @@ float courbe_y(float x, int np) { return courbe_y_pts(s_pts, np, x); }
 // Le graphique a perdu le tampon du dégradé (le capteur suivi l'a repris) : à repeindre.
 void graphique_perdu() { s_g.sale = true; }
 
+// Rend le tampon du dégradé ; l'image qui le montre est vidée d'abord.
+void aire_rendre() {
+    if (s_aire_px == nullptr) return;
+    if (s_aire_image != nullptr) lv_image_set_src(s_aire_image, nullptr);
+    lv_image_cache_drop(&s_aire_dsc);
+    heap_caps_free(s_aire_px);
+    s_aire_px = nullptr;
+    s_aire_octets = 0;
+}
+
 }  // namespace
 
 // Le dégradé sous la courbe `pts` dans `image`, de kAireOpa sous le trait (bord lissé au
@@ -327,11 +343,19 @@ bool zone_degrade_peindre(lv_obj_t* image, const lv_point_precise_t* pts, int np
     const int32_t aw = x1 - x0 + 1, ah = base - y_haut;
     // PSRAM seulement : 156 Kio pris à la mémoire interne priveraient le Wi-Fi et lwIP ;
     // sans PSRAM libre, la courbe reste sans dégradé (une trace, une fois).
-    if (s_aire_px == nullptr && aw > 1 && ah > 1) {
-        const size_t octets = static_cast<size_t>(kAireLMax) * kAireHMax * 4;
+    // La courbe étalée (interface « Alertes », ADR-0090) : une image A8, l'opacité seule et la
+    // couleur par le style, un octet par pixel ; elle tient dans le tampon de la zone s'il est
+    // déjà pris, sinon elle n'en prend que le quart (~56 Kio).
+    const bool a8 = interface_grande();
+    const size_t par_pixel = a8 ? 1 : 4;
+    const size_t besoin = aw > 1 && ah > 1 ? static_cast<size_t>(aw) * static_cast<size_t>(ah) * par_pixel : 0;
+    if (besoin > s_aire_octets && s_aire_octets < kAireOctets) aire_rendre();
+    if (s_aire_px == nullptr && besoin > 0) {
+        const size_t octets = a8 ? besoin : kAireOctets;
         s_aire_px = static_cast<uint8_t*>(heap_caps_malloc(octets, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+        s_aire_octets = s_aire_px != nullptr ? octets : 0;
     }
-    if (s_aire_px == nullptr || aw <= 1 || ah <= 1 || aw > kAireLMax || ah > kAireHMax) {
+    if (s_aire_px == nullptr || besoin == 0 || besoin > s_aire_octets) {
         if (!s_aire_trace) {
             ESP_LOGW("tab5.gauche", "Dégradé de la zone gauche non peint (%s, %ld × %ld)",
                      s_aire_px == nullptr ? "PSRAM refusée" : "hors du tampon", static_cast<long>(aw),
@@ -351,7 +375,11 @@ bool zone_degrade_peindre(lv_obj_t* image, const lv_point_precise_t* pts, int np
             float part = static_cast<float>(j + 1) - yc;
             part = part < 0.0f ? 0.0f : (part > 1.0f ? 1.0f : part);
             const float a = part * kAireOpa * static_cast<float>(ah - j) / static_cast<float>(ah);
-            uint8_t* p = s_aire_px + (static_cast<size_t>(j) * aw + i) * 4;
+            uint8_t* p = s_aire_px + (static_cast<size_t>(j) * aw + i) * par_pixel;
+            if (a8) {
+                *p = static_cast<uint8_t>(lroundf(a));
+                continue;
+            }
             p[0] = b;  // ARGB8888 non prémultiplié : B, G, R, A en mémoire
             p[1] = g;
             p[2] = r;
@@ -360,16 +388,22 @@ bool zone_degrade_peindre(lv_obj_t* image, const lv_point_precise_t* pts, int np
     }
     std::memset(&s_aire_dsc, 0, sizeof(s_aire_dsc));
     s_aire_dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
-    s_aire_dsc.header.cf = LV_COLOR_FORMAT_ARGB8888;
+    s_aire_dsc.header.cf = a8 ? LV_COLOR_FORMAT_A8 : LV_COLOR_FORMAT_ARGB8888;
     s_aire_dsc.header.w = static_cast<uint32_t>(aw);
     s_aire_dsc.header.h = static_cast<uint32_t>(ah);
-    s_aire_dsc.header.stride = static_cast<uint32_t>(aw) * 4;
-    s_aire_dsc.data_size = static_cast<uint32_t>(aw) * static_cast<uint32_t>(ah) * 4;
+    s_aire_dsc.header.stride = static_cast<uint32_t>(aw * par_pixel);
+    s_aire_dsc.data_size = static_cast<uint32_t>(besoin);
     s_aire_dsc.data = s_aire_px;
     // Mêmes adresses, pixels neufs : rien de l'image d'avant ne doit rester en cache.
     lv_image_cache_drop(&s_aire_dsc);
     lv_image_set_src(image, nullptr);
     lv_image_set_src(image, &s_aire_dsc);
+    if (a8) {
+        ui_style_couleur(image, LV_STYLE_IMAGE_RECOLOR, couleur);
+        ui_style_num(image, LV_STYLE_IMAGE_RECOLOR_OPA, LV_OPA_COVER);
+    } else {
+        lv_obj_remove_local_style_prop(image, LV_STYLE_IMAGE_RECOLOR_OPA, LV_PART_MAIN);
+    }
     ui_x(image, x0);
     ui_y(image, y_haut);
     ui_hidden(image, false);
@@ -507,7 +541,9 @@ void peindre() {
         bas_t = c - kEcartMin / 2.0f;
         haut_t = c + kEcartMin / 2.0f;
     }
-    const int32_t y_haut = kCourbeHaut, y_bas = h - kCourbeBasPied, base = h - kBasePied;
+    const bool grande = interface_grande();
+    const int32_t y_haut = grande ? kCourbeHautGrande : kCourbeHaut;
+    const int32_t y_bas = h - (grande ? kCourbeBasPiedGrande : kCourbeBasPied), base = h - kBasePied;
     const float pas = static_cast<float>(w - 2 * kMarge) / n;
     float xs[kHeuresMax], ys[kHeuresMax];
     Obstacles ob;
@@ -593,19 +629,30 @@ void peindre() {
 void zone_gauche_appliquer() {
     charger();
     const ZoneGaucheUI& u = g_zone_gauche_ui;
-    const ZoneGauche z = montree();
+    // Interface « Alertes » (ADR-0090) : le vocal a sa rangée, toujours là, et la courbe est
+    // sur la grande carte tant qu'il n'y a pas d'alerte. Le choix de la zone est gardé.
+    const bool grande = interface_grande();
+    const ZoneGauche z = grande ? ZoneGauche::VOCAL : montree();
+    const bool graphique = grande ? interface_courbe() : z == ZoneGauche::GRAPHIQUE;
     ui_hidden(u.vocal, z != ZoneGauche::VOCAL);
-    ui_hidden(u.graphique, z != ZoneGauche::GRAPHIQUE);
+    ui_hidden(u.graphique, !graphique);
     ui_hidden(u.lecteur, z != ZoneGauche::LECTEUR);
     ui_hidden(u.capteur, z != ZoneGauche::CAPTEUR);
     lecteur_zone_montrer(z == ZoneGauche::LECTEUR);  // et la mini-barre, masquée ou rendue
     suivi_zone_montrer(z == ZoneGauche::CAPTEUR);    // repeint s'il a changé caché
-    if (z != ZoneGauche::GRAPHIQUE || u.graphique == nullptr) return;
+    if (!graphique || u.graphique == nullptr) return;
     construire();
     if (s_g.sale) peindre();
 }
 
+void zone_gauche_redimensionnee() {
+    if (!interface_grande() && s_aire_octets < kAireOctets) aire_rendre();  // trop petit pour la zone
+    if (s_g.courbe == nullptr) return;  // jamais montré : construire() lira la bonne taille
+    s_g.sale = true;
+}
+
 void zone_gauche_suivante() {
+    if (interface_grande()) return;
     charger();
     const int actuelle = static_cast<int>(montree());
     for (int i = 1; i < kNb; i++) {

@@ -646,10 +646,18 @@ static void set_clock_digit_immediate(ClockDigitRoller& r, int box_h, char digit
 // Fond de la tuile de l'horloge (10/10/2026) : l'opacité posée sur l'objet passe devant
 // celle du style partagé style_horloge_page, qu'un thème redessine (formes) sans la
 // toucher ; la bordure, l'ombre et le dégradé du thème reviennent avec le fond.
+// Dans l'interface « Alertes » (ADR-0090), l'horloge est posée sur la page : jamais de fond.
+static lv_obj_t* s_horloge_tuile = nullptr;
+static bool s_horloge_fond = false;
+
 void horloge_fond_ui(lv_obj_t* tuile, bool fond) {
     if (tuile == nullptr) return;
-    lv_obj_set_style_bg_opa(tuile, fond ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
+    s_horloge_tuile = tuile;
+    s_horloge_fond = fond;
+    lv_obj_set_style_bg_opa(tuile, fond && !interface_grande() ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
 }
+
+void horloge_fond_rejouer() { horloge_fond_ui(s_horloge_tuile, s_horloge_fond); }
 
 // Horloge + date (appelée par time: on_time de tab5-sensors-diagnostics.yaml).
 

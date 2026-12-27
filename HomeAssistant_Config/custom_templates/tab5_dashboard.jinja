@@ -123,7 +123,7 @@ tab5_dashboard: {{ dict(a, macro=macro, version=v) | tojson }}
   ('courant', 'sensor', '(tab5_courant_batterie|battery_current)'),
   ('limite_charge', 'select', '(tab5_limite_de_charge|charge_limit)'), ('consommation', 'sensor', '(tab5_consommation|power_draw)'),
   ('mode_charge', 'select', '(tab5_mode_de_charge|charge_mode)'), ('wifi_eco', 'select', '(tab5_wi_fi_eco|wifi_power_saving)'),
-  ('animations', 'select', '(tab5_animations|animations)'),
+  ('animations', 'select', '(tab5_animations|animations)'), ('interface', 'select', 'interface'),
   ('mesure_conso', 'switch', '(tab5_mesure_de_consommation|power_measurement)'),
   ('dac', 'select', '(tab5_dac_output|dac_output)'), ('antenne', 'select', 'wifi_antenna'),
   ('zones', 'sensor', '(zones_masquees|hidden_zones)'),
@@ -921,6 +921,20 @@ views:
                 style: dropdown
           - type: heading
             heading: "{{ t('Luminosité plafonnée à 50 %, au plus bas après 30 s sans toucher ou sous 35 % de batterie ; sans animation', 'Brightness capped at 50%, lowest after 30 s without a touch or below 35% battery; no animation') }}"
+            heading_style: subtitle
+{%- endif %}
+{#- Interface de l'accueil (ADR-0090) : comme un thème, au choix. #}
+{%- if T.interface %}
+          - type: tile
+            entity: {{ T.interface }}
+            name: "{{ t("Interface de l'accueil", 'Home screen layout') }}"
+            icon: mdi:view-dashboard-outline
+            features_position: inline
+            features:
+              - type: select-options
+                style: dropdown
+          - type: heading
+            heading: "{{ t('Alerts : les alertes en grand à la place de la carte du centre ; sans alerte, la courbe des heures', 'Alerts: the alerts large, in place of the centre card; without any, the curve of the hours') }}"
             heading_style: subtitle
 {%- endif %}
 {#- Animations (firmware du 09/10/2026, ADR-0045) : l'économie d'énergie active les coupe toutes. #}
@@ -2561,6 +2575,18 @@ views:
     'es': '80 %: la carga se detiene al 80 % y se reanuda al 70 %, para una tableta siempre enchufada',
     'it': '80 %: la carica si ferma all’80 % e riprende al 70 %, per un tablet sempre collegato',
     'tr': '%80: şarj %80’de durur ve %70’te yeniden başlar; sürekli takılı bir tablet için'},
+  "Interface de l'accueil": {
+    'de': 'Aufbau des Startbildschirms',
+    'nl': 'Indeling van het startscherm',
+    'es': 'Interfaz de inicio',
+    'it': 'Interfaccia della schermata iniziale',
+    'tr': 'Ana ekran düzeni'},
+  'Alerts : les alertes en grand à la place de la carte du centre ; sans alerte, la courbe des heures': {
+    'de': 'Alerts: die Warnungen groß anstelle der mittleren Karte; ohne Warnung die Stundenkurve',
+    'nl': 'Alerts: de meldingen groot in plaats van de middelste kaart; zonder melding de uurcurve',
+    'es': 'Alerts: las alertas en grande en lugar de la tarjeta central; sin alertas, la curva de las horas',
+    'it': 'Alerts: gli avvisi in grande al posto della scheda centrale; senza avvisi, la curva delle ore',
+    'tr': 'Alerts: ortadaki kart yerine büyük uyarılar; uyarı yoksa saatlik eğri'},
   'Animations': {
     'de': 'Animationen',
     'nl': 'Animaties',
