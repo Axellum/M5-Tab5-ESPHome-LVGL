@@ -134,6 +134,15 @@ void tuile_appui(int place, bool long_appui);
 
 // Toucher du titre de la place P : bascule le sens d'un volet (flèche, puis appui).
 void tuile_titre_appui(int place);
+// Vrai si l'appui en cours (ou qui vient de finir) est un glissement : plus de 6 mm entre
+// l'endroit touché et le doigt (appui_deplace, tab5_geometrie.h), ou un geste gauche / droite
+// vu par LVGL. Garde des tuiles et de la fenêtre Maison, qui COMMANDENT un appareil :
+// ui_appui_glisse() y perdrait de vrais touchers, plus de 10 px entre deux lectures lui
+// suffisent (0,9 mm sur le Tab5). Hors appui : faux.
+bool appui_parti();
+// Retient où chaque appui commence, pour appui_parti() : sans elle, tout toucher passe pour un
+// glissement. Appelée par tab5_tuiles_ui (tab5-tuiles.yaml), rejouable, et par le doigt virtuel.
+void appui_suivre();
 // Rend cliquables les onglets de titre (une fois, depuis tab5_tuiles_ui).
 void tuiles_brancher_titres();
 

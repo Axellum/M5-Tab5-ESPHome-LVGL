@@ -77,6 +77,14 @@ inline bool& rotation_tenue() {
     return tenue;
 }
 
+// Un doigt qui roule ou tremble reste un toucher ; au-delà de cette distance entre l'endroit
+// touché et l'endroit quitté, c'est un glissement (27/12/2026). 6 mm environ sur chaque carte :
+// un pixel fait 0,086 mm sur le Tab5, 0,150 mm sur la 7B.
+constexpr int32_t kAppuiGlisseMin = kEcranL >= 1280 ? 70 : 40;
+constexpr bool appui_deplace(int32_t dx, int32_t dy) {
+    return dx * dx + dy * dy > kAppuiGlisseMin * kAppuiGlisseMin;
+}
+
 // Carte modale (tab5-ui-tokens.yaml : modal_card_w, modal_card_h, modal_body_y) : 15 px
 // des bords de l'écran, corps sous la barre de titre de modal_header.yaml.
 constexpr int32_t kCarteL = kEcranL - 30;

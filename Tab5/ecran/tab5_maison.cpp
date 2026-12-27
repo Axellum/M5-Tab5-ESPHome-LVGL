@@ -363,7 +363,7 @@ bool maison_titre_appui_valide() {
 
 void maison_ligne_appui(int c, int k, bool long_appui) {
     if (c < 0 || c >= kMaisonColonnes || k < 0 || k >= kMaisonLignes) return;
-    if (ui_appui_glisse()) return;  // comme une ligne des popups Lumières et Volets
+    if (appui_parti()) return;  // un glissement ne commande rien, un doigt qui roule si
     const Place pl = s_place[c][k];
     if (pl.r < 0) return;
     lv_obj_t* ligne = g_maison_ui.ligne[c][k];
@@ -375,7 +375,7 @@ void maison_page(int onglet) {
 }
 
 void maison_eteindre_lumieres() {
-    if (ui_appui_glisse()) return;
+    if (appui_parti()) return;
     for (int r = 0; r < tuiles_pieces_nombre(); r++)
         if (tuiles_piece_a_lumieres(r)) tuiles_piece_eteindre(r);
 }

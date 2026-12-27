@@ -628,9 +628,10 @@ def test_un_glissement_ne_commande_rien():
     # Seulement pour un geste pris (zone des cartes, gauche / droite), et avant ses deux issues.
     assert swipe.index("if (dir != LV_DIR_LEFT && dir != LV_DIR_RIGHT) return;") < muet
     assert muet < swipe.index("tuiles_swipe_ha(") and muet < swipe.index("apply_forecast_page(")
-    # Trop lent pour changer de pièce, un glissement ne commande rien non plus : la garde passe
-    # avant tout ce qui choisit ou commande un appareil.
-    garde = "if (ui_appui_glisse()) return;"
+    # Trop lent pour changer de pièce, un glissement de plus de 6 mm ne commande rien non
+    # plus : la garde passe avant tout ce qui choisit ou commande un appareil. Pas
+    # ui_appui_glisse() : 1 mm d'un coup lui suffit, un vrai toucher serait perdu.
+    garde = "if (appui_parti()) return;"
     appui, titre = _fonction(_cpp(), "tuile_appui"), _fonction(_cpp(), "tuile_titre_appui")
     assert appui.index(garde) < appui.index("tuile_appui_piece(")
     assert titre.index(garde) < titre.index("minuterie_armer(")
@@ -638,6 +639,10 @@ def test_un_glissement_ne_commande_rien():
     assert ligne.index(garde) < ligne.index("tuile_appui_maison(")
     eteindre = _fonction(_lire("Tab5", "ecran", "tab5_maison.cpp"), "maison_eteindre_lumieres")
     assert eteindre.index(garde) < eteindre.index("tuiles_piece_eteindre(")
+    # Le point de départ est retenu sur l'écran tactile ; la distance se vérifie sur PC
+    # (appui_deplace, tools/test_tab5_socle.cpp).
+    assert "appui_suivre();" in _lire("Tab5", "paquets", "tab5-tuiles.yaml")
+    assert "appui_deplace(" in _fonction(_cpp(), "appui_parti")
     # Un curseur glissé dans une fenêtre qui laisse passer le geste (volume de l'Assistant) :
     # son réglage, pas une page. Rendu muet, il se figerait sous le doigt.
     assert swipe.index("&lv_slider_class") < muet

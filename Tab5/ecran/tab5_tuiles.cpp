@@ -1564,11 +1564,35 @@ bool tuiles_titre_piece(std::string& titre) {
     return true;
 }
 
+// Glissement ou toucher (tab5_tuiles.h). LVGL ne garde pas l'endroit où l'appui commence.
+static lv_point_t s_appui_debut = {0, 0};
+
+static void appui_debut_rappel(lv_event_t* ev) {
+    lv_indev_get_point(static_cast<lv_indev_t*>(lv_event_get_user_data(ev)), &s_appui_debut);
+}
+
+void appui_suivre() {
+    for (lv_indev_t* in = lv_indev_get_next(nullptr); in != nullptr; in = lv_indev_get_next(in)) {
+        lv_indev_remove_event_cb_with_user_data(in, appui_debut_rappel, in);  // une seule fois chacun
+        lv_indev_add_event_cb(in, appui_debut_rappel, LV_EVENT_PRESSED, in);
+    }
+}
+
+bool appui_parti() {
+    lv_indev_t* const indev = lv_indev_active();
+    if (indev == nullptr) return false;
+    const lv_dir_t geste = lv_indev_get_gesture_dir(indev);
+    if (geste == LV_DIR_LEFT || geste == LV_DIR_RIGHT) return true;
+    lv_point_t p;
+    lv_indev_get_point(indev, &p);
+    return appui_deplace(p.x - s_appui_debut.x, p.y - s_appui_debut.y);
+}
+
 // Toucher du titre d'une place (mode météo : l'onglet du jour ou de l'heure ; mode HA :
 // l'onglet du nom) : bascule le sens du volet de cette place entière, comme le bouton de
 // titre de la 3.1. Une place coupée (ADR-0066) n'a pas de titre de tuile.
 void tuile_titre_appui(int place) {
-    if (ui_appui_glisse()) return;  // un glissement change de pièce, il ne touche pas un volet
+    if (appui_parti()) return;  // un glissement change de pièce, il ne touche pas un volet
     charger();
     // Mode météo sans appareils : un titre de prévision ne fait rien.
     if (!g_central_ctx.ha_mode && !s_appareils_meteo) return;
@@ -1706,9 +1730,9 @@ bool tuile_ouvrir_popup(int r, int t) {
 }
 
 void tuile_appui(int place, bool long_appui) {
-    // Au bout d'un glissement : rien, comme sur une case (tab5_tuiles_cases.cpp) ; même s'il était
-    // trop court pour changer de pièce (27/12/2026). Un doigt qui tremble reste un toucher.
-    if (ui_appui_glisse()) return;
+    // Au bout d'un glissement : rien, même trop lent pour changer de pièce (27/12/2026). Un doigt
+    // qui roule ou tremble sur le bouton reste un toucher.
+    if (appui_parti()) return;
     charger();
     // Mode météo sans appareils : boutons masqués ; pas d'appui non plus par une autre voie.
     if (!g_central_ctx.ha_mode && !s_appareils_meteo) return;
