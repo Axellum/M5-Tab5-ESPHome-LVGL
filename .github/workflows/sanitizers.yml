@@ -13,6 +13,9 @@ name: Sanitizers (tablette virtuelle)
 # Une seconde tâche, `fuzz-parseurs` (lot F), fuzze avec libFuzzer (clang) la lecture des
 # payloads sortie de l'écran (Tab5/socle/tab5_parse.cpp), seule, sans la tablette : des
 # millions d'appels en quelques minutes là où la tablette virtuelle en fait 800 par service.
+# Une troisième, `fuites` (27/12/2026), compile la tablette virtuelle SANS sanitizer et rejoue
+# les mêmes gestes en boucle, la mémoire comptée après chaque tour (tools/sanitizers/fuites.py) :
+# ASan ne voit pas une fuite dans un programme qui ne se termine jamais. ≈ 10 min.
 # NON REQUIS pour merger (≈ 50 min, dont ≈ 40 pour les écrans) : un rouge ici se lit avant de merger un lot C++.
 
 on:
@@ -169,6 +172,56 @@ jobs:
           path: |
             resultats/
             build.log
+          retention-days: 14
+
+  # Analyse du 27/12/2026 : aucun contrôle ne cherchait les fuites. Le témoin d'abord, comme
+  # les autres tâches : la même tablette, qui fuit exprès, doit faire voir une fuite partout.
+  fuites:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+      - name: Version plancher d'ESPHome (min_version de tab5-ha-hmi.yaml)
+        id: version
+        run: |
+          v=$(sed -n 's/^[[:space:]]*min_version:[[:space:]]*\([0-9][0-9.]*\).*/\1/p' tab5-ha-hmi.yaml | head -n 1)
+          echo "esphome=$v" >> "$GITHUB_OUTPUT"
+      # Mêmes clés que la tâche « compiler » de rendu-host.yml : même version, même plateforme.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/pip
+          key: pip-esphome-${{ steps.version.outputs.esphome }}-py3.13
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.platformio
+          key: pio-host-${{ steps.version.outputs.esphome }}
+      - name: ESPHome à la version plancher (son aioesphomeapi sert à l'essai), Pillow
+        env:
+          ESPHOME_VERSION: ${{ steps.version.outputs.esphome }}
+        run: bash tools/ci/pip_reessai.sh "esphome==$ESPHOME_VERSION" pillow
+      - name: Compiler la tablette virtuelle (sans sanitizer)
+        env:
+          TZ: Europe/Paris
+        run: |
+          esphome compile tab5-rendu-host.yaml
+          prog=$(find .esphome/build/tab5-rendu -name program -type f | head -n 1)
+          echo "PROG=$prog" >> "$GITHUB_ENV"
+      - name: Témoin (la tablette fuit exprès, chaque parcours doit le voir)
+        run: python tools/sanitizers/fuites.py --programme "$PROG" --resultats fuites/temoin --temoin
+      - name: Les mêmes gestes en boucle, la mémoire comptée
+        run: python tools/sanitizers/fuites.py --programme "$PROG" --resultats fuites/essai
+      - name: Résumé
+        if: always()
+        run: cat fuites/*/fuites.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: fuites
+          path: fuites/
+          if-no-files-found: ignore
           retention-days: 14
 
   # Lot F de l'audit du 30/09/2026 : les parseurs des payloads de HA, sortis de l'écran
