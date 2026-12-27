@@ -60,13 +60,16 @@ script:
   # Allume l'écran pour une sonnette, puis l'éteint quand les popups se sont refermés seuls
   # (retour_auto_tick(), POPUP_MS depuis le dernier toucher) : l'extinction auto seule ne
   # suffit pas, « Jamais » (le défaut) laisserait allumé un écran que HA avait éteint. Un
-  # popup fermé au doigt (la croix) le laisse allumé, comme après tout réveil au doigt.
+  # popup fermé au doigt (la croix), ou par HA (« Home »), le laisse allumé.
   # Mêmes exceptions que l'extinction auto (tab5-ha-controls.yaml), regardées une seule
   # fois : réveil, vocal, jeu, mise à jour. Limite : une présence que HA voit arriver pendant
   # ces 45 s n'est pas connue ici (HA n'envoie rien à un écran déjà allumé), l'écran
-  # s'éteint quand même ; un toucher le rallume. `par_nuit` : l'écran éteint
-  # par la nuit le redevient, pour se rallumer à la fin de la nuit ; finie entre-temps, il
-  # reste allumé. restart : une sonnette après une nouvelle extinction repart du début.
+  # s'éteint quand même ; un toucher le rallume. Un bandeau de la carte centrale (rappel de
+  # rendez-vous, réponse vocale : 8 s) se lit d'abord jusqu'au bout ; dit à voix haute à ce
+  # moment-là, il laisse l'écran allumé, comme un rappel sans sonnette. Un réveil qui sonne
+  # arrête tout : il garde l'écran allumé ensuite, comme sans sonnette. `par_nuit` : l'écran
+  # éteint par la nuit le redevient, pour se rallumer à la fin de la nuit ; finie entre-temps,
+  # il reste allumé. restart : une sonnette après une nouvelle extinction repart du début.
   - id: tab5_cameras_rendormir
     mode: restart
     parameters:
@@ -78,7 +81,9 @@ script:
       - light.turn_on: backlight
       - while:
           condition:
-            lambda: 'return ModalRegistry::any_popup_visible();'
+            lambda: |-
+              return !id(alarm_ringing) &&
+                     (ModalRegistry::any_popup_visible() || id(is_showing_vocal_response));
           then:
             - delay: 1s
       - if:
