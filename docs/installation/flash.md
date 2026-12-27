@@ -46,9 +46,9 @@ The firmware installs from the [install page](https://axellum.github.io/M5-Tab5-
 
 <div class="animation" markdown>
 
-![The install page step by step: the board picked, Connect and install, Install in the window, then the confirmation](../images/installation/page_installation.webp)
+![The install page step by step: the board picked, Connect and install, Install in the window, Erase device, then the confirmation](../images/installation/page_installation_en.webp)
 
-In the animation: **1** your display chip, or the Waveshare 7B · **2** *Connect and install*, then the port in Chrome's own list (not shown) · **3** *Install* (*Update* on a tablet already installed) · **4** *Install* again to confirm: on a new tablet, erasing is expected.
+In the animation: **1** your display chip · **2** *Connect and install*, then the port in Chrome's own list (not shown) · **3** *Install* (*Update* on a tablet already installed) · **4** *Erase device*, then *Next*: tick it on a new tablet, **never on a tablet already installed** · **5** *Install* again to confirm.
 
 </div>
 
@@ -228,9 +228,9 @@ Le firmware s'installe depuis la [page d'installation](https://axellum.github.io
 
 <div class="animation" markdown>
 
-![La page d'installation pas à pas : la carte choisie, Connecter et installer, Install dans la fenêtre, puis la confirmation](../images/installation/page_installation.webp)
+![La page d'installation pas à pas : la carte choisie, Connecter et installer, Install dans la fenêtre, Erase device, puis la confirmation](../images/installation/page_installation_fr.webp)
 
-Dans l'animation (page en anglais) : **1** votre puce d'écran, ou la Waveshare 7B · **2** *Connect and install* (connecter et installer), puis le port dans la liste de Chrome (non montrée) · **3** *Install* (*Update* sur une tablette déjà installée) · **4** encore *Install* pour confirmer : sur une tablette neuve, l'effacement est attendu.
+Dans l'animation : **1** votre puce d'écran · **2** *Connecter et installer*, puis le port dans la liste de Chrome (non montrée) · **3** *Install* (*Update* sur une tablette déjà installée) · **4** *Erase device* (effacer l'appareil), puis *Next* (suivant) : à cocher sur une tablette neuve, **jamais sur une tablette déjà installée** · **5** encore *Install* pour confirmer.
 
 </div>
 
