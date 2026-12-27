@@ -674,15 +674,15 @@ template:
         {%- set ecrans = state_attr('sensor.tab5_ecrans', 'ecrans') -%}
         {%- set ns = namespace(r=avant if ecrans is none else {}) -%}
         {%- for e in ecrans or [] -%}
-          {%- for m in device_entities(e.appareil) | select('match', 'sensor[.].*_free_ram(_[0-9]+)?$') -%}
-            {%- set n = avant.get(e.appareil, 0) -%}
-            {%- set libre = states(m) | float(-1) -%}
-            {%- if libre >= 0 and libre < (120000 if n == 7 else 100000) -%}
-              {%- set ns.r = dict(ns.r, **{e.appareil: [n + 1, 7] | min}) -%}
-            {%- elif libre < 0 and n > 0 -%}
-              {%- set ns.r = dict(ns.r, **{e.appareil: n}) -%}
-            {%- endif -%}
-          {%- endfor -%}
+          {#- Valeurs lisibles seulement : une ancienne entité restée dans HA ne compte pas. -#}
+          {%- set memoires = device_entities(e.appareil) | select('match', 'sensor[.].*_free_ram(_[0-9]+)?$') | list -%}
+          {%- set lus = memoires | map('states') | map('float', -1) | select('ge', 0) | list -%}
+          {%- set n = avant.get(e.appareil, 0) -%}
+          {%- if lus and lus | min < (120000 if n == 7 else 100000) -%}
+            {%- set ns.r = dict(ns.r, **{e.appareil: [n + 1, 7] | min}) -%}
+          {%- elif memoires and not lus and n > 0 -%}
+            {%- set ns.r = dict(ns.r, **{e.appareil: n}) -%}
+          {%- endif -%}
         {%- endfor -%}
         {{ ns.r }}
     binary_sensor:

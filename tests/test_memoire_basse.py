@@ -15,6 +15,7 @@ from tests.commun import ChargeurSansBalises, lire
 
 SALON = "sensor.m5stack_tab5_home_assistant_hmi_free_ram_2"
 CHAMBRE = "sensor.chambre_free_ram"
+ORPHELINE = "sensor.chambre_tab5_free_ram"  # ancienne entité du même appareil, sans valeur
 
 
 def _sante():
@@ -35,6 +36,7 @@ def _env(**globales):
 
     env = jinja2.Environment(undefined=jinja2.StrictUndefined)
     env.filters["float"] = flottant
+    env.filters["states"] = globales.get("states")
     env.tests["match"] = lambda v, motif: re.match(motif, v) is not None
     env.globals.update(globales)
     return env
@@ -43,10 +45,10 @@ def _env(**globales):
 def _releve(avant, salon, chambre="181000"):
     """Un relevé, comme HA : (allumé, comptes, écrans signalés)."""
     env = _env(
-        states={SALON: salon, CHAMBRE: chambre}.__getitem__,
+        states={SALON: salon, CHAMBRE: chambre, ORPHELINE: "unavailable"}.__getitem__,
         state_attr=lambda e, a: avant if a == "releves" else [{"appareil": "salon"}, {"appareil": "chambre"}],
         device_entities=lambda d: {"salon": ["light.salon_display_backlight", SALON],
-                                   "chambre": [CHAMBRE, "sensor.chambre_loop_time"]}[d])
+                                   "chambre": [CHAMBRE, ORPHELINE, "sensor.chambre_loop_time"]}[d])
     bloc = _bloc()
     (capteur,) = bloc["binary_sensor"]
     comptes = yaml.safe_load(env.from_string(bloc["variables"]["releves"]).render())
@@ -85,6 +87,11 @@ def test_chaque_ecran_a_son_compte():
     # Le creux bref de la chambre n'est pas signalé avec le salon, ni son compte hérité.
     assert _releve({"salon": 6}, "90000", "60000") == (True, {"salon": 7, "chambre": 1}, ["salon"])
     assert _releve({"salon": 6}, "181000", "60000") == (False, {"chambre": 1}, [])
+
+
+def test_une_ancienne_entite_sans_valeur_ne_fige_pas_le_compte():
+    assert _releve({"chambre": 1}, "181000", "60000")[1] == {"chambre": 2}
+    assert _releve({"chambre": 7}, "181000", "181000") == (False, {}, [])
 
 
 def _etat(ecrans):
