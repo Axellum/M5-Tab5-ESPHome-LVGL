@@ -2,13 +2,13 @@
 # [AI-CONTEXT]
 # @file packages/tab5_health.yaml
 # @role Package HA de surveillance santé du Tab5 (aucun nom d'entité à adapter
-#       depuis le 28/09/2026 : voir « ENTITÉS DE LA TABLETTE »). Sept gardes : reboot
+#       depuis le 28/09/2026 : voir « ENTITÉS DE LA TABLETTE »). Huit gardes : reboot
 #       inattendu (b, nouvel horodatage de démarrage), API ESPHome
 #       déconnectée (c), erreur de rendu d'un template dans une poussée écran (d),
 #       journal des démarrages et coupures envoyé par le Tab5 (e), fichiers HA plus
 #       anciens que le firmware (f, 29/09/2026), batterie faible quand la tablette
 #       tourne sur sa batterie (g, 08/10/2026), coupure de sécurité du chargeur
-#       (h, 16/10/2026). Et trois capteurs à statistiques
+#       (h, 16/10/2026), mémoire basse (i, 27/12/2026). Et trois capteurs à statistiques
 #       longues (lot K, 09/10/2026) : redémarrages, redémarrages inattendus (comptés
 #       par la garde b) et fonctionnement continu en heures.
 # @architecture_constraint L'écran est push-only (cf. docs/decisions/0001) : si
@@ -561,6 +561,39 @@ automation:
           message: >-
             Chargeur coupé : {{ raison }}.{{ ' Bloqué jusqu’au prochain redémarrage de la tablette.' if verrouille else '' }}
 
+  # ==========================================================================
+  # (i) Mémoire basse (27/12/2026)
+  # --------------------------------------------------------------------------
+  # Sans elle, une mémoire qui se vide peu à peu ne se voit que par un plantage.
+  # « Tab5 · low memory » (plus bas dans ce fichier) porte le seuil et sa raison, et ne
+  # s'allume qu'après 30 min sous le seuil. Un redémarrage rend la mémoire : c'est le
+  # conseil du message. Une notification par écran, téléphone compris.
+  # Limite : si un écran est déjà bas, un second qui le devient n'alerte pas à part.
+  # ==========================================================================
+  - id: tab5_health_memoire_basse
+    alias: "Tab5 — health: low memory"
+    description: >-
+      Prévient quand la mémoire libre de la tablette reste basse 30 minutes : il est
+      temps de la redémarrer, avant qu'elle ne le fasse seule.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.tab5_memoire_basse
+        to: "on"
+    actions:
+      - repeat:
+          for_each: "{{ state_attr('binary_sensor.tab5_memoire_basse', 'ecrans') or [] }}"
+          sequence:
+            - variables:
+                nom: "{% from 'tab5_tablette.jinja' import tab5_nom %}{{ tab5_nom(repeat.item) }}"
+            - action: script.tab5_health_notify
+              data:
+                notification_id: "tab5_health_memoire_{{ repeat.item }}"
+                title: "⚠️ {{ nom }} : mémoire basse"
+                message: >-
+                  La mémoire de l'écran « {{ nom }} » se remplit. Redémarrez-le quand
+                  cela vous arrange. Si l'alerte revient, signalez-le.
+
 template:
   # Version de ces fichiers : « dépôt » dans le dépôt, remplacée par la version de la
   # release dans l'archive tab5_home_assistant.zip (tools/publication/archive_ha.py,
@@ -606,6 +639,42 @@ template:
               {%- for e in l -%}{%- set ns.l = ns.l + [e.nom ~ ' ' ~ e.version] -%}{%- endfor -%}
               {{ ns.l | join(' · ') }}
             {%- endif -%}
+      # Mémoire interne libre d'un écran (« Tab5 Free Ram », octets, chaque minute) sous
+      # 100 000 octets pendant 30 min. Lu par la garde (i).
+      # LE SEUIL (docs/performance.md) : au repos, 249 à 290 Ko sur 7 jours sur le Tab5
+      # (3.8.0-rc.1, au plus bas 217 Ko) et 203 Ko sur la Waveshare 7B (au plus bas
+      # 194 Ko). Depuis, la RAM statique du Tab5 a pris 70 à 80 Ko : environ 180 Ko libres
+      # attendus en 3.13, CALCULÉS et non mesurés. 100 Ko reste loin dessous, un jeu
+      # ouvert compris (≈ 47 Ko), et au-dessus des ≈ 64 Ko que peut demander la réception
+      # d'une mise à jour. À revoir si une version change nettement la mémoire au repos.
+      # Ne voit ni la PSRAM ni l'émiettement : la tablette ne les envoie pas.
+      # delay_on : ni un creux bref ni le démarrage n'allument ; une tablette hors ligne
+      # (valeur illisible) remet le délai à zéro. Écrans : ceux de « Tab5 · screens ».
+      - name: "Tab5 · low memory"
+        unique_id: tab5_memoire_basse
+        default_entity_id: binary_sensor.tab5_memoire_basse
+        device_class: problem
+        delay_on: "00:30:00"
+        state: >-
+          {%- set ns = namespace(bas=false) -%}
+          {%- for e in state_attr('sensor.tab5_ecrans', 'ecrans') or [] -%}
+            {%- for m in device_entities(e.appareil) | select('match', 'sensor[.].*_free_ram(_[0-9]+)?$') -%}
+              {%- if states(m) | float(100000) < 100000 -%}{%- set ns.bas = true -%}{%- endif -%}
+            {%- endfor -%}
+          {%- endfor -%}
+          {{ ns.bas }}
+        attributes:
+          # Les device_id des écrans sous le seuil à cet instant.
+          ecrans: >-
+            {%- set ns = namespace(l=[]) -%}
+            {%- for e in state_attr('sensor.tab5_ecrans', 'ecrans') or [] -%}
+              {%- for m in device_entities(e.appareil) | select('match', 'sensor[.].*_free_ram(_[0-9]+)?$') -%}
+                {%- if states(m) | float(100000) < 100000 and e.appareil not in ns.l -%}
+                  {%- set ns.l = ns.l + [e.appareil] -%}
+                {%- endif -%}
+              {%- endfor -%}
+            {%- endfor -%}
+            {{ ns.l }}
 
   # ==========================================================================
   # Statistiques longues de fiabilité (lot K, 09/10/2026)
