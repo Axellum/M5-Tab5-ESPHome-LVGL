@@ -1371,12 +1371,52 @@ static void test_antenne() {
         expect(antenne_externe_voulue(a, EXTERNE, false, 5000), "antenne externe gardée : dès le premier passage");
         expect(antenne_externe_voulue(a, EXTERNE, false, 5000 + E - 1), "antenne externe : deux minutes pour se connecter");
         expect(!antenne_externe_voulue(a, EXTERNE, false, 5000 + E), "antenne externe muette : l'interne est essayée");
-        expect(!antenne_externe_voulue(a, EXTERNE, true, 5000 + E + 9000), "connectée par l'interne");
-        expect(!antenne_externe_voulue(a, EXTERNE, true, 5000 + 50 * E), "connectée : rien ne bouge");
-        expect(!antenne_externe_voulue(a, EXTERNE, false, 5000 + 50 * E + 1000), "brève coupure : rien ne bouge");
         antenne_reprendre(a);
-        expect(antenne_externe_voulue(a, EXTERNE, true, 5000 + 51 * E), "choix refait : l'externe est retentée");
-        expect(!antenne_externe_voulue(a, INTERNE, true, 5000 + 52 * E), "retour à « Internal » : tout de suite");
+        expect(antenne_externe_voulue(a, EXTERNE, false, 6000 + E), "choix refait : l'externe est retentée");
+        expect(!antenne_externe_voulue(a, INTERNE, true, 7000 + E), "retour à « Internal » : tout de suite");
+    }
+    // Suit la tablette seconde par seconde. Box : absente de `off` à `on` (s) ; chaque
+    // antenne se connecte 10 s après son retour ou la bascule, si elle capte.
+    struct Bilan {
+        int externe = 0, bascules = 0, connectee = 0;
+        bool fin_externe = false;
+    };
+    const auto jouer = [](int duree, int off, int on, bool externe_capte) {
+        EtatAntenne a;
+        Bilan b;
+        bool ext = antenne_externe_voulue(a, EXTERNE, false, 0);
+        int pret = 0;
+        for (int t = 1; t <= duree; t++) {
+            const bool portee = (t < off || t >= on) && (!ext || externe_capte);
+            pret = portee ? pret + 1 : 0;
+            const bool connecte = pret > 10;
+            b.connectee += connecte;
+            const bool voulue = antenne_externe_voulue(a, EXTERNE, connecte, static_cast<uint32_t>(t) * 1000u);
+            if (voulue != ext) {
+                b.bascules++;
+                pret = 0;
+            }
+            ext = voulue;
+            b.externe += ext;
+        }
+        b.fin_externe = ext;
+        return b;
+    };
+    bool revient = true;
+    for (int minutes = 1; minutes <= 14; minutes++) revient &= jouer(7200, 3600, 3600 + 60 * minutes, true).fin_externe;
+    expect(revient, "box éteinte 1 à 14 min : retour sur l'externe qui marche");
+    {
+        const Bilan b = jouer(86400, 0, 0, false);
+        expect(!b.fin_externe && b.bascules == 3, "sans antenne externe : une seule seconde chance par démarrage");
+        expect(b.connectee > 86400 - 300, "sans antenne externe : moins de 5 min hors ligne en 24 h");
+        expect(jouer(86400, 0, 0, true).bascules == 0, "antenne externe qui marche : aucune bascule");
+    }
+    {   // Un contact de 2 s toutes les 100 s ne retient pas la bascule.
+        EtatAntenne a;
+        int interne = 0;
+        for (int t = 0; t < 1000; t++)
+            interne += !antenne_externe_voulue(a, EXTERNE, t % 100 >= 50 && t % 100 < 52, static_cast<uint32_t>(t) * 1000u);
+        expect(interne > 300, "antenne externe qui accroche 2 s par moments : l'interne est essayée");
     }
     {   // Box éteinte longtemps : les deux antennes tour à tour, jamais bloquée sur une seule.
         EtatAntenne a;

@@ -53,7 +53,9 @@ def test_antenne_externe_muette_l_autre_est_essayee():
     assert len(blocs) == 1 and blocs[0]["interval"] == "1s"
     code = _sans_commentaires(blocs[0]["then"][0]["lambda"])
     assert "id(wifi_antenna_select).active_index()" in code
-    assert "is_connected()" in code
+    assert "value_or(0), wifi::global_wifi_component->is_connected(), millis())" in " ".join(code.split())
+    assert "if (externe) id(wifi_antenna_int_ext).turn_on();" in code, "sortie à 1 : antenne externe"
+    assert "else id(wifi_antenna_int_ext).turn_off();" in code
     for chemin in sources("*.yaml"):
         texte = chemin.read_text(encoding="utf-8")
         n = len(re.findall(r"id\(wifi_antenna_int_ext\)\.turn_(?:on|off)\(\)", texte))
