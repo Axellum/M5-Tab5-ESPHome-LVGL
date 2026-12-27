@@ -56,7 +56,20 @@ In the animation: **1** your display chip, or the Waveshare 7B · **2** *Connect
 
 **It worked if** the install ends and the same window offers to set the Wi-Fi. Closing the window restarts the tablet once: that is normal.
 
+**On the tablet's screen**: a loading bar, then the home screen, in French. It is almost empty for now, and that is normal: the clock needs the Wi-Fi ([step 3](wifi.md)) to know the time, and the weather, the rooms and the tiles come with steps 4 to 6.
+
 </div>
+
+### The screen is in French
+
+It is the language of a new tablet. Six others are ready, and you change it on the tablet itself, without Home Assistant:
+
+1. Once the home screen has been there for half a minute, tap the **gear** button, top right.
+2. Tap **« Apparence »** (appearance), at the top of the window.
+3. Tap your language: each one is written in its own language (*English*, *Deutsch*, *Nederlands*, *Español*, *Italiano*, *Türkçe*).
+4. Tap **« Confirmer »** (confirm): the tablet restarts in that language.
+
+You can also change it later in Home Assistant, on the tablet's device page: the entity is called « Langue » on a new tablet, « Language » once its entities have their English names ([tablet settings](settings.md)).
 
 <a id="if-it-does-not-work"></a>
 
@@ -149,7 +162,20 @@ Dans l'animation (page en anglais) : **1** votre puce d'écran, ou la Waveshare 
 
 **C'est bon si** l'installation se termine et que la même fenêtre propose de régler le Wi-Fi. Fermer la fenêtre redémarre la tablette une fois : c'est normal.
 
+**Sur l'écran de la tablette** : une barre de chargement, puis l'accueil, en français. Il est presque vide pour l'instant, et c'est normal : l'horloge attend le Wi-Fi ([étape 3](wifi.md#version-française)) pour avoir l'heure, et la météo, les pièces et les tuiles arrivent avec les étapes 4 à 6.
+
 </div>
+
+### L'écran est en français
+
+C'est la langue d'une tablette neuve. Six autres sont prêtes, et le changement se fait sur la tablette même, sans Home Assistant :
+
+1. Quand l'accueil est affiché depuis une demi-minute, touchez le bouton **engrenage**, en haut à droite.
+2. Touchez **« Apparence »**, en haut de la fenêtre.
+3. Touchez votre langue : chacune est écrite dans sa langue (*English*, *Deutsch*, *Nederlands*, *Español*, *Italiano*, *Türkçe*).
+4. Touchez **« Confirmer »** : la tablette redémarre dans cette langue.
+
+Elle se change aussi plus tard dans Home Assistant, sur la page de l'appareil de la tablette : l'entité s'appelle « Langue » sur une tablette neuve, « Language » une fois ses entités passées à leurs noms anglais ([réglages de la tablette](settings.md#version-française)).
 
 <a id="si-ça-ne-marche-pas"></a>
 

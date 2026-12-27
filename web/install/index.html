@@ -105,13 +105,39 @@
       <li lang="en">Chrome or Edge on a computer (Web Serial); the button tells you otherwise.</li>
       <li lang="fr">Dans la liste des ports, la tablette s'appelle « USB JTAG/serial debug unit ». Si plusieurs ports portent ce nom, débranchez la tablette : celui qui disparaît est le sien.</li>
       <li lang="en">In the port list, the tablet is named "USB JTAG/serial debug unit". If several ports have that name, unplug the tablet: the one that disappears is hers.</li>
-      <li lang="fr">Home Assistant, avec les packages et le blueprint du projet (<a href="../fr/installation/">guide</a>).</li>
-      <li lang="en">Home Assistant, with the project's packages and blueprint (<a href="../en/installation/">guide</a>).</li>
+      <li lang="fr">Home Assistant 2026.9 ou plus récent. Chaque étape est détaillée dans le <a href="../fr/installation/">guide</a>.</li>
+      <li lang="en">Home Assistant 2026.9 or later. Every step is detailed in the <a href="../en/installation/">guide</a>.</li>
     </ul>
   </section>
 
+  <section class="carte" id="fichiers-ha">
+    <h2><span lang="fr">2. Les fichiers Home Assistant</span><span lang="en">2. Home Assistant files</span></h2>
+    <p class="etat">
+      <span lang="fr">Avant la tablette : une fois démarrée, une tablette neuve n'attend son ajout à Home Assistant que 30 minutes.</span>
+      <span lang="en">Before the tablet: once started, a new tablet only waits 30 minutes to be added to Home Assistant.</span>
+    </p>
+    <ol>
+      <li lang="fr">Ajoutez la ligne <code>packages: !include_dir_named packages</code> sous <code>homeassistant:</code> dans <code>configuration.yaml</code> (<a href="../fr/installation/#où-trouver-le-dossier-config">où est ce fichier ?</a>).</li>
+      <li lang="en">Add the line <code>packages: !include_dir_named packages</code> under <code>homeassistant:</code> in <code>configuration.yaml</code> (<a href="../en/installation/#where-is-the-config-folder">where is this file?</a>).</li>
+      <li lang="fr">Installez l'intégration « Tab5 », qui pose les fichiers et les tient à jour (<a href="../fr/installation/home-assistant-files/#avec-hacs">pas à pas</a>) :
+        <ul>
+          <li><strong>Home Assistant 2026.11 ou plus récent</strong> : Paramètres → Marketplace → « Add from link » (ajouter depuis un lien), <code>https://github.com/Axellum/M5-Tab5-ESPHome-LVGL</code>.</li>
+          <li><strong>Avant</strong>, avec HACS déjà installé : <a class="bouton" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Axellum&amp;repository=M5-Tab5-ESPHome-LVGL&amp;category=integration">Ouvrir Tab5 dans HACS</a></li>
+        </ul>
+        <span class="etat">Sans l'un ni l'autre : décompressez <a href="https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases/latest/download/tab5_home_assistant.zip"><code>tab5_home_assistant.zip</code></a> dans le dossier <code>config/</code>. « Got more than 8190 bytes » dans le journal : les 23 et 24/10/2026, GitHub a envoyé un en-tête trop gros pour Home Assistant ; c'est résolu depuis. Sur un Home Assistant plus ancien que 2026.10.4, mettez-le à jour ou posez les fichiers à la main (lien du zip ci-dessus) (<a href="../fr/troubleshooting/#hacs---download-failed---400---got-more-than-8190-bytes-when-reading--24102026">détails</a>).</span></li>
+      <li lang="en">Install the « Tab5 » integration, which puts the files in place and keeps them up to date (<a href="../en/installation/home-assistant-files/#with-hacs">step by step</a>):
+        <ul>
+          <li><strong>Home Assistant 2026.11 or later</strong>: Settings → Marketplace → "Add from link", <code>https://github.com/Axellum/M5-Tab5-ESPHome-LVGL</code>.</li>
+          <li><strong>Before that</strong>, with HACS already installed: <a class="bouton" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Axellum&amp;repository=M5-Tab5-ESPHome-LVGL&amp;category=integration">Open Tab5 in HACS</a></li>
+        </ul>
+        <span class="etat">With neither: unzip <a href="https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases/latest/download/tab5_home_assistant.zip"><code>tab5_home_assistant.zip</code></a> into the <code>config/</code> folder. "Got more than 8190 bytes" in the log: on 23 and 24/10/2026 GitHub sent a header too big for Home Assistant; solved since. On a Home Assistant older than 2026.10.4, update it or put the files in by hand (zip link above) (<a href="../en/troubleshooting/#hacs--download-failed---400---got-more-than-8190-bytes-when-reading--2026-10-24">details</a>).</span></li>
+      <li lang="fr">Redémarrez Home Assistant, puis ajoutez l'intégration « Tab5 » dans Paramètres → Appareils et services (rien à ajouter avec l'archive).</li>
+      <li lang="en">Restart Home Assistant, then add the "Tab5" integration in Settings → Devices &amp; services (nothing to add with the archive).</li>
+    </ol>
+  </section>
+
   <section class="carte">
-    <h2><span lang="fr">2. Votre appareil</span><span lang="en">2. Your device</span></h2>
+    <h2><span lang="fr">3. Votre appareil</span><span lang="en">3. Your device</span></h2>
     <p class="etat">
       <span lang="fr">La puce d'écran est écrite sur l'autocollant au dos, au-dessus du logo Espressif. Une étiquette « ST7123 » peut porter une ST7121 : dans le doute, essayez l'une puis l'autre (<a href="../fr/hardware/#révisions-matérielles">détails</a>).</span>
       <span lang="en">The display chip is printed on the sticker on the back, above the Espressif logo. A unit labelled "ST7123" may carry an ST7121: if unsure, try one then the other (<a href="../en/hardware/#hardware-revisions">details</a>).</span>
@@ -135,7 +161,7 @@
   </section>
 
   <section class="carte" id="carte-canal">
-    <h2><span lang="fr">3. Version</span><span lang="en">3. Version</span></h2>
+    <h2><span lang="fr">4. Version</span><span lang="en">4. Version</span></h2>
     <p id="aucune" class="note" hidden>
       <span lang="fr">Aucune version publiée pour l'instant.</span>
       <span lang="en">No version published yet.</span>
@@ -158,10 +184,10 @@
   </section>
 
   <section class="carte">
-    <h2><span lang="fr">4. Installer</span><span lang="en">4. Install</span></h2>
+    <h2><span lang="fr">5. Installer</span><span lang="en">5. Install</span></h2>
     <p class="note">
-      <span lang="fr"><strong>D'abord les fichiers Home Assistant</strong> (point « Fichiers Home Assistant » plus bas) : une tablette neuve n'attend son ajout à Home Assistant que 30 minutes après son démarrage.</span>
-      <span lang="en"><strong>Home Assistant files first</strong> (the "Home Assistant files" item below): a new tablet only waits 30 minutes after its start to be added to Home Assistant.</span>
+      <span lang="fr"><strong>Une tablette déjà installée ?</strong> Mettez d'abord Home Assistant à jour (2026.9 ou plus récent), puis elle (<a href="../fr/installation/updates/#home-assistant-dabord">pourquoi</a>).</span>
+      <span lang="en"><strong>A tablet already set up?</strong> Update Home Assistant first (2026.9 or later), then the tablet (<a href="../en/installation/updates/#home-assistant-first">why</a>).</span>
     </p>
     <esp-web-install-button id="installeur">
       <button slot="activate" class="installer" type="button"><span lang="fr">Connecter et installer</span><span lang="en">Connect and install</span></button>
@@ -191,26 +217,24 @@
   </section>
 
   <section class="carte">
-    <h2><span lang="fr">5. Ensuite</span><span lang="en">5. Then</span></h2>
+    <h2><span lang="fr">6. Ensuite</span><span lang="en">6. Then</span></h2>
     <ol>
+      <li lang="fr"><strong>À l'écran</strong> : une barre de chargement, puis l'accueil, en français et presque vide pour l'instant : c'est normal. Pour une autre langue, au bout d'une demi-minute : bouton engrenage en haut à droite, « Apparence », votre langue, « Confirmer » (<a href="../fr/installation/flash/#lécran-est-en-français">détails</a>).</li>
+      <li lang="en"><strong>On the screen</strong>: a loading bar, then the home screen, in French and almost empty for now: that is normal. For your language, after half a minute: gear button, top right, « Apparence », your language, « Confirmer » (<a href="../en/installation/flash/#the-screen-is-in-french">details</a>).</li>
       <li lang="fr"><strong>Wi-Fi</strong> : juste après l'installation, le même bouton propose de le régler (Improv par l'USB). Sinon, connectez un téléphone au réseau ouvert « Tab5 Fallback AP » et choisissez votre réseau.</li>
       <li lang="en"><strong>Wi-Fi</strong>: right after installing, the same button offers to set it (Improv over USB). Otherwise, connect a phone to the open network "Tab5 Fallback AP" and pick your network.</li>
-      <li lang="fr"><strong>Fichiers Home Assistant</strong>, s'ils ne sont pas déjà en place (Home Assistant 2026.8 ou plus récent) : téléchargez <a href="https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases/latest/download/tab5_home_assistant.zip"><code>tab5_home_assistant.zip</code></a> et décompressez-le dans le dossier <code>config/</code> de Home Assistant, celui de <code>configuration.yaml</code> ; ajoutez la ligne <code>packages: !include_dir_named packages</code> sous <code>homeassistant:</code> dans <code>configuration.yaml</code> ; Outils de développement → YAML → Vérifier la configuration, puis redémarrez Home Assistant. Choisissez ensuite vos sources dans les listes « Tab5 · … » (<a href="../fr/installation/home-assistant-files/">guide, étape 1</a>). Depuis la 3.7.0, l'intégration « Tab5 » de HACS peut poser ces fichiers et les mettre à jour en un clic (<a href="../fr/installation/home-assistant-files/#avec-hacs">avec HACS</a>) :
-        <br><a class="bouton" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Axellum&amp;repository=M5-Tab5-ESPHome-LVGL&amp;category=integration">Ouvrir Tab5 dans HACS</a>
-        <span class="etat">HACS doit déjà être installé : il propose d'ajouter le dépôt, puis « Download ». La ligne <code>packages:</code> reste à ajouter. « Got more than 8190 bytes » dans le journal : les 23 et 24/10/2026, GitHub a envoyé un en-tête trop gros pour Home Assistant ; c'est résolu depuis. Sur un Home Assistant plus ancien que 2026.10.4, mettez-le à jour ou posez les fichiers à la main (lien du zip ci-dessus) (<a href="../fr/troubleshooting/#hacs---download-failed---400---got-more-than-8190-bytes-when-reading--24102026">détails</a>).</span></li>
-      <li lang="en"><strong>Home Assistant files</strong>, if they are not in place yet (Home Assistant 2026.8 or newer): download <a href="https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases/latest/download/tab5_home_assistant.zip"><code>tab5_home_assistant.zip</code></a> and unzip it into Home Assistant's <code>config/</code> folder, the one holding <code>configuration.yaml</code>; add the line <code>packages: !include_dir_named packages</code> under <code>homeassistant:</code> in <code>configuration.yaml</code>; Developer tools → YAML → Check configuration, then restart Home Assistant. Then pick your sources in the "Tab5 · …" lists (<a href="../en/installation/home-assistant-files/">guide, step 1</a>). From 3.7.0, the « Tab5 » integration from HACS can put these files in place and update them in one click (<a href="../en/installation/home-assistant-files/#with-hacs">with HACS</a>):
-        <br><a class="bouton" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Axellum&amp;repository=M5-Tab5-ESPHome-LVGL&amp;category=integration">Open Tab5 in HACS</a>
-        <span class="etat">HACS must already be installed: it offers to add the repository, then "Download". The <code>packages:</code> line still has to be added. "Got more than 8190 bytes" in the log: on 23 and 24/10/2026 GitHub sent a header too big for Home Assistant; solved since. On a Home Assistant older than 2026.10.4, update it or put the files in by hand (zip link above) (<a href="../en/troubleshooting/#hacs--download-failed---400---got-more-than-8190-bytes-when-reading--2026-10-24">details</a>).</span></li>
-      <li lang="fr"><strong>Home Assistant</strong> découvre la tablette (Paramètres → Appareils et services, intégration ESPHome) : ajoutez-la dans les 30 minutes qui suivent son démarrage, HA lui donne sa clé tout seul. Une tablette que HA connaît déjà, réinstallée avec effacement, attend une confirmation dans HA avant de recevoir sa clé (<a href="../fr/troubleshooting/#home-assistant-ne-se-reconnecte-plus-après-une-réinstallation-avec-effacement-19102026">réinstallée avec effacement</a>).</li>
-      <li lang="en"><strong>Home Assistant</strong> discovers the tablet (Settings → Devices &amp; services, ESPHome integration): add it within 30 minutes of its boot, HA gives it its key by itself. A tablet HA already knows, installed again with an erase, waits for a confirmation in HA before it gets its key (<a href="../en/troubleshooting/#home-assistant-no-longer-connects-after-a-reinstall-with-erase-2026-10-19">reinstalled with an erase</a>).</li>
+      <li lang="fr"><strong>Home Assistant</strong> découvre la tablette (Paramètres → Appareils et services, intégration ESPHome) sous le nom « M5Stack Tab5 Home Assistant HMI » : ajoutez-la dans les 30 minutes qui suivent son démarrage, HA lui donne sa clé tout seul. Une tablette que HA connaît déjà, réinstallée avec effacement, attend une confirmation dans HA avant de recevoir sa clé (<a href="../fr/troubleshooting/#home-assistant-ne-se-reconnecte-plus-après-une-réinstallation-avec-effacement-19102026">réinstallée avec effacement</a>).</li>
+      <li lang="en"><strong>Home Assistant</strong> discovers the tablet (Settings → Devices &amp; services, ESPHome integration) under the name "M5Stack Tab5 Home Assistant HMI": add it within 30 minutes of its boot, HA gives it its key by itself. A tablet HA already knows, installed again with an erase, waits for a confirmation in HA before it gets its key (<a href="../en/troubleshooting/#home-assistant-no-longer-connects-after-a-reinstall-with-erase-2026-10-19">reinstalled with an erase</a>).</li>
       <li lang="fr"><strong>Rien d'autre à autoriser</strong> : la tablette n'envoie que des événements, que le package <code>tab5_evenements.yaml</code> traduit en actions. Seul un firmware 3.1 ou plus ancien demande encore de cocher, dans Appareils et services → ESPHome → Configurer, l'option qui autorise l'appareil à effectuer des actions Home Assistant (la voix, le calendrier et le réveil en ont besoin sur ces versions).</li>
       <li lang="en"><strong>Nothing else to allow</strong>: the tablet only sends events, which the <code>tab5_evenements.yaml</code> package turns into actions. Only a 3.1 or older firmware still needs "Allow the device to perform Home Assistant actions" ticked, in Devices &amp; services → ESPHome → Configure (voice, calendar and alarm clock need it on those versions).</li>
-      <li lang="fr"><strong>Vos appareils</strong> : Paramètres → Automatisations et scènes → Blueprints, « Tab5 — emplacements de l'écran · screen slots » (installé par l'archive), puis « Créer une automatisation » : jusqu'à cinq appareils dans « Pièce 1 », le reste est facultatif ; enregistrez. Une seule automatisation par tablette.
-        <br>Blueprint absent de la liste (archive pas installée) :
+      <li lang="fr"><strong>Vos sources</strong> : la météo, les agendas, le téléphone… se choisissent dans les listes « Tab5 · … » de Home Assistant (<a href="../fr/installation/sources/">guide, étape 5</a>).</li>
+      <li lang="en"><strong>Your sources</strong>: the weather, the calendars, the phone… are picked in Home Assistant's "Tab5 · …" lists (<a href="../en/installation/sources/">guide, step 5</a>).</li>
+      <li lang="fr"><strong>Vos appareils</strong> : avec l'intégration « Tab5 », un assistant remplit l'essentiel depuis vos pièces (Paramètres → Système → Corrections, « Tab5 : configurer la tablette depuis vos pièces » ; <a href="../fr/installation/devices/">guide, étape 6</a>). À la main : Paramètres → Automatisations et scènes → Blueprints, « Tab5 — emplacements de l'écran · screen slots » (installé avec les fichiers), puis « Créer une automatisation » : jusqu'à vingt appareils dans « Pièce 1 », le reste est facultatif ; enregistrez. Une seule automatisation par tablette.
+        <br>Blueprint absent de la liste (fichiers pas installés) :
         <br><a class="bouton" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FAxellum%2FM5-Tab5-ESPHome-LVGL%2Fblob%2Fmain%2FHomeAssistant_Config%2Fblueprints%2Fautomation%2Ftab5%2Ftab5_emplacements.yaml">Importer le blueprint dans Home Assistant</a>
         <span class="etat">Le bouton passe par My Home Assistant, qui demande l'adresse de votre Home Assistant la première fois.</span></li>
-      <li lang="en"><strong>Your devices</strong>: Settings → Automations &amp; scenes → Blueprints, "Tab5 — emplacements de l'écran · screen slots" (installed by the archive), then "Create automation": up to five devices in "Room 1", everything else is optional; save. One automation per tablet.
-        <br>Blueprint not in the list (archive not installed):
+      <li lang="en"><strong>Your devices</strong>: with the « Tab5 » integration, an assistant fills in most of it from your areas (Settings → System → Repairs, "Tab5: set up the tablet from your rooms"; <a href="../en/installation/devices/">guide, step 6</a>). By hand: Settings → Automations &amp; scenes → Blueprints, "Tab5 — emplacements de l'écran · screen slots" (installed with the files), then "Create automation": up to twenty devices in "Room 1", everything else is optional; save. One automation per tablet.
+        <br>Blueprint not in the list (files not installed):
         <br><a class="bouton" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FAxellum%2FM5-Tab5-ESPHome-LVGL%2Fblob%2Fmain%2FHomeAssistant_Config%2Fblueprints%2Fautomation%2Ftab5%2Ftab5_emplacements.yaml">Import the blueprint into Home Assistant</a>
         <span class="etat">The button goes through My Home Assistant, which asks for your Home Assistant address the first time.</span></li>
       <li lang="fr"><strong>Tableau de bord et réglages</strong> (facultatif) : une ligne dans Outils de développement → Modèle écrit un tableau de bord pour la tablette, avec le thème, clair ou sombre, la langue, le réveil et sa santé (<a href="../fr/installation/dashboard/">guide, étape 7</a> ; <a href="../fr/installation/settings/">chaque réglage</a>).</li>

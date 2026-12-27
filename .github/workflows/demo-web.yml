@@ -8,7 +8,9 @@ name: Démo web (la tablette en WebAssembly)
 #   - par publication.yml, à la publication d'une release ;
 #   - à la main pour un tag (workflow_dispatch) : une release publiée avant la démo, ou
 #     une démo à refaire ; le site la prend à son déploiement suivant ;
-#   - sur une PR qui touche la démo : compilée et essayée, rien n'est joint (artefact).
+#   - sur une PR qui touche la démo : compilée et essayée, rien n'est joint (artefact). La
+#     version d'ESPHome compte aussi (min_version de tab5-ha-hmi.yaml) : la 2026.12 a cassé
+#     la démo sans que rien ne le dise avant la publication de la 3.13.0-rc.1.
 # Pour un tag, le firmware vient du tag et la couche web (Tab5/web, tools/web, web/demo)
 # du commit du workflow, comme les outils de publication.yml : un ancien tag ne l'a pas.
 
@@ -28,6 +30,8 @@ on:
       - 'Tab5/web/**'
       - 'tools/web/**'
       - 'web/demo/**'
+      - 'tab5-ha-hmi.yaml'
+      - 'tab5-rendu-host.yaml'
       - '.github/workflows/demo-web.yml'
 
 permissions:
@@ -89,7 +93,7 @@ jobs:
           # Réessais : PyPI répond parfois « from versions: none » (tools/ci/pip_reessai.sh).
           bash src/tools/ci/pip_reessai.sh "esphome==$ESPHOME_VERSION" playwright==1.63.0
           python -m playwright install --with-deps --only-shell chromium
-      # Plateforme `native` et bibliothèques (lvgl, noise-c, libsodium) de PlatformIO.
+      # Plateforme `native` et bibliothèques de PlatformIO : ESPHome d'avant la 2026.12 seulement.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.platformio
@@ -112,12 +116,21 @@ jobs:
         env:
           TZ: Europe/Paris
         run: |
-          python -m esphome -s rendu_nom tab5-web compile --only-generate tab5-rendu-host.yaml
-          ini=$(find .esphome/build -path '*tab5-web*' -name platformio.ini | head -n 1)
-          [ -n "$ini" ] || { echo "::error::platformio.ini du build tab5-web introuvable"; exit 1; }
-          build="$PWD/$(dirname "$ini")"
+          set -o pipefail
+          if python -c "import esphome.build_gen.host" 2> /dev/null; then
+            # ESPHome 2026.12 et suivantes : plus de PlatformIO pour la plateforme host.
+            python tools/web/preparer_build.py -s rendu_nom tab5-web tab5-rendu-host.yaml | tee ../preparer.log
+            build=$(sed -n 's/^BUILD=//p' ../preparer.log | tail -n 1)
+            [ -n "$build" ] || { echo "::error::build tab5-web introuvable (preparer_build.py)"; exit 1; }
+          else
+            # Un tag d'avant : platformio.ini généré, bibliothèques prises par PlatformIO.
+            python -m esphome -s rendu_nom tab5-web compile --only-generate tab5-rendu-host.yaml
+            ini=$(find .esphome/build -path '*tab5-web*' -name platformio.ini | head -n 1)
+            [ -n "$ini" ] || { echo "::error::platformio.ini du build tab5-web introuvable"; exit 1; }
+            build="$PWD/$(dirname "$ini")"
+            python -m platformio pkg install -d "$build"
+          fi
           echo "BUILD=$build" >> "$GITHUB_ENV"
-          python -m platformio pkg install -d "$build"
       - name: Compilation en WebAssembly
         working-directory: src
         run: |
