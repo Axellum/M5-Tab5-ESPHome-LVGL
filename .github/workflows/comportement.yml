@@ -1,0 +1,81 @@
+name: Comportement (tablette virtuelle)
+
+# L'écran fait-il ce qu'on lui demande ? (27/12/2026) Sur 22 pannes de comportement posées
+# exprès dans le firmware, pytest en voyait une : il relit surtout le texte du code. Ici la
+# tablette virtuelle est touchée et pilotée comme par Home Assistant
+# (tools/comportement/essai_comportement.py) : fenêtres, ordres, états reçus, volume, veille.
+# Une seule tâche, ~5 min : compilation ~3 min, puis tous les scénarios côte à côte, 1 min 30.
+# Un fichier à part et non une tâche de rendu-host.yml, dont elle ne peut pas reprendre le
+# programme : il lui faut sa sonde et la vraie lumière de tab5-hardware.yaml.
+# Pas sur main : une PR est déjà essayée fusionnée avec lui, et la file des runners est longue.
+# NON REQUIS pour merger : un rouge se lit avant de merger un lot du firmware.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tab5-ha-hmi.yaml'
+      - 'tab5-rendu-host.yaml'
+      - 'Tab5/**'
+      - 'tools/comportement/**'
+      - 'tools/demo/**'
+      - 'tools/rendu/ecrans.py'
+      - '.github/workflows/comportement.yml'
+      - '!**/*.md'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  comportement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+      - name: Version plancher d'ESPHome (min_version de tab5-ha-hmi.yaml)
+        id: version
+        run: |
+          v=$(sed -n 's/^[[:space:]]*min_version:[[:space:]]*\([0-9][0-9.]*\).*/\1/p' tab5-ha-hmi.yaml | head -n 1)
+          echo "esphome=$v" >> "$GITHUB_OUTPUT"
+      # Mêmes clés que la tâche « compiler » de rendu-host.yml, lues seulement : elle les écrit.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/pip
+          key: pip-esphome-${{ steps.version.outputs.esphome }}-py3.13
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.platformio
+          key: pio-host-${{ steps.version.outputs.esphome }}
+      - name: ESPHome à la version plancher (son aioesphomeapi sert à l'essai)
+        env:
+          ESPHOME_VERSION: ${{ steps.version.outputs.esphome }}
+        run: bash tools/ci/pip_reessai.sh "esphome==$ESPHOME_VERSION"
+      - name: Compiler la tablette virtuelle de l'essai
+        env:
+          TZ: Europe/Paris
+        run: |
+          python tools/comportement/essai_comportement.py --preparer
+          esphome compile test_comportement.yaml
+          prog=$(find .esphome/build/tab5-rendu -name program -type f | head -n 1)
+          echo "PROG=$prog" >> "$GITHUB_ENV"
+      - name: Toucher, commander, regarder
+        run: |
+          code=0
+          python tools/comportement/essai_comportement.py --programme "$PROG" --resultats comportement > essai.txt || code=$?
+          cat essai.txt
+          { echo "### Comportement de l'écran"; echo '```'; cat essai.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: comportement
+          path: comportement/**/tablette.log
+          if-no-files-found: ignore
+          retention-days: 7
