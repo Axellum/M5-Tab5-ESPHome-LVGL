@@ -95,6 +95,11 @@
 #       qui ont une valeur (« nan » si aucune) ; production = somme des compteurs, période
 #       par période (un compteur sans ligne sur une période y compte pour 0), partiel
 #       calculé compteur par compteur.
+# @compteur_recule Un état sous le dernier « state » n'est une remise à zéro (ou un compteur
+#       remplacé) que s'il est tombé sous 90 % de lui : tout l'état actuel est alors compté.
+#       Un recul plus petit (arrondi, correction de l'onduleur) compte pour 0, sinon le
+#       compteur entier s'ajoute à la journée (12 345 kWh). C'est la règle du recorder de HA
+#       (reset_detected, components/sensor/recorder.py) : garder le même seuil que lui.
 # @pages_soleil_bilan ADR-0058 (10/10/2026) : le popup a quatre pages ; ce script pousse
 #       les données des deux nouvelles (actions tab5_maj_energie_soleil et
 #       tab5_maj_energie_bilan, TOUJOURS avec continue_on_error : un firmware plus ancien
@@ -381,7 +386,8 @@ script:
                   {{ ns.l }}
                 # Production depuis la dernière ligne de 5 minutes, compteur par compteur
                 # (état actuel en kWh − son dernier « state » ; compteur remis à zéro
-                # entre-temps : l'état actuel), puis additionnée.
+                # ou remplacé entre-temps : l'état actuel ; simple recul : 0, voir
+                # @compteur_recule), puis additionnée.
                 partiel: >-
                   {%- set stats = cinq.statistics if cinq is defined and cinq is mapping
                         and cinq.statistics is defined else {} -%}
@@ -394,7 +400,7 @@ script:
                     {%- set dernier = (lignes | last).get('state') if lignes else none -%}
                     {%- if actuel is not none and dernier is not none -%}
                       {%- set d = actuel * k - (dernier | float(0)) -%}
-                      {%- set ns.s = ns.s + (d if d >= 0 else actuel * k) -%}
+                      {%- set ns.s = ns.s + (d if d >= 0 else (actuel * k if actuel * k < 0.9 * (dernier | float(0)) else 0)) -%}
                     {%- endif -%}
                   {%- endfor -%}
                   {{ ns.s }}
@@ -433,7 +439,8 @@ script:
                 # Achat, vente (ADR-0058) et maison (ADR-0062), lus comme la production :
                 # pour chaque compteur h = les 24 heures (None = pas de donnée), j = le jour
                 # (lignes de 5 minutes + partiel), c = les 5 minutes de l'heure en cours,
-                # p = le partiel (état actuel − dernier « state », converti en kWh).
+                # p = le partiel (état actuel − dernier « state », converti en kWh ; même
+                # règle que `partiel` pour un compteur qui recule, @compteur_recule).
                 bilan5: >-
                   {%- set stats = cinq_r.statistics if cinq_r is defined and cinq_r is mapping
                         and cinq_r.statistics is defined else {} -%}
@@ -460,7 +467,7 @@ script:
                     {%- set pa = namespace(v=0) -%}
                     {%- if actuel is not none and dernier is not none -%}
                       {%- set d = actuel * kk - (dernier | float(0)) -%}
-                      {%- set pa.v = d if d >= 0 else actuel * kk -%}
+                      {%- set pa.v = d if d >= 0 else (actuel * kk if actuel * kk < 0.9 * (dernier | float(0)) else 0) -%}
                     {%- endif -%}
                     {%- set hl = namespace(l=[]) -%}
                     {%- for h in range(24) -%}

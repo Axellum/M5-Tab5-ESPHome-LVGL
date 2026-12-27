@@ -605,6 +605,52 @@ def test_compteur_en_wh_et_compteur_remis_a_zero():
     assert abs(p["partiel"] - 0.03) < 1e-6
 
 
+# Compteur de 12 345,6 kWh au dernier relevé, puis l'état actuel. Comme le recorder de HA
+# (reset_detected) : sous 90 % du relevé, remis à zéro ou remplacé ; au-dessus, un simple recul.
+RECULS = [
+    ("12345.7", 0.1),      # il avance
+    ("12345.6", 0.0),      # il ne bouge pas
+    ("12345.5", 0.0),      # il recule d'un rien : rien de produit, surtout pas 12 345,5
+    ("11112.0", 0.0),      # juste au-dessus de 90 %
+    ("11110.0", 11110.0),  # juste au-dessous : un autre compteur
+    ("250.4", 250.4),      # remplacé par un compteur qui a déjà tourné
+    ("0.03", 0.03),        # remis à zéro
+    ("0", 0.0),
+]
+
+
+@pytest.mark.parametrize("unite, facteur", [("kWh", 1), ("Wh", 1000), ("MWh", 0.001)])
+@pytest.mark.parametrize("actuel, attendu", RECULS)
+def test_compteur_qui_recule_d_un_rien_n_est_pas_remis_a_zero(actuel, attendu, unite, facteur):
+    """Une baisse de 0,1 kWh ajoutait le compteur entier à la journée (12 345,5 kWh)."""
+    lignes = [dict(r) for r in _lignes_5min()]
+    lignes[-1]["state"] = 12345.6
+    etat = EtatHA(PROD, repr(float(actuel) * facteur), unit_of_measurement=unite)
+    p = Passe(CAPTEURS, _maison(**{PROD: etat}), cinq=_reponse(lignes))
+    jour = sum(r["change"] for r in lignes) + attendu
+    assert abs(p["partiel"] - attendu) < 1e-6
+    assert abs(float(p["jour"]) - jour) < 0.001
+    # La barre de l'heure en cours suit le même calcul.
+    assert abs(_nombre(str(p["serie_heures"]).split(";")[14]) - (
+        sum(r["change"] for r in lignes[-7:]) + attendu)) < 0.001
+
+
+@pytest.mark.parametrize("actuel, attendu", RECULS)
+@pytest.mark.parametrize("cle, compteur", [("achat", "sensor.achat"), ("vente", "sensor.vente"), ("conso", "sensor.conso")])
+def test_bilan_compteur_qui_recule_d_un_rien(cle, compteur, actuel, attendu):
+    """Achat, vente et maison : le même calcul, écrit à part dans `bilan5`."""
+    lignes = [dict(r) for r in _lignes_5min()]
+    lignes[-1]["state"] = 12345.6
+    champ = {"achat": "compteur_achat", "vente": "compteur_vente", "conso": "consommation"}[cle]
+    etats = _maison(**{compteur: EtatHA(compteur, actuel, unit_of_measurement="kWh")})
+    p = Passe(dict(CAPTEURS, **{champ: compteur}), etats, cinq=_reponse(_lignes_5min()),
+              cinq_r=_reponse(lignes, compteur))
+    lu = p["bilan5"][cle]
+    assert abs(lu["p"] - attendu) < 1e-6
+    assert abs(lu["j"] - sum(r["change"] for r in lignes) - attendu) < 1e-6
+    assert abs(lu["h"][14] - sum(r["change"] for r in lignes[-7:]) - attendu) < 1e-6
+
+
 def test_trente_jours():
     lignes = _lignes_5min()
     aujourd_hui = MAINTENANT.replace(hour=0, minute=0, second=0, microsecond=0)
