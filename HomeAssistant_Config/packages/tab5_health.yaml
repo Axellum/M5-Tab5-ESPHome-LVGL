@@ -660,8 +660,8 @@ template:
   # LE SEUIL (docs/performance.md) : 262 Ko libres sur le Tab5 (3.8.0-rc.1, au plus bas
   # 217 Ko ; 249 à 290 Ko sur 7 jours), 203 Ko sur la Waveshare 7B (au plus bas 194 Ko).
   # Depuis, la RAM statique du Tab5 a pris 70 à 80 Ko : environ 180 Ko libres attendus en
-  # 3.13, CALCULÉS et non mesurés. 100 Ko reste loin dessous, un jeu ouvert compris
-  # (≈ 47 Ko), et au-dessus des ≈ 64 Ko que peut demander la réception d'une mise à jour.
+  # 3.13, CALCULÉS et non mesurés. 100 Ko reste loin dessous, même avec le plus gros
+  # tampon de jeu connu (dames, 42 Ko ; un jeu ouvert n'a pas été mesuré), et au-dessus des ≈ 64 Ko que peut demander la réception d'une mise à jour.
   # À revoir si une version change nettement la mémoire au repos.
   # Ne voit ni la PSRAM ni l'émiettement : la tablette ne les envoie pas.
   # ==========================================================================
