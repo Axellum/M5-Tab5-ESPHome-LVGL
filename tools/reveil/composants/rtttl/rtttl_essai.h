@@ -13,48 +13,48 @@
 namespace esphome::rtttl_essai {
 
 class Melodie : public Component {
- public:
-  void set_gain(float gain) { this->gain_ = gain; }
-  // Comme rtttl.cpp : un play() pendant qu'une mélodie joue est ignoré, une partition
-  // sans « : » ne donne aucune note.
-  void play(const std::string &partition) {
-    if (this->joue_) {
-      ESP_LOGI("essai", "MELODIE ignoree");
-      return;
+public:
+    void set_gain(float gain) { this->gain_ = gain; }
+    // Comme rtttl.cpp : un play() pendant qu'une mélodie joue est ignoré, une partition
+    // « nom:réglages:notes » sans une seule note ne donne aucun son.
+    void play(const std::string& partition) {
+        if (this->joue_) {
+            ESP_LOGI("essai", "MELODIE ignoree");
+            return;
+        }
+        const size_t notes = partition.find(':', partition.find(':') + 1);
+        if (notes == std::string::npos || partition.find_first_of("abcdefg", notes) == std::string::npos) {
+            ESP_LOGI("essai", "MELODIE illisible");
+            return;
+        }
+        this->joue_ = true;
+        this->debut_ = millis();
+        ESP_LOGI("essai", "MELODIE gain=%.3f", this->gain_);
     }
-    if (partition.find(':') == std::string::npos) {
-      ESP_LOGI("essai", "MELODIE illisible");
-      return;
+    void stop() { this->joue_ = false; }
+    bool is_playing() const { return this->joue_; }
+    void loop() override {
+        if (this->joue_ && millis() - this->debut_ >= DUREE_MS)
+            this->joue_ = false;
     }
-    this->joue_ = true;
-    this->debut_ = millis();
-    this->passages_++;
-    ESP_LOGI("essai", "MELODIE gain=%.3f", this->gain_);
-  }
-  void stop() { this->joue_ = false; }
-  bool is_playing() const { return this->joue_; }
-  int passages() const { return this->passages_; }
-  void loop() override {
-    if (this->joue_ && millis() - this->debut_ >= DUREE_MS)
-      this->joue_ = false;
-  }
 
- protected:
-  static constexpr uint32_t DUREE_MS = 2000;
-  float gain_{0};
-  bool joue_{false};
-  uint32_t debut_{0};
-  int passages_{0};
+protected:
+    static constexpr uint32_t DUREE_MS = 2000;
+    float gain_{0};
+    bool joue_{false};
+    uint32_t debut_{0};
 };
 
-template<typename... Ts> class ArretAction : public Action<Ts...>, public Parented<Melodie> {
- public:
-  void play(const Ts &...x) override { this->parent_->stop(); }
+template <typename... Ts>
+class ArretAction : public Action<Ts...>, public Parented<Melodie> {
+public:
+    void play(const Ts&... x) override { this->parent_->stop(); }
 };
 
-template<typename... Ts> class JoueCondition : public Condition<Ts...>, public Parented<Melodie> {
- public:
-  bool check(const Ts &...x) override { return this->parent_->is_playing(); }
+template <typename... Ts>
+class JoueCondition : public Condition<Ts...>, public Parented<Melodie> {
+public:
+    bool check(const Ts&... x) override { return this->parent_->is_playing(); }
 };
 
 }  // namespace esphome::rtttl_essai

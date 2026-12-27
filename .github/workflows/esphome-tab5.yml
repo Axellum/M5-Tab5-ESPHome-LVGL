@@ -31,8 +31,8 @@ name: ESPHome Tab5 Compilation
 #     LCD-7B (`tab5_carte: waveshare-7b`, ADR-0061), prise en charge : sur la carte de l'auteur
 #     du 14/10 au 07/11/2026, publiée avec les releases (publication.yml). Mêmes déclencheurs
 #     que `build` ; check NON requis.
-#   - reveil : le réveil sonne-t-il ? Le vrai firmware, compilé en tablette virtuelle, son
-#     horloge avancée : sonner à l'heure sans Home Assistant, répéter, arrêter, minuit,
+#   - reveil : le réveil sonne-t-il ? Ses vrais scripts dans la tablette virtuelle, horloge
+#     avancée : sonner à l'heure sans Home Assistant, répéter, arrêter, minuit,
 #     redémarrage (tools/reveil/essai_reveil.py, 27/12/2026). Lancé quand le firmware, la tablette
 #     virtuelle ou l'essai changent ; check NON requis. ~5 min.
 #

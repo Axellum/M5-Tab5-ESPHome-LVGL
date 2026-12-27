@@ -17,19 +17,21 @@ external_components:
       path: tools/reveil/composants
 
 # Ce que l'essai lit, sans passer par l'API : le réveil doit sonner sans Home Assistant.
-# Une ligne à chaque changement ; `heure` est celle de la tablette.
+# Une ligne à chaque changement, et une par seconde : une tablette figée se tait aussi, c'est
+# son heure qui avance qui prouve qu'elle est muette. `heure` est celle de la tablette.
 interval:
   - interval: 100ms
     then:
       - lambda: |-
-          static char avant[96] = "";
-          char etat[96];
-          snprintf(etat, sizeof etat, "melodie=%d fenetre=%d ecran=%d volume=%.2f",
-                   id(alarm_rtttl)->is_playing(), !lv_obj_is_hidden(id(alarm_ring_layer)),
-                   id(backlight)->remote_values.is_on(), id(speaker_player)->volume);
+          static char avant[128] = "";
+          char etat[128];
+          snprintf(etat, sizeof etat, "ETAT heure=%lld melodie=%d fenetre=%d ecran=%d volume=%.2f",
+                   (long long) id(sntp_time)->now().timestamp, id(alarm_rtttl)->is_playing(),
+                   !lv_obj_is_hidden(id(alarm_ring_layer)), id(backlight)->remote_values.is_on(),
+                   id(speaker_player)->volume);
           if (strcmp(etat, avant) == 0) return;
           strcpy(avant, etat);
-          ESP_LOGI("essai", "ETAT heure=%lld %s", (long long) id(sntp_time)->now().timestamp, etat);
+          ESP_LOGI("essai", "%s", etat);
 
 api:
   services:

@@ -3,17 +3,22 @@
 
 Le moteur du réveil est testé seul (tools/test_alarm_clock.cpp) et les scripts YAML sont relus
 par tests/test_reveil_fiable.py ; rien ne vérifiait qu'ils sont branchés : l'appel de la
-sonnerie supprimé, tout restait vert (analyse du 27/12/2026). Ici, le vrai firmware tourne
-(tools/reveil/tablette.yaml, plateforme `host`), on avance son horloge, on touche l'écran, on
-le tue, et on regarde s'il sonne : mélodie lancée, fenêtre affichée, écran allumé.
+sonnerie supprimé, tout restait vert (analyse du 27/12/2026). Ici, les vrais scripts
+et le vrai moteur tournent (tools/reveil/tablette.yaml, plateforme `host`), on avance l'horloge,
+on touche l'écran, on coupe le courant, et on regarde si ça sonne : mélodie lancée puis
+recommencée, fenêtre affichée, écran allumé.
 
 - L'horloge est celle de libfaketime (paquet `faketime`), relue dans un fichier : elle saute à
   quelques secondes du moment voulu, puis avance normalement. Jamais en arrière : un réveil
   sauté parce que l'horloge recule est un autre sujet.
 - La tablette parle par son journal (lignes ETAT et MELODIE) : elle est donc aussi observée
-  sans Home Assistant.
-- Un redémarrage est un SIGKILL : seul ce que le firmware a écrit de lui-même survit.
+  sans Home Assistant. Un silence compte quand son heure à elle a dépassé l'heure visée.
+- Un redémarrage est un SIGKILL. Les RÉGLAGES sont enregistrés avant, par l'essai (le firmware
+  le fait chaque minute) ; la sonnerie, la répétition et l'arrêt, par le firmware seul.
 - Chaque scénario a sa tablette neuve et son réseau (`unshare`, l'API écoute toujours sur 6053).
+
+Ce qu'il ne voit pas : le haut-parleur, son volume et sa sourdine, le bus I2S partagé avec le
+micro, une adresse de sonnerie qui joue vraiment, le démarrage propre à tab5-ha-hmi.yaml.
 
 DEFAUTS_CONNUS : un défaut du firmware que l'essai montre et qui attend sa correction. Il est
 affiché sans faire échouer ; corrigé, il fait échouer jusqu'à ce qu'on le retire de la liste.
@@ -54,12 +59,22 @@ REPETER = (840, 540)
 
 # Une sonnerie part à la seconde près : un passage de l'interval de 1 s, un de la sonde.
 TOLERANCE_S = 3
+# Un scénario prend 20 à 90 s.
+DUREE_MAX_S = 240
 
 LIGNE = re.compile(r"\[essai:\d+\]: (ETAT|MELODIE) ([^\x1b\r\n]*)")
 
 
 class Echec(Exception):
     """Le réveil n'a pas fait ce qu'il devait."""
+
+
+class ASonne(Echec):
+    """Elle a sonné pendant un silence attendu."""
+
+    def __init__(self, quoi: str, quand: datetime):
+        super().__init__(f"{quoi} : elle a sonné à {quand:%H:%M:%S}")
+        self.quand = quand
 
 
 class DefautConnu(Exception):
@@ -108,7 +123,9 @@ class Tablette:
         if quand < self.maintenant():
             raise RuntimeError(f"l'essai ferait reculer l'horloge à {quand:%d/%m %H:%M:%S}")
         self._poser(quand)
-        await asyncio.sleep(1.2)  # libfaketime relit le fichier une fois par seconde
+        # libfaketime relit le fichier une fois par seconde.
+        if self.processus.poll() is None:
+            await self.attendre(lambda: self.heure >= quand - timedelta(seconds=1), 10, "l'horloge ne suit pas")
 
     # ─── Marche, arrêt ──────────────────────────────────────────────────────
     async def demarrer(self) -> None:
@@ -147,6 +164,7 @@ class Tablette:
         self.services = {s.name: s for s in services}
         self.client.subscribe_states(lambda e: self.binaires.__setitem__(e.key, getattr(e, "state", None)))
         self.client.subscribe_service_calls(lambda a: self.evenements.append(a.service))
+        await asyncio.sleep(0.3)
 
     async def deconnecter(self, vivante: bool = True) -> None:
         if self.client is not None:
@@ -205,6 +223,11 @@ class Tablette:
                 self.melodies.append(float(champs["gain"]))
 
     @property
+    def heure(self) -> datetime:
+        """L'heure de la tablette, à sa dernière ligne de journal."""
+        return datetime.fromtimestamp(int(self.etat["heure"]), PARIS)
+
+    @property
     def sonne(self) -> bool:
         return self.etat.get("fenetre") == "1"
 
@@ -221,44 +244,52 @@ class Tablette:
             await asyncio.sleep(0.05)
 
     async def reste_muette(self, jusqu_a: datetime, quoi: str) -> None:
-        """Ni mélodie ni fenêtre de sonnerie jusqu'à cette heure."""
+        """Ni mélodie ni fenêtre de sonnerie jusqu'à cette heure, lue sur la tablette."""
         avant = len(self.melodies)
-        self.lire()
-        while self.maintenant() < jusqu_a:
+
+        def passee() -> bool:
             if self.sonne or len(self.melodies) > avant:
-                raise Echec(f"{quoi} : elle a sonné à {self.maintenant():%H:%M:%S}")
-            await asyncio.sleep(0.05)
-            self.lire()
-        if self.processus.poll() is not None:
-            raise Echec("la tablette s'est arrêtée")
+                raise ASonne(quoi, self.heure)
+            return self.heure >= jusqu_a
+
+        delai = (jusqu_a - self.maintenant()).total_seconds() + 10
+        await self.attendre(passee, delai, f"{quoi} : la tablette est figée")
 
     async def sonne_a(self, cible: datetime, quoi: str) -> None:
         """Muette jusqu'à `cible`, puis tout ce qui fait un réveil, à l'heure."""
+        self.lire()
+        avant = len(self.melodies)
         await self.avancer(max(self.maintenant(), cible - timedelta(seconds=6)))
         await self.reste_muette(cible - timedelta(seconds=1), f"{quoi}, en avance")
-        await self.sonne_maintenant(quoi, cible)
+        await self.sonne_maintenant(quoi, avant, cible)
 
-    async def sonne_maintenant(self, quoi: str, cible: datetime | None = None) -> None:
+    async def sonne_maintenant(self, quoi: str, avant: int, cible: datetime | None = None) -> None:
+        """`avant` : le nombre de mélodies déjà entendues avant cette sonnerie."""
         attente = 10.0 if cible is None else (cible - self.maintenant()).total_seconds() + TOLERANCE_S
         await self.attendre(lambda: self.sonne, attente, f"{quoi} : pas de fenêtre de sonnerie")
-        avant = len(self.melodies)
-        await self.attendre(lambda: self.etat["melodie"] == "1", 3, f"{quoi} : la fenêtre s'affiche sans mélodie")
+        if cible is not None and self.heure < cible:
+            raise ASonne(f"{quoi}, en avance", self.heure)
+        await self.attendre(lambda: len(self.melodies) > avant, 3, f"{quoi} : la fenêtre s'affiche sans mélodie")
         if self.etat["ecran"] != "1":
             raise Echec(f"{quoi} : l'écran reste éteint")
         if self.melodies[-1] <= 0.05:
             raise Echec(f"{quoi} : mélodie inaudible (volume {self.melodies[-1]})")
         # La mélodie dure 2 s, le silence 3 s : une seule ne réveille personne.
-        await self.attendre(lambda: len(self.melodies) >= max(avant, 1) + 1, 9, f"{quoi} : la mélodie ne recommence pas")
+        await self.attendre(lambda: len(self.melodies) >= avant + 2, 9, f"{quoi} : la mélodie ne recommence pas")
+        if not self.sonne:
+            raise Echec(f"{quoi} : la fenêtre se ferme toute seule")
 
     async def se_tait(self, quoi: str) -> datetime:
         """La sonnerie s'arrête, tout de suite et pour de bon. Rend l'heure de l'arrêt."""
         await self.attendre(lambda: not self.sonne and self.etat["melodie"] == "0", 2, f"{quoi} : elle sonne encore")
-        arret = datetime.fromtimestamp(int(self.etat["heure"]), PARIS)
+        arret = self.heure
         await self.reste_muette(self.maintenant() + timedelta(seconds=6), quoi)
         return arret
 
     async def evenement(self, nom: str) -> None:
+        """Home Assistant l'a reçu ; chaque événement ne sert qu'une fois."""
         await self.attendre(lambda: nom in self.evenements, 3, f"Home Assistant n'a pas reçu {nom}")
+        self.evenements.remove(nom)
 
 
 # ─── Scénarios ──────────────────────────────────────────────────────────────
@@ -354,13 +385,41 @@ async def redemarrer_pendant(t: Tablette) -> None:
     await t.couper()
     await t.avancer(t.prochain("07:05"))
     await t.demarrer()
-    await t.sonne_maintenant("sonnerie coupée par un redémarrage")
+    await t.sonne_maintenant("sonnerie coupée par un redémarrage", 0)
     await t.connecter()
     await t.toucher(ARRETER)
     await t.se_tait("« Arrêter »")
     await t.couper()
     await t.demarrer()
     await t.reste_muette(t.maintenant() + timedelta(seconds=8), "arrêtée, puis redémarrée")
+
+
+async def redemarrer_arrete(t: Tablette) -> None:
+    """Arrêtée à 07:00, coupée, rallumée à 07:01 : elle ne resonne pas, et sonne le lendemain."""
+    await t.connecter()
+    await t.armer()
+    await t.appeler("rendu_enregistrer")
+    await t.sonne_a(t.prochain("07:00"), "réveil de 07:00")
+    await t.toucher(ARRETER)
+    await t.se_tait("« Arrêter »")
+    await t.couper()
+    await t.avancer(t.prochain("07:01"))
+    await t.demarrer()
+    await t.reste_muette(t.maintenant() + timedelta(seconds=8), "arrêtée, puis rallumée dans les 2 min")
+    await t.sonne_a(t.prochain("07:00"), "réveil du lendemain")
+
+
+async def coupure_a_l_heure(t: Tablette) -> None:
+    """Sans courant de 06:59 à 07:01 : elle sonne en revenant."""
+    await t.connecter()
+    await t.armer()
+    await t.appeler("rendu_enregistrer")
+    await asyncio.sleep(0.5)
+    await t.avancer(t.prochain("06:59"))
+    await t.couper()
+    await t.avancer(t.prochain("07:01"))
+    await t.demarrer()
+    await t.sonne_maintenant("réveil manqué d'une minute", 0)
 
 
 async def redemarrer_repetition(t: Tablette) -> None:
@@ -403,7 +462,7 @@ async def tester(t: Tablette) -> None:
     await t.connecter()
     await t.armer()
     t.bouton("Réveil : tester")
-    await t.sonne_maintenant("« Tester »")
+    await t.sonne_maintenant("« Tester »", 0)
     await t.toucher(ARRETER)
     await t.se_tait("« Arrêter » un test")
     await t.sonne_a(t.prochain("07:00"), "réveil après un test")
@@ -455,7 +514,10 @@ async def arreter_une_repetition(t: Tablette) -> None:
     await t.avancer(arret + timedelta(minutes=9, seconds=-3))
     try:
         await t.reste_muette(arret + timedelta(minutes=9, seconds=5), "répétition annulée")
-    except Echec as e:
+    except ASonne as e:
+        # Le défaut connu, c'est la répétition à son heure ; toute autre sonnerie est une panne.
+        if abs(e.quand - arret - timedelta(minutes=9)) > timedelta(seconds=TOLERANCE_S):
+            raise
         raise DefautConnu(str(e)) from e
 
 
@@ -467,6 +529,8 @@ SCENARIOS = {
     "repeter-a-minuit": (repeter_a_minuit, f"{MARDI} 23:50:00"),
     "redemarrer-avant": (redemarrer_avant, f"{MARDI} 06:30:00"),
     "redemarrer-pendant": (redemarrer_pendant, f"{MARDI} 06:55:00"),
+    "redemarrer-arrete": (redemarrer_arrete, f"{MARDI} 06:55:00"),
+    "coupure-a-l-heure": (coupure_a_l_heure, f"{MARDI} 06:55:00"),
     "redemarrer-repetition": (redemarrer_repetition, f"{MARDI} 06:55:00"),
     "eteint": (eteint, f"{MARDI} 06:55:00"),
     "tester": (tester, f"{MARDI} 06:55:00"),
@@ -495,8 +559,9 @@ async def jouer(nom: str, programme: Path, dossier: Path) -> int:
     t = Tablette(programme, dossier, depart)
     connu = DEFAUTS_CONNUS.get(nom)
     try:
-        await t.demarrer()
-        await scenario(t)
+        async with asyncio.timeout(DUREE_MAX_S):
+            await t.demarrer()
+            await scenario(t)
     except DefautConnu as e:
         if connu:
             print(f"CONNU  {nom} : {connu}. {e}")
@@ -505,6 +570,9 @@ async def jouer(nom: str, programme: Path, dossier: Path) -> int:
         return 1
     except Echec as e:
         print(f"ÉCHEC  {nom} : {e}")
+        return 1
+    except TimeoutError:
+        print(f"ÉCHEC  {nom} : pas fini en {DUREE_MAX_S} s")
         return 1
     finally:
         await t.fermer()
@@ -516,15 +584,16 @@ async def jouer(nom: str, programme: Path, dossier: Path) -> int:
 
 
 def isoler(nom: str, programme: Path, dossier: Path) -> tuple[int, str]:
-    """Rejoue ce script pour un seul scénario, dans un réseau à lui, sous l'utilisateur et
-    l'environnement actuels (que sudo efface)."""
-    moi = [f"{k}={v}" for k, v in os.environ.items()]
+    """Rejoue ce script pour un seul scénario, dans un réseau à lui, sous l'utilisateur actuel.
+    De l'environnement, que sudo efface, seulement ce qui sert à lancer Python : le reste (des
+    clés, sur un poste personnel) se lirait dans la liste des processus."""
+    moi = [f"{k}={os.environ[k]}" for k in ("PATH", "HOME", "LANG", "LD_LIBRARY_PATH") if k in os.environ]
     prefixe = [] if os.getuid() == 0 else ["sudo"]
     droits = [] if os.getuid() == 0 else ["setpriv", f"--reuid={os.getuid()}", f"--regid={os.getgid()}", "--init-groups"]
     r = subprocess.run([*prefixe, "unshare", "--net", "sh", "-c", 'ip link set lo up && exec "$@"', "sh", *droits,
                         "env", "-i", *moi, sys.executable, str(Path(__file__).resolve()), "--programme", str(programme),
                         "--resultats", str(dossier), "--ici", nom],
-                       capture_output=True, text=True, timeout=300)
+                       capture_output=True, text=True)
     return r.returncode, r.stdout + (r.stderr if r.returncode else "")
 
 
@@ -551,12 +620,14 @@ def main() -> int:
     for nom in noms:
         shutil.rmtree(resultats / nom, ignore_errors=True)
         (resultats / nom).mkdir(parents=True)
-    echecs = 0
+    echecs = connus = 0
     with ThreadPoolExecutor(args.ensemble) as pool:
         for code, sortie in pool.map(lambda n: isoler(n, programme, resultats / n), noms):
             print(sortie.strip(), flush=True)
             echecs += code != 0
-    print(f"{len(noms) - echecs} scénario(s) sur {len(noms)}. Journaux : {resultats}")
+            connus += sortie.startswith("CONNU")
+    print(f"{len(noms) - echecs - connus} scénario(s) réussi(s) sur {len(noms)}, {connus} défaut(s) connu(s), "
+          f"{echecs} échec(s). Journaux : {resultats}")
     return 1 if echecs else 0
 
 
