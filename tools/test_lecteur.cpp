@@ -245,6 +245,14 @@ static void test_appuis_sans_home_assistant() {
     expect(vue() == avant, "sans HA : boutons, volume et pastille inchangés");
     expect(w_position.valeur == position && w_ecoule.texte == ecoule, "sans HA : la barre revient à sa place");
 
+    // Durée connue, position inconnue : la barre revient au début.
+    lecteur_recu("Salon|speaker", "0|Salon|speaker|paused|A|Artiste|Album|App||254|45|0|0|off|lsvmpnaro|");
+    w_position.valeur = 900;
+    lecteur_curseur(LECTEUR_CURSEUR_POSITION, false);
+    lecteur_curseur(LECTEUR_CURSEUR_POSITION, true);
+    expect(w_position.valeur == 0, "sans HA, position inconnue : la barre revient au début");
+    pousser("A", "");
+
     // Avec Home Assistant : l'effet attendu se voit tout de suite, comme avant.
     g_test_ha_injoignable = false;
     tout_toucher();

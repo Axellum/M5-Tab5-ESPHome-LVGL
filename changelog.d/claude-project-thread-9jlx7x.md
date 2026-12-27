@@ -7,4 +7,5 @@
   musique.
 - **Musique : sans Home Assistant, un appui ne change plus rien à l'écran** : lecture, volume,
   muet, lecteur choisi, pièces et groupes montraient l'effet d'une commande qui n'était jamais
-  partie, jusqu'à la reconnexion.
+  partie, jusqu'à la reconnexion. Si Home Assistant disparaît d'un coup (panne de courant,
+  réseau), la tablette ne le sait qu'au bout de 2 à 3 minutes ; d'ici là, rien ne change.

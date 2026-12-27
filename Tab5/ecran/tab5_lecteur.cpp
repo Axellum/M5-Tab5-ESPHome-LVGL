@@ -737,7 +737,9 @@ void lecteur_curseur(int curseur, bool relache) {
         char v[16];
         std::snprintf(v, sizeof(v), "%.0f", p);
         if (!envoyer("position", v)) {
-            peindre_position();  // la barre revient à la position connue
+            // La barre revient à la position connue, au début si HA n'en donne pas.
+            lv_slider_set_value(u.position, 0, LV_ANIM_OFF);
+            peindre_position();
             return;
         }
         s_e.lu.position = p;
