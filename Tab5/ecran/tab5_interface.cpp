@@ -415,12 +415,15 @@ uint32_t couleur_niveau(int32_t niveau) {
 }
 
 // Sur une bande : du fond de page ou du texte du thème, celui qui s'y lit le mieux.
+// Hors ligne : la luminance (trois puissances) n'est écrite qu'une fois en flash.
+__attribute__((noinline)) float luminance(uint32_t couleur) { return fetes_luminance_srgb(couleur) + 0.05f; }
 uint32_t encre_sur(uint32_t fond) {
-    auto contraste = [](uint32_t a, uint32_t b) {
-        const float la = fetes_luminance_srgb(a), lb = fetes_luminance_srgb(b);
-        return (std::max(la, lb) + 0.05f) / (std::min(la, lb) + 0.05f);
+    const float f = luminance(fond);
+    auto contraste = [f](uint32_t c) {
+        const float l = luminance(c);
+        return l > f ? l / f : f / l;
     };
-    return contraste(UIColor.BG, fond) >= contraste(UIColor.TEXT_PRIMARY, fond) ? UIColor.BG : UIColor.TEXT_PRIMARY;
+    return contraste(UIColor.BG) >= contraste(UIColor.TEXT_PRIMARY) ? UIColor.BG : UIColor.TEXT_PRIMARY;
 }
 
 void cacher(const BandeUI& b) {
