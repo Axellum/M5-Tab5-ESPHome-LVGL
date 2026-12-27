@@ -249,15 +249,20 @@ int32_t utile(bool largeur) {
            lv_obj_get_style_pad_bottom(z, LV_PART_MAIN);
 }
 
+// Étalée sur la grande carte de l'interface « Alertes » (ADR-0090), la courbe prend les
+// couleurs de cette carte, sombre dans certains thèmes clairs.
+const Palette& palette_courbe() { return interface_grande() ? UIBandeau : UIColor; }
+
 // Couleurs fixes de ce qui est créé ici (le reste suit les valeurs à chaque peinture).
 void couleurs() {
-    ui_style_couleur(s_g.base, LV_STYLE_BG_COLOR, UIColor.GLASS_RIM);
-    for (lv_obj_t* o : s_g.heure) ui_text_color(o, UIColor.TEXT_SOFT);
-    ui_text_color(s_g.pluie, UIColor.RAIN_VALUE);
-    ui_text_color(s_g.vide, UIColor.TEXT_DIM);
+    const Palette& c = palette_courbe();
+    ui_style_couleur(s_g.base, LV_STYLE_BG_COLOR, c.GLASS_RIM);
+    for (lv_obj_t* o : s_g.heure) ui_text_color(o, c.TEXT_SOFT);
+    ui_text_color(s_g.pluie, c.RAIN_VALUE);
+    ui_text_color(s_g.vide, c.TEXT_DIM);
     for (lv_obj_t* o : s_g.point) {
         ui_style_num(o, LV_STYLE_BORDER_WIDTH, kAnneau);
-        ui_style_couleur(o, LV_STYLE_BORDER_COLOR, UIColor.BG);
+        ui_style_couleur(o, LV_STYLE_BORDER_COLOR, c.BG);
         ui_style_num(o, LV_STYLE_BORDER_OPA, LV_OPA_COVER);
     }
 }
@@ -458,7 +463,7 @@ bool place_libre(const Boite& encre, const Obstacles& ob) {
 // pour le plus froid, puis en diagonale, sur les côtés, de l'autre côté. Aucune libre :
 // la première qui tient dans le cadre. Renvoie la boîte d'encre de la valeur.
 Boite repere(int i, float t, int32_t cx, int32_t cy, bool dessous, const Obstacles& ob) {
-    const uint32_t c = get_temperature_color(t);
+    const uint32_t c = get_temperature_color(t, palette_courbe());
     ui_style_couleur(s_g.point[i], LV_STYLE_BG_COLOR, c);
     ui_poser(s_g.point[i], cx - kPoint / 2, cy - kPoint / 2, kPoint, kPoint);
     char buf[16];
@@ -567,14 +572,14 @@ void peindre() {
         int32_t lb = static_cast<int32_t>(pas * 0.55f);
         if (lb < 6) lb = 6;
         const int32_t bx = static_cast<int32_t>(lroundf(xs[k])) - lb / 2;
-        ui_style_couleur(s_g.barre[k], LV_STYLE_BG_COLOR, couleur_pluie_mm(d.pluvio));
+        ui_style_couleur(s_g.barre[k], LV_STYLE_BG_COLOR, couleur_pluie_mm(d.pluvio, palette_courbe()));
         ui_poser(s_g.barre[k], bx, base - hb, lb, hb);
         ob.barre[ob.nb_barres++] = Boite{bx - 2, base - hb - 2, bx + lb + 2, base};
     }
     for (int k = n; k < kHeuresMax; k++) ui_hidden(s_g.barre[k], true);
     ui_poser(s_g.base, kMarge, base, w - 2 * kMarge, 1);
     // Courbe et remplissage : couleur de la température moyenne des heures montrées.
-    const uint32_t couleur = get_temperature_color(moyenne);
+    const uint32_t couleur = get_temperature_color(moyenne, palette_courbe());
     const int np = ui_courbe_lisse(xs, ys, n, kLisse, s_pts);
     ob.np = np;
     ui_hidden(s_g.courbe, np < 2);
@@ -648,6 +653,7 @@ void zone_gauche_appliquer() {
 void zone_gauche_redimensionnee() {
     if (!interface_grande() && s_aire_octets < kAireOctets) aire_rendre();  // trop petit pour la zone
     if (s_g.courbe == nullptr) return;  // jamais montré : construire() lira la bonne taille
+    couleurs();
     s_g.sale = true;
 }
 

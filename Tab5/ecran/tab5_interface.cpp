@@ -451,10 +451,10 @@ void majuscule(char* t) {
     else if (a == 0xC3 && b >= 0xA0 && b <= 0xBE && b != 0xB7) t[1] = static_cast<char>(b - 0x20);
 }
 
-void peindre_bande(int i, const Bande& v, int32_t h, int32_t bord, int32_t rayon) {
+void peindre_bande(int i, const Bande& v, int32_t h, lv_point_t bord, int32_t rayon) {
     const InterfaceUI& u = g_interface_ui;
     const BandeUI& b = s_e->bande[i];
-    const int32_t y = i * h - bord, cy = y + h / 2, x = -bord;
+    const int32_t y = i * h - bord.y, cy = y + h / 2, x = -bord.x;
     const uint32_t fond = couleur_niveau(v.niveau), encre = encre_sur(fond);
     // En haut, les coins de la carte ; le bas toujours droit (pas de rayon par coin en LVGL 9 :
     // un rectangle droit couvre la moitié basse).
@@ -514,10 +514,10 @@ void peindre_bande(int i, const Bande& v, int32_t h, int32_t bord, int32_t rayon
     poser_borne(b.texte, x + kTexteX, cy - hauteur / 2, place, hauteur);
 }
 
-void peindre_ligne(const LigneUI& l, const Ligne& v, int32_t cy, int32_t h, int32_t bord) {
+void peindre_ligne(const LigneUI& l, const Ligne& v, int32_t cy, int32_t h, int32_t x0) {
     const InterfaceUI& u = g_interface_ui;
-    ecrire_icone(l.icone, v.glyphe, v.police_icone, v.couleur_icone, kIconeX - bord, cy);
-    const int32_t x = kTexteX - bord, place = kL - kBord - kTexteX;
+    ecrire_icone(l.icone, v.glyphe, v.police_icone, v.couleur_icone, x0 + kIconeX, cy);
+    const int32_t x = x0 + kTexteX, place = kL - kBord - kTexteX;
     const lv_font_t* f = v.police != nullptr ? v.police : police(u.style_titre);
     int32_t droite = v.droite[0] != '\0' ? taille(v.droite, f).x : 0;
     const int32_t ecart = droite > 0 ? acc_x(16) : 0;
@@ -553,12 +553,12 @@ void peindre_ligne(const LigneUI& l, const Ligne& v, int32_t cy, int32_t h, int3
     ui_poser(l.droite, x + place - droite, y, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
 }
 
-void peindre_trait(lv_obj_t* t, bool montre, int32_t y, int32_t bord, uint32_t couleur, lv_opa_t opa) {
+void peindre_trait(lv_obj_t* t, bool montre, int32_t y, int32_t x0, uint32_t couleur, lv_opa_t opa) {
     ui_hidden(t, !montre);
     if (!montre) return;
     ui_style_couleur(t, LV_STYLE_BG_COLOR, couleur);
     ui_style_num(t, LV_STYLE_BG_OPA, opa);
-    ui_poser(t, kBord - bord, y - 1, kL - 2 * kBord, 2);
+    ui_poser(t, x0 + kBord, y - 1, kL - 2 * kBord, 2);
 }
 
 void peindre(bool tour) {
@@ -591,7 +591,8 @@ void peindre(bool tour) {
     if (e == s_e->empreinte) return;
     s_e->empreinte = e;
     lv_obj_t* const p = g_interface_ui.panneau;
-    const int32_t bord = lv_obj_get_style_border_width(p, LV_PART_MAIN);
+    // Où commence l'intérieur de la carte : un thème peut n'avoir de bordure qu'en bas (Capsule).
+    const lv_point_t bord{lv_obj_get_style_space_left(p, LV_PART_MAIN), lv_obj_get_style_space_top(p, LV_PART_MAIN)};
     const int32_t rayon = lv_obj_get_style_radius(p, LV_PART_MAIN);
     const int32_t h = v.nb == 1 ? kBande1 : kBande2;
     const int32_t bas = v.nb > 0 ? v.nb * h : kCourbeH;
@@ -602,17 +603,17 @@ void peindre(bool tour) {
     }
     const int32_t part = v.nl > 0 ? (kH - bas) / v.nl : 0;
     for (int i = 0; i < kLignes; i++) {
-        if (i < v.nl) peindre_ligne(s_e->ligne[i], v.ligne[i], bas + part * i + part / 2 - bord, part, bord);
+        if (i < v.nl) peindre_ligne(s_e->ligne[i], v.ligne[i], bas + part * i + part / 2 - bord.y, part, -bord.x);
         else cacher(s_e->ligne[i]);
     }
     // Un trait entre deux bandes de la même couleur, ou sous la courbe ; un entre deux lignes.
     if (v.nb == kBandes) {
-        peindre_trait(s_e->trait[0], v.bande[0].niveau == v.bande[1].niveau, h - bord, bord,
+        peindre_trait(s_e->trait[0], v.bande[0].niveau == v.bande[1].niveau, h - bord.y, -bord.x,
                       encre_sur(couleur_niveau(v.bande[0].niveau)), LV_OPA_30);
     } else {
-        peindre_trait(s_e->trait[0], v.nb == 0 && v.nl > 0, bas - bord, bord, UIBandeau.TEXT_DIM, LV_OPA_40);
+        peindre_trait(s_e->trait[0], v.nb == 0 && v.nl > 0, bas - bord.y, -bord.x, UIBandeau.TEXT_DIM, LV_OPA_40);
     }
-    peindre_trait(s_e->trait[1], v.nl == kLignes, bas + part - bord, bord, UIBandeau.TEXT_DIM, LV_OPA_40);
+    peindre_trait(s_e->trait[1], v.nl == kLignes, bas + part - bord.y, -bord.x, UIBandeau.TEXT_DIM, LV_OPA_40);
     zone_gauche_appliquer();  // la courbe : seulement sans alerte
 }
 
@@ -682,10 +683,6 @@ void theme() {
     lv_obj_remove_local_style_prop(u.panneau, LV_STYLE_RADIUS, LV_PART_MAIN);
     if (lv_obj_get_style_radius(u.panneau, LV_PART_MAIN) > kRayonMax) lv_obj_set_style_radius(u.panneau, kRayonMax, LV_PART_MAIN);
     poser_police(u.lbl_nabu, police(u.style_titre));
-    // La courbe se dessine sur la carte elle-même, sauf quand le thème garde ses bandeaux
-    // sombres en clair (zones_sombres) : elle garde alors la sienne, lisible.
-    const lv_opa_t opa = UIBandeau.BG == UIColor.BG ? LV_OPA_TRANSP : LV_OPA_COVER;
-    ui_style_num(u.widget[IW_COURBE], LV_STYLE_BG_OPA, opa);
 }
 
 bool entrer() {
@@ -712,7 +709,7 @@ bool entrer() {
         changer_num(u.widget[IW_HORLOGE], p, LV_OPA_TRANSP);
         changer_num(u.widget[IW_COURBE], p, LV_OPA_TRANSP);
     }
-    changer_num(u.widget[IW_COURBE], LV_STYLE_BG_OPA, LV_OPA_TRANSP);
+    changer_num(u.widget[IW_COURBE], LV_STYLE_BG_OPA, LV_OPA_TRANSP);  // la courbe : sur la carte elle-même
 
     ui_hidden(u.centrale, true);
     ui_poser(u.panneau, kX, kY, kL, kH);

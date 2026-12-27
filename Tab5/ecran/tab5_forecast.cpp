@@ -139,24 +139,24 @@ uint32_t get_humidity_color(float x, const Palette& p) {
 
 // Ancrages : TEMP_GRAD_M12 → TEMP_GRAD_0_NEG (0 °C), puis TEMP_GRAD_0_POS → TEMP_GRAD_14
 // → TEMP_GRAD_24 → TEMP_GRAD_35, par paliers de 2 °C.
-uint32_t get_temperature_color(float t) {
-    if (std::isnan(t)) return UIColor.TEMP_NAN;
-    if (t <= -12) return UIColor.TEMP_GRAD_M12;
+uint32_t get_temperature_color(float t, const Palette& p) {
+    if (std::isnan(t)) return p.TEMP_NAN;
+    if (t <= -12) return p.TEMP_GRAD_M12;
     if (t <= 0) {
         float r = floor((t + 12) / 2.0) * 2.0 / 12.0;
-        return degrade(UIColor.TEMP_GRAD_M12, UIColor.TEMP_GRAD_0_NEG, r);
+        return degrade(p.TEMP_GRAD_M12, p.TEMP_GRAD_0_NEG, r);
     }
     if (t <= 14) {
         float r = floor(t / 2.0) * 2.0 / 14.0;
-        return degrade(UIColor.TEMP_GRAD_0_POS, UIColor.TEMP_GRAD_14, r);
+        return degrade(p.TEMP_GRAD_0_POS, p.TEMP_GRAD_14, r);
     }
     if (t <= 24) {
         float r = floor((t - 14) / 2.0) * 2.0 / 10.0;
-        return degrade(UIColor.TEMP_GRAD_14, UIColor.TEMP_GRAD_24, r);
+        return degrade(p.TEMP_GRAD_14, p.TEMP_GRAD_24, r);
     }
     float s = floor((t - 24) / 2.0) * 2.0;
     if (s > 11) s = 11;
-    return degrade(UIColor.TEMP_GRAD_24, UIColor.TEMP_GRAD_35, s / 11.0);
+    return degrade(p.TEMP_GRAD_24, p.TEMP_GRAD_35, s / 11.0);
 }
 
 // =============================================================================

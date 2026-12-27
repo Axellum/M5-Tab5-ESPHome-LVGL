@@ -153,7 +153,7 @@ void animate_alert_enter(lv_obj_t* alert_wrap);
 // delay_ms permet d'échelonner les 5 tuiles (effet vague).
 void animate_icon_roll_in(lv_obj_t* l1, lv_obj_t* l2, uint32_t delay_ms);
 
-uint32_t get_temperature_color(float t);
+uint32_t get_temperature_color(float t, const Palette& p = UIColor);
 
 bool tab5_dismiss_local_has(const std::string& store, const std::string& id);
 
@@ -648,7 +648,7 @@ const char* pluie_phrase_lue(int& niveau);
 // horaires lisibles depuis le premier (cal_heures_data : heure « HH:MM » et condition
 // connue), et couleur d'une pluie horaire en mm (rôles RAIN_* de la palette).
 int previsions_heures_lisibles();
-uint32_t couleur_pluie_mm(float mm);
+uint32_t couleur_pluie_mm(float mm, const Palette& p = UIColor);
 
 // --- Zone à gauche de l'horloge (tab5_zone_gauche.cpp, ADR-0051) ---
 // tab5_zones.cpp : la clé « gauche|défaut|c1|… » de tab5_maj_emplacements (lue par
