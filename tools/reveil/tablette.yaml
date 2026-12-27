@@ -33,6 +33,11 @@ interval:
           strcpy(avant, etat);
           ESP_LOGI("essai", "%s", etat);
 
+# millis() compte ici depuis l'allumage de la MACHINE : au bout de 30 min, une tablette neuve
+# refuserait déjà sa première clé. Fenêtre d'appairage allongée, pour l'essai seulement.
+provisioning:
+  timeout: 40d
+
 api:
   services:
     # L'écran éteint de la nuit : la sonnerie doit le rallumer.

@@ -574,6 +574,9 @@ async def jouer(nom: str, programme: Path, dossier: Path) -> int:
     except TimeoutError:
         print(f"ÉCHEC  {nom} : pas fini en {DUREE_MAX_S} s")
         return 1
+    except Exception as e:  # noqa: BLE001 — l'essai lui-même : connexion refusée, entité renommée…
+        print(f"ÉCHEC  {nom} : l'essai n'a pas pu continuer, {type(e).__name__} : {e}")
+        return 1
     finally:
         await t.fermer()
     if connu:
