@@ -127,10 +127,11 @@ script:
             {%- endfor -%}
             {{ ns.l | select('match', 'calendar[.]') | unique | list }}
       # Un appel par agenda : l'échec de l'un ne perd pas la réponse de l'autre. Sous un `if` :
-      # une cible vide lève une erreur que continue_on_error ne rattrape pas.
+      # une cible vide lève une erreur que continue_on_error ne rattrape pas, et un agenda
+      # indisponible en écrirait une dans le journal toutes les 5 minutes.
       - if:
           - condition: template
-            value_template: "{{ ag_rdv != '' }}"
+            value_template: "{{ ag_rdv != '' and states(ag_rdv) != 'unavailable' }}"
         then:
           - action: calendar.get_events
             continue_on_error: true
@@ -142,7 +143,7 @@ script:
             response_variable: ev_rdv
       - if:
           - condition: template
-            value_template: "{{ ag_travail not in ['', ag_rdv] }}"
+            value_template: "{{ ag_travail not in ['', ag_rdv] and states(ag_travail) != 'unavailable' }}"
         then:
           - action: calendar.get_events
             continue_on_error: true

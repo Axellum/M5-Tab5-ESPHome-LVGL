@@ -157,6 +157,8 @@ def _rendez_vous(ag_rdv, ag_travail, reponses=None, liste=None, lus=None, absent
                 cible = _rendre(env, action["target"]["entity_id"], contexte)
                 assert isinstance(cible, str) and cible, "un agenda par appel : l'échec de l'un ne perd pas l'autre"
                 assert action["continue_on_error"] is True
+                # HA écrirait une erreur dans son journal toutes les 5 minutes.
+                assert etats(cible) != "unavailable", "agenda indisponible interrogé"
                 if cible in (reponses or {}):
                     contexte[action["response_variable"]] = {cible: {"events": reponses[cible]}}
             elif action.get("event") == "tab5_rendez_vous_lus":
