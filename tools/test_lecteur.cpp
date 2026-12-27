@@ -66,7 +66,7 @@ struct ImageHA {
     }
 };
 static ImageHA g_img;
-static std::vector<std::string> g_envois;
+static std::vector<std::string> g_envois;  // « action valeur »
 
 // Tous les widgets que les contrôles lisent ; les autres restent nuls (gardes du code réel).
 static lv_obj_t w_popup, w_carte, w_cadre, w_pochette, w_vide, w_titre, w_lecture, w_ico, w_alea, w_repet, w_muet,
@@ -90,7 +90,9 @@ static void lier() {
     u.ecoule = &w_ecoule;
     u.puce[0] = &w_puce[0];
     u.puce[1] = &w_puce[1];
-    u.envoyer = [](const char* action, const char*, const char*) { g_envois.emplace_back(action); };
+    u.envoyer = [](const char* action, const char*, const char* valeur) {
+        g_envois.emplace_back(std::string(action) + " " + valeur);
+    };
     u.image = [](const char* url) { g_img.demander(url); };
     u.popup = &w_popup;
 }
@@ -188,16 +190,53 @@ static void test_pochette_ratee() {
     attendre(600);
     expect(g_img.demandes.size() == 4, "refus immédiat, morceau suivant : deux demandes aussi");
 
-    // Une adresse qui ne répond pas fige l'écran le temps du délai : jamais redemandée.
+    // Une adresse qui ne répond pas fige l'écran le temps du délai : pas de nouvel essai.
     neuf();
     g_img.refus = true;
     g_img.gel = 12000;
     pousser("A", "http://ha/A");
     attendre(600);
-    expect(g_img.demandes.size() == 1, "sans réponse : jamais redemandée");
+    expect(g_img.demandes.size() == 1, "sans réponse : pas de nouvel essai");
     pousser("B", "http://ha/B");
     attendre(600);
     expect(g_img.demandes.size() == 2, "sans réponse, morceau suivant : une demande aussi");
+
+    // Pause sans pochette, autre morceau, puis retour : la même adresse n'est pas redemandée.
+    neuf();
+    g_img.refus = true;
+    g_img.gel = 12000;
+    pousser("M", "http://ha/M");
+    pousser("", "", "idle");
+    pousser("M", "http://ha/M");
+    expect(g_img.demandes.size() == 1, "sans réponse, retour après une pause : pas redemandée");
+    g_img.refus = false;
+    pousser("B", "http://ha/B");
+    if (g_img.en_cours) g_img.finir();
+    expect(pochette_montree(), "sans réponse puis B : B montrée");
+    pousser("M", "http://ha/M");
+    expect(g_img.demandes.size() == 2 && !pochette_montree(), "sans réponse, retour après B : la note, sans demande");
+    pousser("B", "http://ha/B");
+    if (g_img.en_cours) g_img.finir();
+    expect(pochette_montree() && g_img.adresse == "http://ha/B", "sans réponse, B à nouveau : B montrée");
+    // Pas écartée pour toujours : l'hôte a pu revenir.
+    attendre(600);
+    pousser("M", "http://ha/M");
+    if (g_img.en_cours) g_img.finir();
+    expect(pochette_montree() && g_img.adresse == "http://ha/M", "sans réponse, dix minutes après : essayée et montrée");
+
+    // Le seuil : 1 s est un échec rapide, 3 s non.
+    neuf();
+    g_img.refus = true;
+    g_img.gel = 1000;
+    pousser("R", "http://ha/R");
+    attendre(60);
+    expect(g_img.demandes.size() == 2, "échec en 1 s : redemandée");
+    neuf();
+    g_img.refus = true;
+    g_img.gel = 3000;
+    pousser("L", "http://ha/L");
+    attendre(60);
+    expect(g_img.demandes.size() == 1, "échec en 3 s : pas redemandée");
 
     // Le téléchargement commencé puis resté sans données : pas redemandé non plus.
     neuf();
@@ -205,7 +244,7 @@ static void test_pochette_ratee() {
     attendre(12);
     g_img.finir(false);
     attendre(600);
-    expect(g_img.demandes.size() == 1, "resté sans données : jamais redemandée");
+    expect(g_img.demandes.size() == 1, "resté sans données : pas de nouvel essai");
 
     // Home Assistant coupé : le nouvel essai attend son retour.
     neuf();
@@ -283,6 +322,15 @@ static void test_appuis_sans_home_assistant() {
     expect(apres.ico != avant.ico && apres.alea != avant.alea && apres.repet != avant.repet &&
                apres.volume_t == "90 %" && apres.puce1 == 1,
            "avec HA : l'effet attendu tout de suite");
+    expect(g_envois == std::vector<std::string>{"lecture ", "aleatoire 1", "repetition all", "muet 1", "volume 90",
+                                                "choisir "},
+           "avec HA : chaque commande porte sa valeur");
+    pousser("A", "");
+    w_position.valeur = 500;
+    lecteur_curseur(LECTEUR_CURSEUR_POSITION, false);
+    lecteur_curseur(LECTEUR_CURSEUR_POSITION, true);
+    expect(g_envois.back() == "position 127" && w_position.valeur == 500 && w_ecoule.texte == "2:07",
+           "avec HA : la barre reste où on l'a mise");
 }
 
 int main() {

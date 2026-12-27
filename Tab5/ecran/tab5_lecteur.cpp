@@ -72,6 +72,7 @@ constexpr int32_t kMiniTexteL = acc_x(252);  // mini-barre : entre la vignette e
 constexpr uint32_t kPauseVisibleMs = 5u * 60u * 1000u;  // mini-barre après une pause
 constexpr uint32_t kImageReessaiMs = 10u * 1000u;       // pochette ratée : le seul nouvel essai
 constexpr uint32_t kImageEchecRapideMs = 2u * 1000u;    // au-delà, l'adresse n'a pas répondu
+constexpr uint32_t kImageMuetteMs = 10u * 60u * 1000u;  // … et n'est plus demandée pendant ce temps
 // Lecteur compact de la zone à gauche de l'horloge (lecteur_zone.yaml, ADR-0051 lot 2) :
 // pochette carrée sur la hauteur de la carte moins kZoneMarge d'air, colonne à sa droite
 // (titre, artiste, barre, boutons centrés sous elle). Valeurs du Tab5 ramenées à l'écran de
@@ -118,7 +119,8 @@ bool s_image_en_cours = false;   // s_url_demandee se télécharge (demander_ima
 int s_image_echecs = 0;          // échecs de s_url_demandee (reessayer_image)
 uint32_t s_image_demande_ms = 0;
 uint32_t s_image_ratee_ms = 0;
-bool s_image_sans_reponse = false;  // l'échec a duré : ne pas redemander
+char s_url_muette[kLecteurUrlMax] = "";  // la dernière adresse restée sans réponse
+uint32_t s_muette_ms = 0;
 char s_base[64] = "";            // http://hôte:8123, d'après le client API de HA
 bool s_glisse[2] = {false, false};  // un curseur est tenu : la poussée ne le bouge pas
 bool s_zone_montre = false;      // le lecteur compact est le contenu de la zone gauche
@@ -551,6 +553,13 @@ void peindre() {
     peindre_pochette();
 }
 
+// Cette adresse vient de rester sans réponse. La demander fige l'écran jusqu'au délai de
+// http_request (12 s, tab5-assist.yaml) : pas deux fois de suite, même si le morceau revient.
+// Pas pour toujours : son hôte a pu être rallumé.
+bool image_muette(const char* url) {
+    return url[0] != '\0' && std::strcmp(url, s_url_muette) == 0 && esphome::millis() - s_muette_ms < kImageMuetteMs;
+}
+
 void telecharger_image() {
     s_image_prete = false;
     s_image_en_cours = s_url_demandee[0] != '\0';
@@ -568,6 +577,11 @@ void demander_image() {
     if (s_image_en_cours && s_e.image[0] != '\0') return;
     std::snprintf(s_url_demandee, sizeof(s_url_demandee), "%s", s_e.image);
     s_image_echecs = 0;
+    if (image_muette(s_url_demandee)) {  // la note, comme sans pochette
+        s_image_prete = false;
+        ui().image("");
+        return;
+    }
     telecharger_image();
 }
 
@@ -581,10 +595,9 @@ bool image_finie() {
 }
 
 // Une pochette ratée est redemandée une seule fois, HA joignable, et seulement après un échec
-// rapide (refus, erreur de HA). Jamais après une adresse qui n'a pas répondu : la demande
-// fige l'écran jusqu'au délai de http_request (12 s, tab5-assist.yaml).
+// rapide (refus, erreur de HA) : jamais après une adresse qui n'a pas répondu (image_muette).
 void reessayer_image() {
-    if (s_image_echecs != 1 || s_image_sans_reponse || s_image_en_cours) return;
+    if (s_image_echecs != 1 || s_image_en_cours) return;
     if (esphome::millis() - s_image_ratee_ms < kImageReessaiMs || ha_injoignable()) return;
     telecharger_image();
 }
@@ -672,9 +685,14 @@ void lecteur_image_prete(const lv_image_dsc_t* dsc) {
 
 void lecteur_image_erreur() {
     if (!image_finie()) return;
-    s_image_echecs++;
     s_image_ratee_ms = esphome::millis();
-    s_image_sans_reponse = s_image_ratee_ms - s_image_demande_ms >= kImageEchecRapideMs;
+    if (s_image_ratee_ms - s_image_demande_ms < kImageEchecRapideMs) {
+        s_image_echecs++;
+    } else {
+        s_image_echecs = 2;  // plus de nouvel essai
+        std::snprintf(s_url_muette, sizeof(s_url_muette), "%s", s_url_demandee);
+        s_muette_ms = s_image_ratee_ms;
+    }
     s_image_prete = false;
     peindre_pochette();
 }
