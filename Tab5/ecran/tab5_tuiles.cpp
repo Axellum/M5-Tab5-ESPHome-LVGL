@@ -1707,7 +1707,7 @@ bool tuile_ouvrir_popup(int r, int t) {
 
 void tuile_appui(int place, bool long_appui) {
     // Au bout d'un glissement : rien, comme sur une case (tab5_tuiles_cases.cpp) ; même s'il était
-    // trop lent pour changer de pièce, le doigt n'a pas touché l'appareil (27/12/2026).
+    // trop court pour changer de pièce (27/12/2026). Un doigt qui tremble reste un toucher.
     if (ui_appui_glisse()) return;
     charger();
     // Mode météo sans appareils : boutons masqués ; pas d'appui non plus par une autre voie.

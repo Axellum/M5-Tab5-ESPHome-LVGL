@@ -636,6 +636,11 @@ def test_un_glissement_ne_commande_rien():
     assert titre.index(garde) < titre.index("minuterie_armer(")
     ligne = _fonction(_lire("Tab5", "ecran", "tab5_maison.cpp"), "maison_ligne_appui")
     assert ligne.index(garde) < ligne.index("tuile_appui_maison(")
+    eteindre = _fonction(_lire("Tab5", "ecran", "tab5_maison.cpp"), "maison_eteindre_lumieres")
+    assert eteindre.index(garde) < eteindre.index("tuiles_piece_eteindre(")
+    # Un curseur glissé dans une fenêtre qui laisse passer le geste (volume de l'Assistant) :
+    # son réglage, pas une page. Rendu muet, il se figerait sous le doigt.
+    assert swipe.index("&lv_slider_class") < muet
 
 
 def test_rouleau_des_pieces_en_mode_ha():

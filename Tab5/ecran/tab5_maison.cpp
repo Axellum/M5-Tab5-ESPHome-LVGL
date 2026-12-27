@@ -375,6 +375,7 @@ void maison_page(int onglet) {
 }
 
 void maison_eteindre_lumieres() {
+    if (ui_appui_glisse()) return;
     for (int r = 0; r < tuiles_pieces_nombre(); r++)
         if (tuiles_piece_a_lumieres(r)) tuiles_piece_eteindre(r);
 }

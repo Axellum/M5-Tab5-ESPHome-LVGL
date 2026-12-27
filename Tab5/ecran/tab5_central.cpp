@@ -941,6 +941,10 @@ void handle_swipe_gesture(lv_dir_t dir, int32_t pt_y,
 
     if (pt_y < FORECAST_SWIPE_Y_MIN) return;
     if (dir != LV_DIR_LEFT && dir != LV_DIR_RIGHT) return;
+    // Un curseur glissé dans une fenêtre qui laisse remonter le geste (volume de l'Assistant) :
+    // c'est son réglage, pas une page.
+    const lv_obj_t* const parti_de = lv_indev_get_active_obj();
+    if (parti_de != nullptr && lv_obj_check_type(parti_de, &lv_slider_class)) return;
     // Le lever du doigt qui suit ne déclenche rien (comme pages_brancher, tab5_pages.cpp) : sinon
     // le bouton d'où part le geste commandait l'appareil de la pièce d'arrivée (27/12/2026).
     if (lv_indev_t* const indev = lv_indev_active()) lv_indev_wait_release(indev);
