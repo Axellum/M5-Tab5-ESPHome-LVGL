@@ -144,6 +144,62 @@ def test_sans_le_capteur_des_vigilances_la_tablette_recoit_vert():
     assert _rendre(env, action["data"]["payload"]) == "@0,0|Vert|" + TOUT_VERT
 
 
+@pytest.mark.parametrize("etat", ["unknown", "unavailable"])
+def test_vigilance_indisponible_n_est_pas_verte(etat):
+    """Indisponible (HA qui démarre, modèle en erreur), l'entité n'a plus d'attributs : la
+    tablette recevait « Vert » (27/12/2026)."""
+    action = _action(_paquet("tab5_push.yaml"), "esphome.{{ tablette }}_tab5_maj_alerte_meteo_france")
+    env = _environnement(Etats([Etat("sensor.tab5_pluie_dans_l_heure", "@0,0"), Etat("sensor.tab5_vigilance", etat)]))
+    assert _rendre(env, action["data"]["payload"]) == "@0,0|unknown|" + TOUT_VERT
+
+
+# ─── Une autre ville, même niveau ────────────────────────────────────────────────
+
+def _attribut_capteur(source, **sources_meteo):
+    """L'attribut `capteur` de « Tab5 Weather warnings » (son vrai modèle)."""
+    blocs = _paquet("tab5_meteo_sources.yaml")["template"]
+    vigilance = next(c for b in blocs for c in b.get("sensor", []) if c.get("unique_id") == "tab5_vigilance")
+    env = _environnement(Etats([Etat(LISTE, source), Etat("sensor.tab5_sources_meteo", "x", **sources_meteo)]))
+    return str(_rendre(env, vigilance["attributes"]["capteur"]))
+
+
+VILLES = {
+    "Météo-France": ({"mf_vigilance": "sensor.a"}, {"mf_vigilance": "sensor.b"}),
+    "Vigie": ({"vigie": "sensor.a"}, {"vigie": "sensor.b"}),
+    "MeteoAlarm": ({"meteoalarm": "binary_sensor.a"}, {"meteoalarm": "binary_sensor.b"}),
+    "DWD": ({"dwd": ["sensor.a", "sensor.a2"]}, {"dwd": ["sensor.b", "sensor.b2"]}),
+}
+
+
+@pytest.mark.parametrize("panne", [False, True])
+@pytest.mark.parametrize("source", VILLES)
+def test_meme_vigilance_dans_une_autre_ville_pas_deja_lue(source, panne):
+    """Orange vent lu pour une ville, puis une autre ville au même niveau : une autre alerte.
+    `capteur` valait le nom de la source dans les deux cas, sauf Météo-France (27/12/2026).
+    `panne` : la seconde source est d'abord muette, la première ville n'est pas gardée."""
+    a, b = (_attribut_capteur(source, **v) for v in VILLES[source])
+    assert a and b and a != b
+
+    def tick(memoire, minute, capteur, niveau="Orange", evenement="tick", data=None):
+        v = alertes.Etat("sensor.tab5_vigilance", niveau, {
+            "phenomenes": _cases(vent="Orange") if niveau == "Orange" else TOUT_VERT, "source": source, "capteur": capteur})
+        return alertes.logique(memoire, alertes.sources([v], memoire.get("suivi", {})), evenement,
+                               alertes.T0 + 60 * minute, data=data)
+    m = tick({}, 0, a)
+    assert _affichees(m) == [f"{VIGILANCE}#1"]
+    m = tick(m, 1, a, evenement="lue", data={"alert_id": f"{VIGILANCE}#1"})
+    assert _affichees(tick(m, 2, a)) == []
+    if panne:
+        m = tick(m, 3, b, "unknown")
+        assert _affichees(m) == []
+    assert _affichees(tick(m, 4, b)) == [f"{VIGILANCE}#2"]
+
+
+def test_dwd_un_capteur_de_plus_dans_la_meme_region_reste_la_meme_ville():
+    """La macro ne lit que la première région : le reste de la liste ne change pas la ville."""
+    assert _attribut_capteur("DWD", dwd=["sensor.a"]) == _attribut_capteur("DWD", dwd=["sensor.a", "sensor.b"])
+
+
 # ─── Ce qui ressemble à une panne et n'en est pas une ────────────────────────────
 
 RESTE_VERT = {
