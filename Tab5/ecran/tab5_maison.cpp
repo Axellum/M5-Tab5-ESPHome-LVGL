@@ -363,6 +363,7 @@ bool maison_titre_appui_valide() {
 
 void maison_ligne_appui(int c, int k, bool long_appui) {
     if (c < 0 || c >= kMaisonColonnes || k < 0 || k >= kMaisonLignes) return;
+    if (ui_appui_glisse()) return;  // comme une ligne des popups Lumières et Volets
     const Place pl = s_place[c][k];
     if (pl.r < 0) return;
     lv_obj_t* ligne = g_maison_ui.ligne[c][k];
