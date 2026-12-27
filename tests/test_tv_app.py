@@ -15,15 +15,15 @@ def _scripts():
     return charger("HomeAssistant_Config", "packages", "tab5_tv.yaml")["script"]
 
 
-def _appel(tv, lancement="off", choisie=TV):
+def _appel(tv, lancement="off", choisie=TV, app="netflix"):
     """L'action que script.tab5_tv_app exécute, dans cet état de la maison."""
     env = _environnement(Etats([Etat(TV, tv), Etat("select.tab5_tv_samsung", choisie),
                                 Etat(LANCEMENT, lancement)]), {})
     env.globals["is_state"] = lambda e, s: env.globals["states"](e) == s
     (etape,) = _scripts()["tab5_tv_app"]["sequence"]
     (condition,) = etape["if"]
-    (action,) = etape["then" if _rendre(env, condition["value_template"], {}) else "else"]
-    return _rendre(env, action, {"app": "netflix"})
+    (action,) = etape["then" if _rendre(env, condition["value_template"], {"app": app}) else "else"]
+    return _rendre(env, action, {"app": app})
 
 
 # script.turn_on n'attend pas la fin du script ; l'appeler par son nom l'attend.
@@ -45,10 +45,22 @@ def test_seule_une_tv_eteinte_n_est_pas_attendue(tv, lancement, choisie, attendu
     assert _appel(tv, lancement, choisie) == attendu
 
 
+@pytest.mark.parametrize("lancement", ["off", "on"])
+def test_une_entree_physique_est_toujours_attendue(lancement):
+    """Sa séquence de touches ne doit pas être coupée par une touche de la télécommande."""
+    variables = _scripts()["tab5_tv_lancement"]["sequence"][0]["variables"]
+    for app in variables["sequences"]:
+        assert _appel("off", lancement, app=app) == {"action": LANCEMENT, "data": {"app": app}}, app
+    for app in variables["catalogue"]:
+        assert _appel("off", lancement, app=app)["action"] == "script.turn_on", app
+
+
 def test_les_attentes_sont_dans_le_script_qui_garde_l_ordre():
     scripts = _scripts()
     assert not any(mot in str(scripts["tab5_tv_app"]) for mot in ("wait_template", "delay"))
     lancement = scripts["tab5_tv_lancement"]
-    assert "wait_template" in str(lancement["sequence"])
+    allumer, attendre, laisser = next(e["then"] for e in lancement["sequence"] if "wait_template" in str(e))
+    assert allumer["action"] == "media_player.turn_on"
+    assert "wait_template" in attendre and laisser == {"delay": "00:00:03"}
     # queued : deux applications touchées de suite partent toutes les deux, dans l'ordre.
-    assert lancement["mode"] == "queued"
+    assert (lancement["mode"], lancement["max"]) == ("queued", 50)
