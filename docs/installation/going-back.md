@@ -25,7 +25,7 @@ First unplug the tablet, wait ten seconds, plug it back in (with a battery: a do
 
 ## 1. Find the version and its files
 
-1. Which version did you have before? With the « Tab5 » integration, open the `tab5_sauvegardes` folder in [Home Assistant's `config` folder](README.md#where-is-the-config-folder): take the most recent dated folder whose name does not end with the version you have now (the « Firmware » entity shows it): `20261226-221500_3.12.1` means 3.12.1. Otherwise, take the version just below yours that is not marked « Pre-release » on the [releases page](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases).
+1. Which version did you have before? With the « Tab5 » integration, open the `tab5_sauvegardes` folder in [Home Assistant's `config` folder](README.md#where-is-the-config-folder): take the most recent dated folder whose name does not end with the version you have now (the entity « Tab5 · HA files version » shows it): `20261226-221500_3.12.1` means 3.12.1. Otherwise, take the version just below yours that is not marked « Pre-release » on the [releases page](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases).
 2. On that page, open that version, unfold *Assets* at the bottom, and download two files:
     - `tab5_home_assistant.zip`;
     - the `.factory.bin` of your device (not needed on a Tab5 that leaves a beta for the current stable version): `tab5-ha-hmi-st7123.factory.bin`, `…-st7121…`, `…-ili9881c…` or `…-waveshare-7b…`. Take the display chip you chose at the installation; it is also on the [sticker on the back](flash.md#from-the-install-page).
@@ -62,7 +62,7 @@ Two special cases: if you imported the blueprint from its address, also copy `ta
 1. Install [Python](https://www.python.org/downloads/). On Windows, accept what it offers to set up.
 2. Open a terminal in the folder of the downloaded file. Windows: open that folder in the file explorer, type `cmd` in its address bar, *Enter*. Mac: open *Terminal*, type `cd`, **then a space**, drop the folder on the window, *Enter*.
 3. Plug the computer into the board's « USB TO UART » port and find that port's name. Windows: Device Manager, « Ports », for example `COM10`. Mac: type `ls /dev/cu.*` in the terminal; the name is the whole line, `/dev/cu.` included. Several names? Unplug the board and look again: the one that disappears is the board's.
-4. Type these two lines, with your port instead of `COM10` (on a Mac, `python3` instead of `python`). « Hash of data verified » says it worked:
+4. Type these two lines, with your port instead of `COM10` (on a Mac, `python3` instead of `python`; on Windows, `py` if `python` is not found). « Hash of data verified » says it worked:
 
     ```bash
     python -m pip install esptool
@@ -110,7 +110,7 @@ Débranchez d'abord la tablette, attendez dix secondes, rebranchez-la (avec une 
 
 ## 1. Trouver la version et ses fichiers
 
-1. Quelle version aviez-vous avant ? Avec l'intégration « Tab5 », ouvrez le dossier `tab5_sauvegardes` dans le [dossier `config` de Home Assistant](README.md#où-trouver-le-dossier-config) : prenez le dossier daté le plus récent dont le nom ne se termine pas par la version que vous avez maintenant (l'entité « Firmware » la donne) : `20261226-221500_3.12.1` veut dire la 3.12.1. Sinon, prenez la version juste en dessous de la vôtre qui n'est pas marquée « Pre-release » sur la [page des releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases).
+1. Quelle version aviez-vous avant ? Avec l'intégration « Tab5 », ouvrez le dossier `tab5_sauvegardes` dans le [dossier `config` de Home Assistant](README.md#où-trouver-le-dossier-config) : prenez le dossier daté le plus récent dont le nom ne se termine pas par la version que vous avez maintenant (l'entité « Tab5 · HA files version » la donne) : `20261226-221500_3.12.1` veut dire la 3.12.1. Sinon, prenez la version juste en dessous de la vôtre qui n'est pas marquée « Pre-release » sur la [page des releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases).
 2. Sur cette page, ouvrez cette version, dépliez *Assets* tout en bas, et téléchargez deux fichiers :
     - `tab5_home_assistant.zip` ;
     - le `.factory.bin` de votre appareil (inutile sur un Tab5 qui quitte une bêta pour la stable du moment) : `tab5-ha-hmi-st7123.factory.bin`, `…-st7121…`, `…-ili9881c…` ou `…-waveshare-7b…`. Prenez la puce d'écran choisie à l'installation ; elle est aussi sur l'[autocollant au dos](flash.md#depuis-la-page-dinstallation).
@@ -147,7 +147,7 @@ Deux cas particuliers : si vous avez importé le blueprint par son adresse, copi
 1. Installez [Python](https://www.python.org/downloads/). Sous Windows, acceptez ce qu'il propose de mettre en place.
 2. Ouvrez un terminal dans le dossier du fichier téléchargé. Windows : ouvrez ce dossier dans l'explorateur de fichiers, tapez `cmd` dans sa barre d'adresse, *Entrée*. Mac : ouvrez *Terminal*, tapez `cd`, **puis une espace**, déposez le dossier sur la fenêtre, *Entrée*.
 3. Branchez l'ordinateur au port « USB TO UART » de la carte et trouvez le nom de ce port. Windows : Gestionnaire de périphériques, « Ports », par exemple `COM10`. Mac : tapez `ls /dev/cu.*` dans le terminal ; le nom est la ligne entière, `/dev/cu.` compris. Plusieurs noms ? Débranchez la carte et regardez de nouveau : celui qui disparaît est le sien.
-4. Tapez ces deux lignes, avec votre port à la place de `COM10` (sur un Mac, `python3` à la place de `python`). « Hash of data verified » dit que c'est bon :
+4. Tapez ces deux lignes, avec votre port à la place de `COM10` (sur un Mac, `python3` à la place de `python` ; sous Windows, `py` si `python` est introuvable). « Hash of data verified » dit que c'est bon :
 
     ```bash
     python -m pip install esptool
