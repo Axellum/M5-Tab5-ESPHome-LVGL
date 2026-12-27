@@ -650,7 +650,7 @@ void vue_def(const Def& d, const Etat& e, int r, int t, Vue& v) {
             actif = !est(s, "closed");
             if (modele_ha::volet_sans_etat(s)) {
                 actif = false;
-                snprintf(v.ligne, sizeof(v.ligne), "%s", tr("État inconnu"));
+                snprintf(v.ligne, sizeof(v.ligne), "%s", tr("Prêt"));
             } else if (vol_mouvement(s)) {
                 snprintf(v.ligne, sizeof(v.ligne), "%s", tr("Mouvement"));
                 c = UIColor.INFO;
@@ -728,7 +728,7 @@ void vue_def(const Def& d, const Etat& e, int r, int t, Vue& v) {
     uint32_t c_ligne = c;
     // Pas encore d'état depuis le démarrage (les états ne sont pas gardés) : « -- » grisé.
     // unavailable / unknown : « Hors ligne », grisé (un script ou une scène n'en a pas ; un
-    // volet « unknown » obéit sans rien dire : « État inconnu », volet_sans_etat).
+    // volet « unknown » obéit sans rien dire : « Prêt », volet_sans_etat).
     if (!e.recu) {
         actif = false;
         c = c_ligne = UIColor.INACTIVE;
@@ -1279,8 +1279,13 @@ bool tuiles_etat_recu(const char* cle, size_t n_cle, const char* reste, size_t n
     if (cle[0] != 't' || !piece_index(cle[1], r) || !tuile_index(cle[2], t) || t >= kTuilesMax) return false;
     charger();
     Etat& e = s_etats[r][t];
+    const bool ouvrait = est(e.brut, "opening"), fermait = est(e.brut, "closing");
     etat_lire(e, reste, n_reste);
-    if (s_m.tuiles[r][t].type == static_cast<uint8_t>(Type::VOL)) vol_sens_suivre(e);
+    if (s_m.tuiles[r][t].type == static_cast<uint8_t>(Type::VOL)) {
+        vol_sens_suivre(e);
+        // Course vue, puis plus d'état : l'appui suivant part dans l'autre sens que la course.
+        if (modele_ha::volet_sans_etat(e.brut) && (ouvrait || fermait)) e.sens = ouvrait ? SENS_FERMER : SENS_OUVRIR;
+    }
     // Popup du volet : un état poussé remplace la position envoyée au relâcher.
     popup_volet_etat_pousse(r, t);
     if (!heritage()) peindre_tuile(r, t);

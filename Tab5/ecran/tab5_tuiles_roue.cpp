@@ -575,10 +575,7 @@ bool roue_tuile_peindre(RoueTuile& rt, bool garder) {
     } else {
         vue(rt.r, rt.t, v);
         tete.icone = v.icone_carte != nullptr ? v.icone_carte : "";
-        // « État inconnu » serait coupé dans le moyeu : « -- », pour un volet sans retour d'état.
-        const bool muet = s_m.tuiles[rt.r][rt.t].type == static_cast<uint8_t>(Type::VOL) &&
-                          modele_ha::volet_sans_etat(s_etats[rt.r][rt.t].brut);
-        tete.valeur = muet ? "--" : v.ligne;
+        tete.valeur = v.ligne;
         tete.nom = v.nom;
         tete.couleur = v.couleur_carte;
         tete.jauge = roue_jauge(rt.r, rt.t);
