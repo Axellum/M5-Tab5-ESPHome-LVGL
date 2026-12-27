@@ -47,8 +47,7 @@ audio_lib/
 
 # Garde-fou : lien symbolique recursif Tab5/Tab5 -> Tab5 cree par accident.
 # Supprime le 30/07/2026 ; la regle reste pour que la recidive ne soit jamais
-# versionnee. (NB 06/09/2026 : E: n'a jamais ete une jonction vers H:, c'est un
-# volume distinct — la racine unique du workspace est H:\AuxFilsDesIdees.)
+# versionnee.
 Tab5/Tab5/
 
 # Identifiants HA reels de l'auteur (nom -> valeur), cherches par

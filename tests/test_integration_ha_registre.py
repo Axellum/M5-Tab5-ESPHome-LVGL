@@ -32,7 +32,7 @@ from custom_components.tab5.const import (  # noqa: E402
 )
 from custom_components.tab5.installation import MANIFESTE  # noqa: E402
 
-TAB5 = "E8:F6:0A:E2:F6:B6"
+TAB5 = "02:00:00:00:00:01"
 SEPT_B = "AA:BB:CC:DD:EE:FF"
 
 
