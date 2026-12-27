@@ -5,6 +5,7 @@ Home Assistant recevait la mémoire libre de la tablette sans jamais prévenir. 
 sont rendus ici avec les écrans « salon » et « chambre » ; le seuil est comparé aux valeurs
 normales de docs/performance.md, le délai et le câblage sont relus."""
 import re
+from types import SimpleNamespace
 
 import jinja2
 import pytest
@@ -20,15 +21,12 @@ def _sante():
     return yaml.load(lire("HomeAssistant_Config", "packages", "tab5_health.yaml"), Loader=ChargeurSansBalises)
 
 
-def _capteur():
-    return next(c for bloc in _sante()["template"] for c in bloc.get("binary_sensor") or []
+def _bloc():
+    return next(b for b in _sante()["template"] for c in b.get("binary_sensor") or []
                 if c["unique_id"] == "tab5_memoire_basse")
 
 
-def _rendre(salon, chambre="181000"):
-    """(allumé, écrans bas) pour ces deux valeurs, comme HA rend l'état et l'attribut."""
-    etats = {SALON: salon, CHAMBRE: chambre}
-
+def _env(**globales):
     def flottant(valeur, defaut):
         try:
             return float(valeur)
@@ -38,36 +36,64 @@ def _rendre(salon, chambre="181000"):
     env = jinja2.Environment(undefined=jinja2.StrictUndefined)
     env.filters["float"] = flottant
     env.tests["match"] = lambda v, motif: re.match(motif, v) is not None
-    env.globals.update(
-        states=etats.__getitem__,
-        state_attr=lambda e, a: [{"appareil": "salon"}, {"appareil": "chambre"}],
+    env.globals.update(globales)
+    return env
+
+
+def _releve(avant, salon, chambre="181000"):
+    """Un relevé, comme HA : (allumé, comptes, écrans signalés)."""
+    env = _env(
+        states={SALON: salon, CHAMBRE: chambre}.__getitem__,
+        state_attr=lambda e, a: avant if a == "releves" else [{"appareil": "salon"}, {"appareil": "chambre"}],
         device_entities=lambda d: {"salon": ["light.salon_display_backlight", SALON],
                                    "chambre": [CHAMBRE, "sensor.chambre_loop_time"]}[d])
-    c = _capteur()
-    allume, ecrans = (env.from_string(m).render().strip() for m in (c["state"], c["attributes"]["ecrans"]))
-    return allume == "True", yaml.safe_load(ecrans)
+    bloc = _bloc()
+    (capteur,) = bloc["binary_sensor"]
+    comptes = yaml.safe_load(env.from_string(bloc["variables"]["releves"]).render())
+    allume, ecrans = (env.from_string(m).render(releves=comptes)
+                      for m in (capteur["state"], capteur["attributes"]["ecrans"]))
+    return allume == "True", comptes, yaml.safe_load(ecrans)
 
 
 @pytest.mark.parametrize("valeur", ["290000", "194416", "134000", "100000", "unavailable", "unknown"])
-def test_valeurs_normales_ou_illisibles_n_allument_pas(valeur):
-    assert _rendre(valeur) == (False, [])
+def test_valeur_normale_ou_illisible_remet_a_zero(valeur):
+    assert _releve({"salon": 6}, valeur) == (False, {}, [])
 
 
-def test_sous_le_seuil_l_ecran_est_designe():
-    assert _rendre("99999") == (True, ["salon"])
-    assert _rendre("181000", "60000") == (True, ["chambre"])
-    assert _rendre("90000", "60000") == (True, ["salon", "chambre"])
+def test_trente_minutes_sous_le_seuil():
+    assert _bloc()["triggers"] == [{"trigger": "time_pattern", "minutes": "/5"}]
+    comptes = None
+    for n in range(1, 10):
+        allume, comptes, ecrans = _releve(comptes, "99999")
+        assert (allume, ecrans) == ((True, ["salon"]) if n >= 7 else (False, [])), n
+    assert comptes == {"salon": 7}, "compte arrêté : plus rien n'est écrit en base"
 
 
-def test_ni_creux_bref_ni_demarrage():
-    assert _capteur()["delay_on"] == "00:30:00"
+def test_chaque_ecran_a_son_compte():
+    # Le creux bref de la chambre n'est pas signalé avec le salon, ni son compte hérité.
+    assert _releve({"salon": 6}, "90000", "60000") == (True, {"salon": 7, "chambre": 1}, ["salon"])
+    assert _releve({"salon": 6}, "181000", "60000") == (False, {"chambre": 1}, [])
 
 
-def test_l_automatisation_previent_pour_chaque_ecran():
+def _etat(ecrans):
+    return SimpleNamespace(attributes={} if ecrans is None else {"ecrans": ecrans})
+
+
+@pytest.mark.parametrize("avant, apres, attendus", [
+    ([], ["salon"], ["salon"]),
+    (["salon"], ["salon", "chambre"], ["chambre"]),
+    (["salon"], [], []),
+    (None, ["salon"], []),       # rechargement des modèles : déjà signalé
+    (["salon"], None, []),
+])
+def test_une_alerte_par_ecran_qui_entre_dans_la_liste(avant, apres, attendus):
     auto = next(a for a in _sante()["automation"] if a["id"] == "tab5_health_memoire_basse")
+    (capteur,) = _bloc()["binary_sensor"]
     assert auto["triggers"] == [
-        {"trigger": "state", "entity_id": _capteur()["default_entity_id"], "to": "on"}]
+        {"trigger": "state", "entity_id": capteur["default_entity_id"], "attribute": "ecrans"}]
+    rendu = _env().from_string(auto["variables"]["nouveaux"]).render(
+        trigger=SimpleNamespace(from_state=_etat(avant), to_state=_etat(apres)))
+    assert yaml.safe_load(rendu) == attendus
     (boucle,) = [a["repeat"] for a in auto["actions"]]
-    assert "'ecrans'" in boucle["for_each"]
     (notif,) = [a for a in boucle["sequence"] if a.get("action") == "script.tab5_health_notify"]
     assert notif["data"]["notification_id"] == "tab5_health_memoire_{{ repeat.item }}"
