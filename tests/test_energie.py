@@ -616,6 +616,7 @@ RECULS = [
     ("250.4", 250.4),      # remplacé par un compteur qui a déjà tourné
     ("0.03", 0.03),        # remis à zéro
     ("0", 0.0),
+    ("-0.5", 0.0),         # état négatif : pas une production (le recorder l'ignore aussi)
 ]
 
 
@@ -633,6 +634,14 @@ def test_compteur_qui_recule_d_un_rien_n_est_pas_remis_a_zero(actuel, attendu, u
     # La barre de l'heure en cours suit le même calcul.
     assert abs(_nombre(str(p["serie_heures"]).split(";")[14]) - (
         sum(r["change"] for r in lignes[-7:]) + attendu)) < 0.001
+
+
+def test_compteur_negatif_qui_recule_n_ajoute_pas_son_total():
+    """Un compteur net passé sous zéro (−100 puis −100,1) retirait 100,1 kWh à la journée."""
+    lignes = [dict(r) for r in _lignes_5min()]
+    lignes[-1]["state"] = -100.0
+    etat = EtatHA(PROD, "-100.1", unit_of_measurement="kWh")
+    assert Passe(CAPTEURS, _maison(**{PROD: etat}), cinq=_reponse(lignes))["partiel"] == 0
 
 
 @pytest.mark.parametrize("actuel, attendu", RECULS)

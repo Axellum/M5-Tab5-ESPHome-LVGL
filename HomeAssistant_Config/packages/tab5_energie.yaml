@@ -96,10 +96,11 @@
 #       par période (un compteur sans ligne sur une période y compte pour 0), partiel
 #       calculé compteur par compteur.
 # @compteur_recule Un état sous le dernier « state » n'est une remise à zéro (ou un compteur
-#       remplacé) que s'il est tombé sous 90 % de lui : tout l'état actuel est alors compté.
-#       Un recul plus petit (arrondi, correction de l'onduleur) compte pour 0, sinon le
-#       compteur entier s'ajoute à la journée (12 345 kWh). C'est la règle du recorder de HA
-#       (reset_detected, components/sensor/recorder.py) : garder le même seuil que lui.
+#       remplacé) que s'il est tombé sous 90 % de lui sans être négatif : tout l'état actuel
+#       est alors compté. Un recul plus petit (arrondi, correction de l'onduleur) compte pour
+#       0 jusqu'à la ligne suivante, sinon le compteur entier s'ajoute à la journée
+#       (12 345 kWh). Seuil du recorder de HA pour un total_increasing (reset_detected,
+#       components/sensor/recorder.py) : garder le même que lui.
 # @pages_soleil_bilan ADR-0058 (10/10/2026) : le popup a quatre pages ; ce script pousse
 #       les données des deux nouvelles (actions tab5_maj_energie_soleil et
 #       tab5_maj_energie_bilan, TOUJOURS avec continue_on_error : un firmware plus ancien
@@ -400,7 +401,7 @@ script:
                     {%- set dernier = (lignes | last).get('state') if lignes else none -%}
                     {%- if actuel is not none and dernier is not none -%}
                       {%- set d = actuel * k - (dernier | float(0)) -%}
-                      {%- set ns.s = ns.s + (d if d >= 0 else (actuel * k if actuel * k < 0.9 * (dernier | float(0)) else 0)) -%}
+                      {%- set ns.s = ns.s + (d if d >= 0 else (actuel * k if 0 <= actuel * k < 0.9 * (dernier | float(0)) else 0)) -%}
                     {%- endif -%}
                   {%- endfor -%}
                   {{ ns.s }}
@@ -467,7 +468,7 @@ script:
                     {%- set pa = namespace(v=0) -%}
                     {%- if actuel is not none and dernier is not none -%}
                       {%- set d = actuel * kk - (dernier | float(0)) -%}
-                      {%- set pa.v = d if d >= 0 else (actuel * kk if actuel * kk < 0.9 * (dernier | float(0)) else 0) -%}
+                      {%- set pa.v = d if d >= 0 else (actuel * kk if 0 <= actuel * kk < 0.9 * (dernier | float(0)) else 0) -%}
                     {%- endif -%}
                     {%- set hl = namespace(l=[]) -%}
                     {%- for h in range(24) -%}
