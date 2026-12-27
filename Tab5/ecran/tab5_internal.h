@@ -197,6 +197,15 @@ void tuiles_swipe_ha(bool gauche);
 void texte_ha_copier(char* dst, size_t cap, const char* src, size_t n);
 void texte_ha_coupe(lv_obj_t* lbl, const char* txt, int32_t largeur, const char* suffixe = nullptr);
 
+// tab5_tuiles.cpp : une couleur qui n'est pas un rôle de texte (celle d'une lampe, celle d'une
+// pluie) posée en petit texte sur une carte : foncée ou éclaircie juste ce qu'il faut pour
+// s'y lire dans le thème affiché (couleur_lisible_sur, tab5_core.h).
+uint32_t couleur_lisible_carte(uint32_t c);
+// Pareil, posé sur la page nue (rangée sous l'horloge, icônes du haut à gauche), et sur
+// l'horloge (telle quelle si sa tuile a un fond). Code dans tab5_theme.cpp.
+uint32_t couleur_lisible_page(uint32_t c, float cible);
+uint32_t couleur_lisible_horloge(uint32_t c);
+
 // --- Payload refusé (audit du 07/10/2026, lot L5) ---
 // Tout récepteur de service qui refuse un payload, ou une partie, le dit : une ligne
 // ESP_LOGW sous le tag de son module (« tab5.energie »…), la raison et la taille, jamais
@@ -488,8 +497,8 @@ void tuiles_piece_eteindre(int r);
 // elle a un appui long (bouton « ⋯ » de sa ligne).
 bool tuile_gestes(int r, int t, bool& agit, bool& appui_long);
 // La tuile tRT sur les widgets `w` (mots et couleurs de sa carte du mode HA), textes coupés
-// à `largeur` px. Faux si elle est vide.
-bool tuile_peindre_ligne(int r, int t, const TuileWidgets& w, int32_t largeur);
+// à `largeur` px (le nom) et `largeur_etat` px (l'état). Faux si elle est vide.
+bool tuile_peindre_ligne(int r, int t, const TuileWidgets& w, int32_t largeur, int32_t largeur_etat);
 // Geste d'une ligne : celui de la tuile (toucher, ou appui long : la roue d'actions rapides
 // autour de `ancre`, la pastille de la ligne, sinon le popup de la tuile).
 void tuile_appui_maison(int r, int t, bool long_appui, lv_obj_t* ancre);

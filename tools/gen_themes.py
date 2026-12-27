@@ -43,7 +43,8 @@ seulement : ni formes, ni polices, ni zones).
 
 Zones sombres. `zones_sombres: [bandeau, horloge]` : en mode clair, le bandeau central
 et/ou l'horloge gardent la palette SOMBRE du thème (UIBandeau, UIHorloge) ; leur fond
-se donne dans `formes:` (style_bandeau_page, style_horloge_page), en clair.
+se donne dans `formes:` (style_bandeau_page, style_horloge_page), en clair. L'horloge ne suit
+ce choix qu'avec son fond (réglage) : sans lui, palette_horloge() (tab5_core.cpp).
 
 Formes. `formes: {<style>: {<propriété>: valeur, sombre: {…}, clair: {…}}}` change la
 géométrie et la matière d'un style partagé de STYLES_FORMES : rayon, bordure (largeur,

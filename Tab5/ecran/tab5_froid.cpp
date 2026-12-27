@@ -388,6 +388,11 @@ void clignoter(lv_timer_t*) {
     ui_hidden(ui().alerte_icone, !s_clignote_visible);
 }
 
+// Dans l'horloge : sur sa tuile, ou sur la page quand la tuile n'a pas de fond.
+void couleur_alerte() {
+    if (ui().alerte_icone != nullptr) ui_text_color(ui().alerte_icone, couleur_lisible_horloge(UIHorloge.ERROR));
+}
+
 // Montrée (et clignotante) tant qu'un appareil est au niveau 2 ; cachée sinon, minuteur
 // en pause. Pas d'acquittement : elle reste tant que dure le niveau grave.
 void peindre_alerte() {
@@ -401,6 +406,7 @@ void peindre_alerte() {
         if (!s_clignote_actif) {
             s_clignote_visible = true;
             ui_hidden(u.alerte_icone, false);
+            couleur_alerte();
         }
         s_clignote_actif = true;
     } else if (s_clignote != nullptr && s_clignote_actif) {
@@ -437,6 +443,7 @@ void froid_recu(const std::string& payload) {
 void froid_ouvrir() { peindre_popup(); }
 
 void froid_rejouer_theme() {
+    couleur_alerte();
     if (popup_ouvert()) peindre_popup();
 }
 

@@ -49,6 +49,7 @@
 #include "tab5_geometrie.h"
 #include "tab5_modele_ha.h"
 #include "tab5_ordre.h"
+#include "tab5_themes_data.h"
 
 #include <algorithm>
 #include <cmath>
@@ -199,6 +200,67 @@ static void test_majuscules() {
     t[0] = '\0';
     texte_majuscules(t);
     expect(t[0] == '\0', "majuscules : chaîne vide");
+}
+
+// Un nom plus long que sa place finit par « … » au lieu d'être tranché net (27/12/2026).
+static void test_noms_longs() {
+    char d[25];
+    const auto nom = [&d](const char* s) {
+        texte_glyphes_copier_nom(d, sizeof(d), s, std::strlen(s));
+        return std::string(d);
+    };
+    expect(nom("Salon") == "Salon", "nom : court, tel quel");
+    expect(nom("abcdefghijklmnopqrstuvwx") == "abcdefghijklmnopqrstuvwx", "nom : 24 octets, tel quel");
+    expect(nom("abcdefghijklmnopqrstuvwxy") == "abcdefghijklmnopqrstu\xE2\x80\xA6", "nom : 25 octets, « … »");
+    // Tranché net avant le 27/12/2026 : « Chambre d'amis à l'éta ».
+    expect(nom("Chambre d'amis \xC3\xA0 l'\xC3\xA9tage") == "Chambre d'amis \xC3\xA0 l'\xE2\x80\xA6",
+           "nom : « é » coupé entier, puis « … »");
+    expect(nom("Guirlande lumineuse  de la terrasse") == "Guirlande lumineuse\xE2\x80\xA6", "nom : pas d'espace avant « … »");
+    expect(nom("Lampe du petit salon \xF0\x9F\x92\xA1\xF0\x9F\x92\xA1") == "Lampe du petit salon ",
+           "nom : les caractères retirés ne comptent pas");
+}
+
+static void test_couleurs_lisibles() {
+    // Lampes (rgb_color de Home Assistant) et pluies, sur les cartes de chaque thème.
+    static constexpr uint32_t kLampes[] = {0xFF8C1A, 0xFFD9A0, 0xFFFFFF, 0x000000, 0x00FF00, 0x0000FF,
+                                           0xFF0000, 0xFFFF00, 0x8000FF, 0x4B0082, 0x00FFFF};
+    int rates = 0;
+    for (const Theme& t : THEMES) {
+        for (const Palette* p : {&t.sombre, &t.clair}) {
+            const uint32_t fonds[] = {p->GLASS_HI, p->GLASS_LO, p->GLASS_HI_PAGE, p->GLASS_LO_PAGE};
+            const auto essayer = [&](uint32_t c) {
+                const uint32_t x = couleur_lisible_sur(c, fonds, 4);
+                for (uint32_t f : fonds)
+                    if (couleur_contraste(x, f) < kContrasteTexte) rates++;
+            };
+            for (uint32_t c : kLampes) essayer(c);
+            for (uint32_t c : {p->RAIN_LIGHT, p->RAIN_MODERATE, p->RAIN_HEAVY, p->RAIN_EXTREME}) essayer(c);
+        }
+    }
+    expect(rates == 0, "couleurs : lampes et pluies lisibles (4,5) dans tous les thèmes");
+    // L'horloge sans fond se lit sur la page de chaque thème clair : l'heure, et la date dans ses
+    // couleurs de vigilance une fois ajustées. Avec un fond, ou en sombre, le thème décide.
+    int heures = 0, dates = 0, du_theme = 0, changees = 0;
+    for (const Theme& t : THEMES) {
+        const uint32_t page = t.clair.BG;
+        const Palette& p = palette_horloge(t, true, false);
+        const Palette& choix = t.horloge_sombre ? t.sombre : t.clair;
+        if (couleur_contraste(p.TEXT_SOFT, page) < kContrasteGros) heures++;
+        if (&p != &choix) changees++;
+        for (uint32_t c : {p.SUCCESS, p.ALERT_DATE_YELLOW, p.ALERT_DATE_ORANGE, p.ALERT_DATE_RED, p.TEXT_DIM, p.ERROR})
+            if (couleur_contraste(couleur_lisible_sur(c, &page, 1, kContrasteGros), page) < kContrasteGros) dates++;
+        if (&palette_horloge(t, true, true) != &choix || &palette_horloge(t, false, false) != &t.sombre) du_theme++;
+    }
+    expect(heures == 0, "horloge sans fond : l'heure se lit sur la page de chaque thème");
+    expect(dates == 0, "horloge sans fond : la date et l'alerte de froid aussi");
+    expect(du_theme == 0, "horloge avec fond, ou en sombre : le choix du thème");
+    expect(changees == 7, "horloge sans fond : sept thèmes seulement changent de palette");
+    const uint32_t blanc = 0xFFFFFF, noir = 0x000000;
+    expect(couleur_lisible_sur(0x4B0082, &blanc, 1) == 0x4B0082, "couleurs : déjà lisible, inchangée");
+    const uint32_t orange = couleur_lisible_sur(0xFF8C1A, &blanc, 1);
+    expect((orange >> 16) > ((orange >> 8) & 0xFF) && ((orange >> 8) & 0xFF) > (orange & 0xFF),
+           "couleurs : un orange foncé reste orange");
+    expect(couleur_lisible_sur(0x0000FF, &noir, 1) != 0x0000FF, "couleurs : un bleu pur s'éclaircit sur le noir");
 }
 
 // Texte venu de HA : glyphes des polices (texte_glyphes, 01/11/2026). Le popup vocal
@@ -1650,6 +1712,8 @@ int main() {
     test_dates();
     test_majuscules();
     test_glyphes();
+    test_noms_longs();
+    test_couleurs_lisibles();
     test_hhmm();
     test_modele_ha();
     test_pieces_pages();

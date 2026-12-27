@@ -310,7 +310,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Demain {heure}": "Morgen {heure}"
 "Répétition %02d:%02d (%d min)": "Schlummern %02d:%02d (%d min)"
 "Répétition n°%d · « Arrêter » pour reprendre le cycle normal": "Schlummern Nr. %d · „Stopp“ setzt den normalen Zyklus fort"
-"Touchez l'interrupteur pour l'armer": "Zum Aktivieren Schalter antippen"
+"Touchez « Réveil éteint » pour l'activer": "Zum Einschalten „Wecker aus“ antippen"
 "Aucun jour retenu dans les 8 prochains": "Kein Tag in den nächsten 8 gewählt"
 "en attente du calendrier": "warte auf Kalender"
 "repos": "frei"

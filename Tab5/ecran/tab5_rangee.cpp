@@ -184,6 +184,9 @@ void remplir(const Defileur& d, int p, int l) {
         couper = largeur_ligne(u, e, present, *t) > place;
     }
     const int32_t par_element = n > 0 ? place / n : place;
+    // La rangée de l'horloge est posée sur la page, pas sur une carte. Un appareil hors ligne
+    // garde son icône pâle.
+    const bool page = d.z == RANGEE_HORLOGE;
     const lv_flex_flow_t flux = t->empile ? LV_FLEX_FLOW_COLUMN : LV_FLEX_FLOW_ROW;
     for (int i = 0; i < kParLigne; i++) {
         lv_obj_t* el = u.element[p][i];
@@ -195,13 +198,17 @@ void remplir(const Defileur& d, int p, int l) {
         if (lv_obj_get_style_flex_flow(el, LV_PART_MAIN) != flux) lv_obj_set_flex_flow(el, flux);
         police_si(ic, u.police_icone[t->icone]);
         ui_text(ic, e[i].icone);
-        ui_text_color(ic, e[i].couleur);
+        // Avec une valeur, l'icône a la même teinte qu'elle.
+        const float cible = e[i].mesure ? kContrasteTexte : kContrasteGros;
+        ui_text_color(ic, page && e[i].couleur != UIColor.INACTIVE ? couleur_lisible_page(e[i].couleur, cible) : e[i].couleur);
         ui_hidden(tx, !e[i].mesure);
         if (!e[i].mesure) continue;
         police_si(tx, t->texte == 0 ? nullptr : u.police_texte[t->texte - 1]);
         if (couper) texte_ha_coupe(tx, e[i].texte, par_element);
         else ui_text(tx, e[i].texte);
-        ui_text_color(tx, e[i].couleur_texte);
+        ui_text_color(tx, page && e[i].couleur_texte != UIColor.INACTIVE
+                              ? couleur_lisible_page(e[i].couleur_texte, kContrasteTexte)
+                              : e[i].couleur_texte);
     }
 }
 

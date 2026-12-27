@@ -214,7 +214,7 @@ async def appareils(t: Tablette) -> None:
     await tuile(t, je_pars, ("t13", "lancer", ""), "« Je pars » confirmé")
     await etat(t, "t42|paused|nan|;")
     await t.attendre_vue(lambda vus: "Pause" in [o.texte for o in vus], 3, "enceinte en pause mal affichée")
-    if (vus := (await t.textes())).count(hors := "Hors lig…") != 1:  # la prise du portail, coupée faute de place
+    if (vus := (await t.textes())).count(hors := "Hors ligne") != 1:  # la prise du portail, écrite en entier
         raise Echec(f"un seul appareil est hors ligne, « {hors} » est écrit {vus.count(hors)} fois")
     await t.ouvrir("TV remote")
     for texte, touche in (("OK", "ENTER"), (HAUT, "UP"), (BAS, "DOWN"), (GAUCHE, "LEFT"), (DROITE, "RIGHT"),

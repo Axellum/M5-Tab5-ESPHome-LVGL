@@ -299,7 +299,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Demain {heure}": "Tomorrow {heure}"
 "Répétition %02d:%02d (%d min)": "Snooze %02d:%02d (%d min)"
 "Répétition n°%d · « Arrêter » pour reprendre le cycle normal": "Snooze #%d · \"Stop\" to resume the normal cycle"
-"Touchez l'interrupteur pour l'armer": "Tap the switch to arm it"
+"Touchez « Réveil éteint » pour l'activer": "Tap “Alarm off” to turn it on"
 "Aucun jour retenu dans les 8 prochains": "No day selected in the next 8"
 "en attente du calendrier": "waiting for the calendar"
 "repos": "day off"

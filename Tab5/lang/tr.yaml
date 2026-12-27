@@ -327,7 +327,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Demain {heure}": "Yarın {heure}"
 "Répétition %02d:%02d (%d min)": "Erteleme %02d:%02d (%d dk)"
 "Répétition n°%d · « Arrêter » pour reprendre le cycle normal": "Erteleme no. %d · Normal döngü için “Durdur”"
-"Touchez l'interrupteur pour l'armer": "Kurmak için anahtara dokun"
+"Touchez « Réveil éteint » pour l'activer": "Açmak için “Alarm kapalı” düğmesine dokun"
 "Aucun jour retenu dans les 8 prochains": "Önümüzdeki 8 günde seçili gün yok"
 "en attente du calendrier": "takvim bekleniyor"
 "repos": "izin"
