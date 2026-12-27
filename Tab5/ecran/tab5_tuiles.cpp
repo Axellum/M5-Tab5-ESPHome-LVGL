@@ -1831,9 +1831,6 @@ void tuiles_heritage_volet_sens() {
 int tuiles_piece_mode_ha() {
     charger();
     if (!g_central_ctx.ha_mode || heritage()) return -1;
-    // Accueil « Appareils » (ADR-0089, demande d'Axel) : le haut de l'écran reste celui de la
-    // météo, températures et tuile − / + comprises ; seules les cartes du bas changent.
-    if (g_central_ctx.accueil_appareils) return -1;
     return piece_courante();
 }
 

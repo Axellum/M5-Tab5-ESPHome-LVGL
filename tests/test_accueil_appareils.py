@@ -49,8 +49,11 @@ def test_le_haut_reste_celui_de_l_accueil():
     actifs = _fonction(central, "static bool central_panel_is_active(")
     assert "{!ctx.planning_off, ctx.has_rain, ctx.has_mf_alerts, ctx.has_info," in actifs, "rien ne sort de la carte"
     assert "titre_en_rotation(ctx)};" in actifs
+    zone = _fonction(_lire("Tab5", "ecran", "tab5_piece_climat.cpp"), "int piece_montree()")
+    assert "if (g_central_ctx.accueil_appareils) return -1;" in zone, "températures de l'accueil"
+    # La tuile − / + suit la clim de la pièce, comme en mode appareils (ADR-0040).
     piece = _fonction(_lire("Tab5", "ecran", "tab5_tuiles.cpp"), "int tuiles_piece_mode_ha()")
-    assert "if (g_central_ctx.accueil_appareils) return -1;" in piece, "températures et tuile − / + de l'accueil"
+    assert "accueil_appareils" not in piece
     assert "central_a_l_accueil() && texte.size() > 0" in _lire("Tab5", "paquets", "tab5-assist.yaml")
     scripts = _lire("Tab5", "paquets", "tab5-scripts.yaml")
     assert scripts.count("central_panneaux_a_l_ecran()") == 3, "tour, tap et acquittement"

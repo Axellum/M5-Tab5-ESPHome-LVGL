@@ -959,6 +959,44 @@ def ecrans_reglables_clims(pieces: dict) -> tuple:
     return tuple(ecrans)
 
 
+# L'accueil « Appareils » (ADR-0089) reprend le mode HA tel quel. Chaque écran a son jumeau du
+# mode HA, à comparer au pixel près (JUMEAUX_DU_MODE_HA) ; seule la zone des températures, en
+# haut à droite, y reste celle de l'accueil dans une pièce qui a les siennes.
+JUMEAUX_DU_MODE_HA: dict[str, str] = {}
+CARTE_LAMPE_HA = (640, 572)     # troisième carte de la bande, « Lampe d'ambiance »
+QUART_DE_CARTE_HA = (80, 505)   # à 20 éléments : premier quart de la première carte
+
+
+def ecrans_comme_le_mode_ha(pieces: dict) -> tuple:
+    ecrans = []
+
+    def paire(nom: str, jumeau: str, preparer: tuple, aller: tuple, retour: tuple, remettre: tuple,
+              dessus: tuple = (), fermer: tuple = ()) -> None:
+        # Sans geste, la carte centrale est amenée sur le nom de la pièce.
+        titre = () if aller else (_panneau(8),)
+        ecrans.append(Ecran(nom, preparer + (ACCUEIL_APPAREILS,) + aller + titre + dessus,
+                            fermer + ACCUEIL_METEO + retour + remettre))
+        JUMEAUX_DU_MODE_HA[nom] = jumeau
+
+    for n in NOMBRES_COUPES:
+        paire(f"accueil-appareils-{n}-elements", f"accueil-ha-{n}-elements", salon_de(n), (), (), SALON_DE_LA_DEMO)
+    for r in sorted(pieces):
+        if r < 2 or not pieces[r].tuiles:
+            continue  # Salon et Entrée : accueil-appareils-piece et -piece-2
+        aller, retour = vers_la_piece(pieces, r)
+        paire(f"accueil-appareils-piece-{r + 1}", f"accueil-ha-piece-{r + 1}", (), aller[1:], retour[1:], ())
+        paire(f"accueil-appareils-reglables-piece-{r + 1}", f"reglables-clims-n-piece-{r + 1}",
+              REGLABLES_MAISONS["clims-n"], aller[1:], retour[1:], REGLABLES_MAISON_DE_LA_DEMO)
+    for suite, preparer, carte, remettre in (("", (), CARTE_LAMPE_HA, ()),
+                                             ("-20-elements", salon_de(20), QUART_DE_CARTE_HA, SALON_DE_LA_DEMO)):
+        jumeau = f"accueil-ha-appui-long{suite}"
+        ecrans.append(Ecran(jumeau, preparer + (Toucher(*BOUTON_HA), Long(*carte)),
+                            (ROUE_FERMER, Toucher(*BOUTON_HA)) + remettre))
+        paire(f"accueil-appareils-appui-long{suite}", jumeau, preparer, (), (), remettre,
+              (Long(*carte),), (ROUE_FERMER,))
+    return tuple(ecrans)
+
+
 # Geste dans le popup, vers la gauche : la clim suivante. Il part du bas de la carte
 # OPTIONS (verre vide sous ses boutons, x 857-1243 et y 631-687 à l'écran) et finit sur la
 # carte TEMPÉRATURE, sous l'arc et ses boutons.
@@ -1393,6 +1431,7 @@ ECRANS: tuple[Ecran, ...] = (
     Ecran("accueil-appareils-alertes-ha",
           (ACCUEIL_APPAREILS, Service("tab5_maj_alertes_ha_bulk", (("payload", ALERTES_HA),)), _panneau(4)),
           (Service("tab5_maj_alertes_ha_bulk", (("payload", ""),)),) + ACCUEIL_METEO),
+    *ecrans_comme_le_mode_ha(PIECES),
     Ecran("accueil-appareils-home", (ACCUEIL_APPAREILS, Toucher(*BOUTON_HA), Aller("Home"), _panneau(3)), ACCUEIL_METEO),
     Ecran("accueil-appareils-retour-meteo", (ACCUEIL_APPAREILS,) + ACCUEIL_METEO),
     # Tuiles coupées (ADR-0066) : le Salon à 6, 8, 11 et 20 éléments, en mode HA ; à 8, la

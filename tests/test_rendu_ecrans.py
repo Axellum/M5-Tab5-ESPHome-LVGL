@@ -173,7 +173,7 @@ def test_un_ecran_en_mode_ha_par_piece_de_la_demo():
         # chargé), et l'accueil « Appareils » (ADR-0089) ; les huit pièces (« pieces-8-… », ADR-0066 lot A) ont leurs propres captures.
         if ha and not ecran.nom.startswith(("maison-", "climatisation-", "roue-clim-temperature",
                                             "roue-navigation-", "reglables-", "pieces-8-",
-                                            "accueil-appareils")) \
+                                            "accueil-appareils", "accueil-ha-appui-long")) \
                 and not re.fullmatch(r"accueil-ha-\d+-elements", ecran.nom) \
                 and ecran.nom not in POPUPS_EN_MODE_HA:
             assert page not in obtenues, (ecran.nom, obtenues.get(page))

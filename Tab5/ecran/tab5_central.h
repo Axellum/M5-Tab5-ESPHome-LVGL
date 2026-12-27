@@ -59,7 +59,7 @@ struct CentralPanelCtx {
     // Accueil « Appareils » (select « Tab5 Accueil au démarrage », ADR-0089), posé par
     // accueil_regler() : le mode HA est l'accueil, et sa carte centrale fait tourner le
     // titre de la pièce avec les panneaux de l'accueil ; le reste du haut est
-    // celui de la météo (tuiles_piece_mode_ha). Faux (le départ) : tout est comme avant.
+    // celui de la météo (températures : tab5_piece_climat.cpp). Faux (le départ) : tout est comme avant.
     bool accueil_appareils = false;
 };
 
