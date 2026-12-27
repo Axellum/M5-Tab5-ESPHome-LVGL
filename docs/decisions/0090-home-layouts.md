@@ -25,5 +25,5 @@ The author's condition: the code must stay light. Limits were set **before** cod
 - A module that places a home widget itself must ask `interface_grande()`: the status bar, the clock's background, the curve, the Ok Nabu lines, the mini player and the theme decorations do.
 - One glyph (check, F012C) was added to an existing font (`mdi_font_pas`); the alert titles use the 45 px font of the date rather than a new size.
 - **Measured** (`main` 0ae27ed9 against the branch, same build folder, same options): 18.8 KB of flash, 496 bytes of internal RAM. The code runs from PSRAM (`CONFIG_SPIRAM_XIP_FROM_PSRAM`), so the classic layout pays those 18.8 KB there too, and nothing else. While « Alerts » is shown, about 90 KB of PSRAM in all, computed from the sizes and not read on the device: the code, 56 KB for the gradient of the curve (none if the classic chart was already shown), some 4 KB of state and 7 KB of objects.
-- **Seen in the host captures**: nine screens in French and German and on the 7B (one, two and six alerts, a warning, no alert, a room, a spoken answer, a light theme, Capsule).
+- **Seen in the host captures**: eight screens in French and German, in light mode and on the 7B (one, two and six alerts, a warning, no alert, a room, a spoken answer, Capsule).
 - **Not verified**: the drawing time (limit: 10 % more) and the look on the real tablet.
