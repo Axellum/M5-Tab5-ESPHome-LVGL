@@ -1547,7 +1547,9 @@ ECRANS: tuple[Ecran, ...] = (
           (Service("tab5_assist_reponse", (("texte", REPONSE_ASSISTANT), ("image_url", ""))),)),
     # Calendrier : appui long sur la date (lot A).
     Ecran("calendrier", (Service("tab5_maj_calendrier_mois", _calendrier_juin_2026()), Long(*DATE))),
-    Ecran("calendrier-jour", (Long(*DATE), Toucher(*CAL_JOUR_18))),
+    # Le mois est envoyé ici aussi : cet écran peut ouvrir une série (en_parallele.py), sans le précédent.
+    Ecran("calendrier-jour", (Service("tab5_maj_calendrier_mois", _calendrier_juin_2026()), Long(*DATE),
+                              Toucher(*CAL_JOUR_18))),
     Ecran("lumieres-chambre", (Long(*TUILES["chambre"]), roue_reglages(TUILES["chambre"], ROUE_BOUTONS["chambre"]))),
     Ecran("lumieres-salon", (Long(*TUILES["salon"]), roue_reglages(TUILES["salon"], ROUE_BOUTONS["salon"]))),
     Ecran("volet", (Long(*TUILE_VOLET), roue_reglages(TUILE_VOLET, ROUE_BOUTONS["volet"]))),
