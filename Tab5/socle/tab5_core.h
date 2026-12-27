@@ -19,6 +19,7 @@
  *       jamais une copie locale (audit du 07/10/2026, lot L5).
  */
 #pragma once
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <ctime>
@@ -44,6 +45,12 @@ struct HourForecastData {
     std::string condition;
     float temp = 0.0f;
     float pluvio = 0.0f;
+    // Styles météo (ADR-0088) : NAN = inconnu, jamais dessiné.
+    float vent = NAN, rafale = NAN;       // km/h
+    float direction = NAN;                // degrés, d'où vient le vent
+    float nuages = NAN;                   // couverture totale, %
+    float nuages_bas = NAN, nuages_moyens = NAN, nuages_hauts = NAN;  // par étage, %
+    float lumiere = NAN;                  // rayonnement solaire, W/m²
 };
 
 extern DayForecastData cal_jours_data[15];

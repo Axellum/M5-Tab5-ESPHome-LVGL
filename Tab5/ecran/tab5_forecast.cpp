@@ -508,6 +508,13 @@ void refresh_hourly_forecast(WeatherHourSlot slots[], int page_index,
     
     if (page_index < 0 || page_index > 2) return;
 
+    // Style « Nuages » (ADR-0088) : petites icônes, le reste par style_accueil_peindre().
+    const bool nuages = style_accueil_preparer();
+    if (nuages) {
+        f_card = g_style_meteo_ui.icone;
+        f_card_s = g_style_meteo_ui.icone_petite;
+    }
+
     for (int i = 0; i < 5; i++) {
         // Slot i on screen (left-to-right) corresponds to time index: page_index * 5 + i,
         // l'heure la plus proche à gauche, comme les jours (discussion #278 ; avant le
@@ -540,9 +547,23 @@ void refresh_hourly_forecast(WeatherHourSlot slots[], int page_index,
         }
 
         const IconCond ic = icon_cond_update(s_hour_icon_cond[i], data.condition);
-        if (ic != IconCond::SAME) update_meteo_icon(slot.icon_l1, slot.icon_l2, data.condition, f_card, f_card_s);
+        if (ic != IconCond::SAME)
+            update_meteo_icon(slot.icon_l1, slot.icon_l2, data.condition, f_card, f_card_s, nuages ? 40 : 100);
         if (ic == IconCond::CHANGED) animate_icon_roll_in(slot.icon_l1, slot.icon_l2, i * UIAnim::ROLL_STAGGER);
     }
+    if (nuages) style_accueil_peindre(page_index * 5);
+}
+
+// Changement de style météo : icônes à repeindre (autre taille), puis les tuiles affichées si
+// elles ont déjà été peintes ; les autres pages se peignent en y allant.
+void forecast_rejouer_style(esphome::font::Font* f_card, esphome::font::Font* f_card_s) {
+    bool heures = false;
+    for (auto& c : s_hour_icon_cond) {
+        heures |= c[0] != '\0';
+        c[0] = '\0';
+    }
+    const int fp = g_central_ctx.forecast_page;
+    if (fp < 2 && heures) refresh_hourly_forecast(g_hour_slots, 1 - fp, f_card, f_card_s);
 }
 
 // Thèmes (ADR-0029) : caches d'icônes vidés (la prochaine peinture de chaque tuile les

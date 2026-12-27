@@ -140,6 +140,7 @@ void reglages_peindre(const ReglagesEtat& e) {
     ui_text(u.theme_nom, tr(THEMES[theme].nom));
     peindre_choix(u.mode, REGLAGES_NB_MODES, e.mode);
     peindre_choix(u.nuit, 2, oui_non(e.nuit));
+    peindre_choix(u.style_meteo, REGLAGES_NB_STYLES_METEO, e.style_meteo);
     peindre_choix(u.animations, REGLAGES_NB_ANIMATIONS, e.animations);
 
     peindre_choix(u.langue, REGLAGES_NB_LANGUES, e.langue);

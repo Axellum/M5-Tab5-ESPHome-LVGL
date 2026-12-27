@@ -124,6 +124,7 @@ tab5_dashboard: {{ dict(a, macro=macro, version=v) | tojson }}
   ('limite_charge', 'select', '(tab5_limite_de_charge|charge_limit)'), ('consommation', 'sensor', '(tab5_consommation|power_draw)'),
   ('mode_charge', 'select', '(tab5_mode_de_charge|charge_mode)'), ('wifi_eco', 'select', '(tab5_wi_fi_eco|wifi_power_saving)'),
   ('animations', 'select', '(tab5_animations|animations)'),
+  ('style_meteo', 'select', '(tab5_style_meteo|weather_style)'),
   ('mesure_conso', 'switch', '(tab5_mesure_de_consommation|power_measurement)'),
   ('dac', 'select', '(tab5_dac_output|dac_output)'), ('antenne', 'select', 'wifi_antenna'),
   ('zones', 'sensor', '(zones_masquees|hidden_zones)'),
@@ -741,6 +742,7 @@ views:
 {%- for cle, fr_, en_, icone in [('langue', "Langue de l'écran", 'Screen language', 'mdi:translate'),
                                   ('theme', 'Thème', 'Theme', 'mdi:palette'),
                                   ('theme_mode', 'Clair ou sombre', 'Light or dark', 'mdi:theme-light-dark'),
+                                  ('style_meteo', 'Style météo (heures)', 'Weather style (hours)', 'mdi:weather-partly-cloudy'),
                                   ('extinction', "Extinction auto de l'écran", 'Screen auto-off', 'mdi:monitor-off')] %}
 {%- if T[cle] %}
           - type: tile

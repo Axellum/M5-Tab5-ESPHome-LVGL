@@ -1654,3 +1654,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Station {station}, à {km} km": "Station {station}, {km} km away"
 "Station {station}": "Station {station}"
 "Météo-France, normales 1991-2020": "Météo-France, 1991-2020 normals"
+# --- Style météo (tab5_style_meteo.cpp, Réglages ▸ Apparence, ADR-0088) ---
+"Style météo": "Weather style"
+"Nuages": "Clouds"
+"raf. %d": "gust %d"

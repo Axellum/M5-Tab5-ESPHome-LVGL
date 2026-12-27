@@ -43,6 +43,17 @@ bool nombre_prevision(const char* s, double bas, double haut, float& out) {
     out = static_cast<float>(v);
     return true;
 }
+
+// Champ facultatif d'un créneau (styles météo, ADR-0088) : absent, vide, illisible ou hors
+// de [bas, haut] = inconnu (NAN), jamais 0 : une donnée inconnue n'est pas dessinée. Le
+// créneau, lui, reste bon.
+float facultatif(char* const parts[], int n, int i, double bas, double haut) {
+    if (i >= n) return NAN;
+    char* bout = nullptr;
+    const double v = std::strtod(parts[i], &bout);
+    if (bout == parts[i] || !std::isfinite(v) || v < bas || v > haut) return NAN;
+    return static_cast<float>(v);
+}
 }  // namespace
 
 int previsions_premier_creneau(const char* payload) {
@@ -60,8 +71,8 @@ int previsions_heures_lire(const char* payload, HourForecastData heures[15]) {
 
     char* token = strtok_r(buf, ";", &saveptr1);
     while (token != nullptr) {
-        char* parts[6];
-        const int num_parts = split_fields(token, '|', parts, 6);
+        char* parts[14];  // 13 champs (5 obligatoires, 8 facultatifs) + marge
+        const int num_parts = split_fields(token, '|', parts, 14);
 
         if (num_parts >= 5) {
             long idx = 0;
@@ -75,6 +86,14 @@ int previsions_heures_lire(const char* payload, HourForecastData heures[15]) {
                     heures[idx].condition = parts[2];
                     heures[idx].temp = temp;
                     heures[idx].pluvio = pluvio;
+                    heures[idx].vent = facultatif(parts, num_parts, 5, 0.0, 500.0);
+                    heures[idx].rafale = facultatif(parts, num_parts, 6, 0.0, 500.0);
+                    heures[idx].direction = facultatif(parts, num_parts, 7, 0.0, 360.0);
+                    heures[idx].nuages = facultatif(parts, num_parts, 8, 0.0, 100.0);
+                    heures[idx].nuages_bas = facultatif(parts, num_parts, 9, 0.0, 100.0);
+                    heures[idx].nuages_moyens = facultatif(parts, num_parts, 10, 0.0, 100.0);
+                    heures[idx].nuages_hauts = facultatif(parts, num_parts, 11, 0.0, 100.0);
+                    heures[idx].lumiere = facultatif(parts, num_parts, 12, 0.0, 2000.0);
                 } else {
                     ignores++;
                 }

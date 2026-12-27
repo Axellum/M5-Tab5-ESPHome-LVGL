@@ -30,7 +30,7 @@
 #include "tab5_geometrie.h"
 
 // ─── 1. Prévisions (tab5_maj_meteo_heures_bulk / tab5_maj_meteo_jours_bulk) ───
-// Payloads « idx|heure|condition|temp|pluvio;… » et
+// Payloads « idx|heure|condition|temp|pluvio[|vent|rafale|direction|nuages|bas|moyens|hauts|lumière];… » et
 // « jour|nom|condition|tmin|tmax|repos|dimanche|passé|heures;… », un enregistrement par
 // « ; ». Lus dans un tampon de pile de kPrevisionsMax octets : l'appelant refuse avant un
 // payload plus long (payload_trop_long), au-delà la fin serait ignorée.
@@ -57,6 +57,9 @@ int previsions_premier_creneau(const char* payload);
 // Renvoie le nombre d'enregistrements ignorés parce qu'illisibles : index sans chiffre, ou
 // nombre non fini ou hors des bornes ci-dessus (rien n'est écrit pour eux ; l'appelant le
 // journalise une fois par payload). Un index hors de 0 à 14 reste ignoré sans être compté.
+// Champs 6 à 13 (styles météo, ADR-0088), facultatifs : vent et rafale en km/h, direction
+// en degrés, nuages en % (total, bas, moyens, hauts), lumière en W/m². Absent, vide ou
+// hors bornes = NAN (inconnu), sans refuser le créneau.
 int previsions_heures_lire(const char* payload, HourForecastData heures[15]);
 
 // Jours : enregistrement d'au moins 9 champs et de jour 0 à 14 → jours[jour] ; les trois

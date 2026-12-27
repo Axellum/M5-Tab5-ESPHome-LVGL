@@ -69,6 +69,8 @@ ESPHOME: dict[tuple[str, str], str] = {
     ("switch", "Tab5 Appareils sur la météo"): "Devices on the weather",
     ("switch", "Tab5 Rallumer l'écran à Okay Nabu"): "Wake screen on Okay Nabu",
     ("button", "Recharger le calendrier"): "Reload calendar",
+    # Météo (tab5-meteo.yaml)
+    ("select", "Tab5 Style météo"): "Weather style",
     # Matériel (tab5-hardware.yaml, carte-waveshare-7b.yaml, tab5-imu.yaml)
     ("select", "Tab5 DAC Output"): "DAC Output",
     ("media_player", "tab5_media_player"): "Media Player",

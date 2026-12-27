@@ -200,3 +200,43 @@ def test_les_previsions_par_jour_ne_changent_pas():
         rendus.append(_rendre(env, _action(auto["actions"], ACTION_JOURS)["data"]["payload"], contexte))
     assert rendus[0] == rendus[1]
     assert "night" not in rendus[1]
+
+
+# ─── Styles météo (ADR-0088) : vent, nuages et lumière au bout du créneau ───────────────
+
+CIEL = {"wind_speed": 10.0, "wind_gust_speed": 20.0, "wind_bearing": 251.4, "cloud_coverage": 80,
+        "cloud_coverage_low": 70, "cloud_coverage_mid": 0, "cloud_coverage_high": 40, "solar_irradiance": 312.6}
+
+
+def _suite(unite, **ciel):
+    maintenant = dt.datetime(2026, 10, 2, 13, 30, tzinfo=ISTANBUL)
+    etats, env = _maison(maintenant=maintenant)[:2]
+    etats.ajouter(_sun(maintenant))
+    auto, contexte = _poussee(etats, env)
+    entite = contexte["meteo"]
+    etats[entite].attributes["wind_speed_unit"] = unite
+    creneaux = _creneaux(maintenant.replace(minute=0), n=2, **ciel)
+    contexte["hourly_var_tab5"] = {entite: {"forecast": creneaux}}
+    payload = _rendre(env, _action(auto["actions"], ACTION_HEURES)["data"]["payload"],
+                      dict(contexte, repeat={"index": 1}))
+    return _entrees(payload)
+
+
+def test_vent_nuages_et_lumiere_suivent_les_cinq_champs():
+    entrees = _suite("km/h", **CIEL)
+    assert entrees[0][5:] == ["10", "20", "251", "80", "70", "0", "40", "313"]
+    assert len(entrees[2]) == 5, "créneau absent : inchangé"
+
+
+@pytest.mark.parametrize("unite,vent", [("km/h", "10"), ("m/s", "36"), ("mph", "16"), ("kn", "19"), ("ft/s", "11")])
+def test_vent_toujours_en_km_h(unite, vent):
+    assert _suite(unite, wind_speed=10.0)[0][5:] == [vent] + [""] * 7
+
+
+def test_unite_de_vent_inconnue_vent_inconnu():
+    assert _suite("Beaufort", wind_speed=3, cloud_coverage=50)[0][5:] == ["", "", "", "50", "", "", "", ""]
+
+
+def test_sans_ces_donnees_le_creneau_d_avant():
+    assert all(len(e) == 5 for e in _suite("km/h"))
+    assert all(len(e) == 5 for e in _suite("km/h", wind_speed=None, cloud_coverage="unknown"))
