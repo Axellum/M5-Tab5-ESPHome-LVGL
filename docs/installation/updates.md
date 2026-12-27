@@ -6,6 +6,8 @@
 
 **In this order: the Home Assistant files first, then the firmware**, unless the notes say the contract is « compatible both ways »: then neither needs the other. Each release says what it asks of you, by way of installing, in its notes ([releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases); [what a release asks of you](#what-a-release-asks-of-you)).
 
+**An update went wrong?** [Going back to the previous version](going-back.md), Home Assistant files and firmware.
+
 ## Home Assistant first
 
 From the release that follows 3.12.1 (built with ESPHome 2026.12), the firmware needs **Home Assistant 2026.9.0 or newer**. If your tablet runs an older firmware, update Home Assistant **before** the tablet. With an older Home Assistant, every entity of the updated tablet looks new at the first connection: Home Assistant removes and recreates them, and the helpers built on them (statistics, trend, template helpers made in the interface) delete themselves ([ESPHome's announcement](https://esphome.io/blog/2026/12/16/esphome-2026-12/)). In the right order, nothing to do: the tablet keeps its settings.
@@ -41,7 +43,7 @@ Home Assistant 2026.11 includes HACS under the name « Marketplace » (*Settings
 
 A problem shows in *Settings → System → Repairs*: missing `packages:` line, files refused, restart needed ([what to do](../troubleshooting.md#tab5-integration-hacs-a-message-in-repairs)). HACS offers full releases only: pre-releases (Beta channel) only if beta versions are switched on for this repository in HACS. To put the files back after a mistake: *Settings → Devices & services → Tab5 → Configure*, « Install the files of this version again now ».
 
-**By hand, they do not update themselves**: replace them with those of `tab5_home_assistant.zip` from the same release ([step 1](home-assistant-files.md)), then *Developer tools → YAML → All YAML configuration*, and run the action `homeassistant.reload_custom_templates` (or restart Home Assistant). A blueprint imported from its URL rather than unzipped: import it again.
+**By hand, they do not update themselves**: replace them with those of `tab5_home_assistant.zip` from the same release ([step 1](home-assistant-files.md)), then *Developer tools → YAML → All YAML configuration*, and run the action `homeassistant.reload_custom_templates` (or restart Home Assistant). A blueprint imported from its address rather than unzipped: copy `tab5_emplacements.yaml` from the archive over the one in `config/blueprints/automation/Axellum/`.
 
 The files of an archive know their version: when the tablet runs a newer major or minor release (X.Y; a patch release alone does not count), Home Assistant says so (notification « Tab5 : fichiers Home Assistant à mettre à jour », sensor « Tab5 · HA files out of date »). Files copied from the repository have no version and are never compared.
 
@@ -107,6 +109,8 @@ Then `secrets.yaml` can go (keep the old key only if you may flash 2.x again), a
 
 **Dans cet ordre : les fichiers Home Assistant d'abord, puis le firmware**, sauf si les notes disent que le contrat est « compatible dans les deux sens » : l'un n'a alors pas besoin de l'autre. Chaque release dit ce qu'elle vous demande, selon votre façon d'installer, dans ses notes ([releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases) ; [ce qu'une release vous demande](#ce-quune-release-vous-demande)).
 
+**Une mise à jour s'est mal passée ?** [Revenir à la version précédente](going-back.md#version-française), fichiers Home Assistant et firmware.
+
 ## Home Assistant d'abord
 
 À partir de la release qui suit la 3.12.1 (compilée avec ESPHome 2026.12), le firmware demande **Home Assistant 2026.9.0 ou plus récent**. Si votre tablette a un firmware plus ancien, mettez Home Assistant à jour **avant** elle. Avec un Home Assistant plus ancien, chaque entité de la tablette mise à jour lui semble neuve à la première connexion : il les supprime et les recrée, et les aides construites dessus (statistiques, tendance, modèles créés dans l'interface) se suppriment toutes seules ([l'annonce d'ESPHome](https://esphome.io/blog/2026/12/16/esphome-2026-12/), en anglais). Dans le bon ordre, rien à faire : la tablette garde ses réglages.
@@ -142,7 +146,7 @@ Home Assistant 2026.11 intègre HACS sous le nom « Marketplace » (*Paramètres
 
 Un problème s'affiche dans *Paramètres → Système → Corrections* : ligne `packages:` absente, fichiers refusés, redémarrage nécessaire ([que faire](../troubleshooting.md#intégration-tab5-hacs--un-message-dans-corrections)). HACS ne propose que les releases complètes : les pré-releases (canal Bêta) seulement si les versions bêta sont activées pour ce dépôt dans HACS. Pour remettre les fichiers après une erreur : *Paramètres → Appareils et services → Tab5 → Configurer*, « Réinstaller maintenant les fichiers de cette version ».
 
-**À la main, ils ne se mettent pas à jour seuls** : remplacez-les par ceux de `tab5_home_assistant.zip` de la même release ([étape 1](home-assistant-files.md#version-française)), puis *Outils de développement → YAML → Toute la configuration YAML*, et lancez l'action `homeassistant.reload_custom_templates` (ou redémarrez Home Assistant). Un blueprint importé depuis son adresse plutôt que décompressé : importez-le de nouveau.
+**À la main, ils ne se mettent pas à jour seuls** : remplacez-les par ceux de `tab5_home_assistant.zip` de la même release ([étape 1](home-assistant-files.md#version-française)), puis *Outils de développement → YAML → Toute la configuration YAML*, et lancez l'action `homeassistant.reload_custom_templates` (ou redémarrez Home Assistant). Un blueprint importé depuis son adresse plutôt que décompressé : copiez `tab5_emplacements.yaml` de l'archive par-dessus celui de `config/blueprints/automation/Axellum/`.
 
 Les fichiers d'une archive connaissent leur version : quand la tablette tourne une release majeure ou mineure plus récente (X.Y ; une version corrective seule ne compte pas), Home Assistant le dit (notification « Tab5 : fichiers Home Assistant à mettre à jour », capteur « Tab5 · HA files out of date »). Des fichiers copiés depuis le dépôt n'ont pas de version et ne sont jamais comparés.
 
