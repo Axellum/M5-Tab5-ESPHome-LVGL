@@ -1462,14 +1462,6 @@ ECRANS: tuple[Ecran, ...] = (
     Ecran("accueil-journee-gelule", (Choisir("Thème", THEME_CADRE_GELULE), _alertes_ha(ALERTES_HA), _panneau(3),
                                      INTERFACE_JOURNEE),
           (INTERFACE_CLASSIQUE, _alertes_ha(""), Choisir("Thème", THEME_PAR_DEFAUT), _panneau(3))),
-    Ecran("accueil-journee-clair", (Choisir("Clair ou sombre", "Light"), _alertes_ha(ALERTES_HA), _panneau(3),
-                                    INTERFACE_JOURNEE),
-          (INTERFACE_CLASSIQUE, _alertes_ha(""), Choisir("Clair ou sombre", "Dark"), _panneau(3))),
-    Ecran("accueil-journee-clair-20-elements",
-          (Choisir("Clair ou sombre", "Light"),) + salon_de(20)
-          + (INTERFACE_JOURNEE, Toucher(*INTERFACE_JOURNEE_BOUTON_HA)),
-          (Toucher(*INTERFACE_JOURNEE_BOUTON_HA), INTERFACE_CLASSIQUE) + SALON_DE_LA_DEMO
-          + (Choisir("Clair ou sombre", "Dark"),)),
     # Batterie de la tablette montée : icône en fin de bandeau d'état, glyphe et couleur
     # selon le niveau (échelle du téléphone), éclair pendant la charge.
     Ecran("accueil-batterie-pleine", (_batterie(True, 95.0),), SANS_BATTERIE),

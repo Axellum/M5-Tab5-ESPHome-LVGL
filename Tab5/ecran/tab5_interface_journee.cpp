@@ -68,9 +68,9 @@ constexpr Cote kJourGrand[] = {
     {APPUI, kG, kG, 200, 130},
 };
 constexpr Cote kJourPetit[] = {
-    {ICONE_1, -71, 15, kG, kG},
-    {ICONE_2, -71, 15, kG, kG},
-    {BOUTON, -71, 15, kG, kG},
+    {ICONE_1, -80, 15, kG, kG},
+    {ICONE_2, -80, 15, kG, kG},
+    {BOUTON, -80, 15, kG, kG},
     {TITRE, 72, 50, 190, 56},
     {BAS, 72, -29, 190, kG},
 };
@@ -85,11 +85,11 @@ constexpr Cote kHeureGrand[] = {
     {GOUTTE, 40, kG, kG, kG},
 };
 constexpr Cote kHeurePetit[] = {
-    {ICONE_1, -71, 0, kG, kG},
-    {ICONE_2, -71, 0, kG, kG},
-    {BOUTON, -71, 0, kG, kG},
-    {TITRE, 58, 40, 190, 56},
-    {BAS, 58, -29, kG, kG},
+    {ICONE_1, -80, -6, kG, kG},
+    {ICONE_2, -80, -6, kG, kG},
+    {BOUTON, -80, -6, kG, kG},
+    {TITRE, 62, 40, 190, 56},
+    {BAS, 58, -14, kG, kG},
 };
 // Cartes d'appareils : ICONE_1 la pastille et BOUTON son appui (ronds : hauteur seule), TITRE le
 // cadre du nom, TEXTE_1 l'état.
