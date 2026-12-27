@@ -18,6 +18,7 @@
 #include <algorithm>
 
 static EtatEconomie s_etat;
+static EtatAntenne s_antenne;
 static float s_demande = 0.0f;          // dernier niveau écrit par la lumière (après gamma)
 static float s_plafond = 1.0f;          // plafond de la sortie (après gamma)
 static uint32_t s_periode_ms = kEcoPeriodeNormaleMs;
@@ -61,4 +62,12 @@ bool economie_periode(uint32_t periode_ms) {
     if (periode_ms == s_periode_ms) return false;
     s_periode_ms = periode_ms;
     return true;
+}
+
+void antenne_choisie() {
+    antenne_reprendre(s_antenne);
+}
+
+bool antenne_externe(uint8_t choix, bool connecte, uint32_t maintenant_ms) {
+    return antenne_externe_voulue(s_antenne, choix, connecte, maintenant_ms);
 }

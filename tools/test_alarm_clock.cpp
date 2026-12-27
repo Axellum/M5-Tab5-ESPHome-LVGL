@@ -16,7 +16,8 @@
  * puis les lignes « Batterie » et « Charge CPU » de la console système (06/10), les pages
  * des Réglages et les textes de leur page Batterie (08/10),
  * et les règles du mode économie d'énergie (tab5_economie.h, header seul, 06/10) :
- * sur batterie au courant de l'INA226, batterie basse, plafond de luminosité.
+ * sur batterie au courant de l'INA226, batterie basse, plafond de luminosité,
+ * et l'antenne Wi-Fi externe qui ne capte rien (27/12) : l'autre est essayée.
  *
  * Build & run (CI, job `python`) :
  *   g++ -std=c++17 -O2 -Wall -Wextra -I Tab5/socle -o test_alarm_clock \
@@ -1353,6 +1354,45 @@ static void test_economie() {
     }
 }
 
+// Antenne Wi-Fi (27/12/2026) : le choix « External » gardé d'un démarrage à l'autre ne doit
+// pas isoler une tablette sans antenne externe ; « Internal » n'essaie jamais l'autre.
+static void test_antenne() {
+    constexpr uint8_t INTERNE = 0, EXTERNE = 1;
+    constexpr uint32_t E = kAntenneEssaiMs;
+    {
+        EtatAntenne a;
+        bool toujours_interne = true;
+        for (uint32_t t = 0; t < 10 * E; t += 1000) toujours_interne &= !antenne_externe_voulue(a, INTERNE, false, t);
+        expect(toujours_interne, "antenne « Internal » : jamais l'externe, même sans Wi-Fi");
+        expect(!antenne_externe_voulue(a, 7, false, 11 * E), "antenne : index inconnu = interne");
+    }
+    {
+        EtatAntenne a;
+        expect(antenne_externe_voulue(a, EXTERNE, false, 5000), "antenne externe gardée : dès le premier passage");
+        expect(antenne_externe_voulue(a, EXTERNE, false, 5000 + E - 1), "antenne externe : deux minutes pour se connecter");
+        expect(!antenne_externe_voulue(a, EXTERNE, false, 5000 + E), "antenne externe muette : l'interne est essayée");
+        expect(!antenne_externe_voulue(a, EXTERNE, true, 5000 + E + 9000), "connectée par l'interne");
+        expect(!antenne_externe_voulue(a, EXTERNE, true, 5000 + 50 * E), "connectée : rien ne bouge");
+        expect(!antenne_externe_voulue(a, EXTERNE, false, 5000 + 50 * E + 1000), "brève coupure : rien ne bouge");
+        antenne_reprendre(a);
+        expect(antenne_externe_voulue(a, EXTERNE, true, 5000 + 51 * E), "choix refait : l'externe est retentée");
+        expect(!antenne_externe_voulue(a, INTERNE, true, 5000 + 52 * E), "retour à « Internal » : tout de suite");
+    }
+    {   // Box éteinte longtemps : les deux antennes tour à tour, jamais bloquée sur une seule.
+        EtatAntenne a;
+        int externe = 0, interne = 0;
+        for (uint32_t t = 0; t < 8 * E; t += 1000) (antenne_externe_voulue(a, EXTERNE, false, t) ? externe : interne)++;
+        expect(externe == interne, "box éteinte : autant d'essais sur chaque antenne");
+    }
+    {   // millis() repasse par zéro au bout de 49,7 jours.
+        EtatAntenne a;
+        const uint32_t t0 = UINT32_MAX - 30000u;
+        antenne_externe_voulue(a, EXTERNE, false, t0);
+        expect(antenne_externe_voulue(a, EXTERNE, false, t0 + 60000u), "retour à zéro de millis() : pas de bascule");
+        expect(!antenne_externe_voulue(a, EXTERNE, false, t0 + E), "retour à zéro de millis() : bascule à l'heure");
+    }
+}
+
 // Rouleaux du popup Réveil (09/10/2026) : une valeur hors pas venue de HA est montrée
 // telle quelle (insérée à sa place), jamais arrondie en silence ; index ↔ valeur
 // réciproques, bornes tenues.
@@ -1412,6 +1452,7 @@ int main() {
     test_reglages_pages_et_batterie();
     test_rouleaux();
     test_economie();
+    test_antenne();
 
     std::printf("=== %s (%d OK, %d FAIL) ===\n", g_fail ? "FAILED" : "ALL PASSED", g_ok, g_fail);
     return g_fail ? 1 : 0;
