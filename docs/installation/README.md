@@ -14,7 +14,7 @@ Seven steps, in this order: nothing to compile, the firmware installs from the b
 
 ## What you need
 
-- An **M5Stack Tab5**, and the name of its **display chip**: it is printed on the sticker on the back, above the Espressif logo (ST7123, ST7121 or ILI9881C, see [hardware revisions](../hardware.md#hardware-revisions)). The 7-inch **Waveshare ESP32-P4 7B** also runs it: its firmware installs from the same page from 3.9.0, or you build it on your computer ([Waveshare 7B](../waveshare-7b.md)).
+- An **M5Stack Tab5**, and the name of its **display chip**: it is printed on the sticker on the back, above the Espressif logo (ST7123, ST7121 or ILI9881C, see [hardware revisions](../hardware.md#hardware-revisions)). The 7-inch **Waveshare ESP32-P4 7B** also runs it: in step 2, it has [its own steps](flash.md#on-a-waveshare-7b) ([about this board](../waveshare-7b.md)).
 - A **computer with Chrome or Edge** (the install page talks to the tablet through Web Serial) and a **USB-C cable that carries data**: with a charge-only cable, no port shows up.
 - **Home Assistant 2026.9 or newer**, any installation method. If yours is older, or if your tablet already runs an older firmware of this project, [update Home Assistant first](updates.md#home-assistant-first).
 - **A way into Home Assistant's `config` folder**, the one that holds the file `configuration.yaml` ([how to reach it](#where-is-the-config-folder)). With the Marketplace or [HACS](home-assistant-files.md#with-hacs), you only add one line to that file: the « Tab5 » integration puts the other files in place, then updates them in one click at each release.
@@ -54,6 +54,7 @@ Everything else is set in Home Assistant, with the mouse: the « Tab5 · » list
 - [Adapt to your home](adapt-to-your-home.md): rooms, solar energy, what disappears when you don't have it.
 - [Weather providers](weather.md): outside France, or another rain or warning source.
 - [Updates](updates.md): firmware from Home Assistant, Home Assistant files, coming from an older version.
+- [Going back to the previous version](going-back.md), when an update goes wrong.
 - [Build your own firmware](build.md), instead of step 2.
 
 ## First installation: nothing shows up?
@@ -83,7 +84,7 @@ Sept étapes, dans cet ordre : rien à compiler, le firmware s'installe depuis l
 
 ## Ce qu'il faut
 
-- Un **M5Stack Tab5**, et le nom de sa **puce d'écran** : il est écrit sur l'autocollant au dos, au-dessus du logo Espressif (ST7123, ST7121 ou ILI9881C, voir les [révisions matérielles](../hardware.md#révisions-matérielles)). La **Waveshare ESP32-P4 7B** de 7 pouces le fait tourner aussi : son firmware s'installe depuis la même page dès la 3.9.0, ou se compile sur votre ordinateur ([Waveshare 7B](../waveshare-7b.md#version-française)).
+- Un **M5Stack Tab5**, et le nom de sa **puce d'écran** : il est écrit sur l'autocollant au dos, au-dessus du logo Espressif (ST7123, ST7121 ou ILI9881C, voir les [révisions matérielles](../hardware.md#révisions-matérielles)). La **Waveshare ESP32-P4 7B** de 7 pouces le fait tourner aussi : à l'étape 2, elle a [ses propres étapes](flash.md#sur-une-waveshare-7b) ([tout sur cette carte](../waveshare-7b.md#version-française)).
 - Un **ordinateur avec Chrome ou Edge** (la page d'installation parle à la tablette par Web Serial) et un **câble USB-C qui transmet les données** : avec un câble de charge seule, aucun port n'apparaît.
 - **Home Assistant 2026.9 ou plus récent**, toute méthode d'installation. Si le vôtre est plus ancien, ou si votre tablette a déjà un ancien firmware de ce projet, [mettez d'abord Home Assistant à jour](updates.md#home-assistant-dabord).
 - **Un accès au dossier `config` de Home Assistant**, celui qui contient le fichier `configuration.yaml` ([comment y accéder](#où-trouver-le-dossier-config)). Avec le Marketplace ou [HACS](home-assistant-files.md#avec-hacs), vous n'ajoutez qu'une ligne à ce fichier : l'intégration « Tab5 » pose les autres, puis les met à jour en un clic à chaque release.
@@ -123,6 +124,7 @@ Tout le reste se règle dans Home Assistant, à la souris : les listes « Tab5 �
 - [Adapter à sa maison](adapt-to-your-home.md#version-française) : pièces, énergie solaire, ce qui disparaît quand on ne l'a pas.
 - [Fournisseurs météo](weather.md#version-française) : hors de France, ou une autre source de pluie ou de vigilances.
 - [Mises à jour](updates.md#version-française) : le firmware depuis Home Assistant, les fichiers Home Assistant, depuis une ancienne version.
+- [Revenir à la version précédente](going-back.md#version-française), quand une mise à jour se passe mal.
 - [Compiler son propre firmware](build.md#version-française), à la place de l'étape 2.
 
 ## Première installation : rien n'apparaît ?
