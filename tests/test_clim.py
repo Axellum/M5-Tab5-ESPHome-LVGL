@@ -458,16 +458,20 @@ def test_clim_du_blueprint_sans_temperature_n_invente_pas_20_degres():
             assert tuple(env.from_string(d[k]).render(clim="climate.x") for k in ("target", "current")) == attendu
 
 
-@pytest.mark.parametrize("valeur, attendu", [("nan", 20.0), ("inf", 20.0), ("", 20.0), ("21.5", 21.5), ("99", 30.0)])
+@pytest.mark.parametrize("valeur, attendu", [("nan", None), ("inf", None), ("", None), ("21.5", 21.5), ("99", 30.0)])
 def test_consigne_nan_jamais_envoyee_a_la_clim(valeur, attendu):
-    """− ou + sur une consigne « -- » : la tablette envoie « nan », que float() accepte."""
+    """− ou + sur une consigne « -- » : la tablette envoie « nan ». Rien ne part : une valeur
+    inventée (20 °C) mettait aussi en marche une clim éteinte (27/12/2026)."""
     branche = _chercher(_blueprint()["actions"],
                         lambda d: str(d.get("alias", "")).startswith("Clim : consigne (bornée"))
     modele = _chercher(branche["sequence"], lambda d: "consigne" in (d.get("variables") or {}))["variables"]["consigne"]
     env = jinja2.Environment()
     env.globals["state_attr"] = lambda _e, nom: {"min_temp": 16, "max_temp": 30}.get(nom)
     env.tests["is_number"] = env.filters["is_number"] = _est_un_nombre
-    assert float(env.from_string(modele).render(valeur=valeur, clim_cible="climate.x")) == attendu
+    parti = env.from_string(branche["conditions"]).render(valeur=valeur, clim_commande="consigne", clim_cible="climate.x")
+    assert parti == str(attendu is not None)
+    if attendu is not None:
+        assert float(env.from_string(modele).render(valeur=valeur, clim_cible="climate.x")) == attendu
 
 
 def test_champs_de_ce_dans_l_ordre_de_tab5_maj_clim():
