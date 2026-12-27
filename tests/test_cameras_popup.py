@@ -144,8 +144,11 @@ def test_l_ecran_se_rendort_apres_la_sonnette():
     assert script["mode"] == "restart"
     allumage, attente, fin = [e for e in script["then"] if "logger.log" not in e]
     assert allumage == {"light.turn_on": "backlight"}
-    assert attente["while"] == {
-        "condition": {"lambda": "return ModalRegistry::any_popup_visible();"}, "then": [{"delay": "1s"}]}
+    assert attente["while"]["then"] == [{"delay": "1s"}]
+    # Le bandeau d'un rappel se lit jusqu'au bout ; un réveil garde l'écran allumé.
+    assert " ".join(attente["while"]["condition"]["lambda"].split()) == (
+        "return !id(alarm_ringing) && "
+        "(ModalRegistry::any_popup_visible() || id(is_showing_vocal_response));")
     # Popup refermé seul, et les exceptions de l'extinction auto (tests/test_extinction_auto.py).
     assert " ".join(fin["if"]["condition"]["lambda"].split()) == (
         "return id(backlight).remote_values.is_on() && ui_idle_ms() >= UIIdle::POPUP_MS && "
