@@ -98,9 +98,14 @@ def test_chrome_partage():
     popup = _lire("Tab5", "ui_components", "maison_popup.yaml")
     assert "file: modal_scrim.yaml" in popup and "file: modal_header.yaml" in popup
     assert 'title: "Maison"' in popup
-    # Bouton d'en-tête sur la ligne de la barre, à gauche de la croix (comme les alertes).
+    # Bouton d'en-tête sur la ligne de la barre, à gauche de la croix, à 70 px d'elle au moins : il
+    # éteint toute la maison sans confirmation, un doigt qui manque la croix ne doit pas le toucher.
     bouton = popup.split("id: btn_maison_eteindre", 1)[1].split("widgets:", 1)[0]
-    assert "y: 4" in bouton and "height: 44" in bouton and "x: -100" in bouton and "hidden: true" in bouton
+    assert "y: 4" in bouton and "height: 44" in bouton and "hidden: true" in bouton
+    croix = _lire("Tab5", "ui_components", "modal_header.yaml").split("- button:", 1)[1]
+    x_croix, l_croix = (int(re.search(rf"\n +{c}: (-?\d+)\n", croix).group(1)) for c in ("x", "width"))
+    x_bouton = int(re.search(r"\n +x: (-?\d+)\n", bouton).group(1))
+    assert -x_bouton - (l_croix - x_croix) >= 70, "« Éteindre les lumières » trop près de la croix"
     assert "maison_eteindre_lumieres();" in bouton or "maison_eteindre_lumieres();" in popup
 
 
@@ -284,9 +289,9 @@ def test_pages_de_pieces_par_la_brique():
     assert "s_tranches[g] = std::max(1, std::min(kMaisonTranchesMax, (lignes + kMaisonLignes - 1) / kMaisonLignes));" \
         in disposer
     assert "for (int i = premiere_ligne; occupee && i < nb_lues[col] && k < kMaisonLignes; i++, k++) {" in disposer
-    # Les onglets s'arrêtent avant « Éteindre les lumières » (320 px à 100 px du bord droit).
-    assert "constexpr int32_t kOngletsFinMaison = kCarteL - 100 - 320 - 10;" in cpp
-    # Le bouton garde ses 320 px : sur une carte plus étroite, les onglets commencent plus tôt
+    # Les onglets s'arrêtent avant « Éteindre les lumières » (260 px à 160 px du bord droit).
+    assert "constexpr int32_t kOngletsFinMaison = kCarteL - 160 - 260 - 10;" in cpp
+    # Le bouton garde ses 260 px : sur une carte plus étroite, les onglets commencent plus tôt
     # (jusqu'à kOngletsDebutTab5) au lieu de rétrécir — « Pièces 1 à 4 » entier sur la 7B.
     assert "constexpr int32_t kOngletsXMin = kOngletsDebutTab5;" in cpp
     assert "std::min<int32_t>(200, (kOngletsFinMaison - kOngletsXMin - (n - 1) * kOngletEcart) / n)" in onglets
@@ -295,7 +300,7 @@ def test_pages_de_pieces_par_la_brique():
         fin_onglets = carte_l - 102  # onglet_x() de tab5_geometrie.h
         zone = fin_onglets - 196
         x318 = fin_onglets - (830 if zone >= 952 else (830 * zone + 476) // 952)
-        fin, n = carte_l - 100 - 320 - 10, 2
+        fin, n = carte_l - 160 - 260 - 10, 2
         w = min(200, (fin - 196 - (n - 1) * 10) // n)
         assert (min(x318, fin - n * w - (n - 1) * 10), w) == (x_attendu, w_attendu)
     assert "s_place[c][k].r != r || s_place[c][k].t != t" in _fonction(cpp, "peindre_ligne")
