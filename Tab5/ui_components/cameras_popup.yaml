@@ -101,7 +101,7 @@ obj:
               # Tap sur l'image en grand : retour à la mosaïque (les cases, cliquables,
               # prennent leur propre tap).
               on_short_click:
-                - lambda: 'if (!ui_appui_glisse()) cameras_cadre_touche();'
+                - lambda: 'if (!appui_parti()) cameras_cadre_touche();'
               widgets:
                 # L'image est créée en C++ (creer_image() de tab5_cameras.cpp, sous ce
                 # message) : un image: d'ESPHome exige une source fixe, et la source

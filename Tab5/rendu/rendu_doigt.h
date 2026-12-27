@@ -27,7 +27,7 @@
 #pragma once
 #include "esphome.h"
 
-void appui_suivre();  // Tab5/ecran/tab5_tuiles.h : ce pointeur naît après le démarrage
+void appui_suivre();  // Tab5/ecran/tab5_roue.h : ce pointeur naît après le démarrage
 
 struct RenduDoigt {
     lv_indev_t* indev = nullptr;

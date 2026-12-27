@@ -358,7 +358,7 @@ bool maison_titre_appui_valide() {
     if (!g_central_ctx.ha_mode && g_central_ctx.forecast_page < kPagesMeteo) return false;
     // Un tap au bout d'un glissement (swipe des pièces) : rien, comme l'appui long qui
     // ouvre les alertes (alertes_ouvrir).
-    return !ui_appui_glisse();
+    return !appui_parti();
 }
 
 void maison_ligne_appui(int c, int k, bool long_appui) {

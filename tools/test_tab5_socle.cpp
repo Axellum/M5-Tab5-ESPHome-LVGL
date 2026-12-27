@@ -91,12 +91,6 @@ static_assert(kCorpsW == 1202, "corps des popups à cartes : x 24..1226");
 static_assert(kCorpsX + kCorpsW + kCorpsX == kCarteL, "corps centré dans la carte");
 static_assert(kEcranL - kCarteL == 30 && kEcranH - kCarteH == 30, "carte à 15 px des bords");
 static_assert(kGraphiqueL == kCorpsW - 2 * 18, "zone du graphique : 18 px de marge dans sa carte");
-// Compilé sans drapeau de carte : le Tab5, 11,6 px par mm. 1, 2, 3 et 5 mm : un toucher, dans
-// tous les sens ; 8 mm : un glissement.
-static_assert(!appui_deplace(12, 0) && !appui_deplace(0, -23) && !appui_deplace(-35, 0) && !appui_deplace(41, 41),
-              "un doigt qui roule de 5 mm au plus commande encore");
-static_assert(appui_deplace(93, 0) && appui_deplace(0, -93) && appui_deplace(-66, 66),
-              "à 8 mm de l'endroit touché, c'est un glissement");
 static_assert(kPiecesMax == 10 && kPiecesDefaut == 5 && kPagesMeteo == 5 && kPlacesTuiles == 5,
               "dix pièces au plus, cinq sans « pn », cinq pages de météo, cinq places (ADR-0023, ADR-0066)");
 static_assert(kTuilesMax == 20 && kTuilesMax == disposition::kElementsMax && kPlacesTuiles == disposition::kPlaces,

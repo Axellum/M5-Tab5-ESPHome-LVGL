@@ -64,4 +64,6 @@ script:
           roue.ouvrir_ecran = [](int e) { id(tab5_ecran_ouvrir).execute(e); };
           // Roue de navigation (ADR-0042) : ancrée au centre de la carte centrale.
           roue.carte_centrale = id(central_card);
+          // Où chaque appui commence : un glissement n'actionne aucun bouton (appui_parti).
+          appui_suivre();
           roue_brancher();

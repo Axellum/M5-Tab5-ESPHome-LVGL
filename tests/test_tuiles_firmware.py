@@ -640,9 +640,10 @@ def test_un_glissement_ne_commande_rien():
     eteindre = _fonction(_lire("Tab5", "ecran", "tab5_maison.cpp"), "maison_eteindre_lumieres")
     assert eteindre.index(garde) < eteindre.index("tuiles_piece_eteindre(")
     # Le point de départ est retenu sur l'écran tactile ; la distance se vérifie sur PC
-    # (appui_deplace, tools/test_tab5_socle.cpp).
-    assert "appui_suivre();" in _lire("Tab5", "paquets", "tab5-tuiles.yaml")
-    assert "appui_deplace(" in _fonction(_cpp(), "appui_parti")
+    # (appui_deplace, static_assert de tab5_geometrie.h).
+    assert "appui_suivre();" in _lire("Tab5", "paquets", "tab5-roue.yaml")
+    roue = _lire("Tab5", "ecran", "tab5_roue.cpp")
+    assert "appui_deplace(" in _fonction(roue, "appui_parti")
     # Un curseur glissé dans une fenêtre qui laisse passer le geste (volume de l'Assistant) :
     # son réglage, pas une page. Rendu muet, il se figerait sous le doigt.
     assert swipe.index("&lv_slider_class") < muet

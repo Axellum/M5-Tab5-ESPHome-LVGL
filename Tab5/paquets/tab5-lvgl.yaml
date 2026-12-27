@@ -156,7 +156,7 @@ lvgl:
             scrollbar_mode: "OFF"
             styles: style_clim_btn_page
             on_short_click:
-              - lambda: 'if (!ui_appui_glisse()) id(tab5_ecran_ouvrir).execute((int) Ecran::METEO);'
+              - lambda: 'if (!appui_parti()) id(tab5_ecran_ouvrir).execute((int) Ecran::METEO);'
         # Lecteur compact (ADR-0051, lot 2, sur le lecteur de l'ADR-0050) : même emprise que
         # le graphique, masqué au démarrage. Tap hors des boutons : le popup Musique.
         - !include ../ui_components/lecteur_zone.yaml
@@ -305,7 +305,7 @@ lvgl:
             hidden: true
             styles: style_invisible
             on_short_click:
-              - lambda: 'if (!ui_appui_glisse()) id(tab5_ecran_ouvrir).execute((int) Ecran::FROID);'
+              - lambda: 'if (!appui_parti()) id(tab5_ecran_ouvrir).execute((int) Ecran::FROID);'
             widgets:
               - label: { id: froid_alerte_icone, text: "\U000F11B1", align: TOP_RIGHT, x: -1, y: 1, text_font: mdi_font_26, styles: style_text_error }
 
