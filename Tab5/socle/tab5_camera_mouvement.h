@@ -20,6 +20,9 @@
  *     rapide sans branche par pixel pour une réduction de moins de 2 fois (vue en grand).
  *   - DetecteurMouvement n'utilise que des entiers (aucun flottant) et gère le
  *     rebouclage de millis() par soustraction signée.
+ *   - BoiteGrille passe une grille d'un cœur à l'autre : octets ET drapeau sous le même
+ *     verrou (fourni par l'appelant). Un drapeau atomique seul laissait le cœur 0 récrire
+ *     la grille pendant que le cœur 1 la copiait.
  * @ai_instruction Ne pas ajouter d'allocation dynamique ni d'appel ESPHome/LVGL ici.
  */
 #pragma once
@@ -278,6 +281,35 @@ inline void extraire_grille_luma_rgb565(const uint8_t* pixels, int largeur, int 
         }
     }
 }
+
+// Dernière grille prête, passée de la tâche de décodage (cœur 0) à la boucle (cœur 1).
+// Verrou : prendre() et rendre(), une section critique courte (144 octets copiés). La grille
+// se calcule AVANT, dans un tampon à l'appelant : jamais de calcul sous le verrou.
+template <typename Verrou>
+class BoiteGrille {
+public:
+    void deposer(const uint8_t grille[kGrilleN]) {
+        verrou.prendre();
+        std::memcpy(octets_, grille, kGrilleN);
+        prete_ = true;
+        verrou.rendre();
+    }
+    // Faux, sans toucher à out, si rien de nouveau depuis la dernière lecture.
+    bool prendre(uint8_t out[kGrilleN]) {
+        if (out == nullptr) return false;
+        verrou.prendre();
+        const bool prete = prete_;
+        if (prete) std::memcpy(out, octets_, kGrilleN);
+        prete_ = false;
+        verrou.rendre();
+        return prete;
+    }
+    Verrou verrou;
+
+private:
+    uint8_t octets_[kGrilleN] = {};
+    bool prete_ = false;
+};
 
 struct ConfigMouvement {
     int sensibilite = 50;           // 1 (très peu sensible) .. 100 (très sensible)

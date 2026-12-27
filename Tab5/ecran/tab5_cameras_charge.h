@@ -22,7 +22,8 @@
  * @architecture_constraint Aucun lv_* ici, ni rien d'ESPHome hors du journal : la tâche ne
  *       touche qu'à ses tampons. Partage avec la boucle : un état atomique (LIBRE →
  *       EN_COURS → PRETE / ECHEC → LIBRE). Tant qu'il vaut EN_COURS, la boucle ne lit ni
- *       n'écrit rien du chargeur ; hors EN_COURS, la tâche dort.
+ *       n'écrit rien du chargeur, sauf la grille de mouvement, lisible à tout moment sous
+ *       son propre verrou (camera_local::BoiteGrille) ; hors EN_COURS, la tâche dort.
  *       HTTPS sans vérifier le certificat : CONFIG_ESP_TLS_SKIP_SERVER_CERT_VERIFY, posé par
  *       le client http_request `assist_http` (verify_ssl: false, tab5-assist.yaml).
  *       Hors tablette (rendu, plateforme host) : un bouchon sans réseau qui rend tout de

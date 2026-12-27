@@ -116,6 +116,11 @@ def test_reduction_coeur0_cameras_externes():
     # La grille de mouvement est extraite sur l'image pleine, avant la réduction.
     memoire = charge[charge.index("if (s_memoire_demande) {"):charge.index("if (s_flux_demande) {")]
     assert memoire.index("extraire_grille_luma_rgb565(") < memoire.index("reduire_si_besoin(")
+    # Elle passe d'un cœur à l'autre par BoiteGrille (éprouvée par test_tab5_socle.cpp), calculée
+    # dans un tampon à la tâche et copiée des deux côtés sous le même verrou.
+    assert memoire.index("s_prete.pas, grille);") < memoire.index("s_boite_grille.deposer(grille);")
+    assert "return s_boite_grille.prendre(out);" in charge
+    assert "portENTER_CRITICAL(&mux)" in charge and "portEXIT_CRITICAL(&mux)" in charge
     # Journal : taille reçue avant réduction, réduction mesurée à part du décodage.
     assert "image %dx%d -> %dx%d" in charge
     assert "réduction %u µs" in charge

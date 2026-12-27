@@ -78,8 +78,13 @@ int s_max_l = 0;                       // borne de réduction en place sur le c�
 int s_max_h = 0;
 CameraReduction s_mode = CameraReduction::CONTENIR;   // borne contenue (grand) ou couverte (vignette)
 size_t s_memoire_n = 0;                // taille du JPEG copié dans s_jpeg_recu
-uint8_t s_grille_mvt[camera_local::kGrilleN] = {};
-std::atomic<bool> s_grille_prete{false};
+// Grille de mouvement : écrite par la tâche (cœur 0), lue par la boucle (cœur 1).
+struct VerrouGrille {
+    portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
+    void prendre() { portENTER_CRITICAL(&mux); }
+    void rendre() { portEXIT_CRITICAL(&mux); }
+};
+camera_local::BoiteGrille<VerrouGrille> s_boite_grille;
 std::atomic<bool> s_flux_ouvert{false};   // s_http est un flux, déjà passé les en-têtes
 char s_flux_cle[kCameraUrlMax] = {};   // URL du flux ouvert, sans le jeton (jusqu'au « ? »)
 size_t s_flux_n = 0;                   // octets valides de s_jpeg_recu
@@ -460,9 +465,10 @@ void tache(void*) {
             const uint32_t t1 = ms();
             if (ok) {
                 // Grille de mouvement sur l'image pleine, AVANT la réduction.
+                uint8_t grille[camera_local::kGrilleN];
                 camera_local::extraire_grille_luma_rgb565(s_prete.pixels, s_prete.largeur, s_prete.hauteur,
-                                                          s_prete.pas, s_grille_mvt);
-                s_grille_prete.store(true, std::memory_order_release);
+                                                          s_prete.pas, grille);
+                s_boite_grille.deposer(grille);
             }
             if (seule_grille) {
                 s_prete = {};
@@ -593,9 +599,7 @@ bool camera_charge_analyser_mouvement(const uint8_t* data, size_t n) {
 }
 
 bool camera_charge_prendre_grille(uint8_t out[camera_local::kGrilleN]) {
-    if (out == nullptr || !s_grille_prete.exchange(false, std::memory_order_acquire)) return false;
-    std::memcpy(out, s_grille_mvt, camera_local::kGrilleN);
-    return true;
+    return s_boite_grille.prendre(out);
 }
 
 bool camera_flux_ouvert() { return s_flux_ouvert.load(); }
