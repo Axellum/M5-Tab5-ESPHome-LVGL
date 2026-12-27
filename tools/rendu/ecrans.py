@@ -962,7 +962,8 @@ def ecrans_reglables_clims(pieces: dict) -> tuple:
 # L'accueil « Appareils » (ADR-0089) reprend le mode HA tel quel. Chaque écran a son jumeau du
 # mode HA, à comparer au pixel près (JUMEAUX_DU_MODE_HA) ; seule la zone des températures, en
 # haut à droite, y reste celle de l'accueil dans une pièce qui a les siennes.
-JUMEAUX_DU_MODE_HA: dict[str, str] = {}
+JUMEAUX_DU_MODE_HA: dict[str, str] = {"accueil-appareils-piece": "accueil-ha-piece-1"}
+PIECE_REGLABLE_HA = 2           # la seule que la maison « clims-n » change (tuile − / + à 21°)
 CARTE_LAMPE_HA = (640, 572)     # troisième carte de la bande, « Lampe d'ambiance »
 QUART_DE_CARTE_HA = (80, 505)   # à 20 éléments : premier quart de la première carte
 
@@ -985,8 +986,9 @@ def ecrans_comme_le_mode_ha(pieces: dict) -> tuple:
             continue  # Salon et Entrée : accueil-appareils-piece et -piece-2
         aller, retour = vers_la_piece(pieces, r)
         paire(f"accueil-appareils-piece-{r + 1}", f"accueil-ha-piece-{r + 1}", (), aller[1:], retour[1:], ())
-        paire(f"accueil-appareils-reglables-piece-{r + 1}", f"reglables-clims-n-piece-{r + 1}",
-              REGLABLES_MAISONS["clims-n"], aller[1:], retour[1:], REGLABLES_MAISON_DE_LA_DEMO)
+        if r == PIECE_REGLABLE_HA:
+            paire(f"accueil-appareils-reglables-piece-{r + 1}", f"reglables-clims-n-piece-{r + 1}",
+                  REGLABLES_MAISONS["clims-n"], aller[1:], retour[1:], REGLABLES_MAISON_DE_LA_DEMO)
     for suite, preparer, carte, remettre in (("", (), CARTE_LAMPE_HA, ()),
                                              ("-20-elements", salon_de(20), QUART_DE_CARTE_HA, SALON_DE_LA_DEMO)):
         jumeau = f"accueil-ha-appui-long{suite}"
