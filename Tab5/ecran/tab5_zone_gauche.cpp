@@ -449,6 +449,7 @@ struct Obstacles {
     int nb_barres = 0;
     Boite valeur = {};
     bool a_valeur = false;
+    Boite trait = {};  // vide : pas de trait
 };
 
 bool place_libre(const Boite& encre, const Obstacles& ob) {
@@ -457,7 +458,7 @@ bool place_libre(const Boite& encre, const Obstacles& ob) {
         if (chevauche(encre, ob.point[i])) return false;
     for (int i = 0; i < ob.nb_barres; i++)
         if (chevauche(encre, ob.barre[i])) return false;
-    return !(ob.a_valeur && chevauche(encre, ob.valeur));
+    return !(ob.a_valeur && chevauche(encre, ob.valeur)) && !chevauche(encre, ob.trait);
 }
 
 // Le repère i (0 le plus chaud, 1 le plus froid) sur le point (cx, cy) ; sa valeur à la
@@ -600,6 +601,7 @@ void peindre() {
     const int32_t m = kPoint / 2 + 1;
     ob.point[ob.nb_points++] = Boite{px(k_chaud) - m, py(k_chaud) - m, px(k_chaud) + m, py(k_chaud) + m};
     if (!plat) ob.point[ob.nb_points++] = Boite{px(k_froid) - m, py(k_froid) - m, px(k_froid) + m, py(k_froid) + m};
+    if (interface_journee()) ob.trait = Boite{px(0) - 5, y_haut - 16, px(0) + 5, base};
     ob.valeur = repere(0, hi, px(k_chaud), py(k_chaud), false, ob);
     ob.a_valeur = true;
     if (plat) {

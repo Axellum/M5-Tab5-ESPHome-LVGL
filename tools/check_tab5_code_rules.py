@@ -381,13 +381,13 @@ MDI_CODE_TARGETS: dict[tuple[str, str], tuple[str, ...]] = {
     # Roue de navigation (ADR-0042) : la rose des vents de son moyeu (mdi_font_45).
     ("tab5_roue_navigation.cpp", "glyphe_navigation"): ("roue_moyeu_icone",),
     # Glyphes des phénomènes : table au niveau du fichier (la garde la rattache à la fonction
-    # qui la précède) ; la carte centrale et la grande carte de l'interface « Alertes »
-    # (ADR-0090) les montrent en mdi_font_alert.
+    # qui la précède) ; la carte centrale et la grande carte des interfaces « Alertes » et
+    # « Journée » (ADR-0090) les montrent en mdi_font_alert.
     ("tab5_services.cpp", "vigilance_pastille"): ("alerte_slot_*",),
     ("tab5_services.cpp", "parse_and_update_vigilance"): ("alerte_slot_*",),
-    # Interface « Alertes » de l'accueil (ADR-0090) : labels créés en C++. Icônes des bandes et
-    # des lignes en mdi_font_70 (icone_70, celle d'icon_ha), nuage des vigilances inconnues en
-    # mdi_font_alert, coche du rond « vu » en mdi_font_pas (icone_56, celle de icon_clim_moins).
+    # Interfaces « Alertes » et « Journée » de l'accueil (ADR-0090) : labels créés en C++.
+    # Icônes des bandes et des lignes en mdi_font_70 (icone_70, celle d'icon_ha), nuage des
+    # vigilances inconnues en mdi_font_alert, coche du rond « vu » en mdi_font_pas (icone_56, celle de icon_clim_moins).
     ("tab5_interface.cpp", "alertes"): ("icon_ha",),
     ("tab5_interface.cpp", "ligne_planning"): ("icon_ha",),
     ("tab5_interface.cpp", "ligne_info"): ("icon_ha",),

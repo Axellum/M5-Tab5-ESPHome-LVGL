@@ -106,8 +106,8 @@ constexpr Place kPlacesJournee[] = {
     {IW_TEMP_GAUCHE, 0, 12, 182, kG},
     {IW_TEMP_DROITE, -316, 12, 182, kG},
     {IW_CLIM_TUILE, 158, kG, 368, kG},
-    {IW_MOINS, kG, kG, 84, kG},
-    {IW_PLUS, kG, kG, 84, kG},
+    {IW_MOINS, kG, kG, 68, kG},
+    {IW_PLUS, kG, kG, 68, kG},
     {IW_RANGEE, 461, 13, 318, kG},  // TOP_MID : x 942 à 1260
     {IW_RANGEE_APPUI, 461, 13, 318, kG},
     {IW_RANGEE_PASTILLES, 461, 88, kG, kG},
@@ -565,7 +565,7 @@ void peindre_bande(int i, const Bande& v, int nb, int32_t h, lv_point_t bord, in
     // textes : l'appui ouvre le popup Alertes, où elles se marquent lues.
     const bool serree = cote_a_cote && nb > 1;
     const bool rond = v.sans_rond == 0 && !serree;
-    const int32_t kRond = f.rond, kTexteX = serree ? acc_x(78) : f.texte_x;
+    const int32_t kRond = f.rond, kTexteX = serree ? acc_x(86) : f.texte_x;
     ecrire_icone(b.icone, v.glyphe, v.police, encre, x + (serree ? acc_x(42) : f.icone_x), cy);
     const int32_t rx = x + larg - kBord + (rond ? -kRond : acc_x(serree ? 24 : 14));
     ui_hidden(b.rond, !rond);

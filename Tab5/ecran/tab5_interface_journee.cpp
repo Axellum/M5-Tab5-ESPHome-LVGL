@@ -37,7 +37,7 @@ constexpr int16_t kCalqueY = 240, kCalqueH = 480;
 constexpr Rect kCartes[kPlacesTuiles] = {
     {152, 0, 408, 470}, {576, 72, 335, 192}, {925, 72, 335, 192}, {576, 278, 335, 192}, {925, 278, 335, 192}};
 constexpr Rect kGrandeCoupee = {152, 72, 408, 398};  // le nom de la pièce au-dessus
-constexpr int16_t kTexteGrande = 388, kTextePetite = 177;
+constexpr int16_t kTexteGrande = 388, kTextePetite = 211;
 
 // Ce qui bouge dans une carte ; une carte n'a pas tout.
 enum Qui : uint8_t {
@@ -96,7 +96,7 @@ constexpr Cote kHeurePetit[] = {
 constexpr Cote kAppareilGrand[] = {
     {ICONE_1, kG, 100, kG, 176}, {BOUTON, kG, 100, kG, 176}, {TITRE, kG, 318, 388, 56}, {TEXTE_1, kG, 382, kG, kG}};
 constexpr Cote kAppareilPetit[] = {
-    {ICONE_1, -92, 40, kG, 112}, {BOUTON, -92, 40, kG, 112}, {TITRE, 69, 54, 177, kG}, {TEXTE_1, 148, 100, kG, kG}};
+    {ICONE_1, -110, 50, kG, 92}, {BOUTON, -110, 50, kG, 92}, {TITRE, 54, 54, 211, kG}, {TEXTE_1, 116, 100, kG, kG}};
 
 template <size_t N>
 constexpr int nb(const Cote (&t)[N]) {
@@ -189,7 +189,7 @@ void appareil(int p) {
     changer_num(carte, LV_STYLE_HEIGHT, cote_y(r.h));
     if (p == 0) poser(kAppareilGrand, o);
     else poser(kAppareilPetit, o);
-    const int32_t rond = cote_y(p == 0 ? 176 : 112);
+    const int32_t rond = cote_y(p == 0 ? 176 : 92);
     for (lv_obj_t* c : {o[ICONE_1], o[BOUTON]}) {
         changer_num(c, LV_STYLE_WIDTH, rond);
         changer_num(c, LV_STYLE_RADIUS, rond / 2);
@@ -278,7 +278,8 @@ void journee_quitter() {
 
 void journee_theme() {
     // Le fond du thème, un peu plus sombre : une couleur pleine, sans mélange à chaque dessin.
-    ui_style_couleur(s_barre, LV_STYLE_BG_COLOR, lv_color_mix(lv_color_black(), lv_color_hex(UIColor.BG), LV_OPA_20));
+    const lv_opa_t noir = theme_est_clair() ? LV_OPA_10 : LV_OPA_20;
+    ui_style_couleur(s_barre, LV_STYLE_BG_COLOR, lv_color_mix(lv_color_black(), lv_color_hex(UIColor.BG), noir));
     ui_text_color(s_piece, UIColor.INFO);
 }
 
