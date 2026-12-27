@@ -157,11 +157,11 @@ def test_bouton_actif_visible_autrement_que_par_son_icone():
     boutons = 0
     for nom in ("climate_popup.yaml", "climate_hvac_mode_btn.yaml", "climate_preset_toggle_btn.yaml"):
         yaml = _lire("Tab5", "ui_components", nom)
-        for m in re.finditer(r"widgets:\s*\n\s*- label: \{ id: "?popup_icon_clim_\S+, .*\n\s*- label: \{(.*)", yaml):
+        for m in re.finditer(r"widgets:\s*\n\s*- label: \{ id: \W?popup_icon_clim_\S+, .*\n\s*- label: \{(.*)", yaml):
             assert "text:" in m.group(1), nom
             boutons += 1
-        assert len(re.findall(r"- label: \{ id: "?popup_icon_clim_", yaml)) == \
-            len(re.findall(r"widgets:\s*\n\s*- label: \{ id: "?popup_icon_clim_", yaml)), nom
+        assert len(re.findall(r"- label: \{ id: \W?popup_icon_clim_", yaml)) == \
+            len(re.findall(r"widgets:\s*\n\s*- label: \{ id: \W?popup_icon_clim_", yaml)), nom
     assert boutons == 6  # quatre boutons dans le popup, deux gabarits
 
 
