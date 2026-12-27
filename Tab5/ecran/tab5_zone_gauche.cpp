@@ -41,8 +41,10 @@
  * @ai_warning lv_line_set_points() ne COPIE PAS le tableau de points : s_pts vit au niveau
  *       du fichier, jamais dans une variable locale. De même lv_image_set_src() garde
  *       l'adresse du descripteur du dégradé (s_aire_dsc) et de ses pixels (s_aire_px).
- *       Le dégradé est en ARGB8888 : lv_conf.h de la build n'active pas le dessin des
- *       images A8 (LV_DRAW_SW_SUPPORT_A8 0), lv_canvas ni lv_chart.
+ *       Accueil classique : dégradé en ARGB8888 et trait par lv_line. Autres interfaces
+ *       (ADR-0090) : le dégradé ET le trait dans une même image A8, teintée par le style.
+ *       LVGL 9.6 la dessine sans LV_DRAW_SW_SUPPORT_A8 (0 dans lv_conf.h de la build) tant
+ *       qu'elle n'est ni tournée ni agrandie. Ni lv_canvas ni lv_chart ne sont compilés.
  * @ai_instruction Un contenu de plus : sa valeur à la FIN de ZoneGauche et son code
  *       (tab5_parse.h), son cas dans disponible() et zone_gauche_appliquer(), son option
  *       dans le blueprint (codes_gauche, section « Zone à gauche de l'horloge ») ;
