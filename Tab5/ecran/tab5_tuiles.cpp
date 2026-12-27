@@ -648,7 +648,10 @@ void vue_def(const Def& d, const Etat& e, int r, int t, Vue& v) {
             break;
         case Type::VOL:
             actif = !est(s, "closed");
-            if (vol_mouvement(s)) {
+            if (modele_ha::volet_sans_etat(s)) {
+                actif = false;
+                snprintf(v.ligne, sizeof(v.ligne), "%s", tr("État inconnu"));
+            } else if (vol_mouvement(s)) {
                 snprintf(v.ligne, sizeof(v.ligne), "%s", tr("Mouvement"));
                 c = UIColor.INFO;
             } else if (est(s, "open")) {
@@ -724,13 +727,14 @@ void vue_def(const Def& d, const Etat& e, int r, int t, Vue& v) {
     }
     uint32_t c_ligne = c;
     // Pas encore d'état depuis le démarrage (les états ne sont pas gardés) : « -- » grisé.
-    // unavailable / unknown : « Hors ligne », grisé (un script ou une scène n'en a pas).
+    // unavailable / unknown : « Hors ligne », grisé (un script ou une scène n'en a pas ; un
+    // volet « unknown » obéit sans rien dire : « État inconnu », volet_sans_etat).
     if (!e.recu) {
         actif = false;
         c = c_ligne = UIColor.INACTIVE;
         v.droite = nullptr;
         snprintf(v.ligne, sizeof(v.ligne), "--");
-    } else if (est(s, "unavailable") || (est(s, "unknown") && type != Type::ACT)) {
+    } else if (est(s, "unavailable") || (est(s, "unknown") && type != Type::ACT && type != Type::VOL)) {
         actif = false;
         c = c_ligne = UIColor.INACTIVE;
         v.droite = nullptr;
@@ -1101,6 +1105,16 @@ void envoyer(const char* emplacement, const char* action) {
 
 void envoyer_tuile(int r, int t, const char* action) {
     envoyer(tuile_cle(r, t).s, action);
+    // Volet sans retour d'état : aucun état ne viendra retourner son sens (vol_sens_suivre),
+    // l'appui suivant part donc dans l'autre sens que la commande envoyée. Sans cela, un
+    // appui envoyait toujours « ouvrir ».
+    Etat& e = s_etats[r][t];
+    if (s_m.tuiles[r][t].type != static_cast<uint8_t>(Type::VOL) || !modele_ha::volet_sans_etat(e.brut)) return;
+    if (est(action, "ouvrir")) e.sens = SENS_FERMER;
+    else if (est(action, "fermer")) e.sens = SENS_OUVRIR;
+    else return;
+    if (minuterie_sur(s_sens, r, t)) minuterie_arreter(s_sens);  // « Ouvrir » 2 s : c'est parti
+    else peindre_tuile(r, t);
 }
 
 void ouvrir_popup(lv_obj_t* popup) {
