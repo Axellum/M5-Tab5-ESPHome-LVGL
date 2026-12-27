@@ -37,9 +37,15 @@ def test_textes_poses_sur_la_page_nue():
     rangee = lire("Tab5", "ecran", "tab5_rangee.cpp")
     assert "couleur_lisible_page(e[i].couleur, cible)" in rangee
     assert "couleur_lisible_page(e[i].couleur_texte, kContrasteTexte)" in rangee
+    assert "const bool page = d.z == RANGEE_HORLOGE;" in rangee
+    # La couleur de la lampe y repart de l'état : celle de la vue est déjà ajustée pour une carte.
+    assert re.search(r"if \(z == RANGEE_HORLOGE && type == Type::LUM && [^\n]*\) out\.couleur = e\.couleur;",
+                     lire("Tab5", "ecran", "tab5_tuiles.cpp"))
     assert "lv_color_hex(couleur_lisible_horloge(col_date))" in lire("Tab5", "ecran", "tab5_services.cpp")
     # Plantes, batterie, soleil, PC, réveil : par set_icon_page_ui, jamais la couleur brute.
     cartes, zones = lire("Tab5", "ecran", "tab5_cards.cpp"), lire("Tab5", "ecran", "tab5_zones.cpp")
+    assert ("color == UIColor.INACTIVE ? color : couleur_lisible_page(color, kContrasteGros)"
+            in _apres(cartes, "void set_icon_page_ui(lv_obj_t* icon, uint32_t color) {", "\n}"))
     assert "set_icon_page_ui(slots[s].icon_lbl," in cartes and "set_icon_page_ui(icon_pc," in cartes
     assert "set_icon_page_ui(icone, batterie_couleur());" in zones
     assert "set_icon_page_ui(icone, solaire_couleur(s_solaire));" in zones
@@ -56,8 +62,23 @@ def test_le_fond_de_l_horloge_repeint_l_heure():
     assert "if (theme_horloge_fond(x)) id(tab5_theme_repeindre).execute();" in reglage
     theme = lire("Tab5", "ecran", "tab5_theme.cpp")
     assert theme.count("UIHorloge = palette_horloge(THEMES[s_theme], s_clair, s_horloge_fond);") == 2
-    assert "return s_clair;" in _apres(theme, "bool theme_horloge_fond(bool fond) {", "\n}")
+    reglage_cpp = _apres(theme, "bool theme_horloge_fond(bool fond) {", "\n}")
+    # Le nouveau réglage d'abord, la palette ensuite : à l'envers, l'heure garde l'ancienne.
+    assert reglage_cpp.index("s_horloge_fond = fond;") < reglage_cpp.index("UIHorloge = palette_horloge(")
+    assert "return s_clair;" in reglage_cpp
     assert "return s_horloge_fond ? c : couleur_lisible_page(c, kContrasteGros);" in theme
+
+
+def test_en_sombre_le_fond_de_l_horloge_ne_change_aucune_couleur():
+    """theme_horloge_fond() ne repeint pas en sombre : vrai tant que la date et l'alerte de froid
+    s'y lisent sur la page sans correction."""
+    roles = ("SUCCESS", "ALERT_DATE_YELLOW", "ALERT_DATE_ORANGE", "ALERT_DATE_RED", "TEXT_DIM", "ERROR")
+    faibles = []
+    for theme in gen_themes.charger():
+        sombre = theme.modes["sombre"]
+        faibles += [f"{theme.nom} : {role}" for role in roles
+                    if _contraste(sombre[role], sombre["BG"]) < 3.2]
+    assert not faibles, faibles
 
 
 def test_l_horloge_avec_son_fond_se_lit():
@@ -80,6 +101,15 @@ def test_l_alerte_de_froid_suit_l_horloge():
     froid = lire("Tab5", "ecran", "tab5_froid.cpp")
     assert "couleur_lisible_horloge(UIHorloge.ERROR)" in froid
     assert "couleur_alerte();" in _apres(froid, "void froid_rejouer_theme() {", "\n}")
+    assert "couleur_alerte();" in _apres(froid, "void peindre_alerte() {", "\n}")
+
+
+def test_les_etages_de_maison_suivent_la_bordure_tracee():
+    """Un thème peut ne tracer que deux côtés : la largeur de bordure décalerait « ⋯ » et l'état."""
+    etages = _apres(lire("Tab5", "ecran", "tab5_maison.cpp"), "void placer_etages(lv_obj_t* ligne) {", "\n}")
+    for cote in ("left", "top", "right"):
+        assert f"lv_obj_get_style_space_{cote}(ligne, LV_PART_MAIN)" in etages
+    assert "border_width" not in etages
 
 
 def test_le_reveil_nomme_le_bouton_montre():
