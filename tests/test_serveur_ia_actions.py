@@ -13,6 +13,9 @@ Jinja, comme HA, imitation de tests/test_serveur_ia.py) et rejoue le script pas 
   bouton grisé, code inconnu ou composé) ; noms de modèles, adresse, MAC et cible lus dans
   HA, jamais dans la demande ; corps JSON correct même avec un nom de modèle piégé ; huit
   modèles au plus ; mode single, demandes de trop ignorées en silence, 5 s par action ;
+- ce script ne fait qu'accepter la demande : `script.tab5_serveur_ia_executer`, lancé sans
+  attendre, l'exécute ; un serveur planté ne retient donc plus l'action suivante, qui
+  arrête le reste d'un déchargement (27/12/2026) ;
 - la liste « Tab5 · AI server, restart » : ni les scripts du projet ni les boutons
   d'une tablette ;
 - la branche de `tab5_evenements.yaml` : seuls les trois codes passent ;
@@ -130,19 +133,28 @@ def test_llama_cpp_ne_decharge_jamais():
     assert offertes == "-reveiller,redemarrer"
 
 
-# ─── Le script, rejoué pas à pas ─────────────────────────────────────────────
+# ─── Les scripts, rejoués pas à pas ──────────────────────────────────────────
 
-def _script():
-    return _paquet()["script"]["tab5_serveur_ia_action"]
+EXECUTER = "script.tab5_serveur_ia_executer"
+
+
+def _script(nom="tab5_serveur_ia_action"):
+    return _paquet()["script"][nom]
 
 
 class Execution:
     """Une exécution de script.tab5_serveur_ia_action : actions appelées (données rendues),
-    attentes, événements. Une condition fausse arrête tout, comme dans HA."""
+    attentes, événements. Une condition fausse arrête tout (dans une boucle : ce tour),
+    comme dans HA. script.turn_on n'attend pas le script lancé : ce que fait
+    tab5_serveur_ia_executer est rejoué à part (`lances`, `evenements_executer`).
+    `apres_appel` : appelé après chaque action, pour changer l'état de la maison."""
 
-    def __init__(self, etats, code):
+    def __init__(self, etats, code, apres_appel=None):
+        self.etats = {e.entity_id: e for e in etats}
         self.env = _env(etats)
         self.appels, self.attente, self.evenements = [], 0, []
+        self.evenements_executer, self.lances, self.dans_executer = [], [], False
+        self.apres_appel = apres_appel
         self.complet = self._suite(_script()["sequence"], {"code": code})
 
     def _vrai(self, modele, ctx):
@@ -164,19 +176,28 @@ class Execution:
                         break
             elif "repeat" in pas:
                 for item in _rendre(self.env, pas["repeat"]["for_each"], ctx):
-                    if not self._suite(pas["repeat"]["sequence"], dict(ctx, repeat={"item": item})):
-                        return False
+                    self._suite(pas["repeat"]["sequence"], dict(ctx, repeat={"item": item}))
             elif "if" in pas:
                 branche = "then" if all(self._vrai(c["value_template"], ctx) for c in pas["if"]) else "else"
                 if not self._suite(pas.get(branche, []), dict(ctx)):
                     return False
+            elif pas.get("target") == {"entity_id": EXECUTER}:
+                assert pas["action"] == "script.turn_on", "sans attendre la fin (pas un appel direct)"
+                variables = _rendre(self.env, pas["data"]["variables"], ctx)
+                self.lances.append(variables)
+                self.dans_executer = True
+                assert self._suite(_script("tab5_serveur_ia_executer")["sequence"], variables)
+                self.dans_executer = False
             elif "action" in pas:
                 self.appels.append((pas["action"], _rendre(self.env, pas.get("data", {}), ctx),
                                     _rendre(self.env, pas.get("target", {}), ctx)))
+                if self.apres_appel:
+                    self.apres_appel(self)
             elif "delay" in pas:
+                assert not self.dans_executer
                 self.attente += pas["delay"]["seconds"]
             elif "event" in pas:
-                self.evenements.append(pas["event"])
+                (self.evenements_executer if self.dans_executer else self.evenements).append(pas["event"])
             else:
                 raise AssertionError(f"pas inconnu du rejeu : {pas}")
         return True
@@ -199,7 +220,8 @@ def _actions_du_script(noeud):
 
 
 def test_script_n_appelle_que_les_actions_permises():
-    actions = list(_actions_du_script(_script()["sequence"]))
+    assert list(_actions_du_script(_script()["sequence"])) == ["script.turn_on"]
+    actions = list(_actions_du_script(_script("tab5_serveur_ia_executer")["sequence"]))
     assert set(actions) == PERMISES
     assert all("{" not in a for a in actions), "jamais un nom d'action calculé"
 
@@ -213,6 +235,10 @@ def test_script_une_action_par_cinq_secondes():
     assert attente == 5
     # Le relevé repart tout de suite après l'action.
     assert [p["event"] for p in s["sequence"] if "event" in p] == ["tab5_serveur_ia_relever"]
+    # Rien d'autre que ces 5 s ne le retient (un serveur planté : 10 s par modèle) ; les
+    # demandes exécutées en même temps ne s'attendent pas.
+    assert [next(iter(p)) for p in s["sequence"]] == ["variables", "condition", "action", "delay", "event", "delay"]
+    assert _script("tab5_serveur_ia_executer")["mode"] == "parallel"
     releve = next(b for b in _paquet()["template"] if "triggers" in b)
     assert {"trigger": "event", "event_type": "tab5_serveur_ia_relever"} in releve["triggers"]
 
@@ -227,6 +253,22 @@ def test_decharger_ollama():
         assert e.appels[i][1]["chemin"] == "/api/generate"
         assert e.corps_json(i) == {"model": nom, "keep_alive": 0}, "corps JSON, nom gardé tel quel"
     assert e.attente == 5 and e.evenements == ["tab5_serveur_ia_relever"]
+    # Un déchargement plus long que la première seconde : un relevé aussi à la fin.
+    assert e.evenements_executer == ["tab5_serveur_ia_relever"]
+
+
+@pytest.mark.parametrize("type_ia", ["Ollama", "LM Studio"])
+def test_une_action_plus_recente_arrete_le_dechargement(type_ia):
+    """Serveur planté, « Décharger » puis « Redémarrer » : le serveur relancé ne doit pas
+    recevoir la fin de l'ancien déchargement."""
+    noms = ("m0", "m1", "m2")
+    etats, _ = _maison(type_ia, modeles=noms, instances=noms)
+    etats.append(EtatHA(EXECUTER, "on", last_triggered="22:00:00"))
+
+    def redemarrer(e):
+        e.etats[EXECUTER].attributes["last_triggered"] = "22:00:06"
+    e = Execution(etats, "decharger", apres_appel=redemarrer)
+    assert len(e.appels) == 1 and e.evenements_executer == ["tab5_serveur_ia_relever"]
 
 
 def test_decharger_lm_studio():
@@ -279,7 +321,7 @@ def test_redemarrer(cible, action):
 def test_rien_sans_action_offerte_et_active(reglages, code):
     etats, _ = _maison(**reglages)
     e = Execution(etats, code)
-    assert not e.complet and e.appels == [] and e.attente == 0
+    assert not e.complet and e.appels == [] and e.lances == [] and e.attente == 0
 
 
 def test_select_redemarrage_ni_projet_ni_tablette():
