@@ -62,11 +62,6 @@ APPUIS_LONGS = {
 NON_MONTREES = {
     # Style « Nuages » des heures (ADR-0088, 27/12/2026) : à décrire dans weather.md une fois le
     # rendu validé par Axel (images à tirer du rendu de la PR), puis retirer ces lignes.
-    "nuages-accueil-1": "style Nuages sur l'accueil ; à décrire, image à tirer du rendu",
-    "nuages-accueil-2": "nuages-accueil-1, page d'heures suivante",
-    "nuages-accueil-total": "nuages-accueil-1 avec la couverture totale seule (contrôle du rendu)",
-    "nuages-accueil-sans-donnees": "nuages-accueil-1 sans nuages ni vent reçus (contrôle du rendu)",
-    "nuages-retour-classique": "accueil-previsions-heures-1 après un passage par Nuages (contrôle du rendu)",
     "nuages-meteo": "style Nuages dans le popup Météo ; à décrire, image à tirer du rendu",
     "nuages-meteo-total": "nuages-meteo avec la couverture totale seule (contrôle du rendu)",
     "nuages-meteo-sans-donnees": "nuages-meteo sans nuages ni vent reçus (contrôle du rendu)",

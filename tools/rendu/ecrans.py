@@ -1763,15 +1763,15 @@ ECRANS: tuple[Ecran, ...] = (
     # Style « Nuages » (ADR-0088) : l'accueil (les deux pages d'heures) et la page Météo, avec
     # tout, avec la couverture totale seule, puis avec le payload d'avant ; et le retour à
     # « Classique », identique à accueil-previsions-heures-1 aux heures près.
-    Ecran("nuages-accueil-1", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, VERS_LA_DROITE),
+    Ecran("accueil-nuages-1", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, VERS_LA_DROITE),
           (VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
-    Ecran("nuages-accueil-2", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, VERS_LA_DROITE, VERS_LA_DROITE),
+    Ecran("accueil-nuages-2", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, VERS_LA_DROITE, VERS_LA_DROITE),
           (VERS_LA_GAUCHE, VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
-    Ecran("nuages-accueil-total", METEO_DONNEES + METEO_CIEL_TOTAL + (STYLE_NUAGES, VERS_LA_DROITE),
+    Ecran("accueil-nuages-total", METEO_DONNEES + METEO_CIEL_TOTAL + (STYLE_NUAGES, VERS_LA_DROITE),
           (VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
-    Ecran("nuages-accueil-sans-donnees", METEO_DONNEES + (STYLE_NUAGES, VERS_LA_DROITE),
+    Ecran("accueil-nuages-sans-donnees", METEO_DONNEES + (STYLE_NUAGES, VERS_LA_DROITE),
           (VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
-    Ecran("nuages-retour-classique", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, VERS_LA_DROITE, STYLE_CLASSIQUE),
+    Ecran("accueil-nuages-retour-classique", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, VERS_LA_DROITE, STYLE_CLASSIQUE),
           (VERS_LA_GAUCHE,) + METEO_SCENE_3),
     Ecran("nuages-meteo", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, Aller("Weather")),
           (STYLE_CLASSIQUE,) + METEO_SCENE_3),
