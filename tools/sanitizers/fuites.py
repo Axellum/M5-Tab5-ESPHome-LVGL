@@ -87,10 +87,10 @@ def fuit(mesures: list[tuple[int, int]]) -> bool:
     return pente(blocs) >= SEUIL_BLOCS or pente(octets) >= SEUIL_OCTETS
 
 
-def ecouter_evenements(client) -> None:
+def ecouter_evenements(client, recu=lambda _appel: None) -> None:
     """Sans cet abonnement, la tablette jette ses événements au lieu de les envoyer."""
     client.subscribe_home_assistant_states_and_services(
-        on_state=lambda _etat: None, on_service_call=lambda _appel: None, on_state_sub=lambda _entite, _attribut: None)
+        on_state=lambda _etat: None, on_service_call=recu, on_state_sub=lambda _entite, _attribut: None)
 
 
 class Tablette:
@@ -121,7 +121,11 @@ class Tablette:
         self.services = {s.name: s for s in services}
         self.entites = {e.name: e for e in entites}
         self.client.subscribe_states(lambda e: self.etats.__setitem__(e.key, getattr(e, "state", None)))
-        ecouter_evenements(self.client)
+        evenements: list[str] = []
+        ecouter_evenements(self.client, lambda appel: evenements.append(appel.service))
+        # Prise pour Home Assistant, et ses événements partent : sinon ce code ne serait pas essayé.
+        await self.attendre(lambda: "esphome.tab5_connected" in evenements, 15,
+                            "la tablette n'a pas annoncé sa connexion à Home Assistant")
         await self.appeler("tab5_maj_zones", absentes=build_zones_absentes(frozenset()))
 
     def compte(self) -> tuple[int, int]:
