@@ -280,10 +280,12 @@ class Tablette:
             raise Echec(f"{quoi} : la fenêtre se ferme toute seule")
 
     async def se_tait(self, quoi: str) -> datetime:
-        """La sonnerie s'arrête, tout de suite et pour de bon. Rend l'heure de l'arrêt."""
+        """La sonnerie s'arrête, tout de suite et pour de bon. Rend l'heure de l'arrêt, à 1 s près."""
         # 2 s : moins que la mélodie simulée, qui doit être coupée et non finir seule.
         await self.attendre(lambda: not self.sonne and self.etat["melodie"] == "0", 2, f"{quoi} : elle sonne encore")
-        arret = self.heure
+        # La ligne d'état suit l'appui de 0,1 s au plus : la seconde a pu changer entre les deux,
+        # et la répétition, comptée depuis l'appui, passerait pour « en avance ».
+        arret = self.heure - timedelta(seconds=1)
         await self.reste_muette(self.maintenant() + timedelta(seconds=6), quoi)
         return arret
 
