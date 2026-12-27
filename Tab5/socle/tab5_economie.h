@@ -217,7 +217,9 @@ inline bool wifi_eco_voulu(uint8_t choix, bool sur_batterie, bool flux_en_cours)
 //     quelques secondes de temps en temps ne retient pas la bascule.
 //   - Connectée par l'interne de secours depuis kAntenneRappelMs, l'externe a une seconde
 //     chance : une box éteinte quelques minutes laissait la tablette sur l'interne. Une
-//     seule, tant que l'externe n'a pas tenu : sans antenne, au plus une coupure de 2 min.
+//     seule, tant que l'externe n'a pas tenu kAntenneFiableMs : sans antenne, ou avec une
+//     antenne qui lâche sans arrêt, la tablette finit sur l'interne. Jamais pendant un flux
+//     (voix, son, mise à jour) : l'essai coupe le Wi-Fi.
 // Deux minutes : en général plus qu'un essai d'ESPHome (point d'accès connu, puis
 // balayage), et plusieurs essais avant le `reboot_timeout` du Wi-Fi (15 min).
 enum class ChoixAntenne : uint8_t {
@@ -227,6 +229,7 @@ enum class ChoixAntenne : uint8_t {
 constexpr uint32_t kAntenneEssaiMs = 120u * 1000u;
 constexpr uint32_t kAntenneTenueMs = 60u * 1000u;
 constexpr uint32_t kAntenneRappelMs = 600u * 1000u;
+constexpr uint32_t kAntenneFiableMs = 3600u * 1000u;
 
 struct EtatAntenne {
     bool demandee = false;    // « External » déjà pris en compte
@@ -239,7 +242,8 @@ struct EtatAntenne {
 
 // L'antenne externe doit-elle être en service ? Appelée chaque seconde. Index inconnu :
 // interne.
-inline bool antenne_externe_voulue(EtatAntenne& a, uint8_t choix, bool connecte, uint32_t maintenant_ms) {
+inline bool antenne_externe_voulue(EtatAntenne& a, uint8_t choix, bool connecte, bool flux_en_cours,
+                                   uint32_t maintenant_ms) {
     if (static_cast<ChoixAntenne>(choix) != ChoixAntenne::EXTERNE) {
         a = EtatAntenne{};
         return false;
@@ -252,12 +256,10 @@ inline bool antenne_externe_voulue(EtatAntenne& a, uint8_t choix, bool connecte,
     if (connecte && !a.connecte) a.connecte_ms = maintenant_ms;
     a.connecte = connecte;
     const uint32_t tenue_ms = connecte ? maintenant_ms - a.connecte_ms : 0;
-    if (tenue_ms >= kAntenneTenueMs) {
-        a.depuis_ms = maintenant_ms;
-        if (a.externe) a.rappelee = false;
-    }
+    if (tenue_ms >= kAntenneTenueMs) a.depuis_ms = maintenant_ms;
+    if (a.externe && tenue_ms >= kAntenneFiableMs) a.rappelee = false;
     const bool muette = !connecte && maintenant_ms - a.depuis_ms >= kAntenneEssaiMs;
-    const bool rappel = !a.externe && !a.rappelee && tenue_ms >= kAntenneRappelMs;
+    const bool rappel = !a.externe && !a.rappelee && !flux_en_cours && tenue_ms >= kAntenneRappelMs;
     if (muette || rappel) {
         if (rappel) a.rappelee = true;
         a.externe = !a.externe;
@@ -288,4 +290,4 @@ float economie_sortie_actuelle();
 bool economie_periode(uint32_t periode_ms);
 // Antenne Wi-Fi : le choix vient d'être fait ; l'antenne à mettre en service.
 void antenne_choisie();
-bool antenne_externe(uint8_t choix, bool connecte, uint32_t maintenant_ms);
+bool antenne_externe(uint8_t choix, bool connecte, bool flux_en_cours, uint32_t maintenant_ms);

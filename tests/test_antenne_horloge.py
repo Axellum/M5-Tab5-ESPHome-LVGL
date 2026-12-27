@@ -42,18 +42,18 @@ def test_antenne_choisie_gardee_au_redemarrage():
 
 
 def test_antenne_externe_muette_l_autre_est_essayee():
-    """L'interval est le seul à commander l'antenne : au démarrage, l'ordre de setup() du
+    """Le script de chaque seconde est le seul à commander l'antenne : au démarrage, l'ordre de setup() du
     select et de l'interrupteur (même priorité) ne décide donc de rien."""
     diag = _yaml(DIAG)
     antenne = next(s for s in diag["switch"] if s.get("id") == "wifi_antenna_int_ext")
     assert antenne["restore_mode"] == "ALWAYS_OFF", "avant la première décision : interne"
     s = next(s for s in diag["select"] if s.get("id") == "wifi_antenna_select")
     assert "antenne_choisie()" in str(s["on_value"]), "un choix refait repart de l'antenne demandée"
-    blocs = [i for i in diag["interval"] if "antenne_externe(" in str(i)]
-    assert len(blocs) == 1 and blocs[0]["interval"] == "1s"
-    code = _sans_commentaires(blocs[0]["then"][0]["lambda"])
+    # tests/test_batterie.py tient déjà l'interval de 1 s qui lance ce script.
+    script = next(x for x in diag["script"] if x["id"] == "tab5_wifi_eco_appliquer")
+    code = _sans_commentaires(script["then"][0]["lambda"])
     assert "id(wifi_antenna_select).active_index()" in code
-    assert "value_or(0), wifi::global_wifi_component->is_connected(), millis())" in " ".join(code.split())
+    assert "value_or(0), wifi::global_wifi_component->is_connected(), flux, millis())" in " ".join(code.split())
     assert "if (externe) id(wifi_antenna_int_ext).turn_on();" in code, "sortie à 1 : antenne externe"
     assert "else id(wifi_antenna_int_ext).turn_off();" in code
     for chemin in sources("*.yaml"):

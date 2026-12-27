@@ -163,8 +163,8 @@ switch:
       inverted: true
     restore_mode: ALWAYS_OFF
 
-  # Antenne Wi-Fi : interne au setup, puis commandée par le seul interval de l'antenne plus
-  # bas (antenne_externe, tab5_economie.h), d'après « WiFi Antenna ».
+  # Antenne Wi-Fi : interne au setup, puis commandée par le seul script
+  # tab5_wifi_eco_appliquer (antenne_externe, tab5_economie.h), chaque seconde, d'après « WiFi Antenna ».
   - platform: gpio
     id: wifi_antenna_int_ext
     pin:
@@ -644,8 +644,8 @@ select:
 
   # Antenne Wi-Fi. Gardée en mémoire depuis le 27/12/2026 (elle revenait sur « Internal » à
   # chaque démarrage) : la tablette garde l'INDEX (ChoixAntenne, tab5_economie.h).
-  # [AI-WARNING] Le select ne commande pas l'antenne lui-même : l'interval plus bas le fait,
-  # et essaie l'autre antenne quand l'externe ne capte rien (absente, débranchée).
+  # [AI-WARNING] Le select ne commande pas l'antenne lui-même : le script
+  # tab5_wifi_eco_appliquer le fait chaque seconde, et essaie l'autre antenne quand l'externe ne capte rien (absente, débranchée).
   - platform: template
     id: wifi_antenna_select
     name: "WiFi Antenna"
@@ -805,20 +805,6 @@ interval:
     then:
       - script.execute: tab5_wifi_eco_appliquer
 
-  # Antenne Wi-Fi (27/12/2026) : « External » sans Wi-Fi pendant 2 min, l'autre antenne est
-  # essayée, à tour de rôle (antenne_externe_voulue, tab5_economie.h). « WiFi Antenna »
-  # montre toujours le choix ; l'antenne en service se lit dans le journal série.
-  - interval: 1s
-    then:
-      - lambda: |-
-          const bool externe = antenne_externe(id(wifi_antenna_select).active_index().value_or(0),
-                                               wifi::global_wifi_component->is_connected(), millis());
-          if (externe != id(wifi_antenna_int_ext).state) {
-            ESP_LOGW("tab5.wifi", "Antenne %s en service", externe ? "externe" : "interne");
-            if (externe) id(wifi_antenna_int_ext).turn_on();
-            else id(wifi_antenna_int_ext).turn_off();
-          }
-
   # Mesure de consommation (interrupteur « Tab5 Mesure de consommation » plus haut) :
   # une lecture de l'INA226 toutes les 2 s en plus de celle de la minute.
   - interval: 2s
@@ -904,6 +890,16 @@ script:
                             etat == media_player::MEDIA_PLAYER_STATE_ANNOUNCING;
           wifi_eco_appliquer(wifi_eco_voulu(id(tab5_wifi_eco).active_index().value_or(0),
                                             economie_sur_batterie(), flux));
+          // Antenne Wi-Fi (27/12/2026) : « External » sans Wi-Fi pendant 2 min, l'autre est
+          // essayée (antenne_externe_voulue, tab5_economie.h). « WiFi Antenna » montre
+          // toujours le choix ; l'antenne en service se lit dans le journal série.
+          const bool externe = antenne_externe(id(wifi_antenna_select).active_index().value_or(0),
+                                               wifi::global_wifi_component->is_connected(), flux, millis());
+          if (externe != id(wifi_antenna_int_ext).state) {
+            ESP_LOGW("tab5.wifi", "Antenne %s en service", externe ? "externe" : "interne");
+            if (externe) id(wifi_antenna_int_ext).turn_on();
+            else id(wifi_antenna_int_ext).turn_off();
+          }
 
   # Fin de la mesure de consommation : 2 h après l'allumage de l'interrupteur (un test
   # complet dure environ 1 h). Arrêté quand on le coupe ; restart s'il est rallumé.

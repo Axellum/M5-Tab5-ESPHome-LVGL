@@ -68,6 +68,6 @@ void antenne_choisie() {
     antenne_reprendre(s_antenne);
 }
 
-bool antenne_externe(uint8_t choix, bool connecte, uint32_t maintenant_ms) {
-    return antenne_externe_voulue(s_antenne, choix, connecte, maintenant_ms);
+bool antenne_externe(uint8_t choix, bool connecte, bool flux_en_cours, uint32_t maintenant_ms) {
+    return antenne_externe_voulue(s_antenne, choix, connecte, flux_en_cours, maintenant_ms);
 }
