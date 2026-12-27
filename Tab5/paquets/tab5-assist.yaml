@@ -121,12 +121,16 @@ voice_assistant:
         condition:
           - media_player.is_announcing:
         timeout: 3s    # AXE9: Augmente de 0.5s a 3s pour eviter coupure TTS / re-arm premature du wake word
+    # Bornée (27/12/2026) : un lecteur resté « en annonce » gardait « Stop » armé, donc
+    # l'écran éveillé, et « Ok Nabu » sourd, sans fin. 180 s : plus qu'une longue réponse.
     - wait_until:
-        - and:
+        condition:
+          and:
             - not:
                 media_player.is_announcing:
             - not:
                 speaker.is_playing: tab5_speaker
+        timeout: 180s
     - if:
         condition:
           - switch.is_on: tab5_wake_word_active
