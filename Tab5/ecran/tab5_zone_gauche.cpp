@@ -322,6 +322,35 @@ void aire_rendre() {
     s_aire_octets = 0;
 }
 
+constexpr float kDemiTrait = kTrait / 2.0f + 0.5f;  // bord lissé compris
+constexpr int32_t kDebordTrait = kTrait / 2 + 1;    // pixels du trait autour de ses points
+
+// Le trait de la courbe dans l'image A8 (aw × ah, coin en x0, y0) : sa couverture, 0 à 255,
+// bouts et coudes ronds comme ceux de lv_line, un pixel gardant la plus forte des segments.
+void trait_dans_aire(const lv_point_precise_t* pts, int np, int32_t x0, int32_t y0, int32_t aw, int32_t ah) {
+    for (int k = 0; k + 1 < np; k++) {
+        const float ax = static_cast<float>(pts[k].x) - x0, ay = static_cast<float>(pts[k].y) - y0;
+        const float dx = static_cast<float>(pts[k + 1].x) - x0 - ax, dy = static_cast<float>(pts[k + 1].y) - y0 - ay;
+        const float l2 = dx * dx + dy * dy;
+        const int32_t i0 = std::max<int32_t>(0, static_cast<int32_t>(std::floor(std::fmin(ax, ax + dx) - kDemiTrait)));
+        const int32_t i1 = std::min<int32_t>(aw - 1, static_cast<int32_t>(std::ceil(std::fmax(ax, ax + dx) + kDemiTrait)));
+        const int32_t j0 = std::max<int32_t>(0, static_cast<int32_t>(std::floor(std::fmin(ay, ay + dy) - kDemiTrait)));
+        const int32_t j1 = std::min<int32_t>(ah - 1, static_cast<int32_t>(std::ceil(std::fmax(ay, ay + dy) + kDemiTrait)));
+        for (int32_t j = j0; j <= j1; j++) {
+            for (int32_t i = i0; i <= i1; i++) {
+                float u = l2 > 0.0f ? ((i - ax) * dx + (j - ay) * dy) / l2 : 0.0f;
+                u = u < 0.0f ? 0.0f : (u > 1.0f ? 1.0f : u);
+                const float ex = i - ax - u * dx, ey = j - ay - u * dy;
+                const float c = kDemiTrait - std::sqrt(ex * ex + ey * ey);
+                if (c <= 0.0f) continue;
+                const uint8_t v = c >= 1.0f ? 255 : static_cast<uint8_t>(lroundf(c * 255.0f));
+                uint8_t& px = s_aire_px[static_cast<size_t>(j) * aw + i];
+                if (v > px) px = v;
+            }
+        }
+    }
+}
+
 }  // namespace
 
 // Le dégradé sous la courbe `pts` dans `image`, de kAireOpa sous le trait (bord lissé au
@@ -343,15 +372,19 @@ bool zone_degrade_peindre(lv_obj_t* image, const lv_point_precise_t* pts, int np
     }
     s_aire_image = image;
     s_aire_perdu = perdu;
-    const int32_t x0 = static_cast<int32_t>(std::floor(pts[0].x));
-    const int32_t x1 = static_cast<int32_t>(std::ceil(pts[np - 1].x));
-    const int32_t aw = x1 - x0 + 1, ah = base - y_haut;
-    // PSRAM seulement : 156 Kio pris à la mémoire interne priveraient le Wi-Fi et lwIP ;
-    // sans PSRAM libre, la courbe reste sans dégradé (une trace, une fois).
     // La courbe étalée (interface « Alertes », ADR-0090) : une image A8, l'opacité seule et la
     // couleur par le style, un octet par pixel ; elle tient dans le tampon de la zone s'il est
-    // déjà pris, sinon elle n'en prend que le quart (~56 Kio).
+    // déjà pris, sinon elle n'en prend que le tiers (~56 Kio). Le trait y est aussi, de la même
+    // couleur : redessiné par lv_line à chaque image, en 84 segments à bouts ronds, il coûtait
+    // la moitié de ce que cette interface ajoute au dessin de l'écran.
     const bool a8 = interface_grande();
+    const int32_t debord = a8 ? kDebordTrait : 0;
+    const int32_t x0 = static_cast<int32_t>(std::floor(pts[0].x)) - debord;
+    const int32_t x1 = static_cast<int32_t>(std::ceil(pts[np - 1].x)) + debord;
+    const int32_t y0 = y_haut - debord;
+    const int32_t aw = x1 - x0 + 1, ah = base - y0;
+    // PSRAM seulement : 156 Kio pris à la mémoire interne priveraient le Wi-Fi et lwIP ;
+    // sans PSRAM libre, la courbe reste sans dégradé (une trace, une fois).
     const size_t par_pixel = a8 ? 1 : 4;
     const size_t besoin = aw > 1 && ah > 1 ? static_cast<size_t>(aw) * static_cast<size_t>(ah) * par_pixel : 0;
     if (besoin > s_aire_octets && s_aire_octets < kAireOctets) aire_rendre();
@@ -370,19 +403,24 @@ bool zone_degrade_peindre(lv_obj_t* image, const lv_point_precise_t* pts, int np
         ui_hidden(image, true);
         return false;
     }
+    if (a8) {
+        std::memset(s_aire_px, 0, besoin);
+        trait_dans_aire(pts, np, x0, y0, aw, ah);
+    }
     const uint8_t r = (couleur >> 16) & 0xFF, g = (couleur >> 8) & 0xFF, b = couleur & 0xFF;
+    const int32_t pied = base - y_haut;
     for (int32_t i = 0; i < aw; i++) {
         float yc = courbe_y_pts(pts, np, static_cast<float>(x0 + i) + 0.5f);
         if (std::isnan(yc)) yc = static_cast<float>(base);
-        yc -= static_cast<float>(y_haut);
+        yc -= static_cast<float>(y0);
         for (int32_t j = 0; j < ah; j++) {
             // Part du pixel sous la courbe (0 au-dessus, 1 dessous), puis le fondu vers le pied.
             float part = static_cast<float>(j + 1) - yc;
             part = part < 0.0f ? 0.0f : (part > 1.0f ? 1.0f : part);
-            const float a = part * kAireOpa * static_cast<float>(ah - j) / static_cast<float>(ah);
+            const float a = part * kAireOpa * static_cast<float>(std::min(ah - j, pied)) / static_cast<float>(pied);
             uint8_t* p = s_aire_px + (static_cast<size_t>(j) * aw + i) * par_pixel;
             if (a8) {
-                *p = static_cast<uint8_t>(lroundf(a));
+                *p = static_cast<uint8_t>(*p + lroundf(a * (255 - *p) / 255.0f));  // sous le trait
                 continue;
             }
             p[0] = b;  // ARGB8888 non prémultiplié : B, G, R, A en mémoire
@@ -410,7 +448,7 @@ bool zone_degrade_peindre(lv_obj_t* image, const lv_point_precise_t* pts, int np
         lv_obj_remove_local_style_prop(image, LV_STYLE_IMAGE_RECOLOR_OPA, LV_PART_MAIN);
     }
     ui_x(image, x0);
-    ui_y(image, y_haut);
+    ui_y(image, y0);
     ui_hidden(image, false);
     return true;
 }
@@ -582,12 +620,14 @@ void peindre() {
     const uint32_t couleur = get_temperature_color(moyenne, palette_courbe());
     const int np = ui_courbe_lisse(xs, ys, n, kLisse, s_pts);
     ob.np = np;
-    ui_hidden(s_g.courbe, np < 2);
     if (np >= 2) {
         ui_style_couleur(s_g.courbe, LV_STYLE_LINE_COLOR, couleur);
         lv_line_set_points(s_g.courbe, s_pts, static_cast<uint32_t>(np));
-        zone_degrade_peindre(s_g.aire, s_pts, np, couleur, y_haut, base, graphique_perdu);
+        // Étalée, le trait est dans l'image (zone_degrade_peindre) ; sans image, lv_line le trace.
+        const bool peinte = zone_degrade_peindre(s_g.aire, s_pts, np, couleur, y_haut, base, graphique_perdu);
+        ui_hidden(s_g.courbe, interface_grande() && peinte);
     } else {
+        ui_hidden(s_g.courbe, true);
         ui_hidden(s_g.aire, true);
     }
     // Repères : les deux points d'abord (aucune valeur ne les couvre), puis la valeur du
