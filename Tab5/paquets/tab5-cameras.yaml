@@ -7,7 +7,9 @@
 #         - tab5_cameras_ouvrir : « Aller à l'écran → Caméras » (HA, une sonnette par
 #           exemple) ou un geste de l'accueil (code « cameras », ADR-0039), tous par
 #           tab5_ecran_ouvrir et la ligne du registre (tab5-navigation.yaml). Pose les
-#           widgets à la première ouverture, puis cameras_ouvrir().
+#           widgets à la première ouverture, puis cameras_ouvrir(). Écran éteint, il
+#           l'allume (27/12/2026) : seul HA ouvre alors ce popup, personne ne touche.
+#         - tab5_cameras_rendormir : rend l'écran à son état d'avant la sonnette.
 #         - tab5_cameras_demande : événement esphome.tab5_cameras. Le blueprint « Tab5 —
 #           emplacements » y répond par l'action tab5_maj_cameras (tab5-api-logic.yaml).
 #         - tab5_cameras_attente : le seul rappel de cameras_tic() (sonde du chargement en
@@ -44,6 +46,55 @@ script:
             u.popup = id(cameras_popup);
           }
           cameras_ouvrir();
+      # Écran éteint : une sonnette l'allume, sinon le popup s'ouvre dans le noir puis se
+      # referme. La nuit aussi : c'est l'automatisation de HA qui choisit quand ouvrir. Lu
+      # avant l'allumage, qui remet `ecran_eteint_par_nuit` à faux (on_turn_on de `backlight`).
+      - if:
+          condition:
+            lambda: 'return !id(backlight).remote_values.is_on();'
+          then:
+            - script.execute:
+                id: tab5_cameras_rendormir
+                par_nuit: !lambda 'return id(ecran_eteint_par_nuit);'
+
+  # Allume l'écran pour une sonnette, puis l'éteint quand les popups se sont refermés seuls
+  # (retour_auto_tick(), POPUP_MS depuis le dernier toucher) : l'extinction auto seule ne
+  # suffit pas, « Jamais » (le défaut) laisserait allumé un écran que HA avait éteint. Un
+  # popup fermé au doigt (la croix) le laisse allumé, comme après tout réveil au doigt.
+  # Mêmes exceptions que l'extinction auto (tab5-ha-controls.yaml), regardées une seule
+  # fois : réveil, vocal, jeu, mise à jour. Limite : une présence que HA voit arriver pendant
+  # ces 45 s n'est pas connue ici (HA n'envoie rien à un écran déjà allumé), l'écran
+  # s'éteint quand même ; un toucher le rallume. `par_nuit` : l'écran éteint
+  # par la nuit le redevient, pour se rallumer à la fin de la nuit ; finie entre-temps, il
+  # reste allumé. restart : une sonnette après une nouvelle extinction repart du début.
+  - id: tab5_cameras_rendormir
+    mode: restart
+    parameters:
+      par_nuit: bool
+    then:
+      - logger.log:
+          level: INFO
+          format: "Cameras ouvertes ecran eteint : ecran allume"
+      - light.turn_on: backlight
+      - while:
+          condition:
+            lambda: 'return ModalRegistry::any_popup_visible();'
+          then:
+            - delay: 1s
+      - if:
+          condition:
+            lambda: |-
+              return id(backlight).remote_values.is_on() && ui_idle_ms() >= UIIdle::POPUP_MS &&
+                     !id(alarm_ringing) &&
+                     !(id(va)->is_running() || id(va)->is_continuous() || id(va_stop_armed)) &&
+                     !GameRegistry::any_open() && !id(ota_en_cours) &&
+                     (!par_nuit || id(tab5_nuit_ecran).state);
+          then:
+            - logger.log:
+                level: INFO
+                format: "Cameras refermees sans toucher : ecran eteint de nouveau"
+            - lambda: 'if (par_nuit) id(ecran_eteint_par_nuit) = true;'
+            - light.turn_off: backlight
 
   - id: tab5_cameras_demande
     mode: queued

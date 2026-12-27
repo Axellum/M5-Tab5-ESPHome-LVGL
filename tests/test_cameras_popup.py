@@ -17,8 +17,9 @@ la carte et que le Tab5 garde ses valeurs."""
 import re
 
 import pytest
+import yaml
 
-from tests.commun import CARTES, _jetons as jetons_resolus, constantes_cpp, lire, resoudre, source
+from tests.commun import CARTES, ChargeurBalisesBrutes, _jetons as jetons_resolus, constantes_cpp, lire, resoudre, source
 
 
 def _constante(nom: str) -> int:
@@ -119,3 +120,39 @@ def test_puce_dans_sa_colonne(carte):
     assert nom_l == colonne - 70 and nom_l > 0
     if carte == "tab5":
         assert nom_l == 168
+
+
+def _scripts() -> dict:
+    brut = yaml.load(source("tab5-cameras.yaml").read_text(encoding="utf-8"), Loader=ChargeurBalisesBrutes)
+    return {s["id"]: s for s in brut["script"]}
+
+
+def test_une_sonnette_allume_l_ecran_eteint():
+    """27/12/2026 : « Go to screen → Cameras » écran éteint ouvrait le popup dans le noir."""
+    actions = _scripts()["tab5_cameras_ouvrir"]["then"]
+    assert "cameras_ouvrir();" in actions[0]["lambda"]
+    si = actions[1]["if"]
+    assert si["condition"]["lambda"] == "return !id(backlight).remote_values.is_on();"
+    # La nuit est lue avant l'allumage, qui la remet à faux.
+    assert si["then"] == [{"script.execute": {"id": "tab5_cameras_rendormir",
+                                              "par_nuit": "return id(ecran_eteint_par_nuit);"}}]
+
+
+def test_l_ecran_se_rendort_apres_la_sonnette():
+    """« Jamais » (extinction auto par défaut) laisserait allumé un écran que HA avait éteint."""
+    script = _scripts()["tab5_cameras_rendormir"]
+    assert script["mode"] == "restart"
+    allumage, attente, fin = [e for e in script["then"] if "logger.log" not in e]
+    assert allumage == {"light.turn_on": "backlight"}
+    assert attente["while"] == {
+        "condition": {"lambda": "return ModalRegistry::any_popup_visible();"}, "then": [{"delay": "1s"}]}
+    # Popup refermé seul, et les exceptions de l'extinction auto (tests/test_extinction_auto.py).
+    assert " ".join(fin["if"]["condition"]["lambda"].split()) == (
+        "return id(backlight).remote_values.is_on() && ui_idle_ms() >= UIIdle::POPUP_MS && "
+        "!id(alarm_ringing) && "
+        "!(id(va)->is_running() || id(va)->is_continuous() || id(va_stop_armed)) && "
+        "!GameRegistry::any_open() && !id(ota_en_cours) && "
+        "(!par_nuit || id(tab5_nuit_ecran).state);")
+    # Le drapeau de la nuit avant l'extinction : HA rallume alors l'écran à la fin de la nuit.
+    assert [e for e in fin["if"]["then"] if "logger.log" not in e] == [
+        {"lambda": "if (par_nuit) id(ecran_eteint_par_nuit) = true;"}, {"light.turn_off": "backlight"}]
