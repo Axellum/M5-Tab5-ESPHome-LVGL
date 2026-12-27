@@ -124,15 +124,22 @@ rest_command:
     timeout: 10
 
 script:
+  # Ce que le blueprint appelle. TV éteinte : il rend la main tout de suite. Le blueprint
+  # traite les commandes de la tablette une par une et attend la fin de ce script ; une TV
+  # qui ne s'allume pas retenait donc toutes les suivantes (27/12/2026 : une lampe touchée
+  # juste après « Netflix » s'allumait 18 s plus tard).
+  # [AI-WARNING] TV allumée : on attend la fin, exprès. Une touche de la télécommande
+  # appuyée juste après « PC » se glisserait sinon au milieu de la séquence du menu des
+  # sources. Démarrage encore en cours : on passe derrière lui, sinon la deuxième
+  # application partirait avant la première.
   tab5_tv_app:
     alias: "Tab5 — launch an app on the TV"
     description: >-
-      Appelé par le popup télécommande du Tab5. Prend un nom court, le traduit
-      en app_id Tizen et déclenche le POST REST. Allume la TV d'abord si elle
-      est éteinte, sinon le POST part dans le vide.
-      mode restart : sur deux taps rapides, seule la dernière app compte.
+      Appelé par le popup télécommande du Tab5, avec un nom court. Confie le
+      lancement à script.tab5_tv_lancement ; n'attend sa fin que si la TV est
+      déjà allumée.
     mode: restart
-    fields:
+    fields: &champs_tv_app
       app:
         description: >-
           Nom court. Applications : netflix, prime, youtube, canal, disney,
@@ -141,6 +148,35 @@ script:
         example: "netflix"
         selector:
           text:
+    sequence:
+      - if:
+          - condition: template
+            value_template: >-
+              {{ is_state(states('select.tab5_tv_samsung'), 'off')
+                 or is_state('script.tab5_tv_lancement', 'on') }}
+        then:
+          - action: script.turn_on
+            target:
+              entity_id: script.tab5_tv_lancement
+            data:
+              variables:
+                app: "{{ app }}"
+        else:
+          - action: script.tab5_tv_lancement
+            data:
+              app: "{{ app }}"
+
+  tab5_tv_lancement:
+    alias: "Tab5 — start the TV and launch an app"
+    description: >-
+      Appelé par script.tab5_tv_app. Prend un nom court, le traduit en app_id
+      Tizen et déclenche le POST REST. Allume la TV d'abord si elle est éteinte,
+      sinon le POST part dans le vide.
+      mode queued : deux applications touchées de suite partent dans l'ordre. Pas
+      restart : un deuxième appui pendant le démarrage sauterait l'attente de 3 s
+      (la TV se dit déjà allumée) et partirait avant que son réseau ne réponde.
+    mode: queued
+    fields: *champs_tv_app
     sequence:
       - variables:
           # Ids VÉRIFIÉS sur l'appareil le 06/08/2026 : chacun renvoie bien le
