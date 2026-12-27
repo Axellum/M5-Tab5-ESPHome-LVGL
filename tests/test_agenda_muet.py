@@ -4,8 +4,8 @@
 Indisponible (jeton expiré, HA qui démarre, panne du service), l'agenda de travail donnait
 quinze jours de « repos » : le réveil calé sur le travail ne sonnait pas, et le briefing
 disait « pas de travail aujourd'hui ». Les derniers jours connus (sensor.tab5_jours_de_travail,
-packages/tab5_push.yaml) servent à la place, avec une météo fraîche ; la liste des
-rendez-vous (packages/tab5_reveil.yaml) ne part pas, la tablette garde la sienne. Agenda sur
+packages/tab5_push.yaml) servent à la place, avec une météo fraîche ; de même les
+rendez-vous connus de cet agenda (sensor.tab5_rendez_vous_lus, packages/tab5_reveil.yaml). Agenda sur
 « Not set » : comme avant, tous les jours en repos.
 
 Ce que répond un vrai Home Assistant pour un agenda indisponible est constaté dans le CI
@@ -126,8 +126,14 @@ def test_sans_agenda_tous_les_jours_en_repos(etats):
 
 # ─── Rendez-vous ─────────────────────────────────────────────────────────────
 
-def _rendez_vous(ag_rdv, ag_travail, ev=None, liste=None):
-    """La liste poussée, ou None si le script s'arrête avant."""
+RDV_LUS = "sensor.tab5_rendez_vous_lus"
+
+
+def _rendez_vous(ag_rdv, ag_travail, reponses=None, liste=None, lus=None, absents=()):
+    """(la liste poussée ou None si rien ne part, l'événement qui la garde ou None).
+
+    `reponses` : {agenda: événements} des agendas qui répondent ; `lus` : la mémoire d'avant ;
+    `absents` : agendas choisis dont l'entité n'existe pas (encore)."""
     etats, env = _maison()[:2]
     for select, memoire, agenda in (
             ("select.tab5_agenda_des_rendez_vous", "input_text.tab5_choix_agenda_rdv", ag_rdv),
@@ -135,45 +141,115 @@ def _rendez_vous(ag_rdv, ag_travail, ev=None, liste=None):
         choix = agenda.entity_id if agenda else "Not set"
         etats.ajouter(Etat(select, liste or choix))
         etats.ajouter(Etat(memoire, choix))
-        if agenda:
+        if agenda and agenda.entity_id not in absents:
             etats.ajouter(agenda)
     etats.ajouter(Etat("input_text.tab5_mot_travail", "travail"))
+    if lus is not None:
+        etats.ajouter(lus)
     sequence = _paquet("tab5_reveil.yaml")["script"]["tab5_rdv_prochains"]["sequence"]
-    contexte = {}
+    contexte, garde = {}, None
     for etape in sequence:
         for nom, modele in (etape.get("variables") or {}).items():
             contexte[nom] = _rendre(env, modele, contexte)
-        if "if" in etape and ev is not None:
-            contexte["ev"] = ev
-        if etape.get("condition") == "template" and "agenda_muet" in etape["value_template"]:
+        if "if" in etape and _rendre(env, etape["if"][0]["value_template"], contexte):
+            action = etape["then"][0]
+            if action.get("action") == "calendar.get_events":
+                cible = _rendre(env, action["target"]["entity_id"], contexte)
+                assert isinstance(cible, str) and cible, "un agenda par appel : l'échec de l'un ne perd pas l'autre"
+                assert action["continue_on_error"] is True
+                if cible in (reponses or {}):
+                    contexte[action["response_variable"]] = {cible: {"events": reponses[cible]}}
+            elif action.get("event") == "tab5_rendez_vous_lus":
+                garde = _rendre(env, action["event_data"], contexte)
+        if etape.get("condition") == "template" and "rdv" in etape["value_template"]:
             if not _rendre(env, etape["value_template"], contexte):
-                return None
-    assert "agenda_muet" in contexte
-    return _rendre(env, _action(sequence, RDVS)["data"]["payload"], contexte)
+                return None, garde
+    return _rendre(env, _action(sequence, RDVS)["data"]["payload"], contexte), garde
 
 
-def test_rendez_vous_gardes_quand_leur_agenda_est_muet():
-    muet = _agenda(RDV, "unavailable")
-    assert _rendez_vous(muet, None) is None
-    # HA ne répond que pour l'autre : pousser effacerait ceux du muet.
-    assert _rendez_vous(muet, _agenda(TRAVAIL, "off"), {TRAVAIL: {"events": [POSTE]}}) is None
-    # Disponible mais l'appel échoue.
-    assert _rendez_vous(_agenda(RDV, "off", dt.timedelta(days=3)), None) is None
+def _rdv_lus(evenement):
+    """sensor.tab5_rendez_vous_lus après cet événement (le vrai modèle du package)."""
+    capteur = _paquet("tab5_reveil.yaml")["template"][0]["sensor"][0]
+    assert capteur["default_entity_id"] == RDV_LUS
+    trigger = {"trigger": {"event": {"data": evenement}}}
+    env = _maison()[1]
+    return Etat(RDV_LUS, str(_rendre(env, capteur["state"], trigger)),
+                **{k: _rendre(env, v, trigger) for k, v in capteur["attributes"].items()})
 
 
-def test_rendez_vous_au_demarrage_de_ha_la_memoire_dit_l_agenda():
-    """Liste pas encore calculée : sa mémoire dit l'agenda, la liste n'est pas effacée."""
-    assert _rendez_vous(_agenda(RDV, "unavailable"), None, liste="unknown") is None
+COIFFEUR = {"start": "2026-10-03T11:00:00+03:00", "end": "2026-10-03T12:00:00+03:00", "summary": "Coiffeur, l'autre"}
+PASSE = {"start": "2026-10-02T19:00:00+03:00", "end": "2026-10-02T23:00:00+03:00", "summary": "Commencé"}
 
 
-def test_rendez_vous_apres_un_jour_l_autre_agenda_repart():
-    vieux = _agenda(TRAVAIL, "unavailable", dt.timedelta(hours=25))
-    sortie = _rendez_vous(_agenda(RDV, "off"), vieux, {RDV: {"events": [DENTISTE]}})
-    assert sortie.endswith("|Dentiste")
+def _titres(sortie):
+    return [e.split("|")[1] for e in sortie.split("~") if e]
+
+
+def _memoire(*evenements, travail=()):
+    """La mémoire après une lecture réussie des deux agendas."""
+    garde = _rendez_vous(_agenda(RDV, "off"), _agenda(TRAVAIL, "off"), {RDV: list(evenements), TRAVAIL: list(travail)})[1]
+    return _rdv_lus(garde)
+
+
+@pytest.mark.parametrize("etat, depuis", [
+    ("unavailable", dt.timedelta(minutes=30)), ("unavailable", dt.timedelta(days=3)),
+    ("off", dt.timedelta(days=3)),                     # disponible, mais l'appel échoue
+])
+def test_un_agenda_muet_ne_retient_pas_les_rendez_vous_de_l_autre(etat, depuis):
+    """27/12/2026 : l'envoi entier s'arrêtait, jusqu'à 24 h, ou sans fin quand l'entité restait
+    disponible. Le rendez-vous ajouté dans l'agenda sain part à la lecture suivante, et ceux de
+    l'agenda muet restent."""
+    muet = _agenda(TRAVAIL, etat, depuis)
+    sortie, garde = _rendez_vous(_agenda(RDV, "off"), muet, {RDV: [DENTISTE]}, lus=_memoire(travail=[COIFFEUR, POSTE]))
+    assert _titres(sortie) == ["Dentiste", "Coiffeur, l'autre"]
+    assert set(garde["agendas"]) == {RDV, TRAVAIL}
+    # Une deuxième panne à la suite : toujours là.
+    assert _titres(_rendez_vous(_agenda(RDV, "off"), muet, {RDV: []}, lus=_rdv_lus(garde))[0]) == ["Coiffeur, l'autre"]
+
+
+def test_rien_de_lu_ni_de_connu_la_tablette_garde_sa_liste():
+    assert _rendez_vous(_agenda(RDV, "unavailable"), None) == (None, None)
+    assert _rendez_vous(_agenda(RDV, "off", dt.timedelta(days=3)), None) == (None, None)
+
+
+@pytest.mark.parametrize("liste", [None, "unknown", "unavailable"])
+def test_agenda_choisi_pas_encore_cree_au_demarrage_de_ha(liste):
+    """Son entité n'existe pas encore : il était pris pour « pas d'agenda » et la liste vide
+    effaçait les rappels de la tablette (27/12/2026)."""
+    absent = _agenda(RDV, "off")
+    assert _rendez_vous(absent, None, liste=liste, absents=(RDV,)) == (None, None)
+    sortie, garde = _rendez_vous(absent, None, liste=liste, absents=(RDV,), lus=_memoire(DENTISTE))
+    assert _titres(sortie) == ["Dentiste"] and garde is None
+
+
+def test_tous_muets_les_rendez_vous_connus_repartent():
+    """Une tablette qui redémarre pendant la panne retrouve ses rappels, sauf ceux passés."""
+    muets = _agenda(RDV, "unavailable"), _agenda(TRAVAIL, "unavailable")
+    assert _titres(_rendez_vous(*muets, lus=_memoire(PASSE, DENTISTE))[0]) == ["Dentiste"]
+
+
+def test_un_agenda_qui_n_est_plus_choisi_est_oublie():
+    sortie, garde = _rendez_vous(_agenda("calendar.neuf", "off"), None, {"calendar.neuf": []}, lus=_memoire(DENTISTE))
+    assert sortie == "" and garde == {"agendas": {"calendar.neuf": []}}
+
+
+def test_un_rendez_vous_retire_de_l_agenda_disparait():
+    sortie, garde = _rendez_vous(_agenda(RDV, "off"), None, {RDV: []}, lus=_memoire(DENTISTE))
+    assert sortie == "" and garde["agendas"][RDV] == []
+
+
+def test_memoire_pas_reecrite_quand_rien_ne_change():
+    lus = _memoire(DENTISTE, travail=[POSTE])
+    assert _rendez_vous(_agenda(RDV, "off"), _agenda(TRAVAIL, "off"), {RDV: [DENTISTE], TRAVAIL: [POSTE]}, lus=lus)[1] is None
+
+
+def test_le_meme_agenda_pour_les_deux_n_est_lu_qu_une_fois():
+    a = _agenda(RDV, "off")
+    assert _titres(_rendez_vous(a, a, {RDV: [DENTISTE, POSTE]})[0]) == ["Dentiste"]
 
 
 def test_rendez_vous_sans_agenda_liste_vide():
-    assert _rendez_vous(None, None) == ""
+    assert _rendez_vous(None, None)[0] == ""
 
 
 # ─── Briefing du matin ───────────────────────────────────────────────────────

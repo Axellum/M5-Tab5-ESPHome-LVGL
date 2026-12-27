@@ -27,7 +27,8 @@
 #       Seuls les événements
 #       HORODATÉS sont retenus — un événement journée entière n'a pas d'heure à
 #       annoncer. Aucun agenda choisi : liste vide poussée (aucun rappel). Un agenda
-#       choisi mais indisponible : rien n'est poussé, la tablette garde sa liste.
+#       choisi mais muet : ses derniers rendez-vous connus (sensor.tab5_rendez_vous_lus)
+#       partent avec ceux de l'autre.
 # @ai_warning L'HEURE du réveil vient des horaires de l'agenda de travail, poussés
 #       par packages/tab5_push.yaml (prévisions jours) et gardés par la tablette.
 #       « Tab5 · work calendar » sur « Not set » = tous les jours en repos : le
@@ -50,6 +51,22 @@
 #       tab5_tablette.jinja (« tablette connectée », garde d'origine, 08/10/2026)
 #       déployés et rechargés AVANT.
 # ============================================================================
+
+template:
+  # Rendez-vous des 24 heures à venir à la dernière lecture réussie de chaque agenda
+  # (27/12/2026), écrits par script.tab5_rdv_prochains et restaurés au redémarrage de HA.
+  # `agendas` = {entity_id: ["epoch sur 11 chiffres|titre", …]}.
+  - triggers:
+      - trigger: event
+        event_type: tab5_rendez_vous_lus
+    sensor:
+      - name: "Tab5 · known appointments"
+        unique_id: tab5_rendez_vous_lus
+        default_entity_id: sensor.tab5_rendez_vous_lus
+        icon: mdi:calendar-clock
+        state: "{{ (trigger.event.data.agendas | default({}, true)).values() | map('count') | sum }}"
+        attributes:
+          agendas: "{{ trigger.event.data.agendas | default({}, true) }}"
 
 script:
   tab5_rdv_prochains:
@@ -99,11 +116,21 @@ script:
           mots_travail: >-
             {%- set m = states('input_text.tab5_mot_travail') -%}
             {{ [] if m in ['unknown', 'unavailable'] else m.split(',') | map('trim') | map('lower') | reject('eq', '') | list }}
-      # Sans agenda, pas d'appel (une cible vide lève une erreur que continue_on_error
-      # ne rattrape pas) : `ev` reste indéfini et la liste poussée est vide.
+      # Choisis, même si leur entité n'existe pas (encore) : au démarrage de HA, un agenda
+      # pas encore créé passait pour « pas d'agenda » et la liste vide effaçait les rappels.
+      - variables:
+          choisis: >-
+            {%- set ns = namespace(l=[]) -%}
+            {%- for l, m in [('select.tab5_agenda_des_rendez_vous', 'input_text.tab5_choix_agenda_rdv'),
+                             ('select.tab5_agenda_de_travail', 'input_text.tab5_choix_agenda_travail')] -%}
+              {%- set ns.l = ns.l + [states(m) if states(l) in ['unknown', 'unavailable'] else states(l)] -%}
+            {%- endfor -%}
+            {{ ns.l | select('match', 'calendar[.]') | unique | list }}
+      # Un appel par agenda : l'échec de l'un ne perd pas la réponse de l'autre. Sous un `if` :
+      # une cible vide lève une erreur que continue_on_error ne rattrape pas.
       - if:
           - condition: template
-            value_template: "{{ agendas | count > 0 }}"
+            value_template: "{{ ag_rdv != '' }}"
         then:
           - action: calendar.get_events
             continue_on_error: true
@@ -111,23 +138,70 @@ script:
               start_date_time: "{{ debut }}"
               end_date_time: "{{ fin }}"
             target:
-              entity_id: "{{ agendas }}"
-            response_variable: ev
-      # Un agenda choisi absent de la réponse (indisponible, appel en erreur) : pousser
-      # effacerait ses rendez-vous de la tablette, sans rappel. Elle garde sa liste, qui
-      # couvre 24 h ; indisponible depuis plus longtemps, il n'y a plus rien de lui à
-      # garder et l'autre agenda repart seul (24/12/2026).
+              entity_id: "{{ ag_rdv }}"
+            response_variable: ev_rdv
+      - if:
+          - condition: template
+            value_template: "{{ ag_travail not in ['', ag_rdv] }}"
+        then:
+          - action: calendar.get_events
+            continue_on_error: true
+            data:
+              start_date_time: "{{ debut }}"
+              end_date_time: "{{ fin }}"
+            target:
+              entity_id: "{{ ag_travail }}"
+            response_variable: ev_travail
+      # {agenda: rendez-vous} : la réponse, ou les derniers connus d'un agenda choisi qui n'a
+      # pas répondu (HA ne met pas un agenda indisponible dans la réponse). Avant le
+      # 27/12/2026, un agenda muet retenait aussi les rendez-vous neufs de l'autre.
       - variables:
-          agenda_muet: >-
-            {%- set ns = namespace(muet=false) -%}
-            {%- for a in agendas if ev is not defined or a not in ev -%}
-              {%- if has_value(a) or (now() - states[a].last_changed).total_seconds() < 86400 -%}
-                {%- set ns.muet = true -%}
+          rdv_par_agenda: >-
+            {%- from 'tab5_calendar.jinja' import ev_start, ev_summary -%}
+            {%- set reponse = dict(ev_rdv if ev_rdv is defined else {}, **(ev_travail if ev_travail is defined else {})) -%}
+            {%- set connus = state_attr('sensor.tab5_rendez_vous_lus', 'agendas') or {} -%}
+            {%- set ns = namespace(d={}) -%}
+            {%- for a in choisis -%}
+              {%- if a in reponse -%}
+                {%- set l = namespace(rows=[]) -%}
+                {%- for e in reponse[a].events -%}
+                  {%- set st = ev_start(e) -%}
+                  {%- set summ = ev_summary(e) -%}
+                  {#- 'T' dans le début = événement horodaté. Une journée entière n'a
+                      pas d'heure à annoncer, on la saute. -#}
+                  {%- if 'T' in st and not (mots_travail | count == 0 or mots_travail | select('in', summ | lower) | list | count > 0) -%}
+                    {%- set ts = st | as_datetime | as_timestamp | int(0) -%}
+                    {%- if ts > 0 -%}
+                      {#- Titre nettoyé des trois séparateurs du protocole, puis
+                          tronqué : la ligne de bandeau du Tab5 fait 1180 px, et
+                          rdv_due() travaille sur un tampon de 192 octets. -#}
+                      {%- set txt = summ | replace('|', '/') | replace('~', '-') | replace(';', ',') -%}
+                      {#- Epoch zéro-padded sur 11 chiffres : le tri lexicographique
+                          devient un tri chronologique, sans passer par
+                          sort(attribute=...) sur des tuples (fragile en Jinja). -#}
+                      {%- set l.rows = l.rows + ['%011d|%s' | format(ts, txt[:64])] -%}
+                    {%- endif -%}
+                  {%- endif -%}
+                {%- endfor -%}
+                {%- set ns.d = dict(ns.d, **{a: l.rows | sort | unique | list}) -%}
+              {%- elif a in connus -%}
+                {%- set ns.d = dict(ns.d, **{a: connus[a] | select('gt', '%011d|' | format(now().timestamp())) | list}) -%}
               {%- endif -%}
             {%- endfor -%}
-            {{ ns.muet }}
+            {{ ns.d }}
+          rdv_lus: "{{ choisis | select('in', dict(ev_rdv if ev_rdv is defined else {}, **(ev_travail if ev_travail is defined else {}))) | list }}"
+      - if:
+          - condition: template
+            value_template: >-
+              {{ rdv_lus | count > 0
+                 and state_attr('sensor.tab5_rendez_vous_lus', 'agendas') != rdv_par_agenda }}
+        then:
+          - event: tab5_rendez_vous_lus
+            event_data:
+              agendas: "{{ rdv_par_agenda }}"
+      # Des agendas choisis, mais rien de lu ni de connu : la tablette garde sa liste.
       - condition: template
-        value_template: "{{ not agenda_muet }}"
+        value_template: "{{ choisis | count == 0 or rdv_par_agenda | count > 0 }}"
       - repeat:
           for_each: >-
             {%- from 'tab5_tablette.jinja' import tab5_destinataires -%}
@@ -139,29 +213,6 @@ script:
               continue_on_error: true
               data:
                 payload: >-
-                  {% from 'tab5_calendar.jinja' import ev_start, ev_summary %}
-                  {% set fam = ev[ag_rdv].events if ev is defined and ag_rdv in ev and ag_rdv != ag_travail else [] %}
-                  {% set boulo = ev[ag_travail].events if ev is defined and ag_travail in ev else [] %}
-                  {% set ns = namespace(rows=[]) %}
-                  {% for e in (fam + boulo) %}
-                    {% set st = ev_start(e) %}
-                    {% set summ = ev_summary(e) %}
-                    {# 'T' dans le début = événement horodaté. Une journée entière n'a
-                       pas d'heure à annoncer, on la saute. #}
-                    {% if 'T' in st and not (mots_travail | count == 0 or mots_travail | select('in', summ | lower) | list | count > 0) %}
-                      {% set ts = st | as_datetime | as_timestamp | int(0) %}
-                      {% if ts > 0 %}
-                        {# Titre nettoyé des trois séparateurs du protocole, puis
-                           tronqué : la ligne de bandeau du Tab5 fait 1180 px, et
-                           rdv_due() travaille sur un tampon de 192 octets. #}
-                        {% set txt = summ | replace('|', '/') | replace('~', '-') | replace(';', ',') %}
-                        {# Epoch zéro-padded sur 11 chiffres : le tri lexicographique
-                           ci-dessous devient un tri chronologique, sans passer par
-                           sort(attribute=...) sur des tuples (fragile en Jinja). #}
-                        {% set ns.rows = ns.rows + ['%011d|%s' | format(ts, txt[:64])] %}
-                      {% endif %}
-                    {% endif %}
-                  {% endfor %}
                   {# Troncature à 8 entrées : SLICE [:8], surtout pas `| first(8)` —
                      `first` est un filtre Jinja SANS paramètre (do_first(env, seq)),
                      lui passer un argument lève « sync_do_first() takes 2 positional
@@ -169,7 +220,7 @@ script:
                      (le script s'arrête, `continue_on_error` ne couvre pas le rendu
                      d'un template). Bug resté invisible du 05/08 au 06/08 : la liste
                      des RDV n'a jamais été poussée une seule fois. #}
-                  {{ (ns.rows | sort | unique | list)[:8] | join('~') }}
+                  {{ (rdv_par_agenda.values() | sum(start=[]) | sort | unique | list)[:8] | join('~') }}
 
   tab5_reveil_annonce:
     alias: "Tab5 — spoken alarm briefing"
