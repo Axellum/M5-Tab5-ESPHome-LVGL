@@ -55,9 +55,21 @@ def _releve(avant, salon, chambre="181000"):
     return allume == "True", comptes, yaml.safe_load(ecrans)
 
 
-@pytest.mark.parametrize("valeur", ["290000", "194416", "134000", "100000", "unavailable", "unknown"])
-def test_valeur_normale_ou_illisible_remet_a_zero(valeur):
+@pytest.mark.parametrize("valeur", ["290000", "194416", "134000", "100000"])
+def test_valeur_normale_remet_a_zero(valeur):
     assert _releve({"salon": 6}, valeur) == (False, {}, [])
+
+
+@pytest.mark.parametrize("valeur", ["unavailable", "unknown"])
+def test_valeur_illisible_garde_le_compte_sans_l_avancer(valeur):
+    assert _releve({"salon": 6}, valeur) == (False, {"salon": 6}, [])
+    assert _releve({"salon": 7}, valeur) == (True, {"salon": 7}, ["salon"])
+    assert _releve({}, valeur) == (False, {}, [])
+
+
+def test_une_fois_signale_il_faut_120_ko_pour_s_eteindre():
+    assert _releve({"salon": 7}, "110000") == (True, {"salon": 7}, ["salon"])
+    assert _releve({"salon": 7}, "120000") == (False, {}, [])
 
 
 def test_trente_minutes_sous_le_seuil():

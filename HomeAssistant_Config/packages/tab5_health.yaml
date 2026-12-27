@@ -652,8 +652,10 @@ template:
   # Mémoire basse, écran par écran (27/12/2026), lue par la garde (i)
   # --------------------------------------------------------------------------
   # Mémoire interne libre (« Tab5 Free Ram », octets) sous 100 000 octets à 7 relevés de
-  # suite, un toutes les 5 min : 30 min. Un relevé au-dessus, ou illisible (tablette hors
-  # ligne, démarrage), remet l'écran à zéro. Chaque écran a son compte (`releves`, arrêté
+  # suite, un toutes les 5 min : 30 min. Un relevé au-dessus remet l'écran
+  # à zéro (120 000 une fois signalé : pas d'alerte à chaque oscillation) ; un relevé
+  # illisible (tablette hors ligne, démarrage) garde le compte sans l'avancer : une
+  # tablette à court de mémoire peut perdre sa liaison. Chaque écran a son compte (`releves`, arrêté
   # à 7 : rien ne s'écrit en base quand rien ne change) ; `ecrans` : ceux qui y sont.
   # LE SEUIL (docs/performance.md) : 262 Ko libres sur le Tab5 (3.8.0-rc.1, au plus bas
   # 217 Ko ; 249 à 290 Ko sur 7 jours), 203 Ko sur la Waveshare 7B (au plus bas 194 Ko).
@@ -669,11 +671,16 @@ template:
     variables:
       releves: >-
         {%- set avant = state_attr('binary_sensor.tab5_memoire_basse', 'releves') or {} -%}
-        {%- set ns = namespace(r={}) -%}
-        {%- for e in state_attr('sensor.tab5_ecrans', 'ecrans') or [] -%}
+        {%- set ecrans = state_attr('sensor.tab5_ecrans', 'ecrans') -%}
+        {%- set ns = namespace(r=avant if ecrans is none else {}) -%}
+        {%- for e in ecrans or [] -%}
           {%- for m in device_entities(e.appareil) | select('match', 'sensor[.].*_free_ram(_[0-9]+)?$') -%}
-            {%- if states(m) | float(100000) < 100000 -%}
-              {%- set ns.r = dict(ns.r, **{e.appareil: [avant.get(e.appareil, 0) + 1, 7] | min}) -%}
+            {%- set n = avant.get(e.appareil, 0) -%}
+            {%- set libre = states(m) | float(-1) -%}
+            {%- if libre >= 0 and libre < (120000 if n == 7 else 100000) -%}
+              {%- set ns.r = dict(ns.r, **{e.appareil: [n + 1, 7] | min}) -%}
+            {%- elif libre < 0 and n > 0 -%}
+              {%- set ns.r = dict(ns.r, **{e.appareil: n}) -%}
             {%- endif -%}
           {%- endfor -%}
         {%- endfor -%}
