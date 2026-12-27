@@ -119,8 +119,12 @@ bool s_image_en_cours = false;   // s_url_demandee se télécharge (demander_ima
 int s_image_echecs = 0;          // échecs de s_url_demandee (reessayer_image)
 uint32_t s_image_demande_ms = 0;
 uint32_t s_image_ratee_ms = 0;
-char s_url_muette[kLecteurUrlMax] = "";  // la dernière adresse restée sans réponse
-uint32_t s_muette_ms = 0;
+struct Muette {
+    uint32_t adresse = 0;  // empreinte ; 0 : libre
+    uint32_t ms = 0;
+};
+Muette s_muettes[8];  // les dernières adresses restées sans réponse (image_muette)
+int s_muette_i = 0;
 char s_base[64] = "";            // http://hôte:8123, d'après le client API de HA
 bool s_glisse[2] = {false, false};  // un curseur est tenu : la poussée ne le bouge pas
 bool s_zone_montre = false;      // le lecteur compact est le contenu de la zone gauche
@@ -557,7 +561,11 @@ void peindre() {
 // http_request (12 s, tab5-assist.yaml) : pas deux fois de suite, même si le morceau revient.
 // Pas pour toujours : son hôte a pu être rallumé.
 bool image_muette(const char* url) {
-    return url[0] != '\0' && std::strcmp(url, s_url_muette) == 0 && esphome::millis() - s_muette_ms < kImageMuetteMs;
+    if (url[0] == '\0') return false;
+    const uint32_t h = esphome::fnv1a_hash(url), ms = esphome::millis();
+    for (const Muette& m : s_muettes)
+        if (m.adresse == h && ms - m.ms < kImageMuetteMs) return true;
+    return false;
 }
 
 void telecharger_image() {
@@ -575,13 +583,14 @@ void telecharger_image() {
 void demander_image() {
     if (ui().image == nullptr || std::strcmp(s_url_demandee, s_e.image) == 0) return;
     if (s_image_en_cours && s_e.image[0] != '\0') return;
-    std::snprintf(s_url_demandee, sizeof(s_url_demandee), "%s", s_e.image);
     s_image_echecs = 0;
-    if (image_muette(s_url_demandee)) {  // la note, comme sans pochette
+    if (image_muette(s_e.image)) {  // la note, comme sans pochette ; revu à la poussée suivante
+        s_url_demandee[0] = '\0';
         s_image_prete = false;
         ui().image("");
         return;
     }
+    std::snprintf(s_url_demandee, sizeof(s_url_demandee), "%s", s_e.image);
     telecharger_image();
 }
 
@@ -690,8 +699,8 @@ void lecteur_image_erreur() {
         s_image_echecs++;
     } else {
         s_image_echecs = 2;  // plus de nouvel essai
-        std::snprintf(s_url_muette, sizeof(s_url_muette), "%s", s_url_demandee);
-        s_muette_ms = s_image_ratee_ms;
+        s_muettes[s_muette_i] = {esphome::fnv1a_hash(s_url_demandee), s_image_ratee_ms};
+        s_muette_i = (s_muette_i + 1) % 8;
     }
     s_image_prete = false;
     peindre_pochette();

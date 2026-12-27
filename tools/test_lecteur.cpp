@@ -224,6 +224,29 @@ static void test_pochette_ratee() {
     if (g_img.en_cours) g_img.finir();
     expect(pochette_montree() && g_img.adresse == "http://ha/M", "sans réponse, dix minutes après : essayée et montrée");
 
+    // Deux adresses mortes qui alternent (deux lecteurs, précédent / suivant).
+    neuf();
+    g_img.refus = true;
+    g_img.gel = 12000;
+    for (int i = 0; i < 3; i++) {
+        pousser("P", "http://ha/P");
+        pousser("Q", "http://ha/Q");
+    }
+    expect(g_img.demandes.size() == 2, "deux adresses mortes alternées : une demande chacune");
+
+    // Un logo de radio, toujours à la même adresse : refusé au retour, essayé une fois le délai passé.
+    neuf();
+    g_img.refus = true;
+    g_img.gel = 3000;
+    pousser("Radio", "http://ha/logo");
+    pousser("", "", "idle");
+    pousser("Radio", "http://ha/logo");
+    g_img.refus = false;
+    attendre(600);
+    pousser("Radio, autre titre", "http://ha/logo");
+    if (g_img.en_cours) g_img.finir();
+    expect(g_img.demandes.size() == 2 && pochette_montree(), "logo à adresse fixe : montré après le délai");
+
     // Le seuil : 1 s est un échec rapide, 3 s non.
     neuf();
     g_img.refus = true;
@@ -329,6 +352,7 @@ static void test_appuis_sans_home_assistant() {
     w_position.valeur = 500;
     lecteur_curseur(LECTEUR_CURSEUR_POSITION, false);
     lecteur_curseur(LECTEUR_CURSEUR_POSITION, true);
+    lecteur_tic();
     expect(g_envois.back() == "position 127" && w_position.valeur == 500 && w_ecoule.texte == "2:07",
            "avec HA : la barre reste où on l'a mise");
 }

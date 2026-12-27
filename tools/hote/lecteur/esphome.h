@@ -11,6 +11,11 @@
 inline uint32_t g_test_millis = 1000;
 namespace esphome {
 inline uint32_t millis() { return g_test_millis; }
+inline uint32_t fnv1a_hash(const char* s) {
+    uint32_t h = 2166136261u;
+    for (; *s != '\0'; s++) h = (h ^ static_cast<uint8_t>(*s)) * 16777619u;
+    return h;
+}
 }  // namespace esphome
 
 #define ESP_LOGE(tag, ...) ((void) (tag))
