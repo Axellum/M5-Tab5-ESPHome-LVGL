@@ -21,6 +21,10 @@
 #       l'attente du `jeton` dans tab5_commande, deux appuis arrivés ensemble lisaient la
 #       même mémoire et partaient dans deux files : une lampe touchée deux fois restait
 #       allumée, « Chaud » puis « + » finissait en froid. Ne pas retirer cette attente.
+#       - deux automatisations du blueprint (une par tablette, ou une en double) reçoivent le
+#         même appui : le deuxième ordre pour les mêmes entités est ignoré (attribut `appuis`,
+#         les 20 derniers). L'un après l'autre, deux « basculer » s'annuleraient. Les
+#         entités, pas les appareils : deux relais d'un même module sont deux ordres.
 # @limites L'ordre n'est pas gardé entre une lampe et une scène qui ne dit pas ses membres
 #       (Philips Hue), ni avec un groupe de groupes : un seul niveau de membres est lu.
 #       Un ordre qui touche plusieurs files attend les autres 30 s au plus. Un appareil dont
@@ -55,6 +59,7 @@ template:
         attributes:
           files: "{{ trigger.event.data.files }}"
           jeton: "{{ trigger.event.data.jeton }}"
+          appuis: "{{ trigger.event.data.appuis }}"
 
 script:
   tab5_commande:
@@ -114,10 +119,24 @@ script:
             {%- else -%}{{ partagees | last if partagees else (libres | first if libres else ns.n) }}
             {%- endif -%}
           jeton: "{{ context.id }}"
+          # L'appui (l'événement de la tablette, d'où vient l'automatisation) et ses entités.
+          visees: >-
+            {%- set ns = namespace(l=[]) -%}
+            {%- for o in ordres -%}
+              {%- for x in [(o.target | default({})).entity_id | default([]), o.cles | default([])] -%}
+                {%- set ns.l = ns.l + ([x] if x is string else x | list) -%}
+              {%- endfor -%}
+            {%- endfor -%}
+            {{ ns.l | select | unique | list }}
+          appui: "{{ ([context.parent_id | default('', true)] + visees) | join(' ') }}"
+          appuis: "{{ state_attr('sensor.tab5_files', 'appuis') or [] }}"
+      - condition: template
+        value_template: "{{ not (context.parent_id and visees and appui in appuis) }}"
       - event: tab5_files
         event_data:
           jeton: "{{ jeton }}"
           file: "{{ file }}"
+          appuis: "{{ (appuis + [appui])[-20:] }}"
           files: >-
             {{ dict(occupees, **{file | string: (occupees.get(file | string, []) + appareils) | unique | list}) }}
       - wait_template: "{{ state_attr('sensor.tab5_files', 'jeton') == jeton }}"

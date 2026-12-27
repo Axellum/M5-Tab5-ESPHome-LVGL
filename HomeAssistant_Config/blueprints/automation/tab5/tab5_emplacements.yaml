@@ -5595,6 +5595,14 @@ conditions:
     value_template: >-
       {%- from 'tab5_tablette.jinja' import tab5_origine -%}
       {{ tab5_origine(trigger) == 'oui' }}
+  # Une automatisation par tablette (entrée « tablette » remplie) : les demandes et les
+  # appuis d'une autre tablette sont à son automatisation à elle. Ancien tab5_tablette.jinja,
+  # sans cette macro : tout passe, comme avant (un `from … import` arrêterait tout).
+  - condition: template
+    value_template: >-
+      {%- import 'tab5_tablette.jinja' as tablette_jinja -%}
+      {{ tablette_jinja.tab5_ecoute is not defined
+         or tablette_jinja.tab5_ecoute(tablette_choisie, trigger) == 'oui' }}
   # Rien de neuf pour l'écran (aucune mesure changée, attribut invisible, tuile d'un
   # firmware qui n'en a pas) : arrêt ici, sans ligne au journal. Météo (meteo_declencheurs) :
   # seulement s'il y a une liste à écrire.

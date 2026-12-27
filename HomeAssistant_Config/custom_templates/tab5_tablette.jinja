@@ -47,6 +47,9 @@
       Poussée de connexion (09/11/2026) : 'oui' quand HA connaît le préfixe d'une tablette
       (tab5_pret l'exige en plus de l'API) ; la liste des destinataires du blueprint
       « Tab5 — emplacements », recalculée après l'attente de la connexion.
+  tab5_ecoute(choisie, trigger)
+      'oui' si cette automatisation « Tab5 — emplacements » doit suivre l'événement, ''
+      s'il vient d'une autre tablette que celle qu'elle sert.
   tab5_cibles(appareil), tab5_entite(appareil, role), tab5_nom(appareil)
       Registre des écrans (ADR-0071, 25/10/2026) : ce qui lit les entités d'UN écran
       (allumer à la présence, thème et nuit, micro, santé, briefing) boucle sur les
@@ -102,6 +105,12 @@
     {{- 'oui' -}}
   {%- endif -%}
 {%- endmacro -%}
+{%- macro tab5_prefixe_lu(d) -%}
+  {#- Le préfixe que l'appareil d a publié, '' s'il n'en a pas de lisible. -#}
+  {{- device_entities(d | string) | select('match', 'sensor[.].*_(prefixe_des_actions|action_prefix)(_[0-9]+)?$')
+        | map('states') | reject('in', ['unknown', 'unavailable', 'none']) | select('match', '^[a-z0-9_]+$')
+        | first | default('', true) -}}
+{%- endmacro -%}
 {%- macro tab5_prefixe(d) -%}
   {#- Préfixe des actions de l'appareil d (ADR-0063) : l'état de son capteur « Tab5
       Préfixe des actions » ; « tab5_ha_hmi », le nom par défaut, pour un firmware qui ne
@@ -110,9 +119,7 @@
       demande sa poussée complète) avant d'avoir publié son préfixe : le capteur vaut
       alors « unknown » ou « unavailable », qui passent le filtre des noms (16/10/2026,
       poussée envoyée à esphome.unknown_… et perdue). -#}
-  {%- set lisibles = device_entities(d | string) | select('match', 'sensor[.].*_(prefixe_des_actions|action_prefix)(_[0-9]+)?$')
-        | map('states') | reject('in', ['unknown', 'unavailable', 'none']) | select('match', '^[a-z0-9_]+$') | list -%}
-  {{- lisibles | first | default('tab5_ha_hmi', true) -}}
+  {{- tab5_prefixe_lu(d) | string or 'tab5_ha_hmi' -}}
 {%- endmacro -%}
 {%- macro tab5_prefixe_publie(d) -%}
   {#- 'oui' quand HA connaît le préfixe des actions de l'appareil d : son capteur « Préfixe
@@ -172,6 +179,19 @@
   {%- else -%}
     {{- tab5_destinataires(trigger.event.data.device_id | default('', true) if (trigger.platform | default('')) == 'event' else '').split(',') | select | list -}}
   {%- endif -%}
+{%- endmacro -%}
+{%- macro tab5_ecoute(choisie, trigger) -%}
+  {#- Une automatisation « Tab5 — emplacements » par tablette (entrée « tablette » remplie) :
+      '' pour un événement venu d'une AUTRE tablette, 'oui' sinon. 27/12/2026 : chaque appui
+      était exécuté par toutes les automatisations ; il commandait aussi l'appareil placé au
+      même endroit sur l'autre écran, ou deux fois le même. Refus seulement quand le préfixe
+      est connu et différent : il ne l'est pas encore à la connexion, et jamais avec un
+      firmware d'avant la 3.9 (tablette renommée : ses appuis doivent passer). -#}
+  {%- set c = choisie | default('', true) | string | trim | lower | replace('-', '_') -%}
+  {%- set e = trigger.event.event_type | default('', true) | string if (trigger.platform | default('')) == 'event' else '' -%}
+  {%- set lu = tab5_prefixe_lu(trigger.event.data.device_id | default('', true)) | string
+        if e.startswith('esphome.tab5_') and c not in ['', 'tab5_ha_hmi'] else '' -%}
+  {{- 'oui' if lu in ['', c] else '' -}}
 {%- endmacro -%}
 {%- macro tab5_entite(appareil, role) -%}
   {#- entity_id du rôle `role` de l'appareil `appareil` ('' sinon). Noms français (avant

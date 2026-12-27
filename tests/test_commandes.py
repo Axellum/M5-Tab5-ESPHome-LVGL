@@ -43,10 +43,11 @@ def _choisir(ordres, occupees=None, etats=(), appareils=None, courant=None):
     # Le capteur garde aussi le souvenir de files finies : elles ne comptent plus.
     memoire = {**{str(n): ["light.ancienne"] for n in range(1, 7)}, **occupees}
     env = _env([*maison, Etat("sensor.tab5_files", "1", files=memoire), *etats], appareils)
-    variables, evenement, attente, lancer = _paquet()["script"]["tab5_commande"]["sequence"]
-    ctx = {"ordres": ordres, "context": SimpleNamespace(id="appui_7")}
+    variables, neuf, evenement, attente, lancer = _paquet()["script"]["tab5_commande"]["sequence"]
+    ctx = {"ordres": ordres, "context": SimpleNamespace(id="appui_7", parent_id="evt_7")}
     for cle, modele in variables["variables"].items():
         ctx[cle] = _rendre(env, modele, ctx)
+    assert _rendre(env, neuf["value_template"], ctx) is True
     donnees = _rendre(env, evenement["event_data"], ctx)
     # Le capteur se met à jour après l'événement : la file ne part qu'une fois l'appui retenu.
     for jeton, retenu in (("appui_6", False), (donnees["jeton"], True)):
@@ -175,21 +176,52 @@ def test_plusieurs_files_la_plus_haute_attend_les_autres():
     assert _choisir([_ordre("light.a")], files)[:2] == ("4", ["2"])
 
 
+@pytest.mark.parametrize("parent, entite, vus, part", [
+    ("evt_1", "light.a", ["evt_1 light.a"], False),   # deuxième automatisation, même appui
+    ("evt_2", "light.a", ["evt_1 light.a"], True),    # appui suivant
+    ("evt_1", "light.b", ["evt_1 light.a"], True),    # même appui, autre appareil
+    (None, "light.a", ["light.a"], True),            # appelé à la main
+    ("evt_1", "light.a", None, True),                 # capteur absent, ou d'avant cet attribut
+])
+def test_deux_automatisations_un_seul_ordre_par_appui(parent, entite, vus, part):
+    """L'un après l'autre, deux « basculer » du même appui s'annuleraient."""
+    variables, neuf, evenement, *_ = _paquet()["script"]["tab5_commande"]["sequence"]
+    env = _env([Etat("sensor.tab5_files", "1", files={}, **({} if vus is None else {"appuis": vus * 20}))])
+    ctx = {"ordres": [_ordre(entite)], "context": SimpleNamespace(id="x", parent_id=parent)}
+    for cle, modele in variables["variables"].items():
+        ctx[cle] = _rendre(env, modele, ctx)
+    assert _rendre(env, neuf["value_template"], ctx) is part
+    retenus = _rendre(env, evenement["event_data"], ctx)["appuis"]
+    assert retenus[-1] == f"{parent or ''} {entite}".strip() and len(retenus) == (20 if vus else 1)
+
+
+def test_deux_relais_d_un_module_sont_deux_ordres():
+    """Deux écrans différents, le même appui : le relais de chacun part (même appareil, autre entité)."""
+    variables, neuf, *_ = _paquet()["script"]["tab5_commande"]["sequence"]
+    module = {"switch.r1": "d_module", "switch.r2": "d_module"}
+    env = _env([Etat("sensor.tab5_files", "1", files={}, appuis=["evt_1 switch.r1"])], module)
+    for entite, part in (("switch.r1", False), ("switch.r2", True)):
+        ctx = {"ordres": [_ordre(entite)], "context": SimpleNamespace(id="x", parent_id="evt_1")}
+        for cle, modele in variables["variables"].items():
+            ctx[cle] = _rendre(env, modele, ctx)
+        assert ctx["appareils"] == ["d_module"] and _rendre(env, neuf["value_template"], ctx) is part
+
+
 def test_capteur_des_files():
     (bloc,) = _paquet()["template"]
-    evenement = _paquet()["script"]["tab5_commande"]["sequence"][1]
+    evenement = _paquet()["script"]["tab5_commande"]["sequence"][2]
     assert [t["event_type"] for t in bloc["triggers"]] == [evenement["event"]]
     (capteur,) = bloc["sensor"]
     assert capteur["default_entity_id"] == "sensor.tab5_files"
-    donnees = {"file": 2, "files": {"2": ["light.a"]}, "jeton": "x"}
+    donnees = {"file": 2, "files": {"2": ["light.a"]}, "jeton": "x", "appuis": ["e light.a"]}
     ctx = {"trigger": SimpleNamespace(event=SimpleNamespace(data=donnees))}
-    assert _rendre(_env(), capteur["attributes"], ctx) == {"files": donnees["files"], "jeton": "x"}
+    assert _rendre(_env(), capteur["attributes"], ctx) == {k: donnees[k] for k in ("files", "jeton", "appuis")}
 
 
 def test_sans_le_capteur_une_seule_file():
     """Quel appareil occupe quelle file, inconnu : tout dans la file 1, donc dans l'ordre."""
     env = _env([Etat(FILES[0], "on"), *(Etat(f, "off") for f in FILES[1:])])
-    ctx = {"ordres": [_ordre("light.a")], "context": SimpleNamespace(id="x")}
+    ctx = {"ordres": [_ordre("light.a")], "context": SimpleNamespace(id="x", parent_id=None)}
     for cle, modele in _paquet()["script"]["tab5_commande"]["sequence"][0]["variables"].items():
         ctx[cle] = _rendre(env, modele, ctx)
     assert ctx["file"] == 1 and ctx["partagees"] == []
