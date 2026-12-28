@@ -53,6 +53,16 @@ def test_la_poussee_complete_part_au_demarrage_de_ha():
     assert all(set(l) == {"tab5_connected", "demarrage_ha"} for l in avec_reconnexion), listes
 
 
+def test_la_file_garde_la_connexion_d_un_second_ecran():
+    # 27/12/2026 : à 3, un écran déjà servi, l'agenda et la source météo qui se chargent
+    # remplissaient la file ; l'esphome.tab5_connected du second écran était abandonné en
+    # silence (reproduit dans un vrai HA). 10 = la valeur de HA, qui avertit au-delà.
+    auto = _poussee_complete()
+    assert auto["mode"] == "queued"
+    assert auto.get("max", 10) >= 10
+    assert auto.get("max_exceeded", "warning") != "silent"
+
+
 def _garde_des_3_minutes(auto):
     gardes = [c["value_template"] for c in auto["conditions"]
               if c.get("condition") == "template" and "180" in c.get("value_template", "")]

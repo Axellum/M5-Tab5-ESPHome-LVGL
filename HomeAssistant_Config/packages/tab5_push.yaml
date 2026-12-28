@@ -99,12 +99,12 @@ automation:
     # jusqu'à 10 s). En single, un esphome.tab5_connected arrivé pendant ce temps était
     # abandonné (« Already running »), alors que la météo actuelle, les probabilités et
     # le volet ne partent QU'à la (re)connexion : ils restaient ceux d'avant la coupure.
-    # En file, il repart juste après. max 3 : la reconnexion, le passage des 10 min et
-    # un changement d'agenda tiennent ; au-delà, rien de neuf à pousser (chaque passage
-    # relit l'état courant), abandon sans avertissement.
+    # En file, il repart juste après. max 10 (3 jusqu'au 27/12/2026) : au démarrage de HA,
+    # l'agenda et la source météo qui se chargent peuvent prendre les trois places ; la
+    # connexion d'un écran était alors abandonnée sans un mot : pour lui, ni météo
+    # actuelle ni volet jusqu'à leur prochain changement. Au-delà de 10, l'abandon s'écrit dans le journal de HA.
     mode: queued
-    max: 3
-    max_exceeded: silent
+    max: 10
     id: tab5_ha_hmi_updater
     description: >-
       Poussée complète du Tab5. Prévisions jours/heures et pluie à chaque passage ;
