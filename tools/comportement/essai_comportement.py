@@ -177,6 +177,20 @@ async def volets(t: Tablette) -> None:
     for payload, commande in (("t01|opening|45|;", "arreter"), ("t01|open|100|;", "fermer"), ("t01|closed|0|;", "ouvrir")):
         await etat(t, payload)
         await tuile(t, ecrans.TUILE_VOLET, ("t01", commande, ""), f"tuile du volet ({payload})")
+    # Sans retour d'état (« unknown ») : l'ordre envoyé se lit 2 s, un second appui n'envoie pas l'inverse.
+    await etat(t, "t01|unknown|nan|;")
+    await tuile(t, ecrans.TUILE_VOLET, ("t01", "ouvrir", ""), "volet sans état")
+    await t.toucher(ecrans.TUILE_VOLET)
+    await asyncio.sleep(0.4)
+    t.lire()
+    if t.ordres():
+        raise Echec(f"volet sans état, second appui rapide : {t.ordres()}")
+    await t.ouvrir("House")
+    await asyncio.sleep(2)
+    await bouton(t, "Volet du salon", ("t01", "fermer", ""))
+    if "Fermer" not in await t.textes():
+        raise Echec("volet sans état : l'ordre envoyé ne se lit pas")
+    await t.attendre_vue(lambda vus: "Fermer" not in [o.texte for o in vus], 3, "l'ordre envoyé reste affiché")
     await t.ouvrir("Shutter")
     for texte, commande in (("Ouvrir", "ouvrir"), ("Stop", "arreter"), ("Fermer", "fermer")):
         await bouton(t, texte, ("t01", commande, ""))

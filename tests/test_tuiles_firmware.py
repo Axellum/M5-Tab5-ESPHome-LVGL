@@ -974,7 +974,29 @@ def test_un_volet_sans_etat_ouvre_et_ferme_tour_a_tour():
     assert envoi.index("envoyer(tuile_cle(r, t).s, action);") < envoi.index(garde)
     assert envoi.index(garde) < envoi.index('if (est(action, "ouvrir")) e.sens = SENS_FERMER;')
     assert 'else if (est(action, "fermer")) e.sens = SENS_OUVRIR;' in envoi
+    assert envoi.index("e.sens = SENS_OUVRIR;") < envoi.index("minuterie_armer(s_ordre, r, t, kSensMs);")
     # Course vue (opening / closing) puis « unknown » : l'autre sens que la course.
     recu = _fonction(_cpp(), "tuiles_etat_recu")
     assert recu.index('ouvrait = est(e.brut, "opening")') < recu.rindex("etat_lire(e, reste, n_reste);")
     assert "(ouvrait || fermait)) e.sens = ouvrait ? SENS_FERMER : SENS_OUVRIR;" in recu
+
+
+def test_un_second_appui_rapide_sur_un_volet_sans_etat_ne_l_inverse_pas():
+    """Le sens change à l'envoi : un doigt qui tapait deux fois envoyait « ouvrir » puis
+    « fermer ». La tuile dit 2 s l'ordre envoyé et ignore un autre appui (28/12/2026)."""
+    cpp = _cpp()
+    assert "constexpr uint32_t kSensMs = 2000;" in cpp
+    # L'ordre envoyé : l'inverse du sens, déjà retourné pour l'appui suivant.
+    assert 'vol_sens(e) == SENS_FERMER ? tr("Ouvrir") : tr("Fermer")' in _fonction(cpp, "vue_def")
+    appui = _fonction(cpp, "tuile_appui_piece")
+    garde = "if (vol_ordre_affiche(r, t)) return;"
+    assert appui.index("ouvrir_fenetre(g.fenetre, d, r, t);") < appui.index(garde)
+    assert appui.index(garde) < appui.index("minuterie_armer(s_confirmation") < appui.index("envoyer_tuile(")
+    # Un état arrivé entre-temps (il bouge) rend la main : on peut l'arrêter tout de suite.
+    affiche = _fonction(cpp, "vol_ordre_affiche")
+    assert "minuterie_sur(s_ordre, r, t)" in affiche and "volet_sans_etat(s_etats[r][t].brut)" in affiche
+    # Le titre choisit un sens exprès : l'appui qui suit part. Stop aussi rend la main.
+    titre = _fonction(cpp, "tuile_titre_appui")
+    assert titre.index("minuterie_arreter(s_ordre)") < titre.index("minuterie_armer(s_sens")
+    # Les boutons Ouvrir / Stop / Fermer (popup, roue) passent toujours.
+    assert "vol_ordre_affiche" not in _fonction(cpp, "envoyer_tuile")

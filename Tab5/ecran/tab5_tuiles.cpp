@@ -432,6 +432,7 @@ const char* heritage_glyphe_carte(int t) {
 Minuterie s_confirmation;
 Minuterie s_ok;
 Minuterie s_sens;  // sens d'un volet basculé : « Ouvrir » / « Fermer » sur la ligne d'état
+Minuterie s_ordre;  // ordre envoyé à un volet sans retour d'état : dit 2 s, un second appui ignoré
 constexpr uint32_t kConfirmationMs = 3000;
 constexpr uint32_t kOkMs = 1000;
 constexpr uint32_t kSensMs = 2000;
@@ -464,6 +465,12 @@ void minuterie_armer(Minuterie& m, int r, int t, uint32_t ms) {
     m.timer = lv_timer_create(minuterie_fin, ms, &m);
     lv_timer_set_repeat_count(m.timer, 1);
     peindre_tuile(r, t);
+}
+
+// Rien ne dit qu'un volet sans retour d'état a obéi, et son sens est déjà retourné : un second
+// appui dans la foulée enverrait l'ordre contraire. La minuterie ne vise que le dernier.
+bool vol_ordre_affiche(int r, int t) {
+    return minuterie_sur(s_ordre, r, t) && modele_ha::volet_sans_etat(s_etats[r][t].brut);
 }
 
 // Couleur propre d'une lumière (rgb_color), éclaircie vers le blanc si elle se perdrait
@@ -747,6 +754,10 @@ void vue_def(const Def& d, const Etat& e, int r, int t, Vue& v) {
     if (type == Type::VOL && e.recu && !vol_mouvement(s) && minuterie_sur(s_sens, r, t)) {
         c_ligne = UIColor.ACCENT;
         snprintf(v.ligne, sizeof(v.ligne), "%s", vol_sens(e) == SENS_FERMER ? tr("Fermer") : tr("Ouvrir"));
+    } else if (type == Type::VOL && vol_ordre_affiche(r, t)) {
+        // L'ordre qui vient de partir : l'inverse du sens, retourné pour l'appui suivant.
+        c_ligne = UIColor.ACCENT;
+        snprintf(v.ligne, sizeof(v.ligne), "%s", vol_sens(e) == SENS_FERMER ? tr("Ouvrir") : tr("Fermer"));
     }
     // Option k : le premier appui arme, la ligne d'état demande le second (3 s).
     if (minuterie_sur(s_confirmation, r, t)) {
@@ -1112,11 +1123,12 @@ void envoyer_tuile(int r, int t, const char* action) {
     // appui envoyait toujours « ouvrir ».
     Etat& e = s_etats[r][t];
     if (s_m.tuiles[r][t].type != static_cast<uint8_t>(Type::VOL) || !modele_ha::volet_sans_etat(e.brut)) return;
+    if (minuterie_sur(s_sens, r, t)) minuterie_arreter(s_sens);    // sens du titre : c'est parti
+    if (minuterie_sur(s_ordre, r, t)) minuterie_arreter(s_ordre);  // « Stop » rend la main
     if (est(action, "ouvrir")) e.sens = SENS_FERMER;
     else if (est(action, "fermer")) e.sens = SENS_OUVRIR;
     else return;
-    if (minuterie_sur(s_sens, r, t)) minuterie_arreter(s_sens);  // « Ouvrir » 2 s : c'est parti
-    else peindre_tuile(r, t);
+    minuterie_armer(s_ordre, r, t, kSensMs);
 }
 
 void ouvrir_popup(lv_obj_t* popup) {
@@ -1254,6 +1266,7 @@ bool tuiles_definir(const std::string& payload) {
     minuterie_arreter(s_confirmation);
     minuterie_arreter(s_ok);
     minuterie_arreter(s_sens);
+    minuterie_arreter(s_ordre);
     // Roue d'actions rapides (ADR-0036) : ses boutons étaient ceux de l'ancienne définition.
     roue_actions_fermer();
     // Popups lumière, volet et appareil : revalidés (tab5_tuiles_popups.cpp).
@@ -1602,6 +1615,7 @@ void tuile_titre_appui(int place) {
     if (static_cast<Type>(d.type) != Type::VOL || (d.options & OPT_R)) return;
     Etat& e = s_etats[r][t];
     e.sens = vol_sens(e) == SENS_FERMER ? SENS_OUVRIR : SENS_FERMER;
+    if (minuterie_sur(s_ordre, r, t)) minuterie_arreter(s_ordre);  // un sens choisi exprès part aussitôt
     minuterie_armer(s_sens, r, t, kSensMs);  // repeint : flèche, et la ligne d'état 2 s
 }
 
@@ -1696,6 +1710,7 @@ void tuiles::tuile_appui_piece(int r, int t, bool long_appui) {
         ouvrir_fenetre(g.fenetre, d, r, t);
         return;
     }
+    if (vol_ordre_affiche(r, t)) return;
     // Option k : un second appui dans les 3 s envoie ; la ligne d'état le demande.
     if (d.options & OPT_K) {
         if (!minuterie_sur(s_confirmation, r, t)) {
