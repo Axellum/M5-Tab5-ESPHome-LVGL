@@ -120,6 +120,9 @@ time_t alarm_next_ring(time_t now);
 // horloge en retard d'un jour, à moins d'une demi-heure près, ou retardée après la sonnerie
 // puis corrigée en deux fois, peut le faire sonner deux fois ; de même un redémarrage entre
 // la sonnerie et la correction (la flash garde le plancher, pas la dernière sonnerie).
+// Dans les modes calendrier, le jour d'hier n'est plus dans les données que HA renvoie après
+// minuit : un réveil d'hier juste avant minuit, rattrapé après un redémarrage, suit alors
+// l'heure fixe, comme sans calendrier.
 bool alarm_due(time_t now);
 constexpr int ALARM_GRACE_S = 120;
 
