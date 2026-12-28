@@ -340,6 +340,13 @@ class Rendu:
             self.choisir(interface, option)
             await asyncio.sleep(0.8)
             await self.capturer(f"{prefixe}-{nom}")
+            if nom == "alertes":
+                from ecrans import ALERTES_HA
+                await self.appeler("tab5_maj_alertes_ha_bulk", payload=ALERTES_HA)
+                await asyncio.sleep(0.8)
+                await self.capturer(f"{prefixe}-alertes-deux")
+                await self.appeler("tab5_maj_alertes_ha_bulk", payload="")
+                await asyncio.sleep(0.5)
         # L'interface choisie, le fond s'allume : rien ne doit changer ici.
         self.basculer(fond, True)
         await asyncio.sleep(0.8)
