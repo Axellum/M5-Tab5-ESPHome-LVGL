@@ -200,7 +200,7 @@ constexpr int nb_cotes(const Place (&t)[N]) {
     for (const Place& p : t) n += (p.x != kG) + (p.y != kG) + (p.l != kG) + (p.h != kG);
     return n;
 }
-constexpr int kAutresEcritures = 18;
+constexpr int kAutresEcritures = 20;
 struct Etat {
     int nb_ecritures, ecritures_max;
     Ecriture* ecritures;
@@ -667,7 +667,7 @@ void peindre_trait(lv_obj_t* t, bool montre, int32_t y, int32_t x0, uint32_t cou
 // Entre deux alertes côte à côte, la page : pas le fond de la carte qui les porte.
 void fond_carte(bool montre) {
     lv_obj_t* const p = g_interface_ui.panneau;
-    for (lv_style_prop_t prop : {LV_STYLE_BG_OPA, LV_STYLE_BORDER_OPA, LV_STYLE_SHADOW_OPA}) {
+    for (lv_style_prop_t prop : {LV_STYLE_BG_OPA, LV_STYLE_BORDER_OPA, LV_STYLE_SHADOW_OPA, LV_STYLE_OUTLINE_OPA}) {
         if (montre) lv_obj_remove_local_style_prop(p, prop, LV_PART_MAIN);
         else ui_style_num(p, prop, LV_OPA_TRANSP);
     }
@@ -854,7 +854,7 @@ bool entrer() {
     changer_police(u.widget[IW_MICRO], police(u.icone_70));
     changer_police(u.lbl_nabu, police(u.style_titre));
     // L'horloge est posée sur la page, sans tuile (son fond : horloge_fond_rejouer).
-    for (lv_style_prop_t p : {LV_STYLE_BORDER_OPA, LV_STYLE_SHADOW_OPA}) {
+    for (lv_style_prop_t p : {LV_STYLE_BORDER_OPA, LV_STYLE_SHADOW_OPA, LV_STYLE_OUTLINE_OPA}) {
         changer_num(u.widget[IW_HORLOGE], p, LV_OPA_TRANSP);
         changer_num(u.widget[IW_COURBE], p, LV_OPA_TRANSP);
     }
