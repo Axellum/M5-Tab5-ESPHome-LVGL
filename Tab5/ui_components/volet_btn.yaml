@@ -30,7 +30,7 @@ button:
   scrollable: false
   styles: style_clim_btn
   on_short_click:
-    - lambda: 'if (!ui_appui_glisse()) ${appel}("${commande}");'
+    - lambda: 'if (!appui_parti()) ${appel}("${commande}");'
   widgets:
     - obj:
         align: TOP_MID
