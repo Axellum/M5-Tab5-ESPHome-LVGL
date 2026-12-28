@@ -202,7 +202,7 @@ def test_tout_ce_qui_change_est_rendu():
     assert "lv_obj_get_local_style_prop(o, prop, &e.avant" in _fonction(CPP, "void changer(lv_obj_t* o")
     quitter = _fonction(CPP, "void quitter() {")
     assert "--s_e->nb_ecritures" in quitter, "rendu dans l'ordre inverse"
-    assert "lv_obj_remove_local_style_prop(e.o, e.prop, LV_PART_MAIN);" in quitter
+    assert "lv_obj_remove_local_style_prop(e.o, e.prop, etat(e.appui));" in quitter
     assert "ui_hidden(u.centrale, false);" in quitter and "lv_obj_clean(u.panneau);" in quitter
     assert "lv_timer_delete(s_e->minuteur);" in quitter and "lv_free(s_e);" in quitter
     assert "lv_free(s_e->ecritures);" in quitter and "journee_quitter();" in quitter
@@ -211,9 +211,9 @@ def test_tout_ce_qui_change_est_rendu():
              + 6      # « Journée » : les trois panneaux sous l'horloge et leur rangée FLEX
              + 1 + 1  # polices du micro et d'Ok Nabu
              + 4      # bordure et ombre de l'horloge et de la courbe
-             + 1)     # fond de la courbe
+             + 2)     # fond de la courbe, au repos et sous le doigt
     marge = int(re.search(r"kAutresEcritures = (\d+);", CPP).group(1))
-    assert entrer.count("changer_") == 1 + 1 + 2 + 2 + 1, "une écriture de plus : la compter ici"
+    assert entrer.count("changer_") == 1 + 1 + 2 + 2 + 2, "une écriture de plus : la compter ici"
     assert _fonction(CPP, "void placer(const Place (&t)[N]) {").count("changer_") == 4
     assert marge >= reste
     # La courbe reprend son rang, juste après zone_vocal dans le YAML.
@@ -276,7 +276,12 @@ def test_les_gestes_de_la_grande_carte():
     # Glissé sur la grande carte : page suivante ou pièce suivante.
     geste = _fonction(lire(source("tab5_central.cpp")), "void handle_swipe_gesture(")
     assert "if (pt_y < FORECAST_SWIPE_Y_MIN && !interface_sous_le_doigt()) return;" in geste
-    assert "if (!interface_grande() || indev == nullptr) return false;" in _fonction(CPP, "bool interface_sous_le_doigt() {")
+    sous_le_doigt = _fonction(CPP, "bool interface_sous_le_doigt() {")
+    assert "if (!interface_grande() || indev == nullptr) return false;" in sous_le_doigt
+    # Une fenêtre ouverte par-dessus : son glissé n'est pas pour la carte derrière elle.
+    assert "if (ModalRegistry::any_popup_visible()) return false;" in sous_le_doigt
+    # Sous le doigt, la courbe reste sans fond ; l'interface classique retrouve le sien.
+    assert "changer_appui(u.widget[IW_COURBE], LV_STYLE_BG_OPA, LV_OPA_TRANSP);" in entrer
 
 
 # ─── « Journée » : les cartes (tab5_interface_journee.cpp) ─────────────────────────────────
