@@ -401,8 +401,8 @@ automation:
                            minimales (ou des températures, la nuit NWS n'a que `temperature`),
                            condition de la période de jour (is_daytime, NWS), sinon d'un créneau de 12 h à 18 h,
                            sinon du premier du jour.
-                           On s'arrête au premier jour sans données : la suite reste « passée ». #}
-                        {% set agg = namespace(l=[], fini=false) %}
+                           Un jour sans données reste vide ; la liste s'arrête à son dernier jour connu. #}
+                        {% set agg = namespace(l=[], n=0) %}
                         {% for j in range(15) %}
                           {% set d = (now() + timedelta(days=j)).strftime('%Y-%m-%d') %}
                           {% set jn = namespace(tmax=none, tmin=none, cond=none, cond_pm=none, cond_jour=none) %}
@@ -418,14 +418,31 @@ automation:
                               {% if jn.cond_jour is none and e.get('is_daytime') == true %}{% set jn.cond_jour = e.get('condition') %}{% endif %}
                             {% endif %}
                           {% endfor %}
-                          {% if jn.tmax is none %}{% set agg.fini = true %}{% endif %}
-                          {% if not agg.fini %}
-                            {% set agg.l = agg.l + [{'condition': jn.cond_jour or jn.cond_pm or jn.cond, 'temperature': jn.tmax, 'templow': jn.tmin}] %}
-                          {% endif %}
+                          {% if jn.tmax is not none %}{% set agg.n = j + 1 %}{% endif %}
+                          {% set agg.l = agg.l + [{'condition': jn.cond_jour or jn.cond_pm or jn.cond, 'temperature': jn.tmax, 'templow': jn.tmin} if jn.tmax is not none else {}] %}
                         {% endfor %}
-                        {% set fcasts = agg.l %}
+                        {% set fcasts = agg.l[:agg.n] %}
                       {% else %}
-                        {% set fcasts = brut %}
+                        {# Rangées par date locale, comme ci-dessus, et non par position : après
+                           minuit, la liste du fournisseur commence encore à hier ; une autre
+                           commence à demain. Météo-France date ses jours à minuit UTC : le jour est
+                           alors celui du texte (l'heure locale le ramènerait à la veille aux
+                           Antilles). La liste s'arrête à son dernier jour connu. #}
+                        {% set par_date = namespace(l=[], n=0) %}
+                        {% for j in range(15) %}
+                          {% set d = (now() + timedelta(days=j)).strftime('%Y-%m-%d') %}
+                          {% set jn = namespace(e={}) %}
+                          {% for e in brut %}
+                            {% set dt = (e.get('datetime') or '') | as_datetime %}
+                            {% if not jn.e and dt is not none
+                                  and (dt if dt.strftime('%H%M%S%f%z') == '000000000000+0000' else dt | as_local).strftime('%Y-%m-%d') == d %}
+                              {% set jn.e = e %}
+                              {% set par_date.n = j + 1 %}
+                            {% endif %}
+                          {% endfor %}
+                          {% set par_date.l = par_date.l + [jn.e] %}
+                        {% endfor %}
+                        {% set fcasts = par_date.l[:par_date.n] %}
                       {% endif %}
                       {% set days_names = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"] %}
                       {% set ns = namespace(result="") %}
@@ -445,9 +462,14 @@ automation:
                            UndefinedError AVANT le | float(0) — payload jamais rendu, action sautée
                            en silence par continue_on_error, icônes figées. #}
                         {% set condition = fcasts[i].get('condition') | default('unknown', true) if i < fcasts|length else 'unknown' %}
+                        {# Jour absent au milieu de la liste (ou aujourd'hui) : marqué « passé », la
+                           tuile montre « -- » ; sans condition, le popup Météo saute sa ligne au
+                           lieu d'écrire « 0 ° ». Lu ainsi par les firmwares déjà installés. #}
+                        {% set trou = i < fcasts|length and not fcasts[i] %}
+                        {% if trou %}{% set condition = '' %}{% endif %}
                         {% set tmin = fcasts[i].get('templow') | float(0) if i < fcasts|length else 0 %}
                         {% set tmax = fcasts[i].get('temperature') | float(0) if i < fcasts|length else 0 %}
-                        {% set est_passe = 'false' if i < fcasts|length else 'true' %}
+                        {% set est_passe = 'false' if i < fcasts|length and not trou else 'true' %}
                         {% set est_dimanche = target_dt.strftime('%w') == '0' %}
                         {% set est_repos = target_date not in jours_travail %}
                         {% set ns.result = ns.result ~ i ~ "|" ~ nom_jour ~ "|" ~ condition ~ "|" ~ tmin ~ "|" ~ tmax ~ "|" ~ ("1" if est_repos else "0") ~ "|" ~ ("1" if est_dimanche else "0") ~ "|" ~ ("1" if est_passe == 'true' else "0") ~ "|" ~ jours_travail.get(target_date, '') ~ ";" %}
