@@ -25,7 +25,11 @@ micro_wake_word:
   vad:                        # [AUDIO-2026] Voice Activity Detection: reduit faux declenchements
   models:
     - model: okay_nabu
-      id: okay_nabu             # réglé par le select « Tab5 Exigence du mot de réveil »
+      # Réglé par le select « Tab5 Exigence du mot de réveil ».
+      # [AI-WARNING] Ne pas renommer : c'est l'id qu'ESPHome donnait tout seul. Le mot de
+      # réveil choisi dans Home Assistant (« No wake word » compris) est rangé en flash sous
+      # le hash de cet id ; un autre nom le perdrait à la mise à jour.
+      id: micro_wake_word_wakewordmodel_id_2
     - model: https://github.com/kahrendt/microWakeWord/releases/download/stop/stop.json
       id: stop
       internal: true
@@ -106,9 +110,9 @@ select:
     initial_option: "Normal"
     on_value:
       - lambda: |-
-          const uint8_t SEUILS[] = {id(okay_nabu).get_default_probability_cutoff(), 252, 254};
+          const uint8_t SEUILS[] = {id(micro_wake_word_wakewordmodel_id_2).get_default_probability_cutoff(), 252, 254};
           if (i >= sizeof(SEUILS)) return;
-          id(okay_nabu).set_probability_cutoff(SEUILS[i]);
+          id(micro_wake_word_wakewordmodel_id_2).set_probability_cutoff(SEUILS[i]);
           ESP_LOGI("TAB5", "Mot de reveil : seuil %u/255 (%s)", (unsigned) SEUILS[i], x.c_str());
 
 voice_assistant:
