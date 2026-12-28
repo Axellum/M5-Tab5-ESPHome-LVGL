@@ -46,7 +46,7 @@ for _dossier in ("demo", "rendu", "comportement"):
     sys.path.insert(0, str(RACINE / "tools" / _dossier))
 
 import ecrans  # noqa: E402
-from scenarios import (PIECES, RANGEE, REGLABLES, SCENES, build_etats_tuiles, build_jours_bulk_payload,  # noqa: E402
+from scenarios import (PIECES, PIECES_MINIMALES, RANGEE, REGLABLES, SCENES, build_etats_tuiles, build_jours_bulk_payload,  # noqa: E402
                        build_tuiles_payload, build_zones_absentes)
 from tablette import CONFIGURATION, Echec, Tablette, configuration  # noqa: E402
 
@@ -127,6 +127,41 @@ async def gestes(t: Tablette) -> None:
         await t.attendre_fenetre(nom, f"l'appui en {point} n'ouvre pas {nom}")
         await t.toucher((await t.trouver(CROIX)).centre)
         await t.attendre_fenetre("Home", f"{nom} : la croix ne ferme pas")
+
+
+async def glissements(t: Tablette) -> None:
+    """Un bouton touché en glissant de côté : une fenêtre l'écoute sans rien bouger derrière, « Tout éteindre » l'ignore."""
+    async def bas() -> list[str]:
+        return [o.texte for o in await t.voir() if o.texte and o.y1 > 500]
+
+    avant = await bas()
+    t.client.button_command(t.entites["Réveil : tester"].key)
+    await t.attendre_fenetre("Alarm ringing", "le réveil ne sonne pas")
+    x, y = (await t.trouver("Arrêter")).centre
+    await t.glisser((x + 40, y), (x - 120, y))
+    await t.attendre_fenetre("Home", "« Arrêter » touché en glissant n'arrête pas le réveil")
+    if (apres := await bas()) != avant:
+        raise Echec(f"la page a changé derrière le réveil : {avant} puis {apres}")
+    t.choisir("Aller à l'écran", "System console")
+    await t.attendre_fenetre("Settings", "la page Système ne s'ouvre pas")
+    await t.toucher((await t.trouver("Redémarrer HA")).centre)
+    x, y = (await t.trouver("Annuler")).centre
+    await t.glisser((x + 60, y), (x - 60, y))
+    vus = await t.textes()
+    if "Redémarrer HA" not in vus or "Redémarrer Home Assistant ?" in vus:
+        raise Echec("« Annuler » touché en glissant : la page des Réglages change, ou la question reste")
+    # Une seule pièce : la fenêtre Lumières n'a pas de page à tourner.
+    await t.appeler("tab5_maj_tuiles", payload=build_tuiles_payload(PIECES_MINIMALES, RANGEE, REGLABLES))
+    await etat(t, build_etats_tuiles(PIECES_MINIMALES))
+    await t.ouvrir("Lights")
+    x, y = (await t.trouver("Tout éteindre")).centre
+    t.oublier()
+    await t.glisser((x, y), (x + 160, y))
+    await asyncio.sleep(0.4)
+    t.lire()
+    if t.ordres():
+        raise Echec(f"glissement parti de « Tout éteindre » : {t.ordres()}")
+    await bouton(t, "Tout éteindre", ("p0", "eteindre", ""))
 
 
 async def inactivite(t: Tablette) -> None:
@@ -604,7 +639,8 @@ async def connexion(t: Tablette) -> None:
 
 
 SCENARIOS = {f.__name__: f for f in (
-    fenetres, gestes, inactivite, lampes, volets, appareils, climatisation, musique, meteo, calendrier, alertes, historique, froid,
+    fenetres, gestes, glissements, inactivite, lampes, volets, appareils, climatisation, musique, meteo, calendrier, alertes,
+    historique, froid,
     volume, veille, secteur, nuit, sonnette, sonnette_deux, sonnette_rappel, sonnette_reveil, eteindre, economie, connexion)}
 
 
