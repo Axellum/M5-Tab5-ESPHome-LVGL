@@ -12,10 +12,13 @@ vérifie sans conteneur ni tablette.
   chaîne « Zones masquées » attendue est celle que la tablette écrira ;
 - la tablette virtuelle porte le nom de la vraie (préfixe des actions des packages) ;
 - les fonctions pures de verifier_installation.py (clé, traces, horodatages)."""
+import json
 import os
 import re
 import sys
+from pathlib import Path
 
+import pytest
 import yaml
 from tests.commun import ChargeurSansBalises as _Chargeur, lire as _lire
 
@@ -37,6 +40,12 @@ def test_preparer_ecrit_une_installation_complete(tmp_path):
     for source in (preparer.HA_DIR / "packages").glob("*.yaml"):
         assert (sortie / "packages" / source.name).read_bytes() == source.read_bytes(), source.name
     assert (sortie / "custom_templates" / "tab5_calendar.jinja").exists()
+    # La fausse intégration Vigie : son domaine, et le fichier de panne que pose le vérificateur.
+    vigie = sortie / "custom_components" / "vigie"
+    assert json.loads((vigie / "manifest.json").read_text(encoding="utf-8"))["domain"] == "vigie"
+    assert f'PANNE = "{Path(verifier.PANNE_VIGIE).name}"' in (vigie / "__init__.py").read_text(encoding="utf-8")
+    # Le package que le vérificateur retire avant ce redémarrage.
+    assert f"/config/{(sortie / 'packages' / 'ci_donnees_test.yaml').relative_to(sortie).as_posix()}" == verifier.DONNEES_TEST
     copie = sortie / "blueprints" / "automation" / preparer.CHEMIN_BLUEPRINT
     assert copie.read_bytes() == preparer.BLUEPRINT.read_bytes()
     assert (sortie / "automations.yaml").read_text(encoding="utf-8").strip() == "[]"
@@ -742,6 +751,48 @@ def test_volet_simule_un_seul_chrono_regle_dans_ha():
     assert reglage["min"] <= 26 <= reglage["max"]
     # Sans initial : il remettrait la valeur à chaque démarrage de HA.
     assert "initial" not in paquet["input_text"]["tab5_memoire_course_volet"]
+
+
+@pytest.mark.parametrize("etat, mouvement, attendu", [
+    ("Ouvert", "off", None), ("Ferme", "off", None), ("Partiel", "off", None),  # restauré : gardé
+    ("En_mouvement", "on", "Partiel"),                 # HA arrêté pendant la course
+    ("En_mouvement", "off", "Partiel"), ("Ouvert", "on", "Partiel"),  # entre les deux écritures
+    ("unknown", "off", "Ferme"), ("", "off", "Ferme"),  # première installation
+])
+def test_volet_simule_garde_son_etat_au_demarrage(etat, mouvement, attendu):
+    """Audit de Home Assistant du 25/12/2026, point 4 : `initial: "Ferme"` affichait le volet
+    fermé après chaque redémarrage de HA, alors qu'il était ouvert. Les vrais modèles de
+    tab5_volet_demarrage sont rendus sur l'état restauré."""
+    from jinja2.nativetypes import NativeEnvironment
+    with open(os.path.join(REPO, "HomeAssistant_Config", "optionnel", "volet_serre_tracking.yaml"),
+              encoding="utf-8") as f:
+        paquet = yaml.load(f.read(), Loader=_Chargeur)
+    assert not [n for n, conf in paquet["input_text"].items() if "initial" in conf]
+    assert "initial" not in paquet["input_boolean"]["volet_serre_mouvement"]
+    autos = {a["id"]: a for a in paquet["automation"]}
+    demarrage = autos["tab5_volet_demarrage"]
+    assert demarrage["triggers"] == [{"trigger": "homeassistant", "event": "start"}]
+    # Une course relancée depuis le démarrage garde son chrono.
+    assert demarrage["conditions"] == [
+        {"condition": "state", "entity_id": "script.tab5_volet_course", "state": "off"}]
+    assert not any(str(d.get("action", "")).startswith("cover.") for d in _noeuds(demarrage))
+    variables, garde, arret, ecriture = demarrage["actions"]
+    etats = {"input_text.volet_serre_etat": etat, "input_boolean.volet_serre_mouvement": mouvement}
+    env = NativeEnvironment()
+    env.globals.update(states=etats.get, is_state=lambda e, v: etats[e] == v)
+    ctx = {}
+    for nom, modele in variables["variables"].items():
+        ctx[nom] = env.from_string(modele).render(**ctx)
+    assert env.from_string(garde["value_template"]).render(**ctx) is (attendu is not None)
+    if attendu is not None:
+        assert env.from_string(ecriture["data"]["value"]).render(**ctx) == attendu
+    assert arret["action"] == "input_boolean.turn_off"
+    assert arret["target"]["entity_id"] == "input_boolean.volet_serre_mouvement"
+    assert ecriture["action"] == "input_text.set_value"
+    assert ecriture["target"]["entity_id"] == "input_text.volet_serre_etat"
+    # Chaque changement est écrit sur le disque : un plantage ne rend pas un état périmé.
+    actions = [a["action"] for a in autos["tab5_volet_updater"]["actions"]]
+    assert actions == ["homeassistant.save_persistent_states", "script.tab5_push_volet"]
 
 
 def _evenement_registre(action, changes=None):

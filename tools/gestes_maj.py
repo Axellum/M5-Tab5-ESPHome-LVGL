@@ -27,7 +27,7 @@ Règles (une seule liste, `besoins()`) :
   réparation `custom_components/tab5/tableau.py` (ADR-0075) — et 3 encore une dernière fois si la
   révision de départ ne l'avait pas : un tableau collé jusque-là n'a pas son marqueur de version ;
 - l'intégration recharge le YAML seule et enchaîne le firmware quand la case « Mettre ensuite
-  la tablette à jour » est cochée (ADR-0035) : installer sa mise à jour (= « Installer » +
+  la tablette à jour » est cochée (ADR-0035) : installer sa mise à jour (= « Mettre à jour » +
   redémarrer HA) donne donc les fichiers HA, le rechargement et le firmware ; `tab5_hacs.zip`
   n'est jamais à télécharger à la main (c'est le fichier que lit HACS).
 
@@ -77,8 +77,8 @@ UNIQUE_ID_AJOUTE = re.compile(r"^\+\s*unique_id\s*:", re.M)
 REQUIS, RECOMMANDE, FACULTATIF, INUTILE, INCLUS = "requis", "recommande", "facultatif", "inutile", "inclus"
 
 # Gestes (même décompte que docs/installation/updates.md).
-G_INSTALLER = 2        # intégration : Mises à jour → Tab5 → Installer, puis redémarrer HA
-G_FIRMWARE = 1         # entité « Firmware » → Installer
+G_INSTALLER = 2        # intégration : Mises à jour → Tab5 → Mettre à jour, puis redémarrer HA
+G_FIRMWARE = 1         # entité « Firmware » → Mettre à jour
 G_COPIER = 2           # zip : télécharger, copier dans config/
 G_RECHARGER = 2        # zip : Toute la configuration YAML + reload_custom_templates
 G_BLUEPRINT_URL = 1    # blueprint importé par son adresse : le réimporter
@@ -204,11 +204,11 @@ TEXTES = {
         "integration": "*Avec l'intégration* (« Tab5 — fichiers HA · HA files » dans Paramètres → Mises à jour) :",
         "zip": "*À la main* (`tab5_home_assistant.zip`) :",
         REQUIS: "requis", RECOMMANDE: "recommandé", FACULTATIF: "facultatif", INCLUS: "fait par l'intégration",
-        "installer": "Mises à jour → Tab5 → Installer, puis redémarrer Home Assistant",
+        "installer": "Mises à jour → Tab5 → Mettre à jour, puis redémarrer Home Assistant",
         "recharger_i": "Recharger le YAML",
-        "recharger_z": "Recharger : Outils de développement → YAML → Toute la configuration YAML, puis l'action `homeassistant.reload_custom_templates` (ou redémarrer Home Assistant)",
-        "firmware_i": "Firmware : enchaîné par l'intégration si « Mettre ensuite la tablette à jour » est coché ; sinon entité « Firmware » de la tablette → Installer",
-        "firmware_z": "Firmware : entité « Firmware » de la tablette → Installer",
+        "recharger_z": "Recharger : Paramètres → Outils → YAML → Toute la configuration YAML, puis l'action `homeassistant.reload_custom_templates` (ou redémarrer Home Assistant)",
+        "firmware_i": "Firmware : enchaîné par l'intégration si « Mettre ensuite la tablette à jour » est coché ; sinon entité « Firmware » de la tablette → Mettre à jour",
+        "firmware_z": "Firmware : entité « Firmware » de la tablette → Mettre à jour",
         "copier": "Télécharger `tab5_home_assistant.zip` et copier ses dossiers dans `config/`",
         "blueprint_url": "Blueprint importé depuis son adresse : l'importer de nouveau",
         "tableau": "Tableau de bord (étape 7 du guide)",
@@ -227,11 +227,11 @@ TEXTES = {
         "integration": "*With the integration* (« Tab5 — fichiers HA · HA files » in Settings → Updates):",
         "zip": "*By hand* (`tab5_home_assistant.zip`):",
         REQUIS: "required", RECOMMANDE: "recommended", FACULTATIF: "optional", INCLUS: "done by the integration",
-        "installer": "Updates → Tab5 → Install, then restart Home Assistant",
+        "installer": "Updates → Tab5 → Update, then restart Home Assistant",
         "recharger_i": "Reload the YAML",
-        "recharger_z": "Reload: Developer tools → YAML → All YAML configuration, then the action `homeassistant.reload_custom_templates` (or restart Home Assistant)",
-        "firmware_i": "Firmware: chained by the integration if « Then update the tablet » is ticked; otherwise the tablet's « Firmware » entity → Install",
-        "firmware_z": "Firmware: the tablet's « Firmware » entity → Install",
+        "recharger_z": "Reload: Settings → Tools → YAML → All YAML configuration, then the action `homeassistant.reload_custom_templates` (or restart Home Assistant)",
+        "firmware_i": "Firmware: chained by the integration if « Then update the tablet » is ticked; otherwise the tablet's « Firmware » entity → Update",
+        "firmware_z": "Firmware: the tablet's « Firmware » entity → Update",
         "copier": "Download `tab5_home_assistant.zip` and copy its folders into `config/`",
         "blueprint_url": "Blueprint imported from its address: import it again",
         "tableau": "Dashboard (step 7 of the guide)",

@@ -105,8 +105,9 @@ ESPHOME: dict[tuple[str, str], str] = {
     ("select", "Tab5 Limite de charge"): "Charge limit",
     ("select", "Tab5 Mode de charge"): "Charge mode",
     ("select", "Tab5 Wi-Fi éco"): "WiFi power saving",
-    # Voix (tab5-sensors-domotique.yaml)
+    # Voix (tab5-sensors-domotique.yaml, tab5-assist.yaml)
     ("switch", "Tab5 Wake Word Active"): "Wake Word Active",
+    ("select", "Tab5 Exigence du mot de réveil"): "Wake word strictness",
     # Thèmes (tab5-themes.yaml)
     ("select", "Thème"): "Theme",
     ("select", "Clair ou sombre"): "Light or dark",

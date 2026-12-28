@@ -107,6 +107,9 @@ def _maison(entites, autres=(), choix="", listes=None):
     env.globals.update(
         integration_entities=lambda domaine: {"meteo_france": mf, "vigie": vigie}.get(domaine, []),
         device_id=appareil,
+        # Une entrée par ville, dont le titre dit le département (le même).
+        config_entry_id=lambda e: appareil(e) if e in mf else None,
+        config_entry_attr=lambda entree, nom: {"domain": "meteo_france", "title": f"{entree} - Région Test (98) - FR"}[nom],
         device_entities=lambda d: [e for e in mf + vigie if d and appareil(e) == d],
     )
     blocs = _paquet("tab5_meteo_sources.yaml")["template"]
@@ -166,14 +169,14 @@ def test_les_phenomenes_dans_les_deux_langues():
 @pytest.mark.parametrize("langue", ["ancienne", "fr", "en"])
 def test_capteur_indisponible_niveau_inconnu(langue):
     """Indisponible : « unknown » (les alertes gardent alors une vigilance en cours « dans le
-    doute », tests/test_alertes_ha.py), le capteur reste trouvé, et la tablette reçoit
-    toujours un payload de son contrat, qui n'a pas de niveau inconnu."""
+    doute », tests/test_alertes_ha.py), le capteur reste trouvé, et la tablette
+    le reçoit tel quel (25/12/2026)."""
     etats, env, v = _maison(_entites_mf(NOMS[langue], disponible=False))
     assert _trouves(etats) == _attendus(langue)
     assert (v.state, v.attributes["phenomenes"]) == ("unknown", TOUT_VERT)
     etats.ajouter(Etat("sensor.tab5_pluie_dans_l_heure", "@0,0"))
     action = _action(_paquet("tab5_push.yaml"), "esphome.{{ tablette }}_tab5_maj_alerte_meteo_france")
-    assert _rendre(env, action["data"]["payload"]) == "@0,0|Vert|" + TOUT_VERT
+    assert _rendre(env, action["data"]["payload"]) == "@0,0|unknown|" + TOUT_VERT
 
 
 @pytest.mark.parametrize("niveau", ["unknown", "purple"])

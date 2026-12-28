@@ -144,19 +144,6 @@ const char* glyphe_etat(VoitureEtat e) {
     }
 }
 
-// « 1 h 35 » ou « 42 min » (la même écriture que la page Flux).
-void duree(char* out, size_t n, float minutes) {
-    const long m = std::lround(minutes);
-    if (m >= 60) snprintf(out, n, "%ld h %02ld", m / 60, m % 60);
-    else snprintf(out, n, "%ld min", m);
-}
-
-// Un label posé à (x, y) sur `l` px de large (texte coupé par « … » au-delà).
-void poser_texte(lv_obj_t* lbl, const char* txt, int32_t x, int32_t y, int32_t l) {
-    texte_ha_coupe(lbl, txt, l);
-    ui_poser(lbl, x, y, l, LV_SIZE_CONTENT);
-}
-
 // Silhouette : le glyphe est dessiné dans sa boîte (hauteur visible `vis`), qu'on veut en `haut` ;
 // le label, lui, commence au-dessus de cette boîte du blanc que la police laisse en haut.
 struct Silhouette {
@@ -219,7 +206,7 @@ void peindre_carte(int c, const VoitureRecue& v, int rang, int32_t x0, int32_t w
         }
         if (std::isfinite(v.minutes)) {
             char d[24];
-            duree(d, sizeof(d), v.minutes);
+            voitures_duree(d, sizeof(d), v.minutes);
             snprintf(b, sizeof(b), tr("Prête dans %s"), d);
         }
         if (a[0] != '\0' && b[0] != '\0') snprintf(detail, sizeof(detail), "%s \xC2\xB7 %s", a, b);
@@ -245,7 +232,7 @@ void peindre_carte(int c, const VoitureRecue& v, int rang, int32_t x0, int32_t w
 
     // Nom : à la couleur de son rang (comme la page Charges), coupé à la colonne.
     ui_text_color(u.nom[c], rang == 1 ? UIColor.ACCENT : UIColor.ACCENT_ALT);
-    poser_texte(u.nom[c], t, x, y, col);
+    voitures_poser_texte(u.nom[c], t, x, y, col);
     y += h_nom + kEcartNom;
 
     // Silhouette : centrée, à la couleur de l'état ; son label est remonté du blanc du haut.
@@ -304,20 +291,20 @@ void peindre_carte(int c, const VoitureRecue& v, int rang, int32_t x0, int32_t w
     const int32_t tx = x + std::max<int32_t>(w_icone, 0) + kEcartIcone;
     const int32_t tl = col - (tx - x);
     ui_text_color(u.etat[c], c_etat);
-    poser_texte(u.etat[c], etat, tx, y + (h_etat - haut(u.etat[c])) / 2, tl);
+    voitures_poser_texte(u.etat[c], etat, tx, y + (h_etat - haut(u.etat[c])) / 2, tl);
     y += h_etat;
     ui_text_color(u.detail[c], UIColor.TEXT_DIM);
     ui_hidden(u.detail[c], !a_detail);
     if (a_detail) {
         y += kEcartEtat;
-        poser_texte(u.detail[c], detail, tx, y, tl);
+        voitures_poser_texte(u.detail[c], detail, tx, y, tl);
         y += h_detail;
     }
     ui_text_color(u.limite[c], UIColor.TEXT_DIM);
     ui_hidden(u.limite[c], !a_limite);
     if (a_limite) {
         y += kEcartEtat;
-        poser_texte(u.limite[c], limite, tx, y, tl);
+        voitures_poser_texte(u.limite[c], limite, tx, y, tl);
     }
 }
 
@@ -520,6 +507,27 @@ const VoitureRecue& voiture_recue(int k) { return s_v[k >= 0 && k < kVoituresCar
 lv_obj_t* voitures_corps() {
     const VoituresUI& u = g_voitures_ui;
     return u.carte[0] != nullptr ? lv_obj_get_parent(u.carte[0]) : nullptr;
+}
+
+void voitures_poser_texte(lv_obj_t* lbl, const char* txt, int32_t x, int32_t y, int32_t l) {
+    texte_ha_coupe(lbl, txt, l);
+    ui_poser(lbl, x, y, l, LV_SIZE_CONTENT);
+}
+
+void voitures_duree(char* out, size_t n, float minutes) {
+    const long m = std::lround(minutes);
+    if (m >= 60) snprintf(out, n, "%ld h %02ld", m / 60, m % 60);
+    else snprintf(out, n, "%ld min", m);
+}
+
+lv_obj_t* voitures_verre(lv_obj_t* parent) {
+    lv_obj_t* o = lv_obj_create(parent);
+    lv_obj_remove_style_all(o);
+    if (g_voitures_ui.style_carte != nullptr) lv_obj_add_style(o, g_voitures_ui.style_carte, LV_PART_MAIN);
+    lv_obj_set_clickable(o, false);
+    lv_obj_set_scrollable(o, false);
+    lv_obj_set_hidden(o, true);
+    return o;
 }
 
 void voitures_page(int rang) { afficher_page(rang); }

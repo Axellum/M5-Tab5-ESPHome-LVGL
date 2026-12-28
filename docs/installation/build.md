@@ -11,16 +11,22 @@ Instead of [step 2](flash.md) (the install page), you can compile the firmware y
 
 ## Prerequisites
 
-- **ESPHome 2026.9.0 or newer**: the ESPHome add-on, or the command line (`pip install esphome`). It is enforced by `min_version:` in `tab5-ha-hmi.yaml`, so an older ESPHome refuses to compile. 2026.7.0 brought the official `st7123` touchscreen platform (no more `external_components`), zero-copy audio, VAD and PSRAM-over-SDIO; the floor was raised to 2026.8.1 on 2026-08-26 for the API, voice-assistant and crash-handler fixes this project exercises daily, then to 2026.9.0 on 2026-09-16; the pairing window, the key given by Home Assistant and signed firmware (3.0) are checked on it (reasoning in the comment above `min_version:`).
-- **Home Assistant 2026.8 or newer** (it gives the tablet its encryption key, see [step 4](add-to-home-assistant.md)).
+- **ESPHome 2026.12.2 or newer** to build `main` (the 3.12.1 release still builds with 2026.9.0): the ESPHome app (« add-on » in older versions), or the command line (`pip install esphome`; for 3.12.1, `pip install esphome==2026.9.0`). It is enforced by `min_version:` in `tab5-ha-hmi.yaml`, so an older ESPHome refuses to compile. 2026.7.0 brought the official `st7123` touchscreen platform (no more `external_components`), zero-copy audio, VAD and PSRAM-over-SDIO; the floor was raised to 2026.8.1 on 2026-08-26 for the API, voice-assistant and crash-handler fixes this project exercises daily, to 2026.9.0 on 2026-09-16 (the pairing window, the key given by Home Assistant and signed firmware of 3.0), then to 2026.12.2, which brings LVGL 9.6 (reasoning in the comment above `min_version:`).
+- **Home Assistant 2026.9 or newer**, updated [before the tablet](updates.md#home-assistant-first) (it gives the tablet its encryption key, see [step 4](add-to-home-assistant.md)).
 - A M5Stack Tab5 and the name of its display chip ([hardware revisions](../hardware.md#hardware-revisions)).
 
 ## 1. Clone and locate the entry point
 
+**Take a published version**, the one of your [Home Assistant files](home-assistant-files.md), so that both speak the same language. Here 3.12.1; the others are on the [releases page](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases):
+
 ```bash
-git clone https://github.com/Axellum/M5-Tab5-ESPHome-LVGL.git
+git clone --branch v3.12.1 https://github.com/Axellum/M5-Tab5-ESPHome-LVGL.git
 cd M5-Tab5-ESPHome-LVGL
 ```
+
+Git then speaks of a « detached HEAD »: that is normal. Each version is published with a given ESPHome (2026.9.0 for the Tab5 in 3.12.1, 2026.12.2 from 3.13.0-rc.1): with the command line, `pip install esphome==2026.9.0` takes the same one.
+
+Without `--branch v3.12.1`, you get `main`, the work in progress: take the Home Assistant files from the same folder (`HomeAssistant_Config/`), not from a release. A firmware you build says « 3.12.1-dev » in Home Assistant: on `main`, that number is the last stable version, even when the code is already newer.
 
 The main file is `tab5-ha-hmi.yaml` at the repository root. All other YAML files in `Tab5/` are included as packages by this entry point.
 
@@ -34,7 +40,7 @@ cp Tab5/user_entities.example.yaml Tab5/user_entities.yaml
 
 `Tab5/user_entities.yaml` is gitignored (never committed). For a standard install there is nothing to replace in it: every line is optional.
 
-**Screen language:** French by default; add `tab5_langue: English` (or `Deutsch`, `Nederlands`, `Español`, `Italiano`, `Türkçe`) for another language on the first boot. It can then be changed from Home Assistant (select « Language »), see [translations](../translations.md).
+**Screen language:** French by default; add `tab5_langue: English` (or `Deutsch`, `Nederlands`, `Español`, `Italiano`, `Türkçe`) for another language on the first boot. It can then be changed on the tablet itself ([how](flash.md#the-screen-is-in-french)) or from Home Assistant, see [translations](../translations.md).
 
 **Time zone:** nothing to set since 3.0. The tablet takes Home Assistant's time zone and keeps the last one it received, so the alarm clock stays right when HA is down after a power cut. An old `tab5_fuseau` line is ignored.
 
@@ -95,16 +101,22 @@ The transfer is not encrypted any more (there is no key in the YAML); the tablet
 
 ## Prérequis
 
-- **ESPHome 2026.9.0 ou plus récent** : le module ESPHome, ou la ligne de commande (`pip install esphome`). C'est imposé par le `min_version:` de `tab5-ha-hmi.yaml` : une version antérieure refuse de compiler. La 2026.7.0 a apporté la plateforme tactile `st7123` officielle (plus besoin d'`external_components`), l'audio zero-copy, le VAD et la PSRAM via SDIO ; le plancher est passé à 2026.8.1 le 26/08/2026 pour les correctifs API, assistant vocal et handler de crash que ce projet exerce tous les jours, puis à 2026.9.0 le 16/09/2026 ; la fenêtre d'appairage, la clé donnée par Home Assistant et les firmwares signés (3.0) y sont vérifiés (raisons dans le commentaire au-dessus de `min_version:`).
-- **Home Assistant 2026.8 ou plus récent** (c'est lui qui donne sa clé de chiffrement à la tablette, voir l'[étape 4](add-to-home-assistant.md#version-française)).
+- **ESPHome 2026.12.2 ou plus récent** pour compiler `main` (la release 3.12.1 se compile encore avec la 2026.9.0) : l'application ESPHome (« module complémentaire » dans les versions plus anciennes), ou la ligne de commande (`pip install esphome` ; pour la 3.12.1, `pip install esphome==2026.9.0`). C'est imposé par le `min_version:` de `tab5-ha-hmi.yaml` : une version antérieure refuse de compiler. La 2026.7.0 a apporté la plateforme tactile `st7123` officielle (plus besoin d'`external_components`), l'audio zero-copy, le VAD et la PSRAM via SDIO ; le plancher est passé à 2026.8.1 le 26/08/2026 pour les correctifs API, assistant vocal et handler de crash que ce projet exerce tous les jours, à 2026.9.0 le 16/09/2026 (la fenêtre d'appairage, la clé donnée par Home Assistant et les firmwares signés de la 3.0), puis à 2026.12.2, qui apporte LVGL 9.6 (raisons dans le commentaire au-dessus de `min_version:`).
+- **Home Assistant 2026.9 ou plus récent**, mis à jour [avant la tablette](updates.md#home-assistant-dabord) (c'est lui qui donne sa clé de chiffrement à la tablette, voir l'[étape 4](add-to-home-assistant.md#version-française)).
 - Un M5Stack Tab5 et le nom de sa puce d'écran ([révisions matérielles](../hardware.md#révisions-matérielles)).
 
 ## 1. Cloner et localiser le point d'entrée
 
+**Prenez une version publiée**, celle de vos [fichiers Home Assistant](home-assistant-files.md#version-française), pour que les deux se comprennent. Ici la 3.12.1 ; les autres sont sur la [page des releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases) :
+
 ```bash
-git clone https://github.com/Axellum/M5-Tab5-ESPHome-LVGL.git
+git clone --branch v3.12.1 https://github.com/Axellum/M5-Tab5-ESPHome-LVGL.git
 cd M5-Tab5-ESPHome-LVGL
 ```
+
+Git parle alors de « detached HEAD » : c'est normal. Chaque version est publiée avec un ESPHome donné (2026.9.0 pour le Tab5 en 3.12.1, 2026.12.2 à partir de la 3.13.0-rc.1) : en ligne de commande, `pip install esphome==2026.9.0` prend le même.
+
+Sans `--branch v3.12.1`, vous obtenez `main`, le travail en cours : prenez alors les fichiers Home Assistant du même dossier (`HomeAssistant_Config/`), pas ceux d'une release. Un firmware compilé chez vous s'annonce « 3.12.1-dev » dans Home Assistant : sur `main`, ce numéro est celui de la dernière stable, même quand le code est déjà plus récent.
 
 Le fichier principal est `tab5-ha-hmi.yaml` à la racine du dépôt. Tous les autres fichiers YAML dans `Tab5/` sont inclus comme packages par ce point d'entrée.
 
@@ -118,7 +130,7 @@ cp Tab5/user_entities.example.yaml Tab5/user_entities.yaml
 
 `Tab5/user_entities.yaml` est gitignoré (ne jamais le committer). Pour une installation standard, rien n'y est à remplacer : toutes les lignes sont facultatives.
 
-**Langue de l'écran :** le français par défaut ; ajoutez `tab5_langue: English` (ou `Deutsch`, `Nederlands`, `Español`, `Italiano`, `Türkçe`) pour une autre langue au premier démarrage. Elle se change ensuite depuis Home Assistant (select « Language »), voir [traductions](../translations.md#version-française).
+**Langue de l'écran :** le français par défaut ; ajoutez `tab5_langue: English` (ou `Deutsch`, `Nederlands`, `Español`, `Italiano`, `Türkçe`) pour une autre langue au premier démarrage. Elle se change ensuite sur la tablette même ([comment](flash.md#lécran-est-en-français)) ou depuis Home Assistant, voir [traductions](../translations.md#version-française).
 
 **Fuseau horaire :** rien à régler depuis la 3.0. La tablette prend celui de Home Assistant et garde le dernier reçu : le réveil reste juste quand HA manque après une coupure de courant. Une ancienne ligne `tab5_fuseau` est ignorée.
 

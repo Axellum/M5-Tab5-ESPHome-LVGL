@@ -21,7 +21,7 @@ la 7B en boucle (ESP-Hosted : « link not yet up ») jusqu'à une coupure du cou
 --redemarrages 0 pour ne pas en faire.
 
 Usage :
-    python tools/campagne_mesures.py 192.168.0.197 \\\\192.168.0.16\\config --sortie mesures_7b
+    python tools/campagne_mesures.py 192.168.1.42 \\\\192.168.1.10\\config --sortie mesures_7b
     python tools/campagne_mesures.py --analyser mesures_7b
 """
 from __future__ import annotations

@@ -858,8 +858,10 @@ template:
         state: "{{ is_state(state_attr('sensor.tab5_tablette', 'api') or '', 'on') }}"
         availability: "{{ (state_attr('sensor.tab5_tablette', 'api') or '') != '' }}"
       # Dans la plage de « Tab5 · night screen off » (heure locale, plage à cheval sur
-      # minuit comprise ; début = fin : jamais). Recalculé chaque minute (now()) : son
-      # changement fait partir « Tab5 — night screen off » (tab5_push.yaml).
+      # minuit comprise ; début = fin : jamais). Recalculé chaque minute (now()).
+      # Plus aucun package ne le lit depuis ADR-0072 (plage de chaque écran) :
+      # « Tab5 — night screen off » (tab5_push.yaml) part de « Tab5 · screens: night now »,
+      # plus bas. Gardé : la valeur de la maison, pour d'autres automatisations.
       # Indisponible sur « Not set ».
       - name: "Tab5 · night screen off now"
         unique_id: tab5_nuit_de_l_ecran
