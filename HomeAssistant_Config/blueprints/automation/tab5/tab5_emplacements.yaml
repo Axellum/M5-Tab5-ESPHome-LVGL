@@ -3517,12 +3517,17 @@ blueprint:
             sous son nom, même renommée (firmware 3.9 et plus). Un autre nom (celui de la
             tablette dans ESPHome, les « - » remplacés par des « _ ») : cette tablette
             seule, pour un écran différent par tablette (une automatisation chacune).
+            Dans ce cas, aucune ne doit s'appeler « tab5_ha_hmi » : son automatisation
+            suivrait aussi les appuis des autres. Donnez-lui un autre nom en compilant son
+            firmware (tab5_nom).
 
 
             Left at « tab5_ha_hmi »: every tablet gets the same screen, each under its own
             name, even renamed (firmware 3.9 and later). Another name (the tablet's name
             in ESPHome, with « _ » instead of « - »): that tablet only, for a different
-            screen on each tablet (one automation each).
+            screen on each tablet (one automation each). In that case no tablet may be
+            named « tab5_ha_hmi »: its automation would also follow the taps on the
+            others. Give it another name by compiling its firmware (tab5_nom).
           default: tab5_ha_hmi
           selector:
             text:
