@@ -324,7 +324,7 @@ Sur la carte de l'auteur, le navigateur n'est pas passé le 29/10/2026 ; un peti
 
 <div class="reussi" markdown>
 
-**C'est bon si** l'écran montre une barre de chargement, puis l'accueil, en français et presque vide : c'est normal.
+**C'est bon si** l'écran montre une barre de chargement, puis l'accueil, en français et presque vide : c'est normal ([changer la langue](#lécran-est-en-français)).
 
 </div>
 

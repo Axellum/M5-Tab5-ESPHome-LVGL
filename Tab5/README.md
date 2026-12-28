@@ -123,6 +123,8 @@ The whole voice assistant in one place: `micro_wake_word` with **two models** �
 
 The « Tab5 Exigence du mot de réveil » select (Normal, Strict, Very strict) changes the `okay_nabu` cutoff at runtime, from HA; « Normal » keeps the model's own.
 
+The « Tab5 Exigence du mot de réveil » select (Normal, Strict, Very strict) changes the `okay_nabu` cutoff at runtime, from HA; « Normal » keeps the model's own.
+
 ### `tab5-styles.yaml`
 All LVGL `style_definitions` (glass styles shared by every theme, 33 **role styles** such as `style_text_dim` or `style_bg_accent`) + font declarations (Roboto sizes, MDI icon sizes, weather icon font) + the games' colours. The interface colours live in the C++ palette (`struct Palette` in `tab5_tokens.h`, dependency-free, included by `tab5_custom.h`; `UIColor` is the active palette, one of the dark or light palettes of `THEMES[]`, generated from `themes/*.yaml` by `tools/gen_themes.py` into `tab5_themes_data.h`): every style reads it through a lambda, and a widget takes its colour through a role style, never a colour set on it ([ADR-0029](../docs/decisions/0029-themes-palette.md)).
 

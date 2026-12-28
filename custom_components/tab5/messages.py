@@ -140,7 +140,7 @@ TEXTES: dict[str, dict[str, str]] = {
         "inst_redemarrer": "Starten Sie Home Assistant zum Abschluss neu: siehe Einstellungen → Reparaturen.",
         "inst_fw_auto": "Das Tablet aktualisiert sich von selbst, sobald seine Entität „Firmware“ "
                         "die {version} anbietet.",
-        "inst_fw_manuel": "Aktualisieren Sie danach das Tablet: Einstellungen → Aktualisierungen, Entität „Firmware“.",
+        "inst_fw_manuel": "Aktualisieren Sie danach das Tablet: Einstellungen → Updates, Entität „Firmware“.",
         "inst_tableau": "Dashboard „Tab5“: Eine Reparatur (Einstellungen → Reparaturen) aktualisiert es mit einem Klick; erscheint keine, führen Sie seine Schritte 2 und 3 erneut aus.",
         "act_creer": "Bestätigen erstellt die Automation „Tab5 — Bildschirmplätze“ (Räume und Zuhause) in "
                      "`automations.yaml` (vorher in `tab5_sauvegardes/automatisations/` gesichert) und lädt dann "
@@ -211,12 +211,12 @@ TEXTES: dict[str, dict[str, str]] = {
                            "geladen: zie Instellingen → Systeem → Logboeken",
         "res_sauvegarde": "De oude `automations.yaml` wordt bewaard in `{sauvegarde}`.",
         "res_suite": "De tablet krijgt zijn kamers bij de volgende verbinding. Alles is daarna te wijzigen in de "
-                     "automatisering (Instellingen → Automatiseringen & scènes).",
+                     "automatisering (Instellingen → Automatiseringen en scènes).",
         "res_a_coller": "`automations.yaml` is niet geschreven ({raison}). Voeg deze automatisering toe aan je "
                         "automatiseringsbestand en herlaad daarna de automatiseringen:",
         "res_inchangee": "Automatisering ongewijzigd",
         "res_listes": "Lijsten “Tab5 · …” ingesteld: {liste}.",
-        "res_ratees": "Niet ingesteld (doe het in Instellingen → Apparaten & diensten → Entiteiten): {liste}.",
+        "res_ratees": "Niet ingesteld (doe het in Instellingen → Apparaten en diensten → Entiteiten): {liste}.",
         "sep": "; ",
         "fw_titre": "Tab5: update van de tablet",
         "fw_texte": "De Home Assistant-bestanden staan op hun plaats: de tablet gaat naar {version}. "
@@ -235,11 +235,11 @@ TEXTES: dict[str, dict[str, str]] = {
                          "(copia en la copia de seguridad): {liste}.",
         "inst_differents": "Ya existentes y distintos (¿copiados a mano?), sustituidos de todos modos "
                            "(copia en la copia de seguridad): {liste}.",
-        "inst_packages_absents": "Home Assistant aún no carga los paquetes: vea Ajustes → Reparaciones.",
-        "inst_redemarrer": "Reinicie Home Assistant para terminar: vea Ajustes → Reparaciones.",
+        "inst_packages_absents": "Home Assistant aún no carga los paquetes: vea Configuración → Reparaciones.",
+        "inst_redemarrer": "Reinicie Home Assistant para terminar: vea Configuración → Reparaciones.",
         "inst_fw_auto": "La tableta se actualizará sola en cuanto su entidad «Firmware» ofrezca la {version}.",
-        "inst_fw_manuel": "Después, actualice la tableta: Ajustes → Actualizaciones, entidad «Firmware».",
-        "inst_tableau": "Panel «Tab5»: una reparación (Ajustes → Reparaciones) lo actualiza con un clic; si no aparece, repita sus pasos 2 y 3.",
+        "inst_fw_manuel": "Después, actualice la tableta: Configuración → Actualizaciones, entidad «Firmware».",
+        "inst_tableau": "Panel «Tab5»: una reparación (Configuración → Reparaciones) lo actualiza con un clic; si no aparece, repita sus pasos 2 y 3.",
         "act_creer": "Confirmar crea la automatización «Tab5 — posiciones de la pantalla» (habitaciones y casa) en "
                      "`automations.yaml` (guardado antes en `tab5_sauvegardes/automatisations/`) y luego recarga "
                      "las automatizaciones. Después todo sigue siendo editable en la automatización.",
@@ -257,22 +257,22 @@ TEXTES: dict[str, dict[str, str]] = {
         "res_cree": "Automatización de las posiciones creada",
         "res_mis_a_jour": "Habitaciones de la automatización de las posiciones sustituidas",
         "res_non_chargee": "Automatización escrita en `automations.yaml`, pero Home Assistant no la ha cargado: "
-                           "vea Ajustes → Sistema → Registros",
+                           "vea Configuración → Sistema → Registros",
         "res_sauvegarde": "El `automations.yaml` anterior se guarda en `{sauvegarde}`.",
         "res_suite": "La tableta recibe sus habitaciones en su próxima conexión. Después todo se cambia en la "
-                     "automatización (Ajustes → Automatizaciones y escenas).",
+                     "automatización (Configuración → Automatizaciones y escenas).",
         "res_a_coller": "`automations.yaml` no se ha escrito ({raison}). Añada esta automatización a su archivo "
                         "de automatizaciones y luego recargue las automatizaciones:",
         "res_inchangee": "Automatización sin cambios",
         "res_listes": "Listas «Tab5 · …» ajustadas: {liste}.",
-        "res_ratees": "No ajustadas (hágalo en Ajustes → Dispositivos y servicios → Entidades): {liste}.",
+        "res_ratees": "No ajustadas (hágalo en Configuración → Dispositivos y servicios → Entidades): {liste}.",
         "sep": "; ",
         "fw_titre": "Tab5: actualización de la tableta",
         "fw_texte": "Los archivos de Home Assistant están instalados: la tableta pasa a {version}. "
                     "Se reinicia sola en unos minutos.",
         "maj_redemarrer_titre": "Tab5: reinicio necesario ({version})",
         "maj_redemarrer_texte": "Se ha descargado la integración Tab5 {version}. Reinicie Home Assistant "
-                                "(Ajustes → Sistema → Reparaciones) para actualizar los archivos del Tab5.",
+                                "(Configuración → Sistema → Reparaciones) para actualizar los archivos del Tab5.",
     },
     "it": {
         "inst_titre": "Tab5: file di Home Assistant {version}",
@@ -309,7 +309,7 @@ TEXTES: dict[str, dict[str, str]] = {
                            "vedi Impostazioni → Sistema → Registri",
         "res_sauvegarde": "Il vecchio `automations.yaml` è conservato in `{sauvegarde}`.",
         "res_suite": "Il tablet riceve le sue stanze alla prossima connessione. Poi tutto si cambia "
-                     "nell'automazione (Impostazioni → Automazioni e scene).",
+                     "nell'automazione (Impostazioni → Automazioni e scenari).",
         "res_a_coller": "`automations.yaml` non è stato scritto ({raison}). Aggiungi questa automazione al tuo "
                         "file delle automazioni, poi ricarica le automazioni:",
         "res_inchangee": "Automazione invariata",
