@@ -579,7 +579,7 @@ def test_widgets_poses_sans_toucher_a_l_on_boot():
 
 def test_cartes_du_mode_ha_facon_carte_tile():
     """Carte « tile » de HA (06/10/2026, discussion #278) : l'icône dans une pastille
-    ronde de la couleur de l'état, le bouton sur la pastille, le nom dans un cadre
+    ronde de la couleur de l'état, qui est le bouton et s'enfonce sous le doigt, le nom dans un cadre
     cliquable (sens d'un volet), sans onglet."""
     tuiles = _lire("Tab5", "paquets", "tab5-tuiles.yaml")
     # Une carte = switch_card.yaml, incluse pour n = 0 à 4 (08/10/2026, audit YML-3) : la
@@ -587,10 +587,14 @@ def test_cartes_du_mode_ha_facon_carte_tile():
     carte = _lire("Tab5", "ui_components", "switch_card.yaml")
     for t in range(5):
         assert f"u.carte_pastille[{t}] = id(sw_pastille_{t});" in tuiles
-    pastille = carte.split('id: "sw_pastille_${n}"\n', 1)[1].split("- button:", 1)[0]
-    assert 'id: "icon_sw${n}",' in pastille and "clickable: false" in pastille
-    bouton = carte.split('id: "btn_sw${n}_action"\n', 1)[1].split("!include", 1)[0]
-    assert "tuile_appui(${n}, false);" in bouton and "tuile_appui(${n}, true);" in bouton
+    pastille = carte.split('id: "sw_pastille_${n}"\n', 1)[1].split("!include", 1)[0]
+    assert 'id: "icon_sw${n}",' in pastille and "clickable: false" not in pastille
+    assert "tuile_appui(${n}, false);" in pastille and "tuile_appui(${n}, true);" in pastille
+    # Le retour du doigt est là où est la commande : la pastille réagit, la carte non, et aucun
+    # bouton invisible ne recouvre la pastille. Un capteur, qui n'agit pas, ne s'enfonce pas.
+    assert "pressed: { bg_opa: 45%, transform_scale: 0.94 }" in pastille
+    assert "\n  clickable: false\n" in carte and "button:" not in carte
+    assert "lv_obj_set_clickable(u.carte_pastille[p], v.agit);" in _fonction(_cpp(), "peindre_carte")
     # Dessin partagé avec les lignes du popup Maison (ADR-0037) : peindre_vue_sur.
     assert "ui_fond(w.pastille, v.couleur_carte);" in _fonction(_cpp(), "peindre_vue_sur")
     carte = "peindre_vue_sur(v, {u.carte_pastille[p], u.carte_icone[p], u.carte_nom[p], u.carte_etat[p]},"
@@ -613,6 +617,36 @@ def test_mode_ha_seule_source_et_swipe_par_piece():
     # Le tap du bouton maison (action mode_domo, au choix depuis le 09/10/2026) : script
     # tab5_geste (tests/test_gestes.py).
     assert "tuiles_mode_ha(!g_central_ctx.ha_mode);" in _lire("Tab5", "paquets", "tab5-navigation.yaml")
+
+
+def test_un_glissement_ne_commande_rien():
+    """27/12/2026 : un glissement parti du rond d'une carte changeait de pièce, puis le lever du
+    doigt commandait l'appareil placé là dans la pièce d'ARRIVÉE (un store se fermait). Le geste
+    qui change de page ou de pièce rend le lever du doigt muet, comme pages_brancher."""
+    swipe = _fonction(_lire("Tab5", "ecran", "tab5_central.cpp"), "handle_swipe_gesture")
+    muet = swipe.index("lv_indev_wait_release(")
+    # Seulement pour un geste pris (zone des cartes, gauche / droite), et avant ses deux issues.
+    assert swipe.index("if (dir != LV_DIR_LEFT && dir != LV_DIR_RIGHT) return;") < muet
+    assert muet < swipe.index("tuiles_swipe_ha(") and muet < swipe.index("apply_forecast_page(")
+    # Trop lent pour changer de pièce, un glissement de plus de 6 mm ne commande rien non
+    # plus : la garde passe avant tout ce qui choisit ou commande un appareil. Pas
+    # ui_appui_glisse() : 1 mm d'un coup lui suffit, un vrai toucher serait perdu.
+    garde = "if (appui_parti()) return;"
+    appui, titre = _fonction(_cpp(), "tuile_appui"), _fonction(_cpp(), "tuile_titre_appui")
+    assert appui.index(garde) < appui.index("tuile_appui_piece(")
+    assert titre.index(garde) < titre.index("minuterie_armer(")
+    ligne = _fonction(_lire("Tab5", "ecran", "tab5_maison.cpp"), "maison_ligne_appui")
+    assert ligne.index(garde) < ligne.index("tuile_appui_maison(")
+    eteindre = _fonction(_lire("Tab5", "ecran", "tab5_maison.cpp"), "maison_eteindre_lumieres")
+    assert eteindre.index(garde) < eteindre.index("tuiles_piece_eteindre(")
+    # Le point de départ est retenu sur l'écran tactile ; la distance se vérifie sur PC
+    # (appui_deplace, static_assert de tab5_geometrie.h).
+    assert "appui_suivre();" in _lire("Tab5", "paquets", "tab5-roue.yaml")
+    roue = _lire("Tab5", "ecran", "tab5_roue.cpp")
+    assert "appui_deplace(" in _fonction(roue, "appui_parti")
+    # Un curseur glissé dans une fenêtre qui laisse passer le geste (volume de l'Assistant) :
+    # son réglage, pas une page. Rendu muet, il se figerait sous le doigt.
+    assert swipe.index("&lv_slider_class") < muet
 
 
 def test_rouleau_des_pieces_en_mode_ha():

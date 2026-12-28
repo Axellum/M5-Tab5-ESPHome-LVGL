@@ -56,7 +56,7 @@ obj:
         styles: style_transparent
         scrollable: false
         widgets:
-          - label: { text: "\U000F05A9", align: LEFT_MID, x: 2, text_font: mdi_font_32, styles: style_text_gold }
+          - label: { text: "\U000F00DF", align: LEFT_MID, x: 2, text_font: mdi_font_32, styles: style_text_gold }
           - label: { text: "Lumière", align: TOP_LEFT, x: "${pot_texte_x}", y: "${ (74 * (corps_h | int) // 598 - 54) // 2 + 2 }", styles: style_text_dim }
           - label: { id: "lbl_pot_d${pot_idx}_lux", text: "--", align: TOP_LEFT, x: "${pot_texte_x}", y: "${ (74 * (corps_h | int) // 598 - 54) // 2 + 30 }" }
 

@@ -934,6 +934,8 @@ void peindre_carte(int p, int r, int t) {
     Vue v;
     vue(r, t, v);
     peindre_vue_sur(v, {u.carte_pastille[p], u.carte_icone[p], u.carte_nom[p], u.carte_etat[p]}, kLargeurCarteTexte);
+    // Un capteur ne commande rien : sa pastille ne s'enfonce pas (switch_card.yaml).
+    if (u.carte_pastille[p] != nullptr) lv_obj_set_clickable(u.carte_pastille[p], v.agit);
 }
 
 // Cartes du mode HA : la pièce affichée, places vides masquées et les autres centrées
@@ -1585,6 +1587,7 @@ bool tuiles_titre_piece(std::string& titre) {
 // l'onglet du nom) : bascule le sens du volet de cette place entière, comme le bouton de
 // titre de la 3.1. Une place coupée (ADR-0066) n'a pas de titre de tuile.
 void tuile_titre_appui(int place) {
+    if (appui_parti()) return;  // un glissement change de pièce, il ne touche pas un volet
     charger();
     // Mode météo sans appareils : un titre de prévision ne fait rien.
     if (!g_central_ctx.ha_mode && !s_appareils_meteo) return;
@@ -1722,6 +1725,9 @@ bool tuile_ouvrir_popup(int r, int t) {
 }
 
 void tuile_appui(int place, bool long_appui) {
+    // Au bout d'un glissement : rien, même trop lent pour changer de pièce (27/12/2026). Un doigt
+    // qui roule ou tremble sur le bouton reste un toucher.
+    if (appui_parti()) return;
     charger();
     // Mode météo sans appareils : boutons masqués ; pas d'appui non plus par une autre voie.
     if (!g_central_ctx.ha_mode && !s_appareils_meteo) return;

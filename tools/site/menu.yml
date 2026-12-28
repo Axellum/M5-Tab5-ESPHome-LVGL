@@ -197,6 +197,12 @@
     - en: Updates
       fr: Mises à jour
       page: docs/installation/updates.md
+    - en: Going back to the previous version
+      fr: Revenir à la version précédente
+      page: docs/installation/going-back.md
+    - en: Removing everything
+      fr: Tout retirer
+      page: docs/installation/uninstall.md
     - en: Build your own firmware
       fr: Compiler son propre firmware
       page: docs/installation/build.md

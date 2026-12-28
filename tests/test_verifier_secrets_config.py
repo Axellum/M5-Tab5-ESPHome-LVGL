@@ -1,5 +1,3 @@
-import pytest
-
 from tools.verifier_secrets_config import check_file
 
 def test_detects_ha_token(tmp_path):

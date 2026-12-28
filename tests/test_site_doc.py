@@ -192,6 +192,23 @@ def test_aucune_page_ne_renvoie_a_l_ancien_guide(plan):
                     f"{page.source} → {cible}"
 
 
+# Home Assistant 2026.8 a renommé « Developer tools » en « Tools » (« Outils de développement » → « Outils »)
+# et le guide demande la 2026.9 au moins : l'ancien nom n'est plus à l'écran. Sont relus les textes
+# qu'un utilisateur suit mot à mot, dont le LISEZMOI de l'archive et les notes de version.
+A_SUIVRE_MOT_A_MOT = (
+    "docs/installation/*.md", "docs/troubleshooting.md", "docs/debugging.md", "web/install/index.html",
+    "tools/gestes_maj.py", "tools/publication/archive_ha.py",
+)
+
+
+def test_le_menu_outils_porte_son_nom_actuel():
+    ancien = re.compile(r"developer tools|outils de développement", re.I)
+    fichiers = [f for motif in A_SUIVRE_MOT_A_MOT for f in sorted(REPO.glob(motif))]
+    fautes = [f"{f.relative_to(REPO)}:{n}" for f in fichiers
+              for n, ligne in enumerate(f.read_text(encoding="utf-8").splitlines(), 1) if ancien.search(ligne)]
+    assert not fautes, f"menu renommé « Outils » (Home Assistant 2026.8) : {fautes}"
+
+
 def test_description_sans_markdown():
     texte = "# Titre\n\n> **Envie ?** [`docs/demo_mode.md`](demo_mode.md) montre *tout* sur `tab5_*.cpp`.\n"
     assert construire.description(texte) == "Envie ? docs/demo_mode.md montre tout sur tab5_*.cpp."
