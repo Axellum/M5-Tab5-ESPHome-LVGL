@@ -137,6 +137,34 @@ def test_bascules_et_coloration_par_les_memes_fonctions():
     assert "- id: tab5_clim_recolor" not in _lire("Tab5", "paquets", "tab5-scripts.yaml")
 
 
+def test_bouton_actif_visible_autrement_que_par_son_icone():
+    """27/12/2026 : seule la teinte de l'icône disait le mode ; actif ou non, « Chaud » avait
+    moins de 1,7 de contraste dans tous les thèmes, et une photo ne montrait plus rien."""
+    cpp = _lire("Tab5", "ecran", "tab5_clim.cpp")
+    recolor = _corps_fonction(cpp, "clim_recolorer")
+    icones = re.findall(r"lv_obj_t\* (icone_\w+) = nullptr;", contrat())
+    icones = [i for i in icones if f"u.{i}" in recolor]
+    assert len(icones) == 10
+    for icone in icones:
+        assert f"bouton_peindre(u.{icone}," in recolor, icone
+        assert f"ui_text_color(u.{icone}," not in recolor, icone
+    corps = _corps_fonction(cpp, "bouton_peindre")
+    # Contour rentré dans le bouton : ni le texte ni l'icône ne bougent (une bordure plus
+    # large les décalerait), et le style du thème revient quand le bouton s'éteint.
+    assert "UIColor.ACCENT" in corps and "LV_STYLE_OUTLINE_PAD, -kContourActif" in corps
+    assert "lv_obj_remove_local_style_prop" in corps
+    # Le mot est pris par son rang (second enfant) : l'icône d'abord, le mot juste après.
+    boutons = 0
+    for nom in ("climate_popup.yaml", "climate_hvac_mode_btn.yaml", "climate_preset_toggle_btn.yaml"):
+        yaml = _lire("Tab5", "ui_components", nom)
+        for m in re.finditer(r"widgets:\s*\n\s*- label: \{ id: \W?popup_icon_clim_\S+, .*\n\s*- label: \{(.*)", yaml):
+            assert "text:" in m.group(1), nom
+            boutons += 1
+        assert len(re.findall(r"- label: \{ id: \W?popup_icon_clim_", yaml)) == \
+            len(re.findall(r"widgets:\s*\n\s*- label: \{ id: \W?popup_icon_clim_", yaml)), nom
+    assert boutons == 6  # quatre boutons dans le popup, deux gabarits
+
+
 def _sans_commentaires(*chemin):
     return "\n".join(l for l in _lire(*chemin).splitlines() if not l.lstrip().startswith("#"))
 
