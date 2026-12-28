@@ -29,8 +29,7 @@ With the « Tab5 » integration of [step 1](home-assistant-files.md#with-hacs) (
 
 <div class="etapes" markdown>
 
-1. **Find the blueprint.** *Settings → Automations & scenes → Blueprints*, « Tab5 — emplacements de l'écran · screen slots ». Not in the list? *Import blueprint*, with
-    `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/blob/main/HomeAssistant_Config/blueprints/automation/tab5/tab5_emplacements.yaml`
+1. **Find the blueprint.** *Settings → Automations & scenes → Blueprints*, « Tab5 — emplacements de l'écran · screen slots ». Not in the list? It comes with the files of [step 1](home-assistant-files.md): that step is not finished. Without those files, the tablet would show almost nothing.
 
 2. **Create the automation.** *Create automation*.
 
@@ -48,7 +47,7 @@ With the « Tab5 » integration of [step 1](home-assistant-files.md#with-hacs) (
 
 </div>
 
-![The screen slots automation in the Home Assistant editor: the blueprint, its description and its sections, Room 1 open, Rooms 2 to 5 and Customise tiles folded](../images/installation/ha_blueprint_en.png)
+![The screen slots automation in the Home Assistant editor: the blueprint, its description and its sections, Rooms and Room 1 open](../images/installation/ha_blueprint_en.png)
 
 <div class="reussi" markdown>
 
@@ -122,8 +121,7 @@ Avec l'intégration « Tab5 » de l'[étape 1](home-assistant-files.md#avec-hacs
 
 <div class="etapes" markdown>
 
-1. **Trouvez le blueprint.** *Paramètres → Automatisations et scènes → Blueprints*, « Tab5 — emplacements de l'écran · screen slots ». Absent de la liste ? *Importer un blueprint*, avec
-    `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/blob/main/HomeAssistant_Config/blueprints/automation/tab5/tab5_emplacements.yaml`
+1. **Trouvez le blueprint.** *Paramètres → Automatisations et scènes → Blueprints*, « Tab5 — emplacements de l'écran · screen slots ». Absent de la liste ? Il vient avec les fichiers de l'[étape 1](home-assistant-files.md#version-française) : elle n'est pas finie. Sans ces fichiers, la tablette ne montrerait presque rien.
 
 2. **Créez l'automatisation.** *Créer une automatisation*.
 
@@ -141,7 +139,7 @@ Avec l'intégration « Tab5 » de l'[étape 1](home-assistant-files.md#avec-hacs
 
 </div>
 
-![L'automatisation des emplacements dans l'éditeur de Home Assistant : le blueprint, sa description et ses sections, Pièce 1 ouverte, Pièces 2 à 5 et Personnaliser des tuiles repliées](../images/installation/ha_blueprint_fr.png)
+![L'automatisation des emplacements dans l'éditeur de Home Assistant : le blueprint, sa description et ses sections, Pièces et Pièce 1 ouvertes](../images/installation/ha_blueprint_fr.png)
 
 <div class="reussi" markdown>
 

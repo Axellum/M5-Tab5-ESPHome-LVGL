@@ -1,0 +1,79 @@
+# ============================================================================
+# [AI-CONTEXT]
+# @file tools/comportement/tablette.yaml
+# @role Ce que l'essai du comportement ajoute à la tablette virtuelle (tab5-rendu-host.yaml) :
+#       une sonde qui écrit au journal ce que montre l'écran, et ce que le matériel absent
+#       ferait (haut-parleur réglé par HA, courant de la batterie). Ne se flashe nulle part.
+# @ai_instruction Le rétroéclairage et le toucher ne sont PAS ici : essai_comportement.py
+#       --preparer les prend dans Tab5/paquets/tab5-hardware.yaml, pour essayer le vrai
+#       enchaînement de la veille et du réveil, pas une copie.
+# ============================================================================
+esphome:
+  includes:
+    - tools/comportement/sonde.h
+
+# millis() compte ici depuis l'allumage de la MACHINE : au bout de 30 min, une tablette neuve
+# refuserait déjà sa première clé. Fenêtre d'appairage allongée, pour l'essai seulement.
+provisioning:
+  timeout: 40d
+
+output:
+  - id: !extend backlight_pwm
+    write_action:
+      - lambda: 'essai_retro() = state;'
+
+# Une ligne à chaque changement.
+interval:
+  - interval: 50ms
+    then:
+      - lambda: |-
+          static std::string avant;
+          if (!ModalRegistry::ready()) id(tab5_modal_registry_init).execute();
+          const char* fenetre = ModalRegistry::visible_name();
+          char etat[160];
+          snprintf(etat, sizeof etat, "ETAT ecran=%d fige=%d retro=%.4f volume=%.2f froid=%d fenetre=%s",
+                   id(backlight).remote_values.is_on(), id(tab5_lvgl)->is_paused(), essai_retro(),
+                   id(speaker_player)->volume, !lv_obj_is_hidden(id(btn_froid_alerte)),
+                   fenetre != nullptr ? fenetre : "Home");
+          if (avant == etat) return;
+          avant = etat;
+          ESP_LOGI("essai", "%s", etat);
+
+api:
+  services:
+    # Tout ce que montre l'écran, puis FIN avec le numéro de la demande.
+    - service: essai_lire
+      variables:
+        numero: int
+      then:
+        - lambda: |-
+            const char* fenetre = ModalRegistry::visible_name();
+            const int n = essai_lire(fenetre != nullptr ? ModalRegistry::find(fenetre) : nullptr);
+            ESP_LOGI("essai", "FIN %d %d", (int) numero, n);
+    # Le doigt, avec ce que la dalle tactile lance en plus de LVGL (réveil de l'écran).
+    - service: essai_toucher
+      variables:
+        x: int
+        y: int
+        duree: int
+      then:
+        - lambda: 'rendu_doigt_poser(x, y);'
+        - script.execute: essai_doigt_pose
+        - delay: !lambda 'return duree;'
+        - lambda: 'rendu_doigt_lever();'
+        - script.execute: essai_doigt_leve
+    # Volume réglé par Home Assistant directement sur le haut-parleur.
+    - service: essai_haut_parleur
+      variables:
+        volume: float
+      then:
+        - media_player.volume_set:
+            id: speaker_player
+            volume: !lambda 'return volume;'
+    # Ce que lirait la sonde de courant (tab5-sensors-diagnostics.yaml) : positif, la
+    # tablette tire sur sa batterie.
+    - service: essai_courant
+      variables:
+        amperes: float
+      then:
+        - lambda: 'economie_courant(amperes, true, false);'
