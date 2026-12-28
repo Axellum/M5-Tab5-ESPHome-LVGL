@@ -99,9 +99,8 @@ MODES = ("sombre", "clair")
 # Propriétés couleur de LVGL qu'un style peut porter (lv_style_set_<prop>).
 PROPS_COULEUR = ("bg_color", "bg_grad_color", "border_color", "outline_color", "shadow_color",
                  "text_color", "arc_color", "line_color", "image_recolor")
-# Palettes qu'une couleur de style peut lire : l'interface, et les deux zones qu'un
-# thème clair peut garder sombres (Tab5/socle/tab5_tokens.h).
-PALETTES = ("UIColor", "UIBandeau", "UIHorloge")
+# Une couleur de style lit la palette de l'interface (UIColor) ou celle d'une des deux zones
+# qu'un thème clair peut garder sombres (Tab5/socle/tab5_tokens.h).
 ZONES = {"bandeau": "UIBandeau", "horloge": "UIHorloge"}
 RE_LAMBDA = re.compile(r"^return lv_color_hex\((UIColor|UIBandeau|UIHorloge)\.([A-Z0-9_]+)\);$")
 RE_NOM = re.compile(r"^[^\"\\\n]{1,24}$")

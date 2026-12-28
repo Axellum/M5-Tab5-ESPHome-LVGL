@@ -5,16 +5,18 @@ de la démo, exporter_demo.py) pour le Home Assistant simulé de la page (web/de
 publiée sur le site par tools/publication/pages.py ; la CI : .github/workflows/demo-web.yml).
 
 1. Les sources C++ sont celles qu'ESPHome génère pour la plateforme host :
-       python -m esphome -s rendu_nom tab5-web compile --only-generate tab5-rendu-host.yaml
-   (marche aussi sous Windows : seule la compilation host n'y marche pas).
+       python tools/web/preparer_build.py -s rendu_nom tab5-web tab5-rendu-host.yaml
+   (marche aussi sous Windows : seule la compilation host n'y marche pas). Il écrit aussi
+   demo_web.json : les options de compilation et les dossiers des bibliothèques. Avant
+   ESPHome 2026.12 (un ancien tag) : `compile --only-generate`, et le platformio.ini généré.
 2. Ce script les compile avec emcc, avec LVGL, noise-c et libsodium (les bibliothèques
-   que le platformio.ini généré demande), plus Tab5/web/web_main.cpp (boucle du
-   navigateur, image, toucher), puis lie tab5.js + tab5.wasm et copie la page.
+   que ce build demande), plus Tab5/web/web_main.cpp (boucle du navigateur, image,
+   toucher), puis lie tab5.js + tab5.wasm et copie la page.
 
 Usage :
-    python tools/web/construire.py --build H:/.esphome_data/build/tab5-web \\
-        --lvgl <dossier lvgl 9.5.0> --noise <dossier noise-c> --sodium <dossier libsodium> \\
+    python tools/web/construire.py --build .esphome/build/tab5-web \\
         --sortie <dossier> [--emcc <emcc>] [--jobs 4] [--debug]
+        [--lvgl <dossier>] [--noise <dossier>] [--sodium <dossier>]
 
 Les objets sont gardés dans <sortie>/obj : une source plus ancienne que son objet et
 compilée avec les mêmes options n'est pas recompilée.
@@ -45,29 +47,38 @@ EXPORTS = ["_main", "_web_image", "_web_largeur", "_web_hauteur", "_web_version"
 ENVOI_HA = "_ZN7esphome3api9APIServer25send_homeassistant_actionERKNS0_26HomeassistantActionRequestE"
 
 
-def drapeaux_platformio(build: Path) -> list[str]:
-    """build_flags du platformio.ini généré, avec les chemins rendus absolus.
+def description(build: Path) -> dict:
+    """demo_web.json (preparer_build.py, ESPHome 2026.12 et suivantes) ; vide sans lui."""
+    f = build / "demo_web.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+
+
+def drapeaux_esphome(build: Path) -> list[str]:
+    """Options C++ du build : demo_web.json, sinon build_flags du platformio.ini généré (ESPHome
+    d'avant la 2026.12), avec les chemins rendus absolus.
     LV_CONF_PATH (chemin entre guillemets, mal transmis sous Windows) est remplacé par
     LV_CONF_INCLUDE_SIMPLE + -I src, qui inclut le même lv_conf.h."""
-    ini = configparser.ConfigParser(interpolation=None, strict=False)
-    ini.read(build / "platformio.ini", encoding="utf-8")
-    env = next(s for s in ini.sections() if s.startswith("env:"))
-    drapeaux = []
-    for ligne in ini[env]["build_flags"].split("\n"):
+    lignes = description(build).get("drapeaux")
+    if lignes is None:
+        ini = configparser.ConfigParser(interpolation=None, strict=False)
+        ini.read(build / "platformio.ini", encoding="utf-8")
+        env = next(s for s in ini.sections() if s.startswith("env:"))
+        lignes = ini[env]["build_flags"].split("\n")
+    drapeaux = [f"-I{build / 'src'}"]
+    for ligne in lignes:
         d = ligne.strip()
         if not d or d.startswith("-DLV_CONF_PATH"):
             continue
-        if d == "-Isrc":
-            d = f"-I{build / 'src'}"
-        drapeaux.append(d)
+        if d != "-Isrc":
+            drapeaux.append(d)
     drapeaux.append("-DLV_CONF_INCLUDE_SIMPLE")
     return drapeaux
 
 
 def bibliotheques(build: Path) -> dict[str, Path]:
-    """Dossiers de lvgl, noise-c et libsodium posés par `pio pkg install -d <build>`
-    (<build>/.pio/libdeps/<env>/<nom>) ; absents : dictionnaire vide."""
-    trouvees: dict[str, Path] = {}
+    """Dossiers de lvgl, noise-c et libsodium : demo_web.json, sinon ceux que pose
+    `pio pkg install -d <build>` (<build>/.pio/libdeps/<env>/<nom>) ; absents : vide."""
+    trouvees = {cle: Path(d) for cle, d in description(build).get("bibliotheques", {}).items()}
     for env in sorted((build / ".pio" / "libdeps").glob("*")):
         for cle, nom in (("lvgl", "lvgl"), ("noise", "noise-c"), ("sodium", "libsodium")):
             if (env / nom).is_dir():
@@ -166,13 +177,13 @@ def main() -> int:
     for cle in ("lvgl", "noise", "sodium"):
         if getattr(args, cle) is None:
             if cle not in trouvees:
-                ap.error(f"--{cle} manquant et absent de {args.build / '.pio' / 'libdeps'}")
+                ap.error(f"--{cle} manquant et absent de {args.build} (demo_web.json, .pio/libdeps)")
             setattr(args, cle, trouvees[cle])
 
     emcc = args.emcc
     empp = str(Path(emcc).with_name(Path(emcc).name.replace("emcc", "em++"))) if "emcc" in Path(emcc).name else "em++"
     opt = ["-O1", "-g1"] if args.debug else ["-O2"]
-    base = opt + drapeaux_platformio(args.build) + ["-Wno-everything"]
+    base = opt + drapeaux_esphome(args.build) + ["-Wno-everything"]
     obj = args.sortie / "obj"
     taches = []
     for source, propres in unites(args):

@@ -6140,14 +6140,15 @@ actions:
               # inconnue de l'appareil est une erreur de HA). Clim du blueprint ou d'une
               # tuile (ADR-0027) : clim_cible, même traduction.
               - alias: "Clim : consigne (bornée ; éteinte : froid, sinon chaud, chaud/froid, auto)"
-                conditions: "{{ clim_commande == 'consigne' and clim_cible != '' }}"
+                # « nan » (consigne inconnue, « -- » à l'écran, puis − ou +) : is_number le refuse,
+                # rien ne part. Une valeur inventée (20 °C jusqu'au 27/12/2026) mettait en marche
+                # une clim éteinte.
+                conditions: "{{ clim_commande == 'consigne' and clim_cible != '' and valeur | is_number }}"
                 sequence:
                   - variables:
                       # HA refuse une consigne hors de min_temp / max_temp.
                       consigne: >-
-                        {#- « nan » (consigne inconnue, « -- » à l'écran, puis − ou +) passe float() :
-                            is_number le refuse, jamais envoyé à la clim. -#}
-                        {%- set t = valeur | float if valeur | is_number else 20 -%}
+                        {%- set t = valeur | float -%}
                         {%- set mn = state_attr(clim_cible, 'min_temp') | float(t) -%}
                         {%- set mx = state_attr(clim_cible, 'max_temp') | float(t) -%}
                         {{ [[t, mn] | max, mx] | min }}

@@ -7,10 +7,8 @@ oubliait quatre), « 18 services » dans la cartographie (19 dans
 Tab5/paquets/tab5-api-logic.yaml), « 25 décisions d'architecture » sur le site et dans le
 README (26 dans docs/decisions/). Là où un nombre reste écrit, ce test vérifie :
 
-- les packages de `tab5-ha-hmi.yaml` : la liste recopiée dans docs/architecture.md
-  (mêmes clés, mêmes fichiers, même ordre), leur nombre en toutes lettres dans ses
-  « Key design decisions » (EN et FR ; dans le README jusqu'au 05/10/2026) et en
-  chiffres dans la cartographie ;
+- les packages de `tab5-ha-hmi.yaml` : leur nombre dans la cartographie (la copie du bloc
+  et le nombre en lettres de docs/architecture.md sont retirés le 22/12/2026 : un lien) ;
 - les actions (`- service:`) de `Tab5/paquets/tab5-api-logic.yaml` : leur nombre dans la
   cartographie, et la table de Tab5/README.md, qui les liste chacune une fois ;
 - les ADR de docs/decisions/ : leur nombre dans le README et la cartographie.
@@ -23,7 +21,6 @@ pas de section pour sept packages, et le README comptait « quatre » fichiers d
 
 - un nœud et une arête `ENTRY -->|packages:|` par package de l'entrée, dans son ordre ;
 - une section « ### `fichier` » par package dans « Package roles » et « Rôles des packages » ;
-- les fichiers de plus de 500 lignes nommés par docs/architecture.md (EN et FR) ;
 - le nombre de `ui_components/*.yaml`, et de ceux que `tab5-lvgl.yaml` inclut lui-même.
 
 Ajouté le 30/09/2026 (lot D de l'audit, contrat HA ↔ tablette) : le nombre de champs
@@ -58,7 +55,6 @@ INVENTAIRE = REPO / "docs" / "INVENTAIRE_CONFIGS_TESTS.md"
 SITE = REPO / "web" / "index.html"
 LVGL = REPO / "Tab5" / "paquets" / "tab5-lvgl.yaml"
 UI = REPO / "Tab5" / "ui_components"
-GROS = 500   # « Most stay under 500 lines » (docs/architecture.md)
 
 _UNITES_EN = ("zero one two three four five six seven eight nine ten eleven twelve thirteen "
               "fourteen fifteen sixteen seventeen eighteen nineteen").split()
@@ -131,23 +127,6 @@ def test_en_lettres():
 
 # ─── Les packages de l'entrée ────────────────────────────────────────────────
 
-def test_architecture_recopie_les_packages_de_l_entree():
-    entree = _packages(_lire(ENTREE))
-    assert len(entree) > 10, "le motif ne reconnaît plus le bloc `packages:` de l'entrée"
-    assert _packages(_lire(ARCHITECTURE)) == entree, \
-        "recopier le bloc `packages:` de tab5-ha-hmi.yaml dans docs/architecture.md, § 1"
-
-
-def test_choix_de_conception_nombre_de_packages():
-    en, fr = _en_lettres(len(_packages(_lire(ENTREE))))
-    texte = _lire(ARCHITECTURE)
-    for motif, attendu in ((r"split across ([a-z-]+(?: et un)?) files by concern", en),
-                           (r"découpée en ([a-zé-]+(?: et un)?) fichiers par domaine", fr)):
-        trouve = re.search(motif, texte)
-        assert trouve, f"architecture.md : plus rien ne correspond à {motif!r}, adapter le motif"
-        assert trouve.group(1) == attendu, f"architecture.md : « {trouve.group(1)} », attendu « {attendu} »"
-
-
 # Les motifs de la cartographie visent les phrases qui décrivent l'état actuel : son
 # historique (« RÉSOLU … Architecture effective = 8 packages », juillet 2026) reste daté.
 def test_cartographie_nombre_de_packages():
@@ -172,21 +151,6 @@ def test_architecture_une_section_par_package():
     for nom in _noms_des_packages():
         titres = re.findall(rf"^### `{re.escape(nom)}`$", texte, re.M)
         assert len(titres) == 2, f"docs/architecture.md : « ### `{nom}` » {len(titres)} fois, attendu EN + FR"
-
-
-def test_choix_de_conception_fichiers_de_plus_de_500_lignes():
-    gros = set()
-    for _, fichier in _packages(_lire(ENTREE)):
-        for chemin in (REPO / fichier).parent.glob(_nom(fichier)):
-            with chemin.open(encoding="utf-8") as f:
-                if sum(1 for _ in f) > GROS:
-                    gros.add(chemin.name)
-    assert gros, "plus aucun package de plus de 500 lignes : réécrire la phrase de docs/architecture.md"
-    texte = _lire(ARCHITECTURE)
-    for motif in (r"only the largest \(([^)]*)\) go beyond", r"seuls les plus gros \(([^)]*)\) dépassent"):
-        trouve = re.search(motif, texte)
-        assert trouve, f"architecture.md : plus rien ne correspond à {motif!r}, adapter le motif"
-        assert set(re.findall(r"`([^`]+)`", trouve.group(1))) == gros
 
 
 # ─── Les composants UI ───────────────────────────────────────────────────────
@@ -331,6 +295,128 @@ def test_nombre_de_themes(chemin, motif):
     assert set(_nombres_ecrits(chemin, motif)) == {len(_themes())}
 
 
+# ─── Limites, pages et versions minimales (audit de la doc du 22/12/2026) ────
+# Constatés faux ce jour-là : « cinq pièces » et « cinq appareils » (dix et vingt depuis
+# l'ADR-0066), « quatre pages » d'Énergie (cinq), ESPHome 2026.9 et Home Assistant 2026.8
+# dans le guide d'installation. Chaque phrase qui garde un nombre est tenue par le code.
+
+GUIDE = REPO / "docs" / "installation"
+NOTICE = REPO / "docs" / "notice"
+SITE_INSTALLATION = REPO / "web" / "install" / "index.html"
+
+
+def _constante(nom):
+    """Valeur de `nom = N` dans le C++ de Tab5/ ; une seule définition numérique."""
+    valeurs = {int(n) for p in _sources("*.h", "*.cpp")
+               for n in re.findall(rf"\b{nom} = (\d+)\b", p.read_text(encoding="utf-8"))}
+    assert len(valeurs) == 1, f"{nom} : {sorted(valeurs)}, une seule valeur attendue"
+    return valeurs.pop()
+
+
+def _nb_pages_reveil():
+    corps = re.search(r"enum ReveilPage[^{]*\{(.*?)\bREVEIL_NB_PAGES\b",
+                      _lire(REPO / "Tab5" / "ecran" / "alarm_render.h"), re.S)
+    assert corps, "alarm_render.h : enum ReveilPage introuvable, adapter le motif"
+    return len(re.findall(r"^\s*REVEIL_PAGE_\w+", corps.group(1), re.M))
+
+
+@pytest.mark.parametrize("chemin, motif, constante", [
+    (README, r"up to ([\w-]+) rooms of \d+ devices", "kPiecesMax"),
+    (README, r"up to \d+ rooms of ([\w-]+) devices", "kTuilesMax"),
+    (README, r"jusqu'à ([\w-]+) pièces de \d+ appareils", "kPiecesMax"),
+    (README, r"jusqu'à \d+ pièces de ([\w-]+) appareils", "kTuilesMax"),
+    (REPO / "docs" / "screens.md", r"is also a room, up to ([\w-]+) in all", "kPiecesMax"),
+    (REPO / "docs" / "screens.md", r"of up to ([\w-]+) devices each", "kTuilesMax"),
+    (REPO / "docs" / "screens.md", r"est aussi une pièce, ([\w-]+) au plus en tout", "kPiecesMax"),
+    (REPO / "docs" / "screens.md", r"de ([\w-]+) appareils au plus chacune", "kTuilesMax"),
+    (GUIDE / "adapt-to-your-home.md", r"\*\*Up to (\d+) rooms", "kPiecesMax"),
+    (GUIDE / "adapt-to-your-home.md", r"\*\*Jusqu'à (\d+) pièces", "kPiecesMax"),
+    (GUIDE / "devices.md", r"a name and up to ([\w-]+) devices", "kTuilesMax"),
+    (GUIDE / "devices.md", r"un nom et jusqu'à ([\w-]+) appareils", "kTuilesMax"),
+    (NOTICE / "tiles.md", r"up to (\d+) rooms", "kPiecesMax"),
+    (NOTICE / "tiles.md", r"up to (\d+) devices per room", "kTuilesMax"),
+    (NOTICE / "tiles.md", r"jusqu'à (\d+) pièces", "kPiecesMax"),
+    (NOTICE / "tiles.md", r"jusqu'à (\d+) appareils par pièce", "kTuilesMax"),
+    (SITE_INSTALLATION, r"up to ([\w-]+) devices in", "kTuilesMax"),
+    (SITE_INSTALLATION, r"jusqu'à ([\w-]+) appareils dans", "kTuilesMax"),
+    (README, r"\(optional\): up to ([\w-]+) pages", "kEnergiePages"),
+    (README, r"\(facultatif\) : jusqu'à ([\w-]+) pages", "kEnergiePages"),
+    (NOTICE / "energy.md", r"The window has up to ([\w-]+) pages", "kEnergiePages"),
+    (NOTICE / "energy.md", r"La fenêtre a jusqu'à ([\w-]+) pages", "kEnergiePages"),
+    (REPO / "docs" / "screens.md", r"The window has up to ([\w-]+) pages", "kEnergiePages"),
+    (REPO / "docs" / "screens.md", r"La fenêtre a jusqu'à ([\w-]+) pages", "kEnergiePages"),
+    (REPO / "docs" / "screens.md", r"The window has ([\w-]+) pages \(Time", "REVEIL_NB_PAGES"),
+    (REPO / "docs" / "screens.md", r"La fenêtre a ([\w-]+) pages \(Heure", "REVEIL_NB_PAGES"),
+    (NOTICE / "alarm.md", r"The window has \*\*([\w-]+) pages", "REVEIL_NB_PAGES"),
+    (NOTICE / "alarm.md", r"La fenêtre a \*\*([\w-]+) pages", "REVEIL_NB_PAGES"),
+])
+def test_limites_et_pages(chemin, motif, constante):
+    attendu = _nb_pages_reveil() if constante == "REVEIL_NB_PAGES" else _constante(constante)
+    assert attendu >= 4, f"{constante} = {attendu} : le motif lit autre chose ?"
+    assert set(_nombres_ecrits(chemin, motif)) == {attendu}
+
+
+def _versions_minimales():
+    """(ESPHome, Home Assistant) écrits dans l'entrée du firmware."""
+    entree = _lire(ENTREE)
+    esphome = re.search(r"^  min_version: ([\d.]+)$", entree, re.M)
+    ha = re.search(r"^  #   Prérequis côté Home Assistant : ≥ ([\d.]+?)\.?$", entree, re.M)
+    assert esphome and ha, "tab5-ha-hmi.yaml : min_version ou prérequis Home Assistant introuvable"
+    return esphome.group(1), ha.group(1)
+
+
+@pytest.mark.parametrize("chemin, motif", [
+    (REPO / "AGENTS.md", r"firmware \(ESPHome ([\d.]+) \+ LVGL"),
+    (REPO / "tools" / "AGENTS.md", r"ESPHome \*\*([\d.]+)\*\* at least, as for the Tab5"),
+    (README, r"from `main`, ESPHome \*\*([\d.]+) or later"),
+    (README, r"depuis `main`, ESPHome \*\*([\d.]+) ou plus récent"),
+    (REPO / "docs" / "hardware.md", r"build with ESPHome ([\d.]+) or newer"),
+    (REPO / "docs" / "hardware.md", r"compilez avec ESPHome ([\d.]+) ou plus récent"),
+    (README, r"waveshare-7b` and ESPHome ([\d.]+) or newer"),
+    (README, r"waveshare-7b` et ESPHome ([\d.]+) au moins"),
+    (REPO / "docs" / "waveshare-7b.md", r"\*\*ESPHome ([\d.]+) or newer\*\* to build"),
+    (REPO / "docs" / "waveshare-7b.md", r"\*\*ESPHome ([\d.]+) ou plus récent\*\* pour c"),
+    (GUIDE / "build.md", r"\*\*ESPHome ([\d.]+) or newer\*\* to build"),
+    (GUIDE / "build.md", r"\*\*ESPHome ([\d.]+) ou plus récent\*\* pour c"),
+    (GUIDE / "build.md", r"then to ([\d.]+), which brings LVGL"),
+    (GUIDE / "build.md", r"puis à ([\d.]+), qui apporte LVGL"),
+])
+def test_version_minimale_esphome(chemin, motif):
+    trouves = re.findall(motif, _lire(chemin))
+    assert trouves, f"{chemin.name} : plus rien ne correspond à {motif!r}, adapter le motif"
+    assert set(trouves) == {_versions_minimales()[0]}
+
+
+def _minimums_ha(texte):
+    """Versions (année.mois) des « Home Assistant X or newer / ou plus récent » de `texte`."""
+    return [m.group(1) for m in re.finditer(
+                r"Home Assistant (?:\*\*)?(\d{4}\.\d+)(?:\.\d+)?(?:\*\*)? (?:or (?:newer|later)|ou plus récent)", texte)
+            if not (m.group(1) == "2026.11" and "Marketplace" in texte[m.end():m.end() + 80].split("\n")[0])]
+
+
+def test_minimums_ha_n_ecarte_que_la_version_du_marketplace():
+    """Falsifiabilité : une version fausse se voit, même sur la ligne du Marketplace."""
+    marketplace = "Home Assistant 2026.11 or later: the Marketplace"
+    assert _minimums_ha(marketplace) == []
+    assert _minimums_ha(marketplace + ". Home Assistant 2026.8 or newer") == ["2026.8"]
+    assert _minimums_ha("Home Assistant 2026.8 or newer (Marketplace)") == ["2026.8"]
+    assert _minimums_ha("Home Assistant 2026.11 ou plus récent\nMarketplace") == ["2026.11"]
+
+
+@pytest.mark.parametrize("chemin, nb", [
+    (README, 2), (GUIDE / "README.md", 2), (GUIDE / "build.md", 2), (GUIDE / "updates.md", 2),
+    (REPO / "docs" / "faq.md", 2), (SITE_INSTALLATION, 2),
+], ids=["readme", "guide", "compiler", "mises-a-jour", "faq", "site"])
+def test_version_minimale_home_assistant(chemin, nb):
+    """« Home Assistant 2026.9 or newer » : la même version partout, EN et FR (la `.0` est facultative).
+
+    2026.11, la version qui apporte le Marketplace, n'est pas un minimum : cette mention-là est
+    écartée, et seulement quand « Marketplace » la suit ; tout le reste de la ligne est contrôlé."""
+    trouves = _minimums_ha(_lire(chemin))
+    assert len(trouves) >= nb, f"{chemin.name} : {len(trouves)} mention(s) du minimum, {nb} attendues (EN et FR)"
+    assert set(trouves) == {_versions_minimales()[1].rsplit(".", 1)[0]}
+
+
 # ─── Le contrat HA ↔ tablette (audit du 30/09/2026, lot D) ───────────────────
 # Constatés faux ce jour-là : « 11 champs » de vigilance (le parseur en lit jusqu'à 13),
 # « 10 dashboard push services » et « 6 other services » dans AGENTS.md (la démo en
@@ -473,9 +559,11 @@ def test_table_des_evenements_du_readme_tab5():
 # ─── Les règles de code et la boîte à outils (audit du 07/10/2026, lot L4) ───────
 # AGENTS.md annonçait « 8 mandatory code rules » pour 9 règles numérotées (la 9ᵉ,
 # glyphes MDI, ajoutée le 25/09/2026), et la cartographie « 8 règles de code ». Les
-# règles sont numérotées deux fois : AGENTS.md (résumé) et Tab5/README.md (détail).
-AGENTS_REGLES = "## Code rules (full detail in `Tab5/README.md`)"
-README_REGLES = "## Règles de code à respecter"
+# règles sont numérotées deux fois : AGENTS.md (résumé) et Tab5/AGENTS.md (détail ; une
+# troisième copie, dans Tab5/README.md, est devenue un lien le 22/12/2026).
+AGENTS_REGLES = "## Code rules (full detail in `Tab5/AGENTS.md`)"
+DETAIL_REGLES = "## Code rules, in full"
+AGENTS_TAB5 = REPO / "Tab5" / "AGENTS.md"
 
 
 def _numeros(texte, titre):
@@ -486,17 +574,17 @@ def _numeros(texte, titre):
     return [int(n) for n in re.findall(r"^(\d+)\. ", bloc, re.M)]
 
 
-def _ecarts_regles(agents, readme, carto):
+def _ecarts_regles(agents, detail, carto):
     """Ce qui ne va pas entre les règles numérotées et leur nombre annoncé ; [] si tout va."""
     ecarts = []
-    regles = _numeros(readme, README_REGLES)
+    regles = _numeros(detail, DETAIL_REGLES)
     n = len(regles)
     if regles != list(range(1, n + 1)):
-        ecarts.append(f"Tab5/README.md : règles numérotées {regles}")
+        ecarts.append(f"Tab5/AGENTS.md : règles numérotées {regles}")
     if _numeros(agents, AGENTS_REGLES) != regles:
-        ecarts.append(f"AGENTS.md : règles {_numeros(agents, AGENTS_REGLES)}, Tab5/README.md : {regles}")
+        ecarts.append(f"AGENTS.md : règles {_numeros(agents, AGENTS_REGLES)}, Tab5/AGENTS.md : {regles}")
     for nom, texte, motif in (("AGENTS.md", agents, r"\*\*(\d+) mandatory code rules\*\*"),
-                              ("CARTOGRAPHIE_TAB5.md", carto, r"\+ (\d+) règles de code")):
+                              ("CARTOGRAPHIE_TAB5.md", carto, r"les (\d+) règles de code sont dans")):
         annonces = [int(x) for x in re.findall(motif, texte)]
         if not annonces:
             ecarts.append(f"{nom} : plus rien ne correspond à {motif!r}, adapter le motif")
@@ -505,20 +593,20 @@ def _ecarts_regles(agents, readme, carto):
 
 
 def test_nombre_de_regles_de_code():
-    assert len(_numeros(_lire(README_TAB5), README_REGLES)) >= 9
-    assert _ecarts_regles(_lire(AGENTS), _lire(README_TAB5), _lire(CARTOGRAPHIE)) == []
+    assert len(_numeros(_lire(AGENTS_TAB5), DETAIL_REGLES)) >= 9
+    assert _ecarts_regles(_lire(AGENTS), _lire(AGENTS_TAB5), _lire(CARTOGRAPHIE)) == []
 
 
 def test_nombre_de_regles_faux_detecte():
     """Falsifiabilité : un nombre faux, une règle en plus ou un motif disparu se voient."""
-    agents, readme, carto = _lire(AGENTS), _lire(README_TAB5), _lire(CARTOGRAPHIE)
-    n = len(_numeros(readme, README_REGLES))
-    assert _ecarts_regles(agents.replace(f"**{n} mandatory", f"**{n - 1} mandatory"), readme, carto)
-    assert _ecarts_regles(agents, readme, carto.replace(f"+ {n} règles de code", f"+ {n + 1} règles de code"))
-    debut = readme.index(README_REGLES)
-    plus = readme[:debut] + readme[debut:].replace(f"\n{n}. ", f"\n{n}. x\n{n + 1}. ", 1)
+    agents, detail, carto = _lire(AGENTS), _lire(AGENTS_TAB5), _lire(CARTOGRAPHIE)
+    n = len(_numeros(detail, DETAIL_REGLES))
+    assert _ecarts_regles(agents.replace(f"**{n} mandatory", f"**{n - 1} mandatory"), detail, carto)
+    assert _ecarts_regles(agents, detail, carto.replace(f"les {n} règles de code", f"les {n + 1} règles de code"))
+    debut = detail.index(DETAIL_REGLES)
+    plus = detail[:debut] + detail[debut:].replace(f"\n{n}. ", f"\n{n}. x\n{n + 1}. ", 1)
     assert _ecarts_regles(agents, plus, carto)
-    assert _ecarts_regles(agents.replace("mandatory code rules", "code rules"), readme, carto)
+    assert _ecarts_regles(agents.replace("mandatory code rules", "code rules"), detail, carto)
 
 
 def _boite_a_outils():

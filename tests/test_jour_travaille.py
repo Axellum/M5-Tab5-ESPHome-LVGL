@@ -84,6 +84,8 @@ def test_reveil_lit_les_evenements_par_les_macros():
     etats, env = _maison()[:2]
     script = _paquet("tab5_reveil.yaml")["script"]["tab5_rdv_prochains"]
     modele = _action(script["sequence"], "esphome.{{ tablette }}_tab5_maj_rdv_prochains")["data"]["payload"]
+    par_agenda = next(e["variables"]["rdv_par_agenda"] for e in script["sequence"]
+                      if "rdv_par_agenda" in (e.get("variables") or {}))
     rdv = "calendar.famille"
     ev = {rdv: {"events": [
         {"start": "2026-10-03T09:15:00+03:00", "end": "2026-10-03T10:00:00+03:00", "summary": "Dentiste | contrôle"},
@@ -91,6 +93,7 @@ def test_reveil_lit_les_evenements_par_les_macros():
         {"start": "2026-10-03", "end": "2026-10-04", "summary": "Anniversaire"},
         {"start": "2026-10-03T08:00:00+03:00", "end": "2026-10-03T17:00:00+03:00", "summary": "Travail"},
     ]}}
-    sortie = _rendre(env, modele, {"ev": ev, "ag_rdv": rdv, "ag_travail": "", "mots_travail": ["travail"]})
+    lus = _rendre(env, par_agenda, {"ev_rdv": ev, "choisis": [rdv], "mots_travail": ["travail"]})
+    sortie = _rendre(env, modele, {"rdv_par_agenda": lus})
     epoch = lambda h, m: int(dt.datetime(2026, 10, 3, h, m, tzinfo=ISTANBUL).timestamp())  # noqa: E731
     assert sortie == f"{epoch(7, 0):011d}|Piscine~{epoch(9, 15):011d}|Dentiste / contrôle"

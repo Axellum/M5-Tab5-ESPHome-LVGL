@@ -28,7 +28,7 @@ It is a personal project: the author is more the architect than the writer, and 
 
 ### What do I need before I start?
 
-A Tab5 (or a Waveshare 7B) and the name of its display chip, a computer with Chrome or Edge and a USB-C cable that carries data, and Home Assistant 2026.8 or newer with a way to copy files into its `config/` folder. You also need a 2.4 GHz Wi-Fi network and a USB-C power source. A weather integration, your calendars and a voice assistant are optional ([what you need](installation/README.md#what-you-need)).
+A Tab5 (or a Waveshare 7B) and the name of its display chip, a computer with Chrome or Edge and a USB-C cable that carries data, and Home Assistant 2026.9 or newer with a [way into its `config` folder](installation/README.md#where-is-the-config-folder). An older Home Assistant is updated first, before the tablet ([why](installation/updates.md#home-assistant-first)). You also need a 2.4 GHz Wi-Fi network and a USB-C power source. A weather integration, your calendars and a voice assistant are optional ([what you need](installation/README.md#what-you-need)).
 
 ### How do I install it? Do I have to compile?
 
@@ -48,7 +48,11 @@ A tablet that Home Assistant has not met yet accepts its first contact only duri
 
 ### How do I update?
 
-In this order: the Home Assistant files first, then the firmware. The firmware comes from Home Assistant: the tablet's « Firmware » entity reads the published manifest every 6 hours, and *Install* downloads the image, which the tablet checks against the project key. The Home Assistant files update in one click with the HACS integration, otherwise by hand ([updates](installation/updates.md)).
+In this order: the Home Assistant files first, then the firmware. The firmware comes from Home Assistant: the tablet's « Firmware » entity reads the published manifest every 6 hours, and *Update* downloads the image, which the tablet checks against the project key. The Home Assistant files update in one click with the HACS integration, otherwise by hand ([updates](installation/updates.md)).
+
+### How do I remove everything?
+
+First in Home Assistant, where the files stay until you delete them, then on the tablet, to erase your Wi-Fi password before giving it away: [removing everything](installation/uninstall.md).
 
 ## Home Assistant and your home
 
@@ -72,11 +76,11 @@ You pick the source in Home Assistant. For the rain in the next hour: Météo-Fr
 
 ### Which languages does the screen speak?
 
-French, English, German, Dutch, Spanish, Italian and Turkish, picked with the « Language » select in Home Assistant: the tablet restarts and keeps the choice. Every language was written by an AI, and the author checked the French only. The quiz questions of one game stay in French ([choosing the language](translations.md#choosing-the-language)).
+French, English, German, Dutch, Spanish, Italian and Turkish. A new tablet starts in French; you pick another language [on the tablet itself](installation/flash.md#the-screen-is-in-french) or from Home Assistant: it restarts and keeps the choice. Every language was written by an AI, and the author checked the French only. The quiz questions of one game stay in French ([choosing the language](translations.md#choosing-the-language)).
 
 ### Can I change the colours?
 
-Yes: there are 21 themes, light or dark, picked from the tablet's device page in Home Assistant, from the dashboard or from the tablet's own Settings window. The screen repaints at once, without a restart. « Auto » turns light by day and dark at night, following the sun at your Home Assistant's location ([theme, light or dark](installation/settings.md#theme-light-or-dark)).
+Yes: there are several [themes](installation/settings.md#theme-light-or-dark), light or dark, picked from the tablet's device page in Home Assistant, from the dashboard or from the tablet's own Settings window. The screen repaints at once, without a restart. « Auto » turns light by day and dark at night, following the sun at your Home Assistant's location ([theme, light or dark](installation/settings.md#theme-light-or-dark)).
 
 ### How does the voice assistant work?
 
@@ -94,7 +98,7 @@ The Tab5 is powered through USB-C. M5Stack gives no input rating: a 5 V / 2 A ch
 
 ### What is different on the Waveshare 7B?
 
-It is a cheaper and bigger 7-inch screen (1024×600) built around the same ESP32-P4 and ESP32-C6, with less on board: no motion sensor, so the eight games are left out by default, no clock chip, so the time comes from the network at each start, and no battery gauge. The home screen is the Tab5's layout brought to 1024×600. Its firmware installs from the same install page since 3.9.0 ([what changes on screen](waveshare-7b.md#what-changes-on-screen)).
+It is a cheaper and bigger 7-inch screen (1024×600) built around the same ESP32-P4 and ESP32-C6, with less on board: no motion sensor, so the eight games are left out by default, no clock chip, so the time comes from the network at each start, and no battery gauge. The home screen is the Tab5's layout brought to 1024×600. Its firmware is published with each release since 3.9.0 and installs from a computer ([step by step](installation/flash.md#on-a-waveshare-7b); [what changes on screen](waveshare-7b.md#what-changes-on-screen)).
 
 ---
 
@@ -126,7 +130,7 @@ C'est un projet personnel : l'auteur est plus l'architecte que le rédacteur, et
 
 ### Que me faut-il avant de commencer ?
 
-Un Tab5 (ou une Waveshare 7B) et le nom de sa puce d'écran, un ordinateur avec Chrome ou Edge et un câble USB-C qui transporte des données, et Home Assistant 2026.8 ou plus récent avec un moyen de copier des fichiers dans son dossier `config/`. Il faut aussi un réseau Wi-Fi en 2,4 GHz et une source d'alimentation USB-C. Une intégration météo, vos agendas et un assistant vocal sont facultatifs ([ce qu'il faut](installation/README.md#ce-quil-faut)).
+Un Tab5 (ou une Waveshare 7B) et le nom de sa puce d'écran, un ordinateur avec Chrome ou Edge et un câble USB-C qui transporte des données, et Home Assistant 2026.9 ou plus récent avec un [accès à son dossier `config`](installation/README.md#où-trouver-le-dossier-config). Un Home Assistant plus ancien se met à jour d'abord, avant la tablette ([pourquoi](installation/updates.md#home-assistant-dabord)). Il faut aussi un réseau Wi-Fi en 2,4 GHz et une source d'alimentation USB-C. Une intégration météo, vos agendas et un assistant vocal sont facultatifs ([ce qu'il faut](installation/README.md#ce-quil-faut)).
 
 ### Comment l'installer ? Faut-il compiler ?
 
@@ -146,7 +150,11 @@ Une tablette que Home Assistant n'a pas encore rencontrée n'accepte son premier
 
 ### Comment la mettre à jour ?
 
-Dans cet ordre : les fichiers Home Assistant d'abord, puis le firmware. Le firmware vient de Home Assistant : l'entité « Firmware » de la tablette lit le manifeste publié toutes les 6 heures, et *Install* télécharge l'image, que la tablette vérifie avec la clé du projet. Les fichiers Home Assistant se mettent à jour en un clic avec l'intégration HACS, sinon à la main ([mises à jour](installation/updates.md#version-française)).
+Dans cet ordre : les fichiers Home Assistant d'abord, puis le firmware. Le firmware vient de Home Assistant : l'entité « Firmware » de la tablette lit le manifeste publié toutes les 6 heures, et *Mettre à jour* télécharge l'image, que la tablette vérifie avec la clé du projet. Les fichiers Home Assistant se mettent à jour en un clic avec l'intégration HACS, sinon à la main ([mises à jour](installation/updates.md#version-française)).
+
+### Comment tout retirer ?
+
+D'abord dans Home Assistant, où les fichiers restent tant que vous ne les supprimez pas, puis sur la tablette, pour effacer le mot de passe de votre Wi-Fi avant de la donner : [tout retirer](installation/uninstall.md#version-française).
 
 ## Home Assistant et votre maison
 
@@ -170,11 +178,11 @@ Vous choisissez la source dans Home Assistant. Pour la pluie dans l'heure : Mét
 
 ### Dans quelles langues parle l'écran ?
 
-Français, anglais, allemand, néerlandais, espagnol, italien et turc, choisis avec la liste « Language » dans Home Assistant : la tablette redémarre et garde le choix. Chaque langue a été écrite par une IA, et l'auteur n'a relu que le français. Les questions du quiz d'un jeu restent en français ([choisir la langue](translations.md#choisir-la-langue)).
+Français, anglais, allemand, néerlandais, espagnol, italien et turc. Une tablette neuve démarre en français ; une autre langue se choisit [sur la tablette même](installation/flash.md#lécran-est-en-français) ou depuis Home Assistant : elle redémarre et garde le choix. Chaque langue a été écrite par une IA, et l'auteur n'a relu que le français. Les questions du quiz d'un jeu restent en français ([choisir la langue](translations.md#choisir-la-langue)).
 
 ### Puis-je changer les couleurs ?
 
-Oui : il y a 21 thèmes, clairs ou sombres, choisis depuis la page de l'appareil de la tablette dans Home Assistant, depuis le tableau de bord ou depuis la fenêtre Réglages de la tablette. L'écran se repeint tout de suite, sans redémarrage. « Auto » passe en clair le jour et en sombre la nuit, selon le soleil à l'emplacement de votre Home Assistant ([thème, clair ou sombre](installation/settings.md#thème-clair-ou-sombre)).
+Oui : il y a plusieurs [thèmes](installation/settings.md#thème-clair-ou-sombre), clairs ou sombres, choisis depuis la page de l'appareil de la tablette dans Home Assistant, depuis le tableau de bord ou depuis la fenêtre Réglages de la tablette. L'écran se repeint tout de suite, sans redémarrage. « Auto » passe en clair le jour et en sombre la nuit, selon le soleil à l'emplacement de votre Home Assistant ([thème, clair ou sombre](installation/settings.md#thème-clair-ou-sombre)).
 
 ### Comment marche l'assistant vocal ?
 
@@ -192,4 +200,4 @@ Le Tab5 est alimenté par l'USB-C. M5Stack ne donne aucune valeur d'entrée : un
 
 ### Qu'est-ce qui change sur la Waveshare 7B ?
 
-C'est un écran de 7 pouces (1024×600) moins cher et plus grand, construit autour du même ESP32-P4 et du même ESP32-C6, avec moins de choses à bord : pas de capteur de mouvement, donc les huit jeux sont écartés par défaut, pas de puce d'horloge, donc l'heure vient du réseau à chaque démarrage, et pas de jauge de batterie. L'écran d'accueil est la disposition du Tab5 ramenée à 1024×600. Son firmware s'installe depuis la même page d'installation depuis la 3.9.0 ([ce qui change à l'écran](waveshare-7b.md#ce-qui-change-à-lécran)).
+C'est un écran de 7 pouces (1024×600) moins cher et plus grand, construit autour du même ESP32-P4 et du même ESP32-C6, avec moins de choses à bord : pas de capteur de mouvement, donc les huit jeux sont écartés par défaut, pas de puce d'horloge, donc l'heure vient du réseau à chaque démarrage, et pas de jauge de batterie. L'écran d'accueil est la disposition du Tab5 ramenée à 1024×600. Son firmware est publié à chaque release depuis la 3.9.0 et s'installe depuis un ordinateur ([pas à pas](installation/flash.md#sur-une-waveshare-7b) ; [ce qui change à l'écran](waveshare-7b.md#ce-qui-change-à-lécran)).
