@@ -216,7 +216,7 @@ Navigation between screens (2026-10-08, out of `tab5-ha-controls.yaml` and `tab5
 ---
 
 ### `tab5-ha-controls.yaml`
-Entities exposed to Home Assistant to tune the screen from a dashboard without standing in front of it: a `number` for the volume (single entry point `script.tab5_volume_apply`, shared with both on-screen sliders), the screen language, the switches and the automatic screen-off of the Settings popup, a `button` to reload the calendar, and a 5 s catch-up of volume changes made on the `media_player` side.
+Entities exposed to Home Assistant to tune the screen from a dashboard without standing in front of it: a `number` for the volume (single entry point `script.tab5_volume_apply`, shared with both on-screen sliders), the screen language, the switches and the automatic screen-off of the Settings popup, the screen turned off by a gesture of the home screen (`tab5_ecran_eteindre`), a `button` to reload the calendar, and a 5 s catch-up of volume changes made on the `media_player` side.
 
 ---
 
@@ -588,7 +588,7 @@ Navigation entre les écrans (08/10/2026, sortie de `tab5-ha-controls.yaml` et d
 ---
 
 ### `tab5-ha-controls.yaml`
-Entités exposées à Home Assistant pour régler l'écran depuis un dashboard sans être devant la dalle : un `number` pour le volume (point d'entrée unique `script.tab5_volume_apply`, partagé avec les deux sliders de l'écran), la langue de l'écran, les interrupteurs et l'extinction automatique du popup Réglages, un `button` de rechargement du calendrier, et un rattrapage toutes les 5 s des changements de volume faits côté `media_player`.
+Entités exposées à Home Assistant pour régler l'écran depuis un dashboard sans être devant la dalle : un `number` pour le volume (point d'entrée unique `script.tab5_volume_apply`, partagé avec les deux sliders de l'écran), la langue de l'écran, les interrupteurs et l'extinction automatique du popup Réglages, l'extinction par un geste de l'accueil (`tab5_ecran_eteindre`), un `button` de rechargement du calendrier, et un rattrapage toutes les 5 s des changements de volume faits côté `media_player`.
 
 ---
 

@@ -27,6 +27,11 @@ uint32_t ui_idle_ms();
 // (événements du pipeline vocal, ouverture programmée d'un popup).
 void ui_mark_activity();
 
+// Un doigt est-il posé, tel que LVGL l'a lu en dernier ? Faux seulement une fois le levé lu,
+// donc après l'`on_release` de la dalle (touchscreen, tab5-hardware.yaml), qui rallume un
+// écran éteint : tab5_ecran_eteindre (tab5-ha-controls.yaml) l'attend.
+bool ui_doigt_pose();
+
 // Retour automatique à l'accueil, un tick (interval 1 s de tab5-scripts.yaml ;
 // 08/10/2026, audit YML-7). Ferme ce qui doit l'être (sous-fenêtres, popups) et dit au
 // YAML ce qu'il lui reste à faire avec ses id() : QUITTER_ARCADE (revenir à page_main),

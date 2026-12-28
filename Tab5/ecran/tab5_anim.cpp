@@ -373,6 +373,13 @@ void ui_mark_activity() {
     lv_display_trigger_activity(nullptr);
 }
 
+bool ui_doigt_pose() {
+    for (lv_indev_t* in = lv_indev_get_next(nullptr); in != nullptr; in = lv_indev_get_next(in)) {
+        if (lv_indev_get_state(in) == LV_INDEV_STATE_PRESSED) return true;
+    }
+    return false;
+}
+
 // Un tick (1 s) du retour automatique : interval de tab5-scripts.yaml, dont l'en-tête
 // donne les délais et leurs raisons (08/10/2026, audit YML-7 : cette logique était dans
 // sa lambda). Ce qui demande un id() (page LVGL, widgets des prévisions) reste au YAML,
