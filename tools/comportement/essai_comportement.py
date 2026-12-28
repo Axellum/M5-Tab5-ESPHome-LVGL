@@ -355,6 +355,107 @@ async def alertes(t: Tablette) -> None:
         raise Echec(f"après lecture de « Fuite cuisine », les bandeaux montrent {sorted(vus)}")
 
 
+# Interfaces de l'accueil (ADR-0090) : où chacune met ce que `gestes` touche dans la classique
+# (kPlacesAlertes et kPlacesJournee, tab5_interface.cpp), et un glissement parti d'un endroit vide.
+INTERFACES = {
+    "Alerts": {"maison": ecrans.INTERFACE_BOUTON_HA, "Settings": (1197, 174), "TV remote": (1197, 283),
+               "Alarm": (122, 68), "Calendar": (222, 160), "Voice assistant": (180, 377),
+               "glisser": ((1265, 520), (15, 520))},
+    "Today": {"maison": ecrans.INTERFACE_JOURNEE_BOUTON_HA, "Settings": (66, 173), "TV remote": (66, 286),
+              "Alarm": (256, 97), "Calendar": (357, 188), "Voice assistant": (66, 534),
+              "glisser": ((1250, 511), (600, 511))},
+}
+COCHE = "\U000F012C"
+
+
+def sans_l_heure(vus: list) -> list:
+    return sorted((o for o in vus if not re.fullmatch(r"[\d: ]*\d", o.texte)), key=dataclasses.astuple)
+
+
+async def pastille(t: Tablette, nom: str) -> tuple[int, int]:
+    """Le rond de la carte d'un appareil : son fond est à 20 %, le plus proche du nom."""
+    x, y = (await t.trouver(nom)).centre
+    ronds = [o for o in t.objets if o.opacite == 51 and o.x2 - o.x1 == o.y2 - o.y1 and o.x2 - o.x1 > 80]
+    return min(ronds, key=lambda o: (o.centre[0] - x) ** 2 + (o.centre[1] - y) ** 2).centre
+
+
+async def interfaces(t: Tablette) -> None:
+    """« Alertes » et « Journée » commandent comme l'accueil classique, qui revient ensuite tel qu'il était."""
+    await maison(t)
+    await t.appeler("tab5_maj_previsions_jours_bulk", payload=build_jours_bulk_payload(SCENES[0].jours))
+
+    async def choisir(nom: str) -> None:
+        t.choisir("Tab5 Interface", nom)
+        await t.attendre(lambda: t.valeur("Tab5 Interface") == nom, 3, f"interface « {nom} » refusée")
+        await asyncio.sleep(0.5)
+
+    async def au_repos() -> list:
+        """L'écran, la carte centrale arrêtée sur le planning et la rangée sur sa première ligne."""
+        await t.appeler("rendu_panneau", panneau=0)
+        await asyncio.sleep(4.5)
+        return sans_l_heure(await t.voir())
+
+    async def essayer(nom: str) -> None:
+        places = INTERFACES[nom]
+        for fenetre, duree in (("Settings", 100), ("TV remote", 1200), ("Alarm", 1200), ("Calendar", 1200),
+                               ("Voice assistant", 1200)):
+            await t.toucher(places[fenetre], duree)
+            await t.attendre_fenetre(fenetre, f"{nom} : l'appui en {places[fenetre]} n'ouvre pas {fenetre}")
+            await t.toucher((await t.trouver(CROIX)).centre)
+            await t.attendre_fenetre("Home", f"{nom} : la croix de {fenetre} ne ferme pas")
+        # Deux alertes ensemble à l'écran ; toucher l'une ouvre la liste.
+        await t.appeler("tab5_maj_alertes_ha_bulk", payload=f"{nom}.a|Rouge|Fuite cuisine;{nom}.b|Orange|Porte ouverte")
+        await t.attendre_vue(lambda vus: {"Fuite cuisine", "Porte ouverte"} <= {o.texte for o in vus}, 3,
+                             f"{nom} : les deux alertes ne sont pas ensemble à l'écran")
+        await t.toucher((await t.trouver("Porte ouverte")).centre)
+        await t.attendre_fenetre("Alerts", f"{nom} : toucher une alerte n'ouvre pas la liste")
+        await t.toucher((await t.trouver(CROIX)).centre)
+        await t.attendre_fenetre("Home", f"{nom} : la liste des alertes ne se ferme pas")
+        # Une seule : son rond la marque lue, et elle s'en va.
+        await t.appeler("tab5_maj_alertes_ha_bulk", payload=f"{nom}.c|Orange|Fenêtre ouverte")
+        await t.attendre_vue(lambda vus: "Fuite cuisine" not in (x := [o.texte for o in vus]) and COCHE in x, 3,
+                             f"{nom} : pas de rond pour marquer l'alerte lue")
+        t.oublier()
+        await t.toucher((await t.trouver(COCHE)).centre)
+        if (lue := await t.evenement("esphome.tab5_alerte_lue")) != {"alert_id": f"{nom}.c"}:
+            raise Echec(f"{nom} : mauvaise alerte lue, {lue}")
+        await t.attendre_vue(lambda vus: "Fenêtre ouverte" not in [o.texte for o in vus], 3, f"{nom} : l'alerte lue reste")
+        # Les appareils de la pièce, puis la pièce d'à côté, sans rien commander.
+        await t.toucher(places["maison"])
+        await t.attendre_vue(lambda vus: "Plafonnier" in [o.texte for o in vus], 3, f"{nom} : les appareils ne viennent pas")
+        await asyncio.sleep(0.5)
+        for appareil, cle in (("Lampe d'ambiance", "t02"), ("Plafonnier", "t03")):
+            await tuile(t, await pastille(t, appareil), (cle, "basculer", ""), f"{nom} : {appareil}")
+        depart, arrivee = places["glisser"]
+        await t.glisser(depart, arrivee)
+        await t.attendre_vue(lambda vus: "Applique" in [o.texte for o in vus], 3, f"{nom} : glisser ne change pas de pièce")
+        await asyncio.sleep(0.5)
+        await t.glisser(arrivee, depart)
+        await t.attendre_vue(lambda vus: "Plafonnier" in [o.texte for o in vus], 3, f"{nom} : glisser ne ramène pas la pièce")
+        if t.ordres():
+            raise Echec(f"{nom} : glisser commande aussi, {t.ordres()}")
+        await asyncio.sleep(0.5)
+        await t.toucher(places["maison"])
+        # Un thème changé pendant qu'elle est montrée, puis remis.
+        avant, autre = t.valeur("Thème"), t.entites["Thème"].options[-1]
+        for theme in (autre, avant):
+            t.choisir("Thème", theme)
+            await t.attendre(lambda: t.valeur("Thème") == theme, 3, f"thème « {theme} » refusé")
+            await asyncio.sleep(0.8)
+
+    classique = await au_repos()
+    for suite in (("Alerts",), ("Today",), ("Alerts", "Today"), ("Today", "Alerts")):
+        for nom in suite:
+            await choisir(nom)
+            if len(suite) == 1:
+                await essayer(nom)
+        await choisir("Classic")
+        revenu = await au_repos()
+        if revenu != classique:
+            perdus, nouveaux = [o for o in classique if o not in revenu], [o for o in revenu if o not in classique]
+            raise Echec(f"après {' puis '.join(suite)}, l'accueil classique a changé : {perdus[:4]} devenu {nouveaux[:4]}")
+
+
 async def historique(t: Tablette) -> None:
     """La liste des alertes : la gravité se voit à la couleur, « tout lu » prévient Home Assistant."""
     await t.ouvrir("Alerts")
@@ -578,8 +679,8 @@ async def connexion(t: Tablette) -> None:
 
 
 SCENARIOS = {f.__name__: f for f in (
-    fenetres, gestes, inactivite, lampes, volets, appareils, climatisation, musique, meteo, calendrier, alertes, historique, froid,
-    volume, veille, secteur, nuit, sonnette, sonnette_rappel, sonnette_reveil, eteindre, economie, connexion)}
+    fenetres, gestes, inactivite, lampes, volets, appareils, climatisation, musique, meteo, calendrier, alertes,
+    interfaces, historique, froid, volume, veille, secteur, nuit, sonnette, sonnette_rappel, sonnette_reveil, eteindre, economie, connexion)}
 
 
 # ─── Lancement ──────────────────────────────────────────────────────────────
