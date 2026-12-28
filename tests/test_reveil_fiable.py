@@ -127,6 +127,32 @@ def test_l_ecriture_en_flash_n_attend_pas(alarme):
     assert "global_preferences->sync()" in ecrire["lambda"]
 
 
+def test_la_duree_maximale_n_attend_pas_la_fin_d_une_piste(alarme):
+    """27/12/2026 : la limite n'était regardée qu'entre deux passages ; une piste de 80 s
+    dépassait une limite d'une minute."""
+    assert "max_ring_min" not in str(_script(alarme, "tab5_alarm_ring_loop"))
+    script = next(s for s in alarme["script"] if s["id"] == "tab5_alarm_limite")
+    assert script["mode"] == "restart", "chaque sonnerie repart d'une durée entière"
+    attente, fin = script["then"]
+    assert "g_alarm_cfg.max_ring_min * 60000UL" in attente["delay"]
+    # Le chrono d'une sonnerie arrêtée ou répétée finit dans le vide.
+    assert fin["if"]["condition"] == {"lambda": "return id(alarm_ringing);"}
+    actions = fin["if"]["then"]
+    assert {"script.stop": "tab5_alarm_ring_loop"} in actions and "rtttl.stop" in str(actions)
+    assert "esphome.tab5_alarm_timeout" in str(actions)
+    assert actions[-1] == {"script.execute": "tab5_alarm_ring_cleanup"}, "il coupe aussi le lecteur"
+    demarrage = _script(alarme, "tab5_alarm_ring_start")
+    assert _rang(demarrage, "tab5_alarm_limite") < _rang(demarrage, "tab5_alarm_ring_loop'")
+
+
+def test_la_fin_d_une_reponse_vocale_n_attend_pas_sans_fin():
+    """Un lecteur resté « en annonce » gardait « Stop » armé et l'écran éveillé."""
+    voix = yaml.load(lire("Tab5", "paquets", "tab5-assist.yaml"), Loader=_Chargeur)
+    attentes = [a["wait_until"] for a in voix["voice_assistant"]["on_end"] if "wait_until" in a]
+    assert len(attentes) == 2 and all(isinstance(a, dict) and a.get("timeout") for a in attentes)
+    assert int(attentes[1]["timeout"].rstrip("s")) >= 120, "une longue réponse n'est pas coupée"
+
+
 def test_les_globales_du_reveil():
     globales = {g["id"]: g for g in yaml.load(lire("Tab5", "paquets", "tab5-globals.yaml"), Loader=_Chargeur)["globals"]}
     assert globales["alarm_reprise_nvs"]["restore_value"] is True
