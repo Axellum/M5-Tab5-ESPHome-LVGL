@@ -233,7 +233,6 @@ void musique_liste(const std::string& p) {
         ha_image_url(e.image, base, url, sizeof(url));
     }
     musique_vue_code(lu.vue);
-    musique_vue_categorie(lu.vue);
     musique_vue_lire(Champ{p.data(), p.size()});
 }
 
@@ -382,7 +381,6 @@ void energie_bilan(const std::string& p) {
         c[k] = energie_bilan_creneau(produit[k], b, k);
         net[k] = c[k].net;
     }
-    energie_bilan_totaux(produit, n, b);
     // Date tirée de la vue : bornée comme energie_bilan() (tab5_energie.cpp).
     const int jour = 1 + static_cast<int>(v[1].size() % 31), m = 1 + static_cast<int>(v[2].size() % 12);
     const EnergieVue vue = heures ? EnergieVue::HEURES : (mois ? EnergieVue::MOIS : EnergieVue::JOURS);

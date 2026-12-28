@@ -35,7 +35,6 @@ uint8_t i18n_language();
 void i18n_set_language(uint8_t lang);
 size_t i18n_language_count();
 const char* i18n_language_name(size_t lang);   // nom natif : « Français », « English »
-const char* i18n_language_code(size_t lang);   // « fr », « en »
 
 // Traduction d'un texte français. Renvoie `fr` lui-même s'il n'y a rien à traduire :
 // le pointeur rendu vit donc au moins aussi longtemps que l'argument.

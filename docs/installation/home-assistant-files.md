@@ -73,7 +73,7 @@ In the animation: **1–2** *⋮ → Custom repositories* · **3–4** the repos
 - **HACS shows a box with a title only, or « Repository not found »**: reload the page ([known incident](../troubleshooting.md#adding-tab5-to-hacs--repository-not-found--or-an-empty-box-2026-10-07)).
 - **« Got more than 8190 bytes » in the log**: update Home Assistant to 2026.10.4 or later, or put the files in [by hand](#by-hand) ([known incident](../troubleshooting.md#hacs--download-failed---400---got-more-than-8190-bytes-when-reading--2026-10-24)).
 - **Downloaded, but no notification and no « Tab5 · » entity**: step 4 is missing, or the `packages:` line of step 1 ([known incident](../troubleshooting.md#tab5-integration-hacs-downloaded-but-nothing-happens)).
-- **HACS does not offer a pre-release**: HACS offers full releases only, pre-releases only once beta versions are switched on for this repository in HACS.
+- **HACS does not offer a pre-release**: HACS offers full releases only, pre-releases only once beta versions are switched on for this repository in HACS (in the Marketplace: Tab5's menu → *Include pre-releases*).
 
 </details>
 
@@ -115,7 +115,7 @@ If `homeassistant:` already exists, add only the `packages:` line under it, inde
 
 ### C. Check, then restart
 
-*Developer tools → YAML → Check configuration*, then **restart** Home Assistant (*Settings → ⋮ → Restart Home Assistant*).
+*Settings → Tools → YAML → Check configuration*, then **restart** Home Assistant (*Settings → ⋮ → Restart Home Assistant*).
 
 <div class="reussi" markdown>
 
@@ -176,7 +176,7 @@ Les étapes 1 et 4 sont les mêmes pour les deux.
 
 2. **Ajoutez Tab5.**
 
-    **Marketplace** : *Paramètres → Marketplace → Add from link* (ajouter depuis un lien, en haut à droite), « GitHub link » (lien GitHub) : `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, *Add* (ajouter). La première fois, il demande de relier GitHub : un code à saisir sur github.com, une seule fois (Home Assistant ne voit jamais votre mot de passe). Le bouton HACS ci-dessous n'est pas essayé avec le Marketplace.
+    **Marketplace** : *Paramètres → Marketplace → Ajouter grâce à un lien* (en haut à droite), « Lien GitHub » : `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, *Ajouter*. La première fois, il demande de relier GitHub : un code à saisir sur github.com, une seule fois (Home Assistant ne voit jamais votre mot de passe). Le bouton HACS ci-dessous n'est pas essayé avec le Marketplace.
 
     **HACS** : <a class="md-button md-button--primary" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Axellum&repository=M5-Tab5-ESPHome-LVGL&category=integration">Ouvrir Tab5 dans HACS</a>
 
@@ -184,7 +184,7 @@ Les étapes 1 et 4 sont les mêmes pour les deux.
 
 3. **Installez-la.**
 
-    **Marketplace** : ouvrez Tab5 dans sa liste, *Install* (installer), vérifiez la version, *Install*. Pas de redémarrage pour cela. Mais si vous venez d'ajouter la ligne de l'étape 1, redémarrez Home Assistant une fois (*Paramètres → ⋮ → Redémarrer Home Assistant*) : c'est le plus sûr, la CI n'essaie qu'avec la ligne déjà lue au démarrage.
+    **Marketplace** : ouvrez Tab5 dans sa liste, *Installer*, vérifiez la version, *Installer*. Pas de redémarrage pour cela. Mais si vous venez d'ajouter la ligne de l'étape 1, redémarrez Home Assistant une fois (*Paramètres → ⋮ → Redémarrer Home Assistant*) : c'est le plus sûr, la CI n'essaie qu'avec la ligne déjà lue au démarrage.
 
     **HACS** : *Download* (télécharger) sur la page de Tab5, puis *Paramètres → ⋮ → Redémarrer Home Assistant*.
 
@@ -214,7 +214,7 @@ Dans l'animation (Home Assistant en anglais) : **1–2** *⋮ → Custom reposit
 - **HACS montre une boîte avec un titre seul, ou « Dépôt introuvable »** : rechargez la page ([incident connu](../troubleshooting.md#ajout-de-tab5-dans-hacs---dépôt-introuvable--ou-une-boîte-vide-07102026)).
 - **« Got more than 8190 bytes » dans le journal** : mettez Home Assistant à jour en 2026.10.4 ou plus, ou posez les fichiers [à la main](#à-la-main) ([incident connu](../troubleshooting.md#hacs---download-failed---400---got-more-than-8190-bytes-when-reading--24102026)).
 - **Téléchargée, mais ni notification ni entité « Tab5 · »** : il manque l'étape 4, ou la ligne `packages:` de l'étape 1 ([incident connu](../troubleshooting.md#intégration-tab5-hacs--téléchargée-mais-rien-ne-se-passe)).
-- **HACS ne propose pas une pré-release** : HACS ne propose que les releases complètes, les pré-releases seulement une fois les versions bêta activées pour ce dépôt dans HACS.
+- **HACS ne propose pas une pré-release** : HACS ne propose que les releases complètes, les pré-releases seulement une fois les versions bêta activées pour ce dépôt dans HACS (dans le Marketplace : menu de Tab5 → *Inclure les versions préliminaires*, *Include pre-releases* en 2026.11).
 
 </details>
 
@@ -256,7 +256,7 @@ Si `homeassistant:` existe déjà, ajoutez seulement la ligne `packages:` dessou
 
 ### C. Vérifier, puis redémarrer
 
-*Outils de développement → YAML → Vérifier la configuration*, puis **redémarrez** Home Assistant (*Paramètres → ⋮ → Redémarrer Home Assistant*).
+*Paramètres → Outils → YAML → Vérifier la configuration*, puis **redémarrez** Home Assistant (*Paramètres → ⋮ → Redémarrer Home Assistant*).
 
 <div class="reussi" markdown>
 
