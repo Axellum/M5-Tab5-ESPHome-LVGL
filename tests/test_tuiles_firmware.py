@@ -579,7 +579,7 @@ def test_widgets_poses_sans_toucher_a_l_on_boot():
 
 def test_cartes_du_mode_ha_facon_carte_tile():
     """Carte « tile » de HA (06/10/2026, discussion #278) : l'icône dans une pastille
-    ronde de la couleur de l'état, le bouton sur la pastille, le nom dans un cadre
+    ronde de la couleur de l'état, qui est le bouton et s'enfonce sous le doigt, le nom dans un cadre
     cliquable (sens d'un volet), sans onglet."""
     tuiles = _lire("Tab5", "paquets", "tab5-tuiles.yaml")
     # Une carte = switch_card.yaml, incluse pour n = 0 à 4 (08/10/2026, audit YML-3) : la
@@ -587,10 +587,14 @@ def test_cartes_du_mode_ha_facon_carte_tile():
     carte = _lire("Tab5", "ui_components", "switch_card.yaml")
     for t in range(5):
         assert f"u.carte_pastille[{t}] = id(sw_pastille_{t});" in tuiles
-    pastille = carte.split('id: "sw_pastille_${n}"\n', 1)[1].split("- button:", 1)[0]
-    assert 'id: "icon_sw${n}",' in pastille and "clickable: false" in pastille
-    bouton = carte.split('id: "btn_sw${n}_action"\n', 1)[1].split("!include", 1)[0]
-    assert "tuile_appui(${n}, false);" in bouton and "tuile_appui(${n}, true);" in bouton
+    pastille = carte.split('id: "sw_pastille_${n}"\n', 1)[1].split("!include", 1)[0]
+    assert 'id: "icon_sw${n}",' in pastille and "clickable: false" not in pastille
+    assert "tuile_appui(${n}, false);" in pastille and "tuile_appui(${n}, true);" in pastille
+    # Le retour du doigt est là où est la commande : la pastille réagit, la carte non, et aucun
+    # bouton invisible ne recouvre la pastille. Un capteur, qui n'agit pas, ne s'enfonce pas.
+    assert "pressed: { bg_opa: 45%, transform_scale: 0.94 }" in pastille
+    assert "\n  clickable: false\n" in carte and "button:" not in carte
+    assert "lv_obj_set_clickable(u.carte_pastille[p], v.agit);" in _fonction(_cpp(), "peindre_carte")
     # Dessin partagé avec les lignes du popup Maison (ADR-0037) : peindre_vue_sur.
     assert "ui_fond(w.pastille, v.couleur_carte);" in _fonction(_cpp(), "peindre_vue_sur")
     carte = "peindre_vue_sur(v, {u.carte_pastille[p], u.carte_icone[p], u.carte_nom[p], u.carte_etat[p]},"

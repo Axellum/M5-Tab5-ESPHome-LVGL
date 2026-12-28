@@ -930,6 +930,8 @@ void peindre_carte(int p, int r, int t) {
     Vue v;
     vue(r, t, v);
     peindre_vue_sur(v, {u.carte_pastille[p], u.carte_icone[p], u.carte_nom[p], u.carte_etat[p]}, kLargeurCarteTexte);
+    // Un capteur ne commande rien : sa pastille ne s'enfonce pas (switch_card.yaml).
+    if (u.carte_pastille[p] != nullptr) lv_obj_set_clickable(u.carte_pastille[p], v.agit);
 }
 
 // Cartes du mode HA : la pièce affichée, places vides masquées et les autres centrées

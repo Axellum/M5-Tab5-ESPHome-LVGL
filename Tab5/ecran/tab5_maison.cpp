@@ -86,14 +86,14 @@ static_assert(!kMiseEnPageTab5 || kLigneH == kLigneHTab5, "Tab5 : lignes de 104 
 
 // Onglets des pages (pages_onglet.yaml, ADR-0046) : sur la ligne du titre, à la place des
 // onglets des Réglages (x 318 sur le Tab5, ramenée à la carte par onglet_x), jusqu'au
-// bouton « Éteindre les lumières » (320 px à 100 px du bord droit, maison_popup.yaml) moins
+// bouton « Éteindre les lumières » (260 px à 160 px du bord droit, maison_popup.yaml) moins
 // 10 px ; 200 px au plus, 10 px entre deux, le nom à 8 px des bords. Le bouton garde sa
 // largeur sur une carte plus étroite : quand la place manque (Waveshare 7B, rendu du
 // 18/10/2026 : « Pièces 1 à… »), les onglets commencent plus tôt, jusqu'au début de la zone
 // des onglets (kOngletsDebutTab5, après le titre), au lieu de rétrécir.
 constexpr int32_t kOngletsX = onglet_x(318);
 constexpr int32_t kOngletsXMin = kOngletsDebutTab5;
-constexpr int32_t kOngletsFinMaison = kCarteL - 100 - 320 - 10;
+constexpr int32_t kOngletsFinMaison = kCarteL - 160 - 260 - 10;
 constexpr int32_t kOngletEcart = 10;
 constexpr int32_t kOngletMarge = 8;
 static_assert(kMaisonColonnes == 5 && kMaisonLignes == kPlacesTuiles,
