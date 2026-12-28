@@ -133,7 +133,7 @@ VigilanceVue parse_and_update_vigilance(const std::string& payload, const Vigila
         case NiveauVigilance::INCONNU: col_date = UIHorloge.TEXT_DIM; break;
         default: break;
     }
-    if (ui.lbl_date != nullptr) lv_obj_set_style_text_color(ui.lbl_date, lv_color_hex(col_date), LV_PART_MAIN);
+    if (ui.lbl_date != nullptr) lv_obj_set_style_text_color(ui.lbl_date, lv_color_hex(couleur_lisible_horloge(col_date)), LV_PART_MAIN);
 
     // Phénomènes, dans l'ordre du payload, avec leur glyphe MDI.
     static const char* const kIcons[kVigilancePhenomenes] = {

@@ -188,7 +188,10 @@ switch:
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
     on_state:
-      - lambda: 'horloge_fond_ui(id(clock_tile), x);'
+      - lambda: |-
+          horloge_fond_ui(id(clock_tile), x);
+          // Sans fond, l'heure est posée sur la page : ses couleurs s'y règlent (tab5_theme.cpp).
+          if (theme_horloge_fond(x)) id(tab5_theme_repeindre).execute();
       - script.execute: tab5_reglages_sync_ui
 
   # Appareils des pièces sur les prévisions (05/10/2026, discussion #278 : un
