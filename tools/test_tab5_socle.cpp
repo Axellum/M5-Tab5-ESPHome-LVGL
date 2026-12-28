@@ -1563,7 +1563,7 @@ static void test_horloge_lisible() {
 // La rangée sous l'horloge et les icônes d'état sont posées sur la page. Elle est foncée en
 // clair dans quatre thèmes, dont les couleurs sont faites pour des cartes claires.
 static void test_page_lisible() {
-    int foncees = 0, avant = 0, apres = 0;
+    int foncees = 0, avant = 0, apres = 0, plantes = 0;
     for (const Theme& t : THEMES) {
         const Palette& p = t.clair;
         if (!fetes_contraste_faible(p.TEXT_SOFT, p.BG)) continue;
@@ -1572,11 +1572,23 @@ static void test_page_lisible() {
                            p.TEMP_MAX, p.HUMIDITY_WET, p.HUM_GRAD_14, p.HUM_GRAD_22, p.HUM_GRAD_30}) {
             if (couleur_contraste(c, p.BG) < kContrasteGros) avant++;
             if (couleur_contraste(couleur_lisible_sur(c, &p.BG, 1), p.BG) < kContrasteTexte) apres++;
+            if (couleur_contraste(couleur_lisible_sur(c, &p.BG, 1, kContrasteGros), p.BG) < 3.0f) apres++;
+        }
+        // Une plante sèche, moyenne ou humide : la couleur de l'icône est la seule information.
+        const uint32_t sol[] = {couleur_lisible_sur(p.ERROR, &p.BG, 1, kContrasteGros),
+                                couleur_lisible_sur(p.WARNING, &p.BG, 1, kContrasteGros),
+                                couleur_lisible_sur(p.HUMIDITY_WET, &p.BG, 1, kContrasteGros)};
+        for (int i = 0; i < 3; i++) {
+            int ecart = 0;
+            for (int d = 0; d < 24; d += 8)
+                ecart += std::abs((int) (sol[i] >> d & 0xFF) - (int) (sol[(i + 1) % 3] >> d & 0xFF));
+            if (ecart < 25) plantes++;  // Chalet d'hiver, une page brune : 28, des teintes pâles
         }
     }
     expect(foncees == 4, "page foncée en clair : quatre thèmes");
     expect(avant > 40, "page foncée en clair : leurs couleurs ne s'y lisent pas telles quelles");
     expect(apres == 0, "page foncée en clair : toutes s'y lisent une fois éclaircies");
+    expect(plantes == 0, "page foncée en clair : une plante sèche ne ressemble pas à une plante humide");
 }
 
 int main() {

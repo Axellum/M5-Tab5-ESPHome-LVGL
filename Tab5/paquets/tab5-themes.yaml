@@ -505,6 +505,7 @@ script:
           theme_rejouer_ui();
           fetes_appliquer(id(page_main)->obj, id(reglables_liste), id(zone_vocal), id(tab5_theme_decors).state);
           forecast_rejouer_theme(id(font_meteo_card), id(font_meteo_card_small));
+          previsions_fraicheur_tick(id(previsions_perimees), id(lbl_previsions_perimees));
           if (id(cal_view_year) != 0) {
             // Grille du mois (sans tab5_cal_render : pas de requête à HA ici).
             auto t = id(sntp_time).now();

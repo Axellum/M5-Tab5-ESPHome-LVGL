@@ -267,7 +267,7 @@ void set_icon_active_ui(lv_obj_t* icon, bool active, uint32_t color_on, uint32_t
     set_icon_color_ui(icon, active ? color_on : color_off);
 }
 
-void set_icon_page_ui(lv_obj_t* icon, uint32_t color) { set_icon_color_ui(icon, couleur_lisible_page(color)); }
+void set_icon_page_ui(lv_obj_t* icon, uint32_t color) { set_icon_color_ui(icon, couleur_icone_page(color)); }
 
 void update_pc_status_ui(bool active, lv_obj_t* icon_pc) {
     if (icon_pc == nullptr) return;
