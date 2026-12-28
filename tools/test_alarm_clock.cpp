@@ -9,14 +9,15 @@
  * heure fixe, jours cochés, sonnerie consommée une seule fois, répétition,
  * arrêt, fenêtre de grâce au démarrage, mode embauche (délai, bornes, repos
  * minimum), calendrier daté par son jour d'ancrage (bug §2.2 de l'audit),
- * changements d'heure, rendez-vous. Aussi les conversions des nombres reçus de HA
+ * changements d'heure, horloge fausse puis corrigée, rendez-vous. Aussi les conversions des nombres reçus de HA
  * (tab5_float_vers_int : « inf » ou « 1e30 » → entier borné, lot A de l'audit du 30/09),
  * et le chargeur de la batterie (tab5_batterie.h, header seul, 08/10 : présence lue
  * chargeur coupé, sondes, limite 80 %, consommation, alerte de batterie faible),
  * puis les lignes « Batterie » et « Charge CPU » de la console système (06/10), les pages
  * des Réglages et les textes de leur page Batterie (08/10),
  * et les règles du mode économie d'énergie (tab5_economie.h, header seul, 06/10) :
- * sur batterie au courant de l'INA226, batterie basse, plafond de luminosité.
+ * sur batterie au courant de l'INA226, batterie basse, plafond de luminosité,
+ * et l'antenne Wi-Fi externe qui ne capte rien (27/12) : l'autre est essayée.
  *
  * Build & run (CI, job `python`) :
  *   g++ -std=c++17 -O2 -Wall -Wextra -I Tab5/socle -o test_alarm_clock \
@@ -36,6 +37,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <initializer_list>
 #include <string>
 
 // Globaux que le firmware définit dans tab5_custom.cpp.
@@ -267,6 +269,74 @@ static void test_fenetre_de_grace_au_demarrage() {
     expect_ts(alarm_next_ring(g_now), at(2026, 9, 26, 7, 0), "… et la suivante est demain");
 }
 
+// Redémarrage : le moteur repart de zéro avec ce que la mémoire permanente a gardé.
+static void redemarre(uint32_t plancher, uint32_t reprise) {
+    reset();
+    cfg_fixe(7 * 60, 0x7F);
+    alarm_set_skip_floor(plancher);
+    alarm_restaurer_reprise(reprise);
+}
+
+static void test_reprise_apres_un_redemarrage() {
+    reset();
+    cfg_fixe(7 * 60, 0x7F);
+    expect(alarm_reprise() == 0, "reprise : rien à garder avant la sonnerie");
+    expect(alarm_due(now_is(at(2026, 9, 25, 7, 0, 0))), "reprise : sonne à 07:00");
+    expect_ts(alarm_reprise(), at(2026, 9, 25, 7, 0), "reprise : la sonnerie en cours est gardée");
+    const uint32_t en_cours = alarm_reprise();
+    alarm_snooze(at(2026, 9, 25, 7, 0, 30), 9);
+    alarm_sonnerie_finie();
+    expect_ts(alarm_reprise(), at(2026, 9, 25, 7, 9, 30), "reprise : la répétition armée est gardée");
+    const uint32_t repetition = alarm_reprise();
+    const uint32_t plancher = alarm_skip_floor();
+
+    redemarre(plancher, repetition);
+    expect(!alarm_due(now_is(at(2026, 9, 25, 7, 5, 0))), "redémarrage avant la répétition : pas encore");
+    expect_str(alarm_next_label(g_now), "R\xC3\xA9p\xC3\xA9tition 07:09 (5 min)", "… et l'écran l'annonce");
+    alarm_restaurer_reprise(0);  // le script de réglage repasse : sans effet
+    expect(!alarm_due(now_is(at(2026, 9, 25, 7, 9, 29))), "… toujours pas à 07:09:29");
+    expect(alarm_due(now_is(at(2026, 9, 25, 7, 9, 30))), "… elle sonne à l'heure prévue");
+    expect(alarm_snooze_count() == 1, "… comme une répétition, sans second briefing");
+
+    redemarre(plancher, repetition);
+    expect(alarm_due(now_is(at(2026, 9, 25, 7, 20, 0))), "heure passée pendant le redémarrage : sonne tout de suite");
+    expect_ts(alarm_reprise(), at(2026, 9, 25, 7, 9, 30), "… l'heure d'origine reste gardée");
+    expect(!alarm_due(now_is(at(2026, 9, 25, 7, 20, 1))), "… une seule fois");
+    alarm_dismiss(at(2026, 9, 25, 7, 20, 5));
+    expect(alarm_reprise() == 0, "arrêt : plus rien à reprendre");
+    redemarre(alarm_skip_floor(), 0);
+    expect(!alarm_due(now_is(at(2026, 9, 25, 7, 21, 0))), "redémarrage après l'arrêt : silence");
+    expect_ts(alarm_next_ring(g_now), at(2026, 9, 26, 7, 0), "… jusqu'à demain");
+
+    redemarre(plancher, en_cours);
+    expect(alarm_due(now_is(at(2026, 9, 25, 7, 3, 0))), "redémarrage pendant la sonnerie : elle reprend");
+    alarm_sonnerie_finie();
+    expect(alarm_reprise() == 0, "durée maximale atteinte : plus rien à reprendre");
+
+    redemarre(plancher, repetition);
+    expect(!alarm_due(now_is(at(2026, 9, 25, 7, 39, 31))), "plus de 30 min de retard : oubliée");
+    expect(alarm_reprise() == 0 && alarm_snooze_count() == 0, "… complètement");
+    expect_ts(alarm_next_ring(g_now), at(2026, 9, 26, 7, 0), "… le réveil suivant est intact");
+
+    redemarre(0, static_cast<uint32_t>(at(2031, 1, 1, 7, 0)));
+    expect(alarm_due(now_is(at(2026, 9, 25, 7, 0, 30))), "reprise absurde (heure fausse) : le réveil du jour sonne");
+
+    // Contrat : seul le premier appel compte, même à 0. Le firmware doit donc avoir relu la
+    // flash avant (setup_priority de alarm_reprise_nvs, tests/test_reveil_fiable.py).
+    redemarre(plancher, 0);
+    alarm_restaurer_reprise(repetition);
+    expect(alarm_reprise() == 0, "restauration : un second appel ne change rien");
+
+    redemarre(plancher, repetition);
+    g_alarm_cfg.enabled = false;
+    expect(!alarm_due(now_is(at(2026, 9, 25, 7, 10, 0))), "réveil éteint : pas de reprise");
+
+    // Répétition demandée depuis « Tester » avec le réveil éteint : comme avant, elle sonne.
+    reset();
+    alarm_snooze(at(2026, 9, 25, 7, 0, 0), 9);
+    expect(alarm_due(now_is(at(2026, 9, 25, 7, 9, 0))), "répétition sans redémarrage, réveil éteint : sonne");
+}
+
 static void test_reglage_pose_dans_le_passe() {
     reset();
     cfg_fixe(8 * 60, 0x7F);
@@ -412,6 +482,270 @@ static void test_changements_d_heure() {
     expect(r - now == 10 * 3600, "nuit d'octobre : 10 h réelles entre 22:00 et 07:00");
 }
 
+// ── L'horloge se corrige (SNTP) : fausse d'abord, juste ensuite ─────────────
+// Une nuit et une matinée vécues seconde par seconde comme le fait le tick du firmware :
+// alarm_due() n'est pas appelée pendant une sonnerie, arrêtée ici au bout d'une minute.
+// `ecart` = avance (+) ou retard (−) de l'horloge de la tablette, en secondes.
+static int g_nb_sonneries = 0;
+static time_t g_sonneries[16];  // en heure VRAIE
+
+static void vivre(time_t de, time_t jusqua, long ecart) {
+    for (time_t vrai = de; vrai < jusqua; vrai++) {
+        if (!alarm_due(now_is(vrai + ecart))) continue;
+        if (g_nb_sonneries < 16) g_sonneries[g_nb_sonneries] = vrai;
+        g_nb_sonneries++;
+        vrai += 60;
+        alarm_dismiss(now_is(vrai + ecart));
+    }
+}
+
+static void expect_sonneries(std::initializer_list<time_t> voulues, const char* msg) {
+    bool ok = g_nb_sonneries == static_cast<int>(voulues.size());
+    int i = 0;
+    for (const time_t t : voulues) ok = ok && g_sonneries[i++] == t;
+    expect(ok, msg);
+    if (ok) return;
+    for (i = 0; i < g_nb_sonneries && i < 16; i++) {
+        char b[32];
+        struct tm t;
+        if (localtime_r(&g_sonneries[i], &t) != nullptr && std::strftime(b, sizeof(b), "%d/%m %H:%M:%S", &t) > 0)
+            std::printf("       a sonné le %s (heure vraie)\n", b);
+    }
+}
+
+constexpr long kHeure = 3600;
+constexpr long kJour = 24 * kHeure;
+
+static void nuit_simulee() {
+    reset();
+    g_nb_sonneries = 0;
+    cfg_fixe(7 * 60, 0x7F);
+}
+
+static void test_horloge_en_avance_puis_corrigee() {
+    const time_t v7 = at(2026, 9, 25, 7, 0), s7 = at(2026, 9, 26, 7, 0);
+    const time_t fin = at(2026, 9, 26, 12, 0);
+
+    // Constat 11 de l'analyse du 27/12/2026 : trois jours d'avance pendant une minute.
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 6, 0), at(2026, 9, 25, 6, 29), 0);
+    vivre(at(2026, 9, 25, 6, 29), at(2026, 9, 25, 6, 30), 3 * kJour);
+    vivre(at(2026, 9, 25, 6, 30), fin, 0);
+    expect_sonneries({v7, s7}, "3 jours d'avance corrigés à 06:30 : sonne à 07:00, puis le lendemain");
+
+    // Corrigée dans la minute qui précède le réveil : le cache d'une minute ne le cache pas.
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 6, 0), at(2026, 9, 25, 6, 59, 30), 3 * kJour);
+    vivre(at(2026, 9, 25, 6, 59, 30), fin, 0);
+    expect_sonneries({v7, s7}, "3 jours d'avance corrigés à 06:59:30 : sonne à 07:00");
+
+    // Il a sonné, puis été arrêté, à la fausse heure : le plancher est dans le futur.
+    nuit_simulee();
+    vivre(at(2026, 9, 24, 23, 0), at(2026, 9, 25, 6, 30), 3 * kJour + 6 * kHeure);
+    vivre(at(2026, 9, 25, 6, 30), at(2026, 9, 29, 12, 0), 0);
+    expect_sonneries({at(2026, 9, 25, 1, 0), v7, s7, at(2026, 9, 27, 7, 0), at(2026, 9, 28, 7, 0), at(2026, 9, 29, 7, 0)},
+                     "arrêté pendant la fausse heure : tous les matins suivants sonnent, une fois");
+
+    // Éteint puis rallumé pendant la fausse heure, un jour où rien d'autre ne sonne ensuite
+    // avant la fausse date : le réveil de ce jour-là, à sa vraie date, n'est pas sauté.
+    nuit_simulee();
+    cfg_fixe(7 * 60, 0x01);  // lundi seulement
+    vivre(at(2026, 9, 25, 6, 0), at(2026, 9, 25, 6, 1), 3 * kJour + 2 * kHeure);
+    alarm_dismiss(now_is(at(2026, 9, 28, 8, 1)));
+    alarm_invalidate();
+    g_nb_sonneries = 0;
+    vivre(at(2026, 9, 25, 6, 1), at(2026, 9, 29, 12, 0), 0);
+    expect_sonneries({at(2026, 9, 28, 7, 0)}, "lundi « arrêté » dès le vendredi par une fausse date : le vrai lundi sonne");
+
+    // Le plancher de la fausse date a été écrit en flash, puis la tablette a redémarré.
+    nuit_simulee();
+    alarm_set_skip_floor(static_cast<uint32_t>(at(2026, 9, 28, 7, 0)));
+    vivre(at(2026, 9, 25, 6, 0), at(2026, 9, 28, 12, 0), 0);
+    expect_sonneries({v7, s7, at(2026, 9, 27, 7, 0), at(2026, 9, 28, 7, 0)}, "plancher futur relu au démarrage : sans effet");
+    nuit_simulee();
+    alarm_set_skip_floor(static_cast<uint32_t>(at(2026, 9, 28, 7, 0)));
+    expect_ts(alarm_next_ring(now_is(at(2026, 9, 25, 6, 0))), v7, "… et l'écran l'annonce juste dès l'allumage");
+
+    // Finie par la durée maximale : le plancher est pile à 07:00, et le tick du firmware saute
+    // parfois une seconde (ici 07:00:00).
+    nuit_simulee();
+    expect(alarm_due(now_is(v7)), "2 h d'avance : sonne à la fausse heure");
+    alarm_sonnerie_finie();
+    expect(!alarm_due(now_is(at(2026, 9, 25, 8, 40))), "… puis se tait");
+    vivre(at(2026, 9, 25, 6, 40), v7, 0);  // corrigée à 06:40
+    vivre(v7 + 1, fin, 0);
+    expect_sonneries({v7 + 1, s7}, "seconde 07:00:00 sautée par le tick : sonne à 07:00:01");
+
+    // Heure corrigée depuis longtemps, puis redémarrage peu avant le réveil : la flash ne
+    // porte plus le plancher de la fausse heure.
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 4, 0), at(2026, 9, 25, 5, 10), 2 * kHeure);
+    vivre(at(2026, 9, 25, 5, 10), at(2026, 9, 25, 6, 40), 0);
+    const uint32_t flash = alarm_skip_floor();
+    nuit_simulee();
+    alarm_set_skip_floor(flash);
+    vivre(at(2026, 9, 25, 6, 41), fin, 0);
+    expect_sonneries({v7, s7}, "2 h d'avance corrigées, redémarrage à 06:40 : sonne à 07:00");
+
+    // Pareil quand la fausse sonnerie est la seule de la semaine, à la seconde près.
+    nuit_simulee();
+    cfg_fixe(7 * 60, 0x01);
+    alarm_set_skip_floor(static_cast<uint32_t>(at(2026, 9, 28, 7, 0)));
+    vivre(at(2026, 9, 28, 5, 0), at(2026, 9, 28, 12, 0), 0);
+    expect_sonneries({at(2026, 9, 28, 7, 0)}, "plancher futur égal à la sonnerie du jour : elle sonne quand même");
+
+    // Une heure d'avance, corrigée juste avant 07:00 ; l'écran lit le prochain réveil avant le tick.
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 5, 30), at(2026, 9, 25, 6, 59, 30), kHeure);
+    alarm_next_ring(now_is(at(2026, 9, 25, 6, 59, 30)));
+    vivre(at(2026, 9, 25, 6, 59, 30), fin, 0);
+    expect_sonneries({at(2026, 9, 25, 6, 0), v7, s7}, "1 h d'avance : sonne aussi à la vraie heure");
+
+    // Trop en avance, puis en retard, puis juste cinq minutes après l'heure du réveil.
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 4, 50), at(2026, 9, 25, 6, 45), 3 * kJour + 2 * kHeure);
+    vivre(at(2026, 9, 25, 6, 45), at(2026, 9, 25, 7, 5), -2 * kHeure);
+    vivre(at(2026, 9, 25, 7, 5), fin, 0);
+    expect_sonneries({at(2026, 9, 25, 5, 0), at(2026, 9, 25, 7, 5), s7}, "avance, retard, puis juste à 07:05 : rattrapé");
+}
+
+static void test_petite_correction_ne_fait_pas_sonner_deux_fois() {
+    const time_t v7 = at(2026, 9, 25, 7, 0), s7 = at(2026, 9, 26, 7, 0);
+    const time_t fin = at(2026, 9, 26, 12, 0);
+
+    // Dix minutes d'avance : il sonne à 06:50 vraies, on se lève, l'heure se corrige.
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 5, 0), at(2026, 9, 25, 6, 55), 600);
+    vivre(at(2026, 9, 25, 6, 55), fin, 0);
+    expect_sonneries({at(2026, 9, 25, 6, 50), s7}, "10 min d'avance, déjà sonné : pas une seconde fois à 07:00");
+
+    // La même, après une fausse date de trois jours qui avait déjà posé un plancher futur.
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 6, 20), at(2026, 9, 25, 6, 32), 3 * kJour + kHeure / 2);
+    vivre(at(2026, 9, 25, 6, 32), at(2026, 9, 25, 6, 51), 600);
+    vivre(at(2026, 9, 25, 6, 51), fin, 0);
+    expect_sonneries({at(2026, 9, 25, 6, 30), at(2026, 9, 25, 6, 50), s7},
+                     "3 jours puis 10 min d'avance : pas une seconde fois à 07:00");
+
+    // Une seconde de recul juste après la sonnerie, ce que SNTP fait en marche normale.
+    nuit_simulee();
+    expect(!alarm_due(now_is(v7 - 1)) && alarm_due(now_is(v7)), "recul d'une seconde : sonne à 07:00");
+    expect(!alarm_due(now_is(v7 - 1)) && !alarm_due(now_is(v7)) && !alarm_due(now_is(v7 + 1)),
+           "… et ne re-sonne pas en repassant à 07:00");
+
+    // L'horloge recule à tort de 3 h après la sonnerie, puis redevient juste : 07:00 est faite.
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 6, 0), at(2026, 9, 25, 7, 5), 0);
+    vivre(at(2026, 9, 25, 7, 5), at(2026, 9, 25, 7, 10), -3 * kHeure);
+    vivre(at(2026, 9, 25, 7, 10), fin, 0);
+    expect_sonneries({v7, s7}, "recul passager de 3 h après la sonnerie : pas une seconde fois");
+
+    // Un recul à tort, corrigé en deux fois.
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 6, 0), at(2026, 9, 25, 7, 5), 0);
+    vivre(at(2026, 9, 25, 7, 5), at(2026, 9, 25, 7, 10), -kHeure);
+    vivre(at(2026, 9, 25, 7, 10), at(2026, 9, 25, 7, 15), -20 * 60);
+    vivre(at(2026, 9, 25, 7, 15), fin, 0);
+    expect_sonneries({v7, s7}, "retard corrigé en deux fois après la sonnerie : pas une seconde fois");
+
+    // Même chose par un redémarrage : horloge matérielle en retard de 2 h, puis SNTP.
+    nuit_simulee();
+    alarm_set_skip_floor(static_cast<uint32_t>(v7));
+    vivre(at(2026, 9, 25, 7, 5), at(2026, 9, 25, 7, 10), -2 * kHeure);
+    vivre(at(2026, 9, 25, 7, 10), fin, 0);
+    expect_sonneries({s7}, "redémarrage après l'arrêt, horloge en retard puis juste : silence jusqu'à demain");
+}
+
+static void test_horloge_en_retard_puis_corrigee() {
+    const time_t s7 = at(2026, 9, 26, 7, 0);
+    const time_t fin = at(2026, 9, 26, 12, 0);
+
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 6, 0), at(2026, 9, 25, 7, 3), -600);
+    vivre(at(2026, 9, 25, 7, 3), fin, 0);
+    expect_sonneries({at(2026, 9, 25, 7, 3), s7}, "10 min de retard corrigées à 07:03 : sonne aussitôt, une fois");
+
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 10, 0), at(2026, 9, 25, 14, 0), -8 * kHeure);
+    vivre(at(2026, 9, 25, 14, 0), fin, 0);
+    expect_sonneries({s7}, "8 h de retard corrigées à 14:00 : le réveil de 07:00 ne sonne pas en plein après-midi");
+}
+
+static void test_repetition_et_horloge_corrigee() {
+    // Répétition demandée à la fausse heure : elle reste une affaire de minutes.
+    nuit_simulee();
+    alarm_due(now_is(at(2026, 9, 28, 6, 40)));
+    alarm_snooze(now_is(at(2026, 9, 28, 6, 40)), 9);
+    vivre(at(2026, 9, 25, 6, 41), at(2026, 9, 26, 12, 0), 0);
+    expect_sonneries({at(2026, 9, 25, 6, 50), at(2026, 9, 25, 7, 0), at(2026, 9, 26, 7, 0)},
+                     "répétition et 3 jours de recul : sonne 9 min plus tard, sans bloquer 07:00");
+
+    // Un recul d'une seconde ne la déplace pas.
+    nuit_simulee();
+    const time_t s = at(2026, 9, 25, 12, 0);
+    alarm_snooze(now_is(s), 9);
+    expect(!alarm_due(now_is(s + 60)) && !alarm_due(now_is(s + 59)) && !alarm_due(now_is(s + 539)) &&
+               alarm_due(now_is(s + 540)),
+           "répétition et recul d'une seconde : à l'heure prévue");
+}
+
+// Toutes les avances et tous les retards, corrigés à des moments différents : une fois
+// l'heure juste, chaque matin sonne une fois, à 07:00, et rien d'autre ne sonne.
+static void test_toute_correction_d_heure() {
+    const time_t v7 = at(2026, 9, 25, 7, 0), s7 = at(2026, 9, 26, 7, 0);
+    const long ecarts[] = {1, 59, 61, 600, 1790, 1830, kHeure, 2 * kHeure, 9 * kHeure, kJour, 3 * kJour, 40 * kJour};
+    const long avant[] = {1, 30, 90, 1200, 2 * kHeure, -1, -300, -1700, -3 * kHeure};  // avant 07:00, négatif = après
+    int mauvais = 0;
+    for (const long e0 : ecarts) {
+        for (const long e : {e0, -e0}) {
+            for (const long a : avant) {
+                const time_t correction = v7 - a;
+                nuit_simulee();
+                vivre(v7 - 4 * kHeure, correction, e);
+                bool fait = false;  // une sonnerie fausse, mais juste avant 07:00, compte pour celle de 07:00
+                for (int i = 0; i < g_nb_sonneries; i++) fait = fait || (g_sonneries[i] >= v7 - ALARM_REPRISE_S);
+                const int deja = g_nb_sonneries;
+                vivre(correction, s7 + 5 * kHeure, 0);
+                int le25 = 0, le26 = 0, ailleurs = 0;
+                for (int i = deja; i < g_nb_sonneries && i < 16; i++) {
+                    if (g_sonneries[i] == s7) le26++;
+                    else if (g_sonneries[i] == v7 || (a < 0 && g_sonneries[i] <= correction + 1)) le25++;
+                    else ailleurs++;
+                }
+                const bool attendu25 = !fait && a >= 0;
+                // L'horloge retardait et saute par-dessus 07:00 : rattrapé sous 30 min.
+                const bool rattrape = !fait && a < 0 && e < 0 && -a <= ALARM_REPRISE_S;
+                const bool ok = le26 == 1 && ailleurs == 0 && le25 == ((attendu25 || rattrape) ? 1 : 0);
+                if (!ok && mauvais++ < 8)
+                    std::printf("       écart %ld s, corrigé %ld s avant 07:00 : %d le 25, %d le 26, %d ailleurs\n", e, a,
+                                le25, le26, ailleurs);
+            }
+        }
+    }
+    expect(mauvais == 0, "toute correction d'heure : chaque matin sonne une fois, rien d'autre");
+}
+
+// Nuits de changement d'heure et nouvel an : chaque heure de réveil sonne une fois par
+// jour, y compris celle qui n'existe pas (02:30 en mars) ou existe deux fois (en octobre).
+static void test_une_sonnerie_par_nuit() {
+    const time_t nuits[] = {at(2026, 10, 24, 12, 30), at(2027, 3, 27, 12, 30), at(2026, 12, 31, 12, 30)};
+    int mauvais = 0;
+    for (const time_t debut : nuits) {
+        struct tm t;
+        localtime_r(&debut, &t);
+        const time_t fin = at(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday + 2, 12, 30);
+        for (int m = 0; m < 1440; m += (m < 240 ? 10 : 239)) {
+            nuit_simulee();
+            cfg_fixe(m, 0x7F);
+            vivre(debut, fin, 0);
+            if (g_nb_sonneries != 2 && mauvais++ < 8)
+                std::printf("       nuit du %02d/%02d, réveil %02d:%02d : %d sonneries en 2 jours\n", t.tm_mday, t.tm_mon + 1,
+                            m / 60, m % 60, g_nb_sonneries);
+        }
+    }
+    expect(mauvais == 0, "changement d'heure et minuit : une sonnerie par jour, quelle que soit l'heure");
+}
+
 static void test_rendez_vous() {
     reset();
     const time_t rdv = at(2026, 9, 25, 14, 30);
@@ -430,9 +764,18 @@ static void test_rendez_vous() {
     expect_str(rdv_next_label(rdv - 60), "14:30 \xC2\xB7 Dentiste", "prochain rendez-vous");
     expect_str(rdv_next_label(rdv + 1), "15:30 \xC2\xB7 Kin\xC3\xA9", "une fois commencé, on passe au suivant");
 
+    expect(rdv_due(rdv + 3600 - 15 * 60, 15, scr, spk), "nouvelle poussée : le rendez-vous pas encore annoncé le sera");
+    expect_str(scr, "15:30 \xC2\xB7 Kin\xC3\xA9 (dans 15 min)", "… le bon");
+
+    // Horloge en avance de 3 jours, puis corrigée : rien n'a été annoncé, rien n'est perdu.
+    rdv_clear();
+    rdv_store(payload);
+    expect(!rdv_due(rdv + 3 * kJour, 15, scr, spk), "3 jours d'avance : un vieux rendez-vous ne s'annonce pas");
+    expect(rdv_due(rdv - 15 * 60, 15, scr, spk), "… l'heure corrigée, il s'annonce à temps");
+
     const time_t vieux = at(2026, 9, 25, 9, 0);
     rdv_store(std::to_string(static_cast<long long>(vieux)) + "|Oubli\xC3\xA9");
-    expect(!rdv_due(vieux + 5 * 60, 15, scr, spk), "découvert 5 min après son début : marqué lu, pas annoncé");
+    expect(!rdv_due(vieux + 5 * 60, 15, scr, spk), "découvert 5 min après son début : pas annoncé");
     rdv_store("n'importe quoi~|~0|Z\xC3\xA9ro~");
     expect_str(rdv_next_label(rdv - 60), "", "entrées illisibles ignorées");
 }
@@ -1285,6 +1628,123 @@ static void test_economie() {
     }
 }
 
+// Antenne Wi-Fi (27/12/2026) : le choix « External » gardé d'un démarrage à l'autre ne doit
+// pas isoler une tablette sans antenne externe ; « Internal » n'essaie jamais l'autre.
+static void test_antenne() {
+    constexpr uint8_t INTERNE = 0, EXTERNE = 1;
+    constexpr uint32_t E = kAntenneEssaiMs;
+    {
+        EtatAntenne a;
+        bool toujours_interne = true;
+        for (uint32_t t = 0; t < 10 * E; t += 1000) toujours_interne &= !antenne_externe_voulue(a, INTERNE, false, false, t);
+        expect(toujours_interne, "antenne « Internal » : jamais l'externe, même sans Wi-Fi");
+        expect(!antenne_externe_voulue(a, 7, false, false, 11 * E), "antenne : index inconnu = interne");
+    }
+    {
+        EtatAntenne a;
+        expect(antenne_externe_voulue(a, EXTERNE, false, false, 5000), "antenne externe gardée : dès le premier passage");
+        expect(antenne_externe_voulue(a, EXTERNE, false, false, 5000 + E - 1), "antenne externe : deux minutes pour se connecter");
+        expect(!antenne_externe_voulue(a, EXTERNE, false, false, 5000 + E), "antenne externe muette : l'interne est essayée");
+        antenne_reprendre(a);
+        expect(antenne_externe_voulue(a, EXTERNE, false, false, 6000 + E), "choix refait : l'externe est retentée");
+        expect(!antenne_externe_voulue(a, INTERNE, true, false, 7000 + E), "retour à « Internal » : tout de suite");
+    }
+    // Suit la tablette seconde par seconde. Box : absente de `off` à `on` (s) ; chaque
+    // antenne se connecte 10 s après son retour ou la bascule, si elle capte.
+    struct Bilan {
+        int externe = 0, bascules = 0, connectee = 0;
+        bool fin_externe = false;
+    };
+    const auto jouer = [](int duree, int off, int on, bool externe_capte) {
+        EtatAntenne a;
+        Bilan b;
+        bool ext = antenne_externe_voulue(a, EXTERNE, false, false, 0);
+        int pret = 0;
+        for (int t = 1; t <= duree; t++) {
+            const bool portee = (t < off || t >= on) && (!ext || externe_capte);
+            pret = portee ? pret + 1 : 0;
+            const bool connecte = pret > 10;
+            b.connectee += connecte;
+            const bool voulue = antenne_externe_voulue(a, EXTERNE, connecte, false, static_cast<uint32_t>(t) * 1000u);
+            if (voulue != ext) {
+                b.bascules++;
+                pret = 0;
+            }
+            ext = voulue;
+            b.externe += ext;
+        }
+        b.fin_externe = ext;
+        return b;
+    };
+    bool revient = true;
+    for (int minutes = 1; minutes <= 14; minutes++) revient &= jouer(7200, 3600, 3600 + 60 * minutes, true).fin_externe;
+    expect(revient, "box éteinte 1 à 14 min : retour sur l'externe qui marche");
+    {
+        const Bilan b = jouer(86400, 0, 0, false);
+        expect(!b.fin_externe && b.bascules == 3, "sans antenne externe : une seule seconde chance par démarrage");
+        expect(b.connectee > 86400 - 300, "sans antenne externe : moins de 5 min hors ligne en 24 h");
+        expect(jouer(86400, 0, 0, true).bascules == 0, "antenne externe qui marche : aucune bascule");
+    }
+    {   // Un contact de 2 s toutes les 100 s ne retient pas la bascule.
+        EtatAntenne a;
+        int interne = 0;
+        for (int t = 0; t < 1000; t++)
+            interne += !antenne_externe_voulue(a, EXTERNE, t % 100 >= 50 && t % 100 < 52, false, static_cast<uint32_t>(t) * 1000u);
+        expect(interne > 300, "antenne externe qui accroche 2 s par moments : l'interne est essayée");
+    }
+    // Connectée par l'interne de secours : l'instant du rappel, puis ce qui se passe ensuite.
+    const auto sur_interne = [](EtatAntenne& a) {  // rend l'instant de la connexion
+        antenne_externe_voulue(a, EXTERNE, false, false, 0);
+        antenne_externe_voulue(a, EXTERNE, false, false, E);
+        antenne_externe_voulue(a, EXTERNE, true, false, E + 1000);
+        return E + 1000;
+    };
+    {
+        EtatAntenne a;
+        const uint32_t t = sur_interne(a) + kAntenneRappelMs;
+        expect(kAntenneRappelMs == 600000u && kAntenneTenueMs == 60000u, "antenne : rappel à 10 min, tenue d'1 min");
+        expect(!antenne_externe_voulue(a, EXTERNE, true, false, t - 1000), "rappel : pas avant 10 min");
+        expect(!antenne_externe_voulue(a, EXTERNE, true, true, t), "rappel : jamais pendant la voix, un son ou une OTA");
+        expect(antenne_externe_voulue(a, EXTERNE, true, false, t + 1000), "rappel : dès la fin du flux");
+        // La liaison d'avant paraît encore connectée 5 s : ce n'est pas l'externe qui tient.
+        antenne_externe_voulue(a, EXTERNE, true, false, t + 2000);
+        antenne_externe_voulue(a, EXTERNE, true, false, t + 6000);
+        expect(a.externe && a.rappelee, "rappel : l'ancienne liaison ne compte pas pour l'externe");
+        expect(!antenne_externe_voulue(a, EXTERNE, false, false, t + 1000 + E), "rappel sans antenne : interne après 2 min");
+    }
+    // L'externe tient `tenue` secondes puis lâche, sans cesse ; l'interne capte parfaitement.
+    const auto lache = [](int tenue) {
+        EtatAntenne a;
+        bool ext = antenne_externe_voulue(a, EXTERNE, false, false, 0);
+        int depuis = 0, bascules = 0;
+        for (int t = 1; t <= 86400; t++, depuis++) {
+            const bool connecte = depuis > 10 && (!ext || depuis <= 10 + tenue);
+            const bool voulue = antenne_externe_voulue(a, EXTERNE, connecte, false, static_cast<uint32_t>(t) * 1000u);
+            if (voulue != ext) {
+                bascules++;
+                depuis = 0;
+            }
+            ext = voulue;
+        }
+        return bascules;
+    };
+    expect(lache(58) == 3 && lache(65) == 3 && lache(300) == 3, "externe qui lâche : pas d'oscillation, l'interne reste");
+    expect(lache(3700) > 3, "externe qui a tenu une heure : elle garde sa seconde chance");
+    {   // Box éteinte longtemps : les deux antennes tour à tour, jamais bloquée sur une seule.
+        EtatAntenne a;
+        int externe = 0, interne = 0;
+        for (uint32_t t = 0; t < 8 * E; t += 1000) (antenne_externe_voulue(a, EXTERNE, false, false, t) ? externe : interne)++;
+        expect(externe == interne, "box éteinte : autant d'essais sur chaque antenne");
+    }
+    {   // millis() repasse par zéro au bout de 49,7 jours.
+        EtatAntenne a;
+        const uint32_t t0 = UINT32_MAX - 30000u;
+        antenne_externe_voulue(a, EXTERNE, false, false, t0);
+        expect(antenne_externe_voulue(a, EXTERNE, false, false, t0 + 60000u), "retour à zéro de millis() : pas de bascule");
+        expect(!antenne_externe_voulue(a, EXTERNE, false, false, t0 + E), "retour à zéro de millis() : bascule à l'heure");
+    }
+}
+
 // Rouleaux du popup Réveil (09/10/2026) : une valeur hors pas venue de HA est montrée
 // telle quelle (insérée à sa place), jamais arrondie en silence ; index ↔ valeur
 // réciproques, bornes tenues.
@@ -1327,6 +1787,7 @@ int main() {
     test_heure_fixe_jours_coches();
     test_sonne_une_seule_fois_puis_repetition();
     test_fenetre_de_grace_au_demarrage();
+    test_reprise_apres_un_redemarrage();
     test_reglage_pose_dans_le_passe();
     test_mode_embauche();
     test_repos_minimum_apres_fermeture();
@@ -1334,6 +1795,12 @@ int main() {
     test_repos_selon_reglage();
     test_calendrier_absent();
     test_changements_d_heure();
+    test_horloge_en_avance_puis_corrigee();
+    test_petite_correction_ne_fait_pas_sonner_deux_fois();
+    test_horloge_en_retard_puis_corrigee();
+    test_repetition_et_horloge_corrigee();
+    test_toute_correction_d_heure();
+    test_une_sonnerie_par_nuit();
     test_rendez_vous();
     test_prereglages_et_volume();
     test_langue();
@@ -1343,6 +1810,7 @@ int main() {
     test_reglages_pages_et_batterie();
     test_rouleaux();
     test_economie();
+    test_antenne();
 
     std::printf("=== %s (%d OK, %d FAIL) ===\n", g_fail ? "FAILED" : "ALL PASSED", g_ok, g_fail);
     return g_fail ? 1 : 0;

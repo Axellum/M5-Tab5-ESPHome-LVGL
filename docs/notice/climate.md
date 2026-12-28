@@ -10,7 +10,7 @@
 
 ![Home Assistant wall screen (ESP32-P4): the climate window: modes, target 20.0 with the arc, options](../images/notice/climatisation-en.webp)
 
-**Mode** (left): **Cool**, **Heat**, **Dry**, **Fan**, **Off**. The icon of the current mode is coloured.
+**Mode** (left): **Cool**, **Heat**, **Dry**, **Fan**, **Off**. The current mode is outlined, with its icon coloured.
 
 **Temperature** (centre)
 
@@ -41,7 +41,7 @@ A tap on the room temperature of the home screen opens the same wheel as a clima
 
 ![Écran mural Home Assistant (ESP32-P4) : la fenêtre de la clim : modes, consigne 20.0 avec l'arc, options](../images/notice/climatisation-fr.webp)
 
-**Mode** (à gauche) : **Froid**, **Chaud**, **Sec**, **Ventilation**, **Éteint**. L'icône du mode en cours est en couleur.
+**Mode** (à gauche) : **Froid**, **Chaud**, **Sec**, **Ventilation**, **Éteint**. Le mode en cours est encadré, son icône en couleur.
 
 **Température** (au centre)
 

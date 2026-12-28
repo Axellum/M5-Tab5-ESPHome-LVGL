@@ -66,7 +66,7 @@ FRANÇAIS
 2. Dans configuration.yaml, la SEULE ligne de YAML à écrire (si elle n'y est pas déjà) :
      homeassistant:
        packages: !include_dir_named packages
-3. Outils de développement → YAML → « Vérifier la configuration », puis redémarrez
+3. Paramètres → Outils → YAML → « Vérifier la configuration », puis redémarrez
    Home Assistant.
 4. Paramètres → Appareils et services → Entités, cherchez « Tab5 · » et choisissez
    vos sources : prévisions, pluie, vigilances, agenda de travail, rendez-vous,
@@ -76,8 +76,8 @@ FRANÇAIS
    Blueprints →
    « Tab5 — emplacements de l'écran · screen slots » → Créer une automatisation.
 6. Le tableau de bord de la tablette (facultatif) : Paramètres → Tableaux de bord →
-   « Ajouter un tableau de bord » → « Nouveau tableau de bord à partir de zéro »,
-   titre « Tab5 ». Outils de développement → Modèle : remplacez le contenu par
+   « Ajouter un tableau de bord » → « Nouveau tableau de bord vide »,
+   titre « Tab5 ». Paramètres → Outils → Modèle : remplacez le contenu par
      {{% from 'tab5_dashboard.jinja' import tab5_dashboard %}}{{{{ tab5_dashboard() }}}}
    et copiez le résultat. Tableau de bord Tab5 → crayon → ⋮ → « Éditeur de
    configuration brute » : remplacez tout par ce résultat, enregistrez.
@@ -91,7 +91,7 @@ ENGLISH
 2. In configuration.yaml, the ONLY YAML line to write (unless it is already there):
      homeassistant:
        packages: !include_dir_named packages
-3. Developer tools → YAML → "Check configuration", then restart Home Assistant.
+3. Settings → Tools → YAML → "Check configuration", then restart Home Assistant.
 4. Settings → Devices & services → Entities, search "Tab5 ·" and pick your sources:
    forecasts, rain, warnings, work calendar, appointments, birthdays, public
    holidays, phone, presence sensor, Samsung TV (and its address). Anything left
@@ -99,7 +99,7 @@ ENGLISH
 5. Your devices (lights, climate, TV…): Settings → Automations & scenes →
    Blueprints → "Tab5 — emplacements de l'écran · screen slots" → Create automation.
 6. The tablet's dashboard (optional): Settings → Dashboards → "Add dashboard" →
-   "New dashboard from scratch", title "Tab5". Developer tools → Template: replace
+   "New dashboard from scratch", title "Tab5". Settings → Tools → Template: replace
    the content with
      {{% from 'tab5_dashboard.jinja' import tab5_dashboard %}}{{{{ tab5_dashboard() }}}}
    and copy the result. Tab5 dashboard → pencil → ⋮ → "Raw configuration editor":

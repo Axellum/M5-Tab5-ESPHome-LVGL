@@ -105,6 +105,19 @@ time_t alarm_next_ring(time_t now);
 // Au tout premier appel après un démarrage, et seulement là, la fenêtre
 // ALARM_GRACE_S s'ouvre : un redémarrage ou une OTA à 06:44 ne doit pas avaler
 // le réveil de 06:45. Un réveil vieux de plusieurs heures n'est jamais rattrapé.
+//
+// Horloge corrigée (27/12/2026) : l'heure de l'appareil peut être fausse, puis reculer ou
+// sauter d'un coup. Une fois juste, chaque réveil sonne à son heure :
+//   - il a sonné moins d'ALARM_REPRISE_S trop tôt : c'est fait, pas de seconde sonnerie
+//     (corrigée pendant qu'il sonne, la durée de la sonnerie s'ajoute à ce délai) ;
+//   - il a sonné plus tôt que cela, ou à une fausse date : il sonne aussi à la vraie heure ;
+//   - l'heure saute par-dessus lui : il sonne aussitôt s'il date de moins d'ALARM_REPRISE_S,
+//     sinon jamais ;
+//   - à partir de la correction, une répétition attend au plus la durée demandée.
+// Restent possibles : un redémarrage dans la demi-heure qui suit la correction et dans celle
+// qui précède le réveil le fait sauter (la flash rend le plancher de la fausse heure) ; une
+// horloge en retard d'un jour, à moins d'une demi-heure près, ou retardée après la sonnerie
+// puis corrigée en deux fois, peut le faire sonner deux fois.
 bool alarm_due(time_t now);
 constexpr int ALARM_GRACE_S = 120;
 
@@ -123,6 +136,22 @@ void alarm_dismiss(time_t now);
 // pendant la fenêtre de grâce.
 uint32_t alarm_skip_floor();
 void alarm_set_skip_floor(uint32_t v);
+
+// Sonnerie à reprendre après un redémarrage (25/12/2026) : l'heure de la répétition armée,
+// sinon celle de la sonnerie planifiée en cours, 0 si rien. À sauvegarder à chaque
+// changement, comme le plancher : lui seul marquait la sonnerie comme faite, et un
+// redémarrage pendant la sonnerie ou avant la répétition perdait le réveil.
+uint32_t alarm_reprise();
+// Au démarrage : rend au moteur l'heure sauvegardée. Seul le PREMIER appel compte (le
+// script qui l'appelle repasse à chaque réglage). alarm_due() sonne alors à cette heure,
+// ou tout de suite si elle est passée depuis moins d'ALARM_REPRISE_S ; plus vieille, plus
+// loin que cela dans le futur (heure fausse) ou réveil éteint : oubliée. L'âge se compte
+// depuis l'heure d'origine : des redémarrages en boucle ne font pas sonner sans fin.
+void alarm_restaurer_reprise(uint32_t heure);
+constexpr int ALARM_REPRISE_S = 30 * 60;
+// La sonnerie en cours est finie (arrêt, répétition, durée maximale) : plus à reprendre.
+// Une répétition armée le reste.
+void alarm_sonnerie_finie();
 
 // Remet le moteur dans l'état du démarrage (cache, plancher, snooze, dernier
 // tick). Pour les tests hôte (tools/test_alarm_clock.cpp) : le firmware ne

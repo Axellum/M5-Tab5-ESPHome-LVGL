@@ -444,7 +444,8 @@ def test_capteurs_vides_la_detection_reste():
     assert (sources["vigie_normale"], sources["vigie"]) == (NORMALE, "")
     assert sources["zone"] == "zone.home"
     assert chaine["lieu"] == (48.85, 2.35)
-    assert chaine["probabilites"] == {"uv": 0, "gel": 0, "neige": 0}
+    # Aucun capteur : inconnu, jamais un 0 inventé (24/12/2026).
+    assert chaine["probabilites"] == {"uv": None, "gel": None, "neige": None}
 
 
 def test_capteurs_choisis_la_chaine_les_lit():

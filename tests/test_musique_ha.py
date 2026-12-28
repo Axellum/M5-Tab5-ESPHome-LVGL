@@ -32,7 +32,6 @@ MACROS = HA / "custom_templates"
 ADR = REPO / "docs" / "decisions" / "0067-hifi-music-assistant.md"
 
 KPAYLOAD_MAX = 16 * 1024   # kPayloadMax du firmware (Tab5/socle/tab5_champs.h)
-REF = re.compile(r"^[a-z0-9_-]+://[^|;\s]+$")
 ENTREE_MA = "ENTREE_MA_DE_TEST"
 TABLETTE_API = "binary_sensor.tab5_ha_api_status"
 PREFIXE = "tab5_ha_hmi"

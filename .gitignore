@@ -29,6 +29,8 @@ home-assistant_*.log
 # Configurations et logs locaux ESPHome
 config_dump.yaml
 esphome_live_logs.txt
+# Tablette virtuelle de l'essai du réveil, copiée par tools/reveil/essai_reveil.py --preparer
+tab5-reveil.yaml
 
 # Anciennes copies privees de la config HA, OBSOLETES depuis le 26/09/2026 (lot 3 de
 # l'audit « ouverture ») : la production tourne sur packages/tab5_push.yaml et
@@ -47,8 +49,7 @@ audio_lib/
 
 # Garde-fou : lien symbolique recursif Tab5/Tab5 -> Tab5 cree par accident.
 # Supprime le 30/07/2026 ; la regle reste pour que la recidive ne soit jamais
-# versionnee. (NB 06/09/2026 : E: n'a jamais ete une jonction vers H:, c'est un
-# volume distinct — la racine unique du workspace est H:\AuxFilsDesIdees.)
+# versionnee.
 Tab5/Tab5/
 
 # Identifiants HA reels de l'auteur (nom -> valeur), cherches par

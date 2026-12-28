@@ -17,7 +17,7 @@ from __future__ import annotations
 import datetime as dt
 
 from tests.test_meteo_sans_meteo_france import (
-    ISTANBUL, MAINTENANT, _action, _entrees, _maison, _paquet, _poussee, _rendre)
+    ISTANBUL, MAINTENANT, _action, _entrees, _jours_travail, _maison, _paquet, _poussee, _rendre)
 
 AGENDA = "calendar.travail"
 JOURS = "esphome.{{ tablette }}_tab5_maj_previsions_jours_bulk"
@@ -50,6 +50,7 @@ def _payload_jours(evenements, mots=("travail",)):
     auto, contexte = _poussee(etats, env)
     contexte.update(agenda=AGENDA, mots_travail=list(mots),
                     agenda_events={AGENDA: {"events": evenements}})
+    _jours_travail(auto, contexte, env)
     return _entrees(_rendre(env, _action(auto["actions"], JOURS)["data"]["payload"], contexte))
 
 
@@ -83,6 +84,8 @@ def test_reveil_lit_les_evenements_par_les_macros():
     etats, env = _maison()[:2]
     script = _paquet("tab5_reveil.yaml")["script"]["tab5_rdv_prochains"]
     modele = _action(script["sequence"], "esphome.{{ tablette }}_tab5_maj_rdv_prochains")["data"]["payload"]
+    par_agenda = next(e["variables"]["rdv_par_agenda"] for e in script["sequence"]
+                      if "rdv_par_agenda" in (e.get("variables") or {}))
     rdv = "calendar.famille"
     ev = {rdv: {"events": [
         {"start": "2026-10-03T09:15:00+03:00", "end": "2026-10-03T10:00:00+03:00", "summary": "Dentiste | contrôle"},
@@ -90,6 +93,7 @@ def test_reveil_lit_les_evenements_par_les_macros():
         {"start": "2026-10-03", "end": "2026-10-04", "summary": "Anniversaire"},
         {"start": "2026-10-03T08:00:00+03:00", "end": "2026-10-03T17:00:00+03:00", "summary": "Travail"},
     ]}}
-    sortie = _rendre(env, modele, {"ev": ev, "ag_rdv": rdv, "ag_travail": "", "mots_travail": ["travail"]})
+    lus = _rendre(env, par_agenda, {"ev_rdv": ev, "choisis": [rdv], "mots_travail": ["travail"]})
+    sortie = _rendre(env, modele, {"rdv_par_agenda": lus})
     epoch = lambda h, m: int(dt.datetime(2026, 10, 3, h, m, tzinfo=ISTANBUL).timestamp())  # noqa: E731
     assert sortie == f"{epoch(7, 0):011d}|Piscine~{epoch(9, 15):011d}|Dentiste / contrôle"

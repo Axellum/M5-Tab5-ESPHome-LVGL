@@ -224,7 +224,7 @@ def _reference(t, v, cinq, prec, maintenant):
     if v is None:
         u = prec.get("u") or ts
         if ts - u >= 30 * 60:
-            return 1, "indispo", (prec["d"] if prec.get("c") == "indispo" else u)
+            return (2 if prec.get("n", 0) >= 2 else 1), "indispo", (prec["d"] if prec.get("c") == "indispo" else u)
         return prec.get("n", 0), prec.get("c", "ok"), prec.get("d", 0)
     moyennes = [moy for m, moy, _ in cinq if m <= 20] + [v]
     m15 = sum(moyennes) / len(moyennes)
@@ -383,6 +383,21 @@ def test_capteur_muet_et_incident_termine():
     _, payload = maison.calculer(T0 + dt.timedelta(minutes=50), {}, _cinq(FRIGO, [(10, 4.0, 3.9)],
                                                                           T0 + dt.timedelta(minutes=50)))
     assert _champs(payload)[11:] == ["indispo", str(t0 + 300), "45", ""]
+
+
+def test_capteur_muet_pendant_un_niveau_grave_reste_grave():
+    """Congélateur trop chaud puis capteur muet (24/12/2026) : l'alerte passait de Rouge à
+    Orange. Elle reste au niveau 2, à chaque calcul, jusqu'à la mesure suivante."""
+    maison = Maison(frigos=(), congelateurs=(CONGEL,))
+    t0 = int(T0.timestamp())
+    a = _suite(maison, CONGEL, "c", [(0, -8.0, [(10, -8.2, -8.4)]), (5, None, [])])
+    assert (a["n"], a["c"]) == (2, "chaud")
+    for minute in (36, 41, 600):
+        a = _suite(maison, CONGEL, "c", [(minute, None, [])])
+        assert (a["n"], a["c"], a["d"]) == (2, "indispo", t0 + 300), minute
+        assert a["i"]["c"] == "chaud" and a["i"]["n"] == 2
+    a = _suite(maison, CONGEL, "c", [(605, -19.0, [(10, -19.0, -19.1)])])
+    assert (a["n"], a["c"], a["x"]["c"]) == (0, "ok", "chaud")
 
 
 def test_incident_garde_la_cause_la_plus_grave_et_le_plus_haut():

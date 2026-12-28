@@ -157,7 +157,7 @@ def test_graphique_dans_la_colonne():
     y_nabu = int(re.search(r"^            y: (\d+)$", nabu, re.M).group(1))
     assert g["y"] + g["height"] <= y_nabu - 8, "au-dessus du cadre Ok Nabu"
     assert "hidden: true" in bloc and "styles: style_clim_btn_page" in bloc and "pad_all: 0" in bloc
-    assert "id(tab5_ecran_ouvrir).execute((int) Ecran::METEO);" in bloc and "ui_appui_glisse()" in bloc
+    assert "id(tab5_ecran_ouvrir).execute((int) Ecran::METEO);" in bloc and "appui_parti()" in bloc
     # Pointeurs posés avant la première image, puis le contenu montré.
     zones = _lire(TAB5, "paquets", "tab5-zones.yaml")
     for ligne in ("g.vocal = id(zone_vocal);", "g.graphique = id(zone_graphique);", "zone_gauche_appliquer();"):
@@ -217,7 +217,7 @@ def test_lecteur_compact_meme_emprise_que_le_graphique():
     for cle in ("align", "x", "y", "width", "height", "pad_all", "hidden", "styles"):
         v = re.search(rf"^\s+{cle}: (.+)$", graphique, re.M).group(1)
         assert re.search(rf"^  {cle}: {re.escape(v)}$", lecteur, re.M), cle
-    assert "id(tab5_ecran_ouvrir).execute((int) Ecran::MUSIQUE);" in lecteur and "ui_appui_glisse()" in lecteur
+    assert "id(tab5_ecran_ouvrir).execute((int) Ecran::MUSIQUE);" in lecteur and "appui_parti()" in lecteur
     assert "- !include ../ui_components/lecteur_zone.yaml" in _lire(LVGL)
 
 

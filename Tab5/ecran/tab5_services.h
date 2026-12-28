@@ -13,6 +13,7 @@
  */
 #pragma once
 #include "esphome.h"
+#include "tab5_central.h"
 #include <string>
 
 // Garde anti-rendu des poussées HA (audit du 25/09/2026, lot 3). HA repousse tout
@@ -21,8 +22,9 @@
 // repeignait tout le bandeau météo (boucle 66 ms au repos → 144 ms au push).
 // Vrai si `payload` est identique au précédent reçu sur ce canal (empreinte
 // FNV-1a 32 bits + longueur ; la première réception après boot n'est jamais
-// « identique »). Une collision ferait sauter UNE mise à jour, rattrapée au
-// changement suivant.
+// « identique »). Canal JOURS : un lot qui n'est pas daté d'aujourd'hui n'est pas non plus
+// « identique », il est relu pour être redaté. Une collision ferait sauter UNE mise à
+// jour, rattrapée au changement suivant.
 enum class PushChannel : uint8_t {
     JOURS, HEURES_0, HEURES_1, HEURES_2, VIGILANCE, PLUIE, ALERTES_HA, INFO, COUNT
 };
@@ -50,15 +52,16 @@ struct VigilanceUI {
     lv_obj_t* lbl_pluie_unit;
     lv_obj_t* lbl_date;        // recoloré selon la vigilance globale
     lv_obj_t* slots[4];        // alerte_slot_0..3
+    lv_obj_t* lbl_inconnue;    // lbl_vigilance_inconnue, à côté du nuage gris
 };
 
 // payload = 11 champs séparés par « | » : phrase pluie, vigilance globale
-// (Vert / Jaune / Orange / Rouge), puis vent, inondation, orages,
+// (Vert / Jaune / Orange / Rouge / unknown), puis vent, inondation, orages,
 // pluie-inondation, neige-verglas, grand froid, vagues-submersion, canicule,
 // avalanches. Les 4 premiers phénomènes ≠ Vert remplissent les slots (jaune /
-// orange / rouge). Retourne true si au moins un phénomène est actif — à
-// passer à central_set_vigilance().
-bool parse_and_update_vigilance(const std::string& payload, const VigilanceUI& ui);
+// orange / rouge). « unknown » (25/12/2026) : date grise, nuage gris et « Vigilances
+// inconnues », pour ne pas ressembler à un jour sans vigilance.
+VigilanceVue parse_and_update_vigilance(const std::string& payload, const VigilanceUI& ui);
 
 // Même chose pour les 9 barres en un appel : payload « idx|intensité;… » (ADR-0003,
 // service tab5_maj_pluie_1h_bulk). Retourne has_rain, à passer à central_set_pluie().
