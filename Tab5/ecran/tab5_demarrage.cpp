@@ -40,10 +40,13 @@
  *
  * Remis à 0, la valeur du matériel au départ, avant les autres constructeurs (priorité 101) et
  * avant l'ordonnanceur. Le cache d'instructions et le L2 restent comme ESP-IDF les règle.
+ * Reste exposé : de cache_hal_init() à ce constructeur, le second cœur tourne déjà.
  * Avant la v3 (Tab5), ESP-IDF n'écrit pas ce champ : rien n'est compilé ici.
+ * Deux #if imbriqués exprès : hors ESP-IDF (démo web, rendu sur PC), ESP_IDF_VERSION_VAL
+ * n'existe pas et la même ligne ne passerait pas le préprocesseur.
  */
-#if defined(ESP_PLATFORM) && defined(CONFIG_IDF_TARGET_ESP32P4) && ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 1, 0)
-#if CONFIG_ESP32P4_REV_MIN_FULL >= 300
+#if defined(ESP_PLATFORM) && defined(CONFIG_IDF_TARGET_ESP32P4)
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 1, 0) && CONFIG_ESP32P4_REV_MIN_FULL >= 300
 #include <hal/cache_ll.h>
 __attribute__((constructor(101), used)) static void cache_l1_sans_blocage() {
     cache_ll_preload_set_strategy(1, CACHE_TYPE_DATA, CACHE_LL_ID_ALL, CACHE_LL_PRELOAD_UNTIL_FETCH_DONE);
