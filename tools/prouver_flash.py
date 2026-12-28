@@ -33,7 +33,7 @@ SHA-256 se relève à part). Ces preuves restent à faire.
 Usage (PowerShell ; la clé : --config-ha, ou la variable TAB5_CONFIG_HA) :
     python tools/prouver_flash.py --host 192.168.1.42 --config-ha \\\\192.168.1.10\\config --avant avant.json
     (flash)
-    python tools/prouver_flash.py --host 192.168.1.42 --config-ha \\\\192.168.1.10\\config --apres avant.json --version 3.9.0-essai --build-info H:\\.esphome_data\\build\\tab5-ha-hmi\\build_info.json --raison esphome.ota
+    python tools/prouver_flash.py --host 192.168.1.42 --config-ha \\\\192.168.1.10\\config --apres avant.json --version 3.9.0-essai --build-info .esphome\\build\\tab5-ha-hmi\\build_info.json --raison esphome.ota
 
 Code de sortie : 0 tous les contrôles passent, 1 un contrôle échoue, 2 appareil injoignable
 ou instantané illisible.

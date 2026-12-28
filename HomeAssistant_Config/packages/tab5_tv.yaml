@@ -124,21 +124,71 @@ rest_command:
     timeout: 10
 
 script:
+  # Ce que le blueprint appelle. Application sur une TV éteinte : il rend la main tout de
+  # suite. Le blueprint traite les commandes de la tablette une par une et attend la fin de
+  # ce script ; une TV qui ne s'allume pas retenait donc toutes les suivantes (27/12/2026 :
+  # une lampe touchée juste après « Netflix » s'allumait 18 s plus tard).
+  # [AI-WARNING] Entrée physique (pc, freebox, tnt) ou TV allumée : on attend la fin,
+  # exprès. Une touche de la télécommande appuyée juste après « PC » se glisserait sinon au
+  # milieu de la séquence du menu des sources. Démarrage encore en cours : on passe
+  # derrière lui, sinon la deuxième application partirait avant la première.
   tab5_tv_app:
     alias: "Tab5 — launch an app on the TV"
     description: >-
-      Appelé par le popup télécommande du Tab5. Prend un nom court, le traduit
-      en app_id Tizen et déclenche le POST REST. Allume la TV d'abord si elle
-      est éteinte, sinon le POST part dans le vide.
-      mode restart : sur deux taps rapides, seule la dernière app compte.
+      Appelé par le popup télécommande du Tab5, avec un nom court. Confie le
+      lancement à script.tab5_tv_lancement, sans attendre sa fin pour une
+      application sur une TV éteinte.
     mode: restart
     fields:
-      app:
+      app: &champ_app
         description: >-
           Nom court. Applications : netflix, prime, youtube, canal, disney,
           appletv. Entrées physiques : pc, freebox, tnt.
         required: true
         example: "netflix"
+        selector:
+          text:
+    sequence:
+      - variables:
+          # L'heure de l'appui : la TV éteinte après lui, on renonce (tab5_tv_lancement).
+          demande: "{{ now().timestamp() }}"
+      - if:
+          - condition: template
+            value_template: >-
+              {{ app | lower | trim not in ['pc', 'freebox', 'tnt']
+                 and (is_state(states('select.tab5_tv_samsung'), 'off')
+                      or is_state('script.tab5_tv_lancement', 'on')) }}
+        then:
+          - action: script.turn_on
+            target:
+              entity_id: script.tab5_tv_lancement
+            data:
+              variables:
+                app: "{{ app }}"
+                demande: "{{ demande }}"
+        else:
+          - action: script.tab5_tv_lancement
+            data:
+              app: "{{ app }}"
+              demande: "{{ demande }}"
+
+  tab5_tv_lancement:
+    alias: "Tab5 — start the TV and launch an app"
+    description: >-
+      Appelé par script.tab5_tv_app. Prend un nom court, le traduit en app_id
+      Tizen et déclenche le POST REST. Allume la TV d'abord si elle est éteinte,
+      sinon le POST part dans le vide.
+      mode queued : deux applications touchées de suite partent dans l'ordre. Pas
+      restart : un deuxième appui pendant le démarrage sauterait l'attente de 3 s
+      (la TV se dit déjà allumée) et partirait avant que son réseau ne réponde.
+    mode: queued
+    # Comme le blueprint : au-delà, script.turn_on attendrait et un appui serait perdu.
+    max: 50
+    fields:
+      app: *champ_app
+      demande:
+        description: Heure de l'appui (horodatage), donnée par script.tab5_tv_app.
+        required: false
         selector:
           text:
     sequence:
@@ -246,6 +296,15 @@ script:
                     else "Pas de télécommande (remote.*) pour " ~ tv ~ " : l'intégration Samsung Smart TV la crée.") }}
           - stop: "TV ou adresse à régler (notification tab5_tv_reglages)"
 
+      # TV éteinte APRÈS l'appui (marche/arrêt pendant le démarrage) : on renonce, sinon une
+      # application restée en file la rallumerait. Relu une fois la TV démarrée. Une TV
+      # muette, éteinte depuis avant l'appui, n'est pas concernée.
+      - &toujours_voulue
+        condition: template
+        value_template: >-
+          {{ not (is_state(tv, 'off') and demande | default(none) is number
+                  and as_timestamp(states[tv].last_changed) > demande) }}
+
       # TV éteinte : l'allumer et lui laisser le temps de monter sa pile réseau,
       # sinon la commande part avant que la TV ne réponde.
       - if:
@@ -260,6 +319,8 @@ script:
             timeout: "00:00:15"
             continue_on_timeout: true
           - delay: "00:00:03"
+
+      - *toujours_voulue
 
       - choose:
           # Application → POST REST Tizen (seul mécanisme qui marche, cf. en-tête)

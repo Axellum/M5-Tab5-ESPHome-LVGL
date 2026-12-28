@@ -382,18 +382,9 @@ struct FetesCycleNeige {
 
     uint8_t niveau_tas() const { return static_cast<uint8_t>(accum_q8 >> 8); }
 
-    // Paliers quantifiés pour limiter les invalidations LVGL (~1 fois toutes les 3 s pour
-    // les congères, ~1 fois toutes les 8 s pour le givre des coins).
-    uint8_t palier_tas() const { return static_cast<uint8_t>((static_cast<uint32_t>(niveau_tas()) * 14u + 127u) / 255u); }
+    // Palier quantifié pour limiter les invalidations LVGL (~1 fois toutes les 8 s pour le
+    // givre des coins).
     uint8_t palier_givre() const { return static_cast<uint8_t>((static_cast<uint32_t>(niveau_tas()) * 5u + 127u) / 255u); }
-
-    uint8_t flocons_actifs(uint8_t min_f, uint8_t max_f) const {
-        if (max_f <= min_f) return min_f;
-        return static_cast<uint8_t>(min_f + ((static_cast<uint32_t>(max_f - min_f) * intensite + 127u) / 255u));
-    }
-
-    // Dérive horizontale du vent (0 en accalmie, jusqu'à 3 px/tick en bourrasque).
-    int8_t vent_x() const { return static_cast<int8_t>((static_cast<uint32_t>(intensite) * 3u) / 255u); }
 };
 
 // ─── Moteur physique « Boule à neige » interactive (Saint-Nicolas, pilotée par IMU) ──
@@ -438,12 +429,6 @@ struct FetesRebordNeige {
             col[c] = base > 65535u ? 65535u : static_cast<uint16_t>(base);
             rendu[c] = 255;
         }
-    }
-
-    uint32_t masse_totale() const {
-        uint32_t s = 0;
-        for (int c = 0; c < kCols; c++) s += col[c];
-        return s;
     }
 
     // Angle de talus naturel : adoucit les pics brusques pour garder des congères arrondies.
