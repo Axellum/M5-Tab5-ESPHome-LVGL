@@ -271,6 +271,19 @@ void set_icon_page_ui(lv_obj_t* icon, uint32_t color) {
     set_icon_color_ui(icon, color == UIColor.INACTIVE ? color : couleur_lisible_page(color, kContrasteGros));
 }
 
+// wifi-alert et wifi (mdi_font_26, règle 9 : MDI_CODE_TARGETS).
+static const char* glyphe_liaison(bool sans_ha) {
+    if (sans_ha) return "\U000F16B5";
+    return "\U000F05A9";
+}
+
+void liaison_peindre_ui(lv_obj_t* icon, bool wifi) {
+    if (icon == nullptr) return;
+    const bool sans_ha = wifi && ha_injoignable();
+    ui_text(icon, glyphe_liaison(sans_ha));
+    set_icon_page_ui(icon, !wifi ? UIColor.INACTIVE : (sans_ha ? UIColor.WARNING : UIColor.SUCCESS));
+}
+
 void update_pc_status_ui(bool active, lv_obj_t* icon_pc) {
     if (icon_pc == nullptr) return;
     s_icone_pc = icon_pc;

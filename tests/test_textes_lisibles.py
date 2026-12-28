@@ -51,9 +51,24 @@ def test_textes_poses_sur_la_page_nue():
     assert "set_icon_page_ui(icone, solaire_couleur(s_solaire));" in zones
     assert "set_icon_page_ui(icon, armed" in lire("Tab5", "ecran", "alarm_render.cpp")
     paquets = "".join(p.read_text(encoding="utf-8") for p in sorted((REPO / "Tab5" / "paquets").glob("*.yaml")))
-    for icone in ("icon_wifi", "icon_phone"):
-        appels = re.findall(rf"(set_icon_\w+)\(id\({icone}\)", paquets)
-        assert appels and set(appels) == {"set_icon_page_ui"}, icone
+    appels = re.findall(r"(set_icon_\w+)\(id\(icon_phone\)", paquets)
+    assert appels and set(appels) == {"set_icon_page_ui"}
+    assert re.findall(r"(\w+)\(id\(icon_wifi\)", paquets) == ["liaison_peindre_ui"] * 2
+    assert "set_icon_page_ui(icon, " in _apres(cartes, "void liaison_peindre_ui(lv_obj_t* icon, bool wifi) {", "\n}")
+
+
+def test_icone_de_liaison_dit_que_home_assistant_ne_repond_pas():
+    """Wi-Fi présent, Home Assistant arrêté : l'icône restait verte (27/12/2026). Elle change de
+    dessin en plus de la couleur, pour rester lisible sans distinguer le vert de l'orange."""
+    cartes = lire("Tab5", "ecran", "tab5_cards.cpp")
+    corps = _apres(cartes, "void liaison_peindre_ui(lv_obj_t* icon, bool wifi) {", "\n}")
+    assert "const bool sans_ha = wifi && ha_injoignable();" in corps
+    assert "!wifi ? UIColor.INACTIVE : (sans_ha ? UIColor.WARNING : UIColor.SUCCESS)" in corps
+    assert "ui_text(icon, glyphe_liaison(sans_ha));" in corps
+    # wifi-alert quand Home Assistant ne répond pas, wifi sinon : pas l'inverse.
+    glyphe = _apres(cartes, "const char* glyphe_liaison(bool sans_ha) {", "\n}")
+    assert re.findall(r'(if \(sans_ha\) )?return "(.+)";', glyphe) == [
+        ("if (sans_ha) ", "\\U000F16B5"), ("", "\\U000F05A9")]
 
 
 def test_le_fond_de_l_horloge_repeint_l_heure():

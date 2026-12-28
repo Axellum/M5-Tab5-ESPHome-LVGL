@@ -45,6 +45,9 @@ void set_icon_active_ui(lv_obj_t* icon, bool active, uint32_t color_on, uint32_t
 // Icône posée sur la page nue (état en haut à gauche, plantes sous l'horloge) : sa couleur y reste lisible, le gris
 // d'une icône éteinte (INACTIVE) reste pâle.
 void set_icon_page_ui(lv_obj_t* icon, uint32_t color);
+// Icône de liaison du bandeau : pâle sans Wi-Fi, verte quand Home Assistant est relié,
+// orange avec un « ! » quand le Wi-Fi marche mais que Home Assistant ne répond pas.
+void liaison_peindre_ui(lv_obj_t* icon, bool wifi);
 
 // PC (text_sensor pc_status) : icône du bandeau d'état. La carte du mode HA est la
 // tuile 0 de la pièce 0 en mode héritage (tuiles_heritage_pc). Ne fait rien sans icon_pc.
