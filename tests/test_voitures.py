@@ -21,9 +21,9 @@ import yaml
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 import voitures_charges as ref
-from tests.commun import BaseChargeur, HA, lire
-from tests.test_voitures_charges import (MAINTENANT, MAISON, ODO1, ODO2, PARIS, PV, PVB, PVC, SCENARIOS, T1, T2,
-                                         D, _bilan, _trajets, capteurs, cas, soleil)
+from tests.commun import BaseChargeur, HA
+from tests.test_voitures_charges import (MAINTENANT, MAISON, ODO1, ODO2, PV, PVB, PVC, SCENARIOS, T1, T2,
+                                         D, _bilan, _trajets, capteurs, cas)
 
 PACKAGE = HA / "packages" / "tab5_voitures.yaml"
 # MAX_TEMPLATE_OUTPUT de Home Assistant : une sortie de gabarit plus longue est refusée (« Template
