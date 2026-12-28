@@ -359,24 +359,10 @@ class Rendu:
             for etape in adapter(ecrans.Ecran("essai", etapes), carte)[0]:
                 await self.jouer(etape)
 
-        grave = ecrans.FROID_CONGELATEUR.split("|")
-        grave[2:5] = ["-8.0", "2", "chaud"]
-        await self.appeler("tab5_maj_froid", payload="|".join(grave))
-        await self.appeler("rendu_previsions_recues", minutes=300)
-        for fond in ("", "-fond"):
-            self.basculer("Tab5 Fond de l'horloge", bool(fond))
-            await asyncio.sleep(0.8)
-            for k in range(3):  # l'icône clignote : l'une des trois la montre
-                await asyncio.sleep(0.17)
-                await self.capturer(f"{prefixe}-froid{fond}{k}")
-        self.basculer("Tab5 Fond de l'horloge", False)
-        await self.appeler("tab5_maj_froid", payload=ecrans.FROID_CONGELATEUR)
         self.choisir(interface, "Today")
         await asyncio.sleep(0.9)
-        await self.capturer(f"{prefixe}-journee-perimees")
-        await self.appeler("rendu_previsions_recues", minutes=0)
-        for n in (11, 5):  # la grande carte coupée, puis entière : le nom de la pièce
-            await suite(*ecrans.salon_de(n), *((ecrans.Toucher(*ecrans.INTERFACE_JOURNEE_BOUTON_HA),) if n == 11 else ()))
+        for n in (10, 20, 5):  # la grande carte coupée, puis entière : le nom de la pièce
+            await suite(*ecrans.salon_de(n), *((ecrans.Toucher(*ecrans.INTERFACE_JOURNEE_BOUTON_HA),) if n == 10 else ()))
             await asyncio.sleep(1.2)
             await self.capturer(f"{prefixe}-journee-{n}-appareils")
         await suite(ecrans.Toucher(*ecrans.INTERFACE_JOURNEE_BOUTON_HA), *ecrans.SALON_DE_LA_DEMO)
