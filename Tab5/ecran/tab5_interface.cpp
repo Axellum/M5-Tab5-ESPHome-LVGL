@@ -27,7 +27,6 @@
  */
 #include "tab5_interface_priv.h"
 #include "tab5_internal.h"
-#include "tab5_fetes_logique.h"
 #include "tab5_geometrie.h"
 #include "tab5_registry.h"
 #include "tab5_roue.h"
@@ -200,7 +199,7 @@ constexpr int nb_cotes(const Place (&t)[N]) {
     for (const Place& p : t) n += (p.x != kG) + (p.y != kG) + (p.l != kG) + (p.h != kG);
     return n;
 }
-constexpr int kAutresEcritures = 18;
+constexpr int kAutresEcritures = 20;
 struct Etat {
     int nb_ecritures, ecritures_max;
     Ecriture* ecritures;
@@ -508,15 +507,14 @@ uint32_t couleur_niveau(int32_t niveau) {
 }
 
 // Sur une bande : du fond de page ou du texte du thème, celui qui s'y lit le mieux.
-// Hors ligne : la luminance (trois puissances) n'est écrite qu'une fois en flash.
-__attribute__((noinline)) float luminance(uint32_t couleur) { return fetes_luminance_srgb(couleur) + 0.05f; }
+// Si aucun des deux ne s'y lit (l'alerte rouge de quatre thèmes de fête, en clair, dont la page
+// est aussi foncée que le texte), celui de la grande carte, que ces thèmes gardent sombre.
 uint32_t encre_sur(uint32_t fond) {
-    const float f = luminance(fond);
-    auto contraste = [f](uint32_t c) {
-        const float l = luminance(c);
-        return l > f ? l / f : f / l;
-    };
-    return contraste(UIColor.BG) >= contraste(UIColor.TEXT_PRIMARY) ? UIColor.BG : UIColor.TEXT_PRIMARY;
+    const uint32_t c = couleur_contraste(UIColor.BG, fond) >= couleur_contraste(UIColor.TEXT_PRIMARY, fond)
+                           ? UIColor.BG
+                           : UIColor.TEXT_PRIMARY;
+    const float lu = couleur_contraste(c, fond);
+    return lu < kContrasteGros && couleur_contraste(UIBandeau.TEXT_PRIMARY, fond) > lu ? UIBandeau.TEXT_PRIMARY : c;
 }
 
 void cacher(const BandeUI& b) {
@@ -667,7 +665,7 @@ void peindre_trait(lv_obj_t* t, bool montre, int32_t y, int32_t x0, uint32_t cou
 // Entre deux alertes côte à côte, la page : pas le fond de la carte qui les porte.
 void fond_carte(bool montre) {
     lv_obj_t* const p = g_interface_ui.panneau;
-    for (lv_style_prop_t prop : {LV_STYLE_BG_OPA, LV_STYLE_BORDER_OPA, LV_STYLE_SHADOW_OPA}) {
+    for (lv_style_prop_t prop : {LV_STYLE_BG_OPA, LV_STYLE_BORDER_OPA, LV_STYLE_SHADOW_OPA, LV_STYLE_OUTLINE_OPA}) {
         if (montre) lv_obj_remove_local_style_prop(p, prop, LV_PART_MAIN);
         else ui_style_num(p, prop, LV_OPA_TRANSP);
     }
@@ -854,7 +852,7 @@ bool entrer() {
     changer_police(u.widget[IW_MICRO], police(u.icone_70));
     changer_police(u.lbl_nabu, police(u.style_titre));
     // L'horloge est posée sur la page, sans tuile (son fond : horloge_fond_rejouer).
-    for (lv_style_prop_t p : {LV_STYLE_BORDER_OPA, LV_STYLE_SHADOW_OPA}) {
+    for (lv_style_prop_t p : {LV_STYLE_BORDER_OPA, LV_STYLE_SHADOW_OPA, LV_STYLE_OUTLINE_OPA}) {
         changer_num(u.widget[IW_HORLOGE], p, LV_OPA_TRANSP);
         changer_num(u.widget[IW_COURBE], p, LV_OPA_TRANSP);
     }

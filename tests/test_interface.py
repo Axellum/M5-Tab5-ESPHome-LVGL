@@ -21,6 +21,7 @@ import re
 import pytest
 
 from tests.commun import TAB5, avec_jetons, geometrie_cpp, lire, source
+from tests.test_themes import _contraste, gen_themes
 
 CPP = lire(TAB5 / "ecran" / "tab5_interface.cpp")
 JOURNEE = lire(TAB5 / "ecran" / "tab5_interface_journee.cpp")
@@ -210,7 +211,7 @@ def test_tout_ce_qui_change_est_rendu():
     reste = (2        # la rangée FLEX de nabu_a et nabu_b
              + 6      # « Journée » : les trois panneaux sous l'horloge et leur rangée FLEX
              + 1 + 1  # polices du micro et d'Ok Nabu
-             + 4      # bordure et ombre de l'horloge et de la courbe
+             + 6      # bordure, ombre et contour de l'horloge et de la courbe
              + 2)     # fond de la courbe, au repos et sous le doigt
     marge = int(re.search(r"kAutresEcritures = (\d+);", CPP).group(1))
     assert entrer.count("changer_") == 1 + 1 + 2 + 2 + 2, "une écriture de plus : la compter ici"
@@ -220,6 +221,72 @@ def test_tout_ce_qui_change_est_rendu():
     assert "lv_obj_get_index(u.widget[IW_VOCAL]) + 1" in quitter
     ids = re.findall(r"^            id: (\w+)$", LVGL, re.M)
     assert ids[ids.index("zone_vocal") + 1] == "zone_graphique"
+
+
+def test_les_temperatures_gardent_leur_capsule():
+    """Quatre thèmes de fête ont, en clair, une page saturée : températures et micro y sont posés
+    sur une capsule claire, à leur place dans chaque interface (28/12/2026)."""
+    fetes = lire("Tab5", "ecran", "tab5_fetes.cpp")
+    appliquer = _fonction(fetes, "void fetes_appliquer(")
+    assert "besoin_capsules = clair && fetes_contraste_faible(" in appliquer
+    assert "s_decors_actifs = decors_actifs && !interface_grande();" in appliquer
+    capsules = _fonction(fetes, "void construire_capsules(")
+    assert capsules.index("if (interface_journee()) {") < capsules.index("if (interface_grande()) {")
+    assert capsules.index("if (interface_grande()) {") < capsules.index("pill(855, 132, 405, 84, 16);")
+    decors = lire("Tab5", "paquets", "tab5-interface.yaml").split("- id: tab5_interface_decors", 1)[1]
+    assert "fetes_appliquer(" in decors.split("- id: tab5_interface_ui", 1)[0], "rejouée au changement d'interface"
+
+
+@pytest.mark.parametrize("carte", ["tab5", "waveshare-7b"])
+@pytest.mark.parametrize("interface", ["Alertes", "Journee"])
+def test_les_capsules_suivent_les_places(interface, carte):
+    """Une place changée dans kPlaces… sans sa capsule laisserait un cadre vide à côté du texte."""
+    g, cx, cy = _cotes(carte)
+    L, H = g["kEcranL"], g["kEcranH"]
+    corps = _fonction(lire(TAB5 / "ecran" / "tab5_fetes.cpp"), "void construire_capsules(")
+    bloc = corps.split({"Alertes": "if (interface_grande()) {", "Journee": "if (interface_journee()) {"}[interface], 1)[1]
+    bloc = bloc.split("return;", 1)[0]
+    # sx() et sy() de tab5_fetes.cpp : la division entière du C.
+    micro, temp = ((x * L // 1280, y * H // 720, x * L // 1280 + w * L // 1280, y * H // 720 + h * H // 720)
+                   for x, y, w, h, _ in (map(int, m) for m in re.findall(r"pill\((\d+), (\d+), (\d+), (\d+), (\d+)\);", bloc)))
+    rect = (_rectangles if interface == "Alertes" else _rectangles_journee)(carte)[2]
+    appui = rect["micro"]
+    for i in (0, 1):  # centrée sur la zone d'appui du micro, sans en sortir
+        assert abs((micro[i] + micro[i + 2]) - (appui[i] + appui[i + 2])) <= 6, (carte, micro, appui)
+        assert micro[i] >= appui[i] - 1 and micro[i + 2] <= appui[i + 2] + 1, (carte, micro, appui)
+    p = _places(interface)
+    _, y, _, h = p["IW_CLIMAT"]
+    axe = cy(y) + cy(h) // 2 + cy(p["IW_RANGEE_SALON"][1])  # LEFT_MID de climate_card
+    assert abs((temp[1] + temp[3]) // 2 - axe) <= 3, (carte, temp, axe)
+    if interface == "Alertes":
+        assert (temp[0], temp[2]) == pytest.approx((rect["clim"][0], rect["clim"][2]), abs=5)
+    else:
+        assert temp[0] < rect["temp_gauche"][0] and temp[2] > rect["temp_droite"][2], (carte, temp)
+    # 11 px : la rangée des plantes commence par du vide (« Journée »).
+    voisins = {n: r for n, r in rect.items() if n not in ("micro", "horloge", "clim", "temp_gauche", "temp_droite")}
+    for c in (micro, temp):
+        for nom, r in voisins.items():
+            assert min(c[2], r[2]) - max(c[0], r[0]) <= 11 or min(c[3], r[3]) <= max(c[1], r[1]), (carte, nom, c, r)
+
+
+def test_le_texte_des_alertes_se_lit_dans_tous_les_themes():
+    """encre_sur() : page, texte ou, si aucun ne se lit, texte de la grande carte (28/12/2026 :
+    l'alerte rouge de Saint-Nicolas en clair, foncée sur rouge)."""
+    corps = _fonction(CPP, "uint32_t encre_sur(uint32_t fond) {")
+    assert "lu < kContrasteGros && couleur_contraste(UIBandeau.TEXT_PRIMARY, fond) > lu" in corps
+    gros = float(re.search(r"kContrasteGros = ([\d.]+)f;", lire(TAB5 / "socle" / "tab5_core.h")).group(1))
+    secours = set()
+    for theme in gen_themes.charger():
+        for mode, p in theme.modes.items():
+            carte = theme.modes["sombre"] if "bandeau" in theme.zones else p
+            jaune = sum(((p["ALERT_YELLOW"] >> d & 255) + (p["ALERT_ORANGE"] >> d & 255)) // 2 << d for d in (0, 8, 16))
+            for fond in (p["ERROR"], p["ALERT_ORANGE"], jaune):
+                lu = max(_contraste(p["BG"], fond), _contraste(p["TEXT_PRIMARY"], fond))
+                if lu < gros:
+                    secours.add((theme.fichier, mode))
+                    lu = max(lu, _contraste(carte["TEXT_PRIMARY"], fond))
+                assert lu >= gros, (theme.fichier, mode, f"{fond:06X}", round(lu, 1))
+    assert secours, "plus aucun thème n'en a besoin : retirer ce cas de encre_sur()"
 
 
 def test_l_interface_classique_ne_paie_rien():
