@@ -14,7 +14,7 @@ publiée sur le site par tools/publication/pages.py ; la CI : .github/workflows/
    toucher), puis lie tab5.js + tab5.wasm et copie la page.
 
 Usage :
-    python tools/web/construire.py --build H:/.esphome_data/build/tab5-web \\
+    python tools/web/construire.py --build .esphome/build/tab5-web \\
         --sortie <dossier> [--emcc <emcc>] [--jobs 4] [--debug]
         [--lvgl <dossier>] [--noise <dossier>] [--sodium <dossier>]
 
