@@ -154,4 +154,10 @@ obj:
         text_align: CENTER
         long_mode: CLIP
         text_font: roboto_22
-        styles: style_text_dim
+        styles: style_text_soft
+        # Pastille de verre comme les mots (roue_legende.yaml) : largeur et couleurs par legende().
+        height: 28
+        bg_opa: COVER
+        radius: 14
+        border_width: 1
+        border_opa: 35%

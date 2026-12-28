@@ -71,7 +71,10 @@ constexpr int32_t kBande2 = 96;
 constexpr int32_t kRetrait = 10;
 // Mots : celui d'un choix au-delà de son bouton, dans l'axe du bouton, à kMotEcart de son
 // bord (mot_recul : un mot sur le côté s'écarte de sa demi-largeur, jamais sur son
-// bouton) ; ceux des liens sous leur bouton ; labels de kLegendeL px, texte centré. Nom
+// bouton) ; ceux des liens sous leur bouton. Chaque mot a sa pastille de verre opaque, de
+// la largeur du texte plus kMotPad de chaque côté (kLegendeL au plus) : sans elle, il
+// tombait sur l'heure ou sur une carte et ne se lisait plus. Ce n'est pas le voile retiré le
+// 09/11/2026 : rien n'est repeint au-delà des mots. Nom
 // sous le moyeu. Roue de navigation (ADR-0042, RoueTete::mots) : le mot de chaque bouton du
 // premier anneau aussi, de la même façon. Un mot ne déborde jamais sur son voisin de
 // rangée : il est coupé (« … ») à leur écart moins kEcartMots, kMotMin au moins.
@@ -83,6 +86,11 @@ constexpr int32_t kLegendeL = 150;
 constexpr int32_t kLegendeH = 28;
 constexpr int32_t kNomL = 320;
 constexpr int32_t kMotEcart = 4;
+constexpr int32_t kMotPad = 10;
+constexpr int32_t kMotPadMin = 4;
+// Demi-largeur d'une icône de bouton (mdi_font_45) et 3 px d'air : le nom de l'appareil ne va
+// pas plus loin.
+constexpr int32_t kIconeDemi = 26;
 constexpr int32_t kEcartMots = 8;
 constexpr int32_t kMotMin = 40;
 // Point d'une famille : 8 px, à l'intérieur du bouton, vers l'extérieur de la roue.
@@ -402,14 +410,23 @@ void bande(lv_obj_t* arc, int32_t rayon, int32_t largeur, int a_max, int a_min, 
     ui_hidden(arc, false);
 }
 
-// Un mot (lien, choix) centré sur (x, y), dans l'écran, coupé à `largeur`.
-void legende(lv_obj_t* lbl, const char* txt, int32_t x, int32_t y, int32_t largeur) {
+// Un mot (lien, choix, nom de l'appareil) sur sa pastille de verre, centré sur (x, y), entre `gauche` et
+// `droite` (l'écran par défaut). La pastille
+// tient dans `largeur` : à l'étroit, sa marge se réduit jusqu'à kMotPadMin avant que le mot
+// ne soit coupé (« Ventilation » sur la 7B).
+void legende(lv_obj_t* lbl, const char* txt, int32_t x, int32_t y, int32_t largeur, int32_t gauche = 0,
+             int32_t droite = kEcranL) {
     if (lbl == nullptr) return;
     const bool montre = txt != nullptr && txt[0] != '\0';
     ui_hidden(lbl, !montre);
     if (!montre) return;
-    texte_ha_coupe(lbl, txt, largeur);
-    ui_x(lbl, std::clamp(x - kLegendeL / 2, int32_t{0}, kEcranL - kLegendeL));
+    const int32_t pad = std::clamp((largeur - ui_largeur_texte(lbl, txt)) / 2, kMotPadMin, kMotPad);
+    texte_ha_coupe(lbl, txt, largeur - 2 * pad);
+    const int32_t l = std::min(largeur, ui_largeur_texte(lbl, lv_label_get_text(lbl)) + 2 * pad);
+    taille(lbl, l, kLegendeH);
+    ui_style_couleur(lbl, LV_STYLE_BG_COLOR, UIColor.GLASS_HI);
+    ui_style_couleur(lbl, LV_STYLE_BORDER_COLOR, UIColor.GLASS_RIM);
+    ui_x(lbl, std::clamp(x - l / 2, gauche, std::max(gauche, droite - l)));
     ui_y(lbl, std::clamp(y - kLegendeH / 2, int32_t{0}, kEcranH - kLegendeH));
 }
 
@@ -430,7 +447,7 @@ void largeurs_libres(const int32_t x[], const int32_t y[], const char* const mot
 }
 
 // Distance du centre d'un bouton (des deux anneaux : même diamètre), d'angle `a`, au centre
-// de son mot : le mot est une boîte de sa largeur (kLegendeL au plus) sur kLegendeH, posée
+// de son mot : le mot est une pastille de sa largeur (kLegendeL au plus) sur kLegendeH, posée
 // dans l'axe du bouton à kMotEcart de son bord — l'étendue de la boîte sur cet axe
 // (l/2·|cos a| + h/2·|sin a|) l'en éloigne d'autant : « Assistant », presque à
 // l'horizontale, s'écarte plus que « Agenda », au-dessus de son bouton.
@@ -441,7 +458,7 @@ int32_t mot_recul(lv_obj_t* lbl, const char* txt, int a) {
         lv_point_t t;
         lv_text_get_size(&t, txt, lv_obj_get_style_text_font(lbl, LV_PART_MAIN), 0, 0, LV_COORD_MAX,
                          LV_TEXT_FLAG_NONE);
-        l = std::min(l, t.x);
+        l = std::min(l, t.x + 2 * kMotPad);
     }
     return kDiametre / 2 + kMotEcart + echelle(l / 2, std::abs(cos5(a))) + echelle(kLegendeH / 2, std::abs(sin5(a)));
 }
@@ -667,13 +684,17 @@ bool roue_ouvrir(lv_obj_t* ancre, const RoueTete& tete, const RoueBouton* b, int
         }
     }
     // Nom sous la jauge (au-dessus si la roue est sous l'ancre), dans l'écran.
-    if (u.nom != nullptr) {
-        texte_ha_coupe(u.nom, tete.nom, kNomL);
-        const int32_t y = s.dessous ? s.ya - kJauge / 2 - 4 - kLegendeH : s.ya + kJauge / 2 + 4;
-        ui_x(u.nom, std::clamp(s.xa - kNomL / 2, int32_t{0}, kEcranL - kNomL));
-        ui_y(u.nom, std::clamp(y, int32_t{0}, kEcranH - kLegendeH));
-        ui_hidden(u.nom, tete.nom == nullptr || tete.nom[0] == '\0');
+    // Entre les icônes des boutons de sa rangée : près d'un bord de l'écran, l'éventail pivote
+    // et un nom long couvrirait celle de « Détails » (il glisse, puis se coupe).
+    const int32_t nom_dy = kJauge / 2 + 4 + kLegendeH / 2;
+    const int32_t nom_y = s.dessous ? s.ya - nom_dy : s.ya + nom_dy;
+    int32_t gauche = 0, droite = kEcranL;
+    for (int i = 0; i < s.n; i++) {
+        if (std::abs(s.cy[i] - nom_y) >= kIconeDemi + kLegendeH / 2) continue;
+        if (s.cx[i] < s.xa) gauche = std::max(gauche, s.cx[i] + kIconeDemi);
+        else droite = std::min(droite, s.cx[i] - kIconeDemi);
     }
+    legende(u.nom, tete.nom, s.xa, nom_y, std::clamp(droite - gauche, kMotMin, kNomL), gauche, droite);
     // Bande du premier anneau : verre neutre.
     int a_max = s.angle[0], a_min = s.angle[0];
     for (int i = 1; i < n; i++) {
