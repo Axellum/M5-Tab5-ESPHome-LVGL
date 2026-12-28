@@ -46,6 +46,7 @@
 #include "tab5_flux_mjpeg.h"
 #include "tab5_geometrie.h"
 #include "tab5_modele_ha.h"
+#include "tab5_themes_data.h"
 
 #include <cmath>
 #include <cstdio>
@@ -1441,11 +1442,40 @@ static void test_camera_reduction() {
     expect(exacte, "moyenne : table d'inverses exacte (n <= 64)");
 }
 
+// « Fond de l'horloge » éteint, l'heure est posée sur la page de chaque thème clair : elle s'y
+// lit, et la date aussi, dans ses couleurs de vigilance. Avec un fond, ou en sombre, le thème
+// décide seul.
+static void test_horloge_lisible() {
+    int heures = 0, dates = 0, du_theme = 0, changees = 0;
+    for (const Theme& t : THEMES) {
+        const uint32_t page = t.clair.BG;
+        const Palette& p = palette_horloge(t, true, false);
+        const Palette& choix = t.horloge_sombre ? t.sombre : t.clair;
+        if (&palette_horloge(t, true, true) != &choix || &palette_horloge(t, false, false) != &t.sombre) du_theme++;
+        if (couleur_contraste(p.TEXT_SOFT, page) < kContrasteGros) heures++;
+        if (&p == &choix) continue;
+        changees++;
+        for (uint32_t c : {p.SUCCESS, p.ALERT_DATE_YELLOW, p.ALERT_DATE_ORANGE, p.ALERT_DATE_RED, p.TEXT_DIM})
+            if (couleur_contraste(couleur_lisible_sur(c, &page, 1, kContrasteGros), page) < kContrasteGros) dates++;
+    }
+    expect(heures == 0, "horloge sans fond : l'heure se lit sur la page de chaque thème");
+    expect(dates == 0, "horloge sans fond : la date aussi, là où la palette a changé");
+    expect(du_theme == 0, "horloge avec fond, ou en sombre : le choix du thème");
+    expect(changees == 7, "horloge sans fond : sept thèmes seulement changent de palette");
+    const uint32_t blanc = 0xFFFFFF;
+    expect(couleur_lisible_sur(0x4B0082, &blanc, 1) == 0x4B0082, "couleurs : déjà lisible, inchangée");
+    const uint32_t orange = couleur_lisible_sur(0xFF8C1A, &blanc, 1);
+    expect(couleur_contraste(orange, blanc) >= kContrasteTexte && (orange >> 16) > ((orange >> 8) & 0xFF) &&
+               ((orange >> 8) & 0xFF) > (orange & 0xFF),
+           "couleurs : un orange foncé pour être lu reste orange");
+}
+
 int main() {
     setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);  // Europe/Paris, comme le firmware
     tzset();
     tab5_time_source = fake_time;
 
+    test_horloge_lisible();
     test_champ_suivant();
     test_decouper();
     test_nombres();
