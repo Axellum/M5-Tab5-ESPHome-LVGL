@@ -27,6 +27,7 @@ def _nombre(texte: str, cle: str) -> int:
 def _curseur(fichier: str, ident: str) -> tuple[int, int]:
     """(haut, bas) du dessin d'un curseur, dans son parent."""
     bloc = lire(UI / fichier).split(f"id: {ident}\n", 1)[1]
+    assert bloc.split("align: ", 1)[1].startswith("TOP_LEFT\n"), "zone_curseur() lit sa place telle quelle"
     y = _nombre(bloc, "y")
     return y, y + _nombre(bloc, "height")
 
@@ -67,6 +68,10 @@ def test_moins_et_plus_de_l_accueil(carte):
     poses = lire(TAB5 / "paquets" / "tab5-reglables.yaml")
     assert "zone_tactile(id(btn_clim_minus), {${acc_pas_x}, 10, ${acc_pas_zone}, 10});" in poses
     assert "zone_tactile(id(btn_clim_plus), {${acc_pas_zone}, 10, ${acc_pas_x}, 10});" in poses
+    # Un glissement parti de là ne règle rien : les deux branches de chaque bouton le demandent.
+    boutons = lire(UI / "climate_card.yaml").split("id: btn_clim_minus\n", 1)[1]
+    assert boutons.count("return !appui_parti() && reglables_clim_choisie();") == 2
+    assert boutons.count("if (!appui_parti()) reglables_pas(") == 2
 
 
 @pytest.mark.parametrize("carte", CARTES)
@@ -89,7 +94,7 @@ def test_curseurs_de_musique():
     lecteur, musique = lire(TAB5 / "paquets" / "tab5-lecteur.yaml"), lire(TAB5 / "paquets" / "tab5-musique.yaml")
 
     def zone(texte: str, objet: str) -> tuple[int, int]:
-        return tuple(int(v) for v in re.search(rf"zone_tactile\({objet}, {{7, (\d+), 7, (\d+)}}\);", texte).groups())
+        return tuple(int(v) for v in re.search(rf"zone_curseur\({objet}, {{7, (\d+), 7, (\d+)}}\);", texte).groups())
 
     haut, bas = zone(lecteur, r"u\.position")
     y1, y2 = _curseur("lecteur_popup.yaml", "lecteur_barre")

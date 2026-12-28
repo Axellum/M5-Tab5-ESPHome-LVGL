@@ -66,8 +66,11 @@ void popup_voile_carte(lv_obj_t* popup, lv_obj_t* carte);
 struct ZoneTactile {
     uint8_t gauche, haut, droite, bas;
 };
-// Donne sa zone à un bouton ou à un curseur ; le dessin ne bouge pas. Rappelable.
+// Donne sa zone à un bouton ; le dessin ne bouge pas. Rappelable.
 void zone_tactile(lv_obj_t* obj, ZoneTactile z);
+// Celle d'un curseur (lv_slider aligné TOP_LEFT, taille en px) : un toucher à côté le règle, un
+// glissement parti de là change toujours de page. Une seule fois par curseur.
+void zone_curseur(lv_obj_t* curseur, ZoneTactile z);
 // Les zones de la barre de titre d'une fenêtre : la croix (modal_header.yaml) et les onglets
 // (`adv_hittest: true` dans leur modèle YAML). Appelée par ModalRegistry::add().
 void zones_entete_poser(lv_obj_t* popup);

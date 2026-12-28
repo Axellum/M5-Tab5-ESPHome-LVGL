@@ -31,6 +31,8 @@ ANNOTE = "accueil-annote"
 APPUIS_LONGS_CPP = {
     # Cases des tuiles coupées en deux ou en quatre (ADR-0066).
     "tab5_tuiles_cases.cpp": "tiles.md",
+    # Celui de la carte d'une pièce, relayé depuis la zone de son curseur (zone_curseur).
+    "tab5_anim.cpp": "music.md",
 }
 
 APPUIS_LONGS = {

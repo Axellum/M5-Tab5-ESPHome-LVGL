@@ -129,6 +129,74 @@ async def gestes(t: Tablette) -> None:
         await t.attendre_fenetre("Home", f"{nom} : la croix ne ferme pas")
 
 
+async def glissements_imprecis(t: Tablette, rates: list[str]) -> None:
+    """Un glissement parti d'à côté d'un curseur change de page, d'à côté de − ne fait rien ; un
+    toucher au même endroit règle."""
+
+    def curseurs(largeur: int, hauteur: int) -> list:
+        """Les curseurs visibles de cette taille, le plus à droite en dernier."""
+        return sorted((o for o in t.objets if (o.x2 - o.x1 + 1, o.y2 - o.y1 + 1) == (largeur, hauteur)),
+                      key=lambda o: o.x1)
+
+    def reglages() -> list:
+        return t.ordres() + [d for _, d in t.evenements if d.get("action") in ("volume", "position")]
+
+    async def page(onglet: str) -> None:
+        await t.ouvrir("Weather")
+        await t.ouvrir("Music")
+        await t.toucher((await t.trouver(onglet)).centre)
+        await asyncio.sleep(0.5)
+        await t.voir()
+
+    async def glisse(quoi: str, x: int, y: int) -> None:
+        """400 px vers la gauche depuis (x, y) : aucun réglage ne part."""
+        t.oublier()
+        await t.glisser((x, y), (x - 400, y))
+        await asyncio.sleep(0.7)  # l'envoi d'une consigne attend que le doigt s'arrête
+        await t.voir()
+        if envois := reglages():
+            rates.append(f"glissement parti {quoi} : {envois}")
+
+    for service in (ecrans.LECTEUR_EN_PAUSE, ecrans.MUSIQUE_PIECES_MA):
+        await t.appeler(service.nom, **dict(service.donnees))
+    for onglet, quoi, taille, dy in (("Lecture", "au-dessus du volume", (340, 14), -30),
+                                     ("Lecture", "sous le volume", (340, 14), 20),
+                                     ("Lecture", "sous la barre de lecture", (508, 14), 38),
+                                     ("Pièces", "au-dessus du volume d'une pièce", (140, 12), -18),
+                                     ("Pièces", "sous le volume d'une pièce", (140, 12), 16)):
+        await page(onglet)
+        curseur = curseurs(*taille)[-1]
+        x, y = curseur.x2 - 20, curseur.centre[1] + dy
+        await glisse(quoi, x, y)
+        if curseurs(*taille):
+            rates.append(f"glissement parti {quoi} : la page n'a pas changé")
+        await page(onglet)
+        t.oublier()
+        await t.toucher((x, y))
+        await asyncio.sleep(0.5)
+        t.lire()
+        part = (x - curseur.x1) / (curseur.x2 - curseur.x1 + 1)
+        attendu = round(part * (254 if taille[0] == 508 else 100))
+        if [round(float(d["valeur"])) for d in reglages()] != [attendu]:
+            rates.append(f"toucher {quoi} : {reglages()}, {attendu} attendu")
+        # Un appui long ne règle rien. Dans Pièces, il ouvre la roue de la carte : le toucher
+        # suivant la referme sans rien régler.
+        await page(onglet)
+        t.oublier()
+        await t.toucher((x, y), 1200)
+        if onglet == "Pièces":
+            await asyncio.sleep(0.5)
+            await t.toucher((x, y))
+        await asyncio.sleep(0.5)
+        t.lire()
+        if reglages():
+            rates.append(f"appui long {quoi} : {reglages()}")
+    await t.ouvrir("Home")
+    moins = (await t.trouver(MOINS)).centre
+    await glisse("de −", *moins)
+    await glisse("de la droite de −", moins[0] + 26 + 14, moins[1])
+
+
 async def doigt_imprecis(t: Tablette) -> None:
     """À côté du dessin d'un petit bouton, c'est lui qui répond, et rien de voisin."""
     rates: list[str] = []
@@ -196,6 +264,7 @@ async def doigt_imprecis(t: Tablette) -> None:
         t.lire()
         if not any(e == "esphome.tab5_lecteur" and d["action"] == "volume" for e, d in t.evenements):
             rates.append(f"curseur du volume à {dy} px : {t.evenements}")
+    await glissements_imprecis(t, rates)
     if rates:
         raise Echec(" ; ".join(rates))
 

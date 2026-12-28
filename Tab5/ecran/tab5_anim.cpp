@@ -753,8 +753,6 @@ static void zone_rappel(lv_event_t* e) {
     const uintptr_t v = reinterpret_cast<uintptr_t>(lv_event_get_user_data(e));
     const ZoneTactile z = {uint8_t(v), uint8_t(v >> 8), uint8_t(v >> 16), uint8_t(v >> 24)};
     lv_hit_test_info_t* info = lv_event_get_hit_test_info(e);
-    // Un curseur ne répond d'habitude, avec ce drapeau, que sur son bouton (lv_slider.c) : ce
-    // rappel passe après le sien et rend toute la barre.
     info->res = dans_zone(static_cast<lv_obj_t*>(lv_event_get_current_target(e)), z, *info->point);
 }
 
@@ -765,6 +763,41 @@ void zone_tactile(lv_obj_t* obj, ZoneTactile z) {
     lv_obj_add_event_cb(obj, zone_rappel, LV_EVENT_HIT_TEST, reinterpret_cast<void*>(v));
     lv_obj_set_ext_click_area(obj, std::max({z.gauche, z.haut, z.droite, z.bas}));
     lv_obj_set_adv_hittest(obj, true);
+}
+
+// La zone d'un curseur ne l'agrandit pas : un doigt posé sur lui le règle pendant tout son
+// glissement, et la page ne tourne plus (geste_rappel, tab5_pages.cpp). Un objet invisible,
+// juste derrière lui, ne prend que le toucher ; un glissement parti de là reste celui de la page.
+static void curseur_rappel(lv_event_t* e) {
+    lv_obj_t* const curseur = static_cast<lv_obj_t*>(lv_event_get_user_data(e));
+    if (lv_event_get_code(e) == LV_EVENT_HIT_TEST) {
+        // Caché, ou montré sans pouvoir être réglé : la place revient à ce qui est derrière.
+        lv_event_get_hit_test_info(e)->res = !lv_obj_is_hidden(curseur) && lv_obj_is_clickable(curseur);
+        return;
+    }
+    lv_indev_t* const indev = lv_event_get_indev(e);
+    // Un appui long va à la carte (Pièces : ses autres choix), comme sans cet objet.
+    if (lv_event_get_code(e) == LV_EVENT_LONG_PRESSED) {
+        lv_obj_send_event(lv_obj_get_parent(curseur), LV_EVENT_LONG_PRESSED, indev);
+        return;
+    }
+    // Au lever du doigt, un curseur prend la valeur en face de lui, puis appelle on_release.
+    if (indev != nullptr && !appui_parti()) lv_obj_send_event(curseur, LV_EVENT_RELEASED, indev);
+}
+
+void zone_curseur(lv_obj_t* curseur, ZoneTactile z) {
+    if (curseur == nullptr) return;
+    lv_obj_t* const o = lv_obj_create(lv_obj_get_parent(curseur));
+    lv_obj_remove_style_all(o);
+    lv_obj_set_scrollable(o, false);
+    lv_obj_set_pos(o, lv_obj_get_style_x(curseur, LV_PART_MAIN) - z.gauche, lv_obj_get_style_y(curseur, LV_PART_MAIN) - z.haut);
+    lv_obj_set_size(o, lv_obj_get_style_width(curseur, LV_PART_MAIN) + z.gauche + z.droite,
+                    lv_obj_get_style_height(curseur, LV_PART_MAIN) + z.haut + z.bas);
+    lv_obj_move_to_index(o, lv_obj_get_index(curseur));
+    lv_obj_add_event_cb(o, curseur_rappel, LV_EVENT_HIT_TEST, curseur);
+    lv_obj_add_event_cb(o, curseur_rappel, LV_EVENT_SHORT_CLICKED, curseur);
+    lv_obj_add_event_cb(o, curseur_rappel, LV_EVENT_LONG_PRESSED, curseur);
+    lv_obj_set_adv_hittest(o, true);
 }
 
 // Barre de titre : 4 px au-dessus et 24 au-dessous (y 48 à 72) sont vides, 4 restent libres
@@ -794,7 +827,7 @@ static void barre_rappel(lv_event_t* e) {
 
 static std::vector<lv_obj_t*> s_onglets;  // tous les onglets d'en-tête, posés une fois
 
-// Un objet marqué qui a déjà sa zone (un curseur de Musique, « ⋯ ») garde la sienne.
+// Un objet marqué qui a déjà sa zone (« ⋯ ») garde la sienne.
 static void zones_marques_poser(lv_obj_t* parent) {
     for (uint32_t i = 0; i < lv_obj_get_child_count(parent); i++) {
         lv_obj_t* const o = lv_obj_get_child(parent, i);
