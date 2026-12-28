@@ -14,8 +14,8 @@
 #       des pages, glissement et noms « 1–5 », « 6–10 »… sur la ligne du titre).
 #       Position, largeur, textes et couleurs : tab5_maison.cpp (disposer) ; aucune
 #       valeur posée ici que celles d'avant la première ouverture. L'icône de la barre de
-#       titre (home) vient de la palette des tuiles de mdi_font_32. Le bouton est 10 px à
-#       gauche de la croix, comme « Tout marquer comme lu » des alertes (alertes_popup.yaml).
+#       titre (home) vient de la palette des tuiles de mdi_font_32. Le bouton est à 70 px de
+#       la croix (10 avant le 27/12/2026) : un doigt qui la manque n'éteint plus la maison.
 # @ai_instruction Un widget de plus = son champ dans MaisonUI (tab5_custom.h) et sa ligne
 #       dans le script tab5_maison_ouvrir (tab5-maison.yaml).
 # ═══════════════════════════════════════════════════════
@@ -46,16 +46,16 @@ obj:
           - button:
               id: btn_maison_eteindre
               align: TOP_RIGHT
-              x: -100
+              x: -160
               y: 4
-              width: 320
+              width: 260
               height: 44
               hidden: true
               styles: style_clim_btn
               on_short_click:
                 - lambda: 'maison_eteindre_lumieres();'
               widgets:
-                - label: { text: "Éteindre les lumières", align: CENTER, width: 300, long_mode: DOT, text_align: CENTER, text_font: roboto_22 }
+                - label: { text: "Éteindre les lumières", align: CENTER, width: 240, long_mode: DOT, text_align: CENTER, text_font: roboto_22 }
 
           # Onglets des pages (ADR-0066) : un par groupe de colonnes (« Pièces 1 à 5 », plus
           # de cinq pièces) ou, avec un seul groupe, un par tranche de cinq lignes (« 1–5 »,

@@ -455,6 +455,10 @@ int vol_position_dessin(const Etat& e, bool& estompe) {
 const char* vol_etat_mots(const Etat& e, uint32_t& couleur) {
     couleur = UIColor.INACTIVE;
     if (!e.recu) return "--";
+    if (modele_ha::volet_sans_etat(e.brut)) {
+        couleur = UIColor.TEXT_DIM;
+        return tr("Prêt");
+    }
     if (etat_indisponible(e.brut)) return tr("Hors ligne");
     if (vol_mouvement(e.brut)) {
         couleur = UIColor.INFO;

@@ -48,7 +48,7 @@ A tablet that Home Assistant has not met yet accepts its first contact only duri
 
 ### How do I update?
 
-In this order: the Home Assistant files first, then the firmware. The firmware comes from Home Assistant: the tablet's « Firmware » entity reads the published manifest every 6 hours, and *Install* downloads the image, which the tablet checks against the project key. The Home Assistant files update in one click with the HACS integration, otherwise by hand ([updates](installation/updates.md)).
+In this order: the Home Assistant files first, then the firmware. The firmware comes from Home Assistant: the tablet's « Firmware » entity reads the published manifest every 6 hours, and *Update* downloads the image, which the tablet checks against the project key. The Home Assistant files update in one click with the HACS integration, otherwise by hand ([updates](installation/updates.md)).
 
 ### How do I remove everything?
 
@@ -150,7 +150,7 @@ Une tablette que Home Assistant n'a pas encore rencontrée n'accepte son premier
 
 ### Comment la mettre à jour ?
 
-Dans cet ordre : les fichiers Home Assistant d'abord, puis le firmware. Le firmware vient de Home Assistant : l'entité « Firmware » de la tablette lit le manifeste publié toutes les 6 heures, et *Install* télécharge l'image, que la tablette vérifie avec la clé du projet. Les fichiers Home Assistant se mettent à jour en un clic avec l'intégration HACS, sinon à la main ([mises à jour](installation/updates.md#version-française)).
+Dans cet ordre : les fichiers Home Assistant d'abord, puis le firmware. Le firmware vient de Home Assistant : l'entité « Firmware » de la tablette lit le manifeste publié toutes les 6 heures, et *Mettre à jour* télécharge l'image, que la tablette vérifie avec la clé du projet. Les fichiers Home Assistant se mettent à jour en un clic avec l'intégration HACS, sinon à la main ([mises à jour](installation/updates.md#version-française)).
 
 ### Comment tout retirer ?
 

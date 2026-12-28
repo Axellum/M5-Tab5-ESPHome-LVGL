@@ -135,7 +135,7 @@ obj:
         height: ${acc_temp_zone_h}
         styles: style_invisible
         on_short_click:
-          - lambda: 'if (!ui_appui_glisse()) zone_gauche_suivante();'
+          - lambda: 'if (!appui_parti()) zone_gauche_suivante();'
         on_long_press:
           # « serre », rien sans serre ; en mode HA sur une pièce à température déclarée
           # (ADR-0040), la droite montre son humidité : « pR » si elle est déclarée (le

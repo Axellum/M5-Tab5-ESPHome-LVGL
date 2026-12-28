@@ -957,6 +957,8 @@ def appelants_publics(tab5: Path = TAB5, entry: Path = ENTRY) -> list[str]:
         return [f"règle 12 : fichier introuvable : {header}"]
     entetes = tab5_sources.contrat_entetes(tab5)
     declare = {n: h.name for h in entetes for n in fonctions_publiques(h)}
+    # Générée par ESPHome, redéclarée dans tab5_custom.h pour son seul attribut `optimize`.
+    declare.pop("setup", None)
     noms = list(declare)
     if len(noms) < 100:
         return [f"règle 12 : {len(noms)} fonctions lues dans tab5_custom.h, le motif ne les reconnaît plus"]

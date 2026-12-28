@@ -105,6 +105,19 @@ time_t alarm_next_ring(time_t now);
 // Au tout premier appel après un démarrage, et seulement là, la fenêtre
 // ALARM_GRACE_S s'ouvre : un redémarrage ou une OTA à 06:44 ne doit pas avaler
 // le réveil de 06:45. Un réveil vieux de plusieurs heures n'est jamais rattrapé.
+//
+// Horloge corrigée (27/12/2026) : l'heure de l'appareil peut être fausse, puis reculer ou
+// sauter d'un coup. Une fois juste, chaque réveil sonne à son heure :
+//   - il a sonné moins d'ALARM_REPRISE_S trop tôt : c'est fait, pas de seconde sonnerie
+//     (corrigée pendant qu'il sonne, la durée de la sonnerie s'ajoute à ce délai) ;
+//   - il a sonné plus tôt que cela, ou à une fausse date : il sonne aussi à la vraie heure ;
+//   - l'heure saute par-dessus lui : il sonne aussitôt s'il date de moins d'ALARM_REPRISE_S,
+//     sinon jamais ;
+//   - à partir de la correction, une répétition attend au plus la durée demandée.
+// Restent possibles : un redémarrage dans la demi-heure qui suit la correction et dans celle
+// qui précède le réveil le fait sauter (la flash rend le plancher de la fausse heure) ; une
+// horloge en retard d'un jour, à moins d'une demi-heure près, ou retardée après la sonnerie
+// puis corrigée en deux fois, peut le faire sonner deux fois.
 bool alarm_due(time_t now);
 constexpr int ALARM_GRACE_S = 120;
 
