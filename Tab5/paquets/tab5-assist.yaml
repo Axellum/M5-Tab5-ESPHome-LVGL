@@ -169,11 +169,13 @@ voice_assistant:
         timeout: 180s
     # [I2S-BUS] 180 s passées, le haut-parleur peut jouer encore (longue réponse, musique
     # lancée à la voix), ou se taire au milieu d'un morceau, le lecteur encore « en annonce » :
-    # le micro ne lui prend pas le bus, tab5_micro_apres_le_son attend la fin.
+    # le micro ne lui prend pas le bus, tab5_micro_apres_le_son attend la fin. Un réveil parti
+    # pendant la réponse le garde aussi : la fin de la sonnerie relance le micro (tab5-alarm.yaml).
     - if:
         condition:
           and:
             - switch.is_on: tab5_wake_word_active
+            - lambda: 'return !id(alarm_ringing);'
             - not:
                 media_player.is_announcing:
             - not:

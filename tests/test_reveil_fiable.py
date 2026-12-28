@@ -160,6 +160,8 @@ def test_le_micro_ne_reprend_pas_le_bus_a_un_son_en_cours():
     joue = {"speaker.is_playing": "tab5_speaker"}
     fin = next(i for i in _si(voix["voice_assistant"]["on_end"]) if "micro_wake_word.start" in str(i["then"]))
     assert {"not": joue} in fin["condition"]["and"], "le micro repart pendant que le haut-parleur joue"
+    # Un réveil parti pendant la réponse : le micro lui laisse le bus, sa fin le relancera.
+    assert {"lambda": "return !id(alarm_ringing);"} in fin["condition"]["and"]
     # Muet, mais encore « en annonce » : c'est peut-être une coupure, le script tranche.
     assert {"not": {"media_player.is_announcing": None}} in fin["condition"]["and"]
     assert "tab5_micro_apres_le_son" in str(fin["else"])
