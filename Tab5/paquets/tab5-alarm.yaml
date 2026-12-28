@@ -972,7 +972,10 @@ script:
           event: esphome.tab5_alarm_stop
       - script.execute: tab5_alarm_ring_cleanup
 
-  # Répétition : même arrêt sonore, mais la sonnerie repartira dans N minutes.
+  # Répétition : même arrêt sonore, mais la sonnerie repartira dans N minutes. Seulement pour
+  # une sonnerie planifiée : une répétition armée par un « Tester » cacherait un vrai réveil
+  # prévu avant elle, et l'arrêter le supprimerait. Pendant un essai, « Répéter » arrête donc
+  # l'essai comme « Arrêter », sans toucher à une répétition déjà en attente.
   - id: tab5_alarm_snooze_now
     mode: single
     then:
@@ -984,11 +987,18 @@ script:
           id: alarm_rtttl
       - media_player.stop:
           id: speaker_player
-      - lambda: |-
-          auto t = id(sntp_time).now();
-          if (t.is_valid()) alarm_snooze(t.timestamp, g_alarm_cfg.snooze_min);
-      - homeassistant.event:
-          event: esphome.tab5_alarm_snooze
+      - if:
+          condition:
+            lambda: 'return id(alarm_ring_scheduled);'
+          then:
+            - lambda: |-
+                auto t = id(sntp_time).now();
+                if (t.is_valid()) alarm_snooze(t.timestamp, g_alarm_cfg.snooze_min);
+            - homeassistant.event:
+                event: esphome.tab5_alarm_snooze
+          else:
+            - homeassistant.event:
+                event: esphome.tab5_alarm_stop
       - script.execute: tab5_alarm_ring_cleanup
 
   # Rangement commun aux trois sorties (arrêt, répétition, durée max).

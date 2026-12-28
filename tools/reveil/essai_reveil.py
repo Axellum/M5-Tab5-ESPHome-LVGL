@@ -488,6 +488,30 @@ async def tester(t: Tablette) -> None:
     await t.sonne_a(t.prochain("07:00"), "réveil après un test")
 
 
+async def repeter_un_essai(t: Tablette) -> None:
+    """« Répéter » pendant un « Tester » arrête l'essai : le réveil sonne à son heure, et rien d'autre."""
+    await t.connecter()
+    await t.armer()
+    t.bouton("Réveil : tester")
+    await t.sonne_maintenant("« Tester »", 0)
+    await t.toucher(REPETER)
+    await t.se_tait("« Répéter » un essai")
+    await t.evenement("esphome.tab5_alarm_stop")
+    if "esphome.tab5_alarm_snooze" in t.evenements:
+        raise Echec("« Répéter » un essai annonce une répétition à Home Assistant")
+    # La répétition d'un essai serait tombée après 07:00 et l'aurait caché.
+    await t.sonne_a(t.prochain("07:00"), "réveil après « Répéter » un essai")
+    await t.toucher(REPETER)
+    vraie = await t.se_tait("« Répéter » le réveil")
+    # Une répétition attend : un second essai, « Répéter » compris, ne la déplace pas.
+    avant = len(t.melodies)
+    t.bouton("Réveil : tester")
+    await t.sonne_maintenant("second « Tester »", avant)
+    await t.toucher(REPETER)
+    await t.se_tait("« Répéter » le second essai")
+    await t.sonne_a(vraie + timedelta(minutes=9), "répétition du réveil, après un essai")
+
+
 async def duree_max(t: Tablette) -> None:
     """Personne ne touche rien : elle dure le temps réglé, s'arrête, et un redémarrage ne la reprend pas."""
     await t.connecter()
@@ -628,6 +652,7 @@ SCENARIOS = {
     "redemarrer-repetition": (redemarrer_repetition, f"{MARDI} 06:55:00"),
     "eteint": (eteint, f"{MARDI} 06:55:00"),
     "tester": (tester, f"{MARDI} 06:55:00"),
+    "repeter-un-essai": (repeter_un_essai, f"{MARDI} 06:55:00"),
     "duree-max": (duree_max, f"{MARDI} 06:55:00"),
     "adresse-muette": (adresse_muette, f"{MARDI} 06:55:00"),
     "sourdine-de-ha": (sourdine_de_ha, f"{MARDI} 06:55:00"),

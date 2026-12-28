@@ -266,6 +266,19 @@ def test_la_sourdine_de_ha_ne_rend_pas_le_reveil_muet(alarme):
     assert _rang(nettoyage, "'id': 'alarm_ringing'") < _rang(nettoyage, "tab5_alarm_restore_volume")
 
 
+def test_repeter_un_essai_n_arme_rien(alarme):
+    """28/12/2026 : « Répéter » pendant un « Tester » armait une répétition ; le vrai réveil prévu
+    avant elle ne sonnait pas, et l'arrêter le supprimait."""
+    repeter = _script(alarme, "tab5_alarm_snooze_now")
+    [si] = _si(repeter)
+    assert si["condition"] == {"lambda": "return id(alarm_ring_scheduled);"}
+    assert "alarm_snooze(" in str(si["then"]) and "esphome.tab5_alarm_snooze" in str(si["then"])
+    assert si["else"] == [{"homeassistant.event": {"event": "esphome.tab5_alarm_stop"}}]
+    assert str(repeter).count("alarm_snooze(") == 1
+    # Le nettoyage remet alarm_ring_scheduled à faux : il vient après.
+    assert repeter[-1] == {"script.execute": "tab5_alarm_ring_cleanup"}
+
+
 def test_arreter_annule_une_repetition_en_attente(alarme):
     """27/12/2026 : la fenêtre Réveil le promet. Pas pendant un « Tester » ni un aperçu : c'est
     eux qu'on arrête, et la répétition qui attend derrière doit rester."""

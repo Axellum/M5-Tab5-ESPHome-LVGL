@@ -15,7 +15,7 @@ The window has **five pages**, named at the top next to the title: **Time**, **D
 - **Alarm time**: the hours and the minutes (5 by 5) on two large wheels. A minute set otherwise in Home Assistant shows as it is.
 - **Alarm off / on**: the large button arms it or turns it off.
 - **Next alarm**: the day and time of the next ring, or why there is none.
-- **Test** rings now, **■** stops the test.
+- **Test** rings now, **■** stops the test. On the ring screen, Stop and Snooze both end it: a test never snoozes.
 
 **Days**
 
@@ -71,7 +71,7 @@ La fenêtre a **cinq pages**, nommées en haut à côté du titre : **Heure**, *
 - **Heure du réveil** : les heures et les minutes (de 5 en 5) sur deux grands rouleaux. Une minute réglée autrement dans Home Assistant s'affiche telle quelle.
 - **Réveil éteint / activé** : le grand bouton l'arme ou l'éteint.
 - **Prochaine sonnerie** : le jour et l'heure de la prochaine, ou pourquoi il n'y en a pas.
-- **Tester** sonne tout de suite, **■** arrête l'essai.
+- **Tester** sonne tout de suite, **■** arrête l'essai. Sur l'écran de sonnerie, Arrêter et Répéter y mettent fin tous les deux : un essai ne se répète pas.
 
 **Jours**
 
