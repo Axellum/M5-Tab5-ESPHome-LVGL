@@ -659,7 +659,7 @@ static void test_decoupe_carte() {
 
     // Part couverte : dans la carte, hors des coins, alignée, et la plus grande ainsi.
     bool ok = true;
-    for (int32_t n = 1; n <= 4; n++) {
+    for (int32_t n = 1; n <= 8; n++) {  // 8 : draw_rounding du firmware
         for (int32_t r = 0; r <= 45; r += 3) {
             for (int32_t x1 = 0; x1 < 6; x1++) {
                 for (int32_t y1 = 0; y1 < 6; y1++) {

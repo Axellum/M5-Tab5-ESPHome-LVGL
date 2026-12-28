@@ -54,6 +54,8 @@
 #include <array>
 #include <span>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 void setup();
@@ -152,8 +154,43 @@ void json_texte(std::string& sortie, const char* s, size_t n) {
     sortie += '"';
 }
 
-// Tampon de encode_list_service_response (seul l'ESP8266 s'en sert).
+// Tampon de encode_list_service_response avant ESPHome 2026.12 (seul l'ESP8266 s'en sert).
 std::array<char, 1024> g_brouillon{};
+
+// Forme des appels selon ESPHome : la 2026.12 décrit une action sans tampon et l'exécute avec
+// l'identifiant de l'appel (0 : pas de réponse attendue). Les versions d'avant restent prises
+// en charge : cette couche se compile aussi avec le firmware d'un ancien tag (demo-web.yml).
+template <typename S>
+auto decrire_action(S* service) {
+    if constexpr (requires { service->encode_list_service_response(); }) {
+        return service->encode_list_service_response();
+    } else {
+        return service->encode_list_service_response(std::span<char>(g_brouillon));
+    }
+}
+
+template <typename S, typename R>
+bool executer_action(S* service, const R& req) {
+    if constexpr (requires { service->execute_service(req, 0U, false); }) {
+        return service->execute_service(req, 0U, false);
+    } else {
+        return service->execute_service(req);
+    }
+}
+
+// Ce que rend APIServer::send_homeassistant_action dans l'ESPHome compilé (void ou bool).
+using RetourEnvoi = decltype(std::declval<esphome::api::APIServer&>().send_homeassistant_action(
+    std::declval<const esphome::api::HomeassistantActionRequest&>()));
+
+// Texte d'un nom d'action ou de variable : StringRef, ou ProgmemStringRef depuis la 2026.12.
+template <typename T>
+std::string_view texte_de(const T& t) {
+    if constexpr (requires { t.progmem_ptr(); }) {
+        return {t.progmem_ptr(), t.size()};
+    } else {
+        return {t.c_str(), t.size()};
+    }
+}
 
 // Horloge de la démo : instant de départ (secondes depuis 1970, UTC ; 0 = celle du
 // navigateur) et emscripten_get_now() au moment du réglage.
@@ -225,7 +262,10 @@ int __wrap_nanosleep(const struct timespec*, struct timespec* reste) {
 // packages) : APIServer::send_homeassistant_action, enveloppé au lien
 // (--wrap, construire.py) pour tous les appels faits hors de api_server.cpp. Sans
 // client, l'original ne ferait que journaliser « dropped ».
-void __wrap__ZN7esphome3api9APIServer25send_homeassistant_actionERKNS0_26HomeassistantActionRequestE(
+// [AI-WARNING] Le type de retour doit être celui de l'original (void, puis bool « envoyée »
+// depuis ESPHome 2026.12) : --wrap ne le vérifie pas, et un écart donne un wasm invalide au
+// lien (« popping from empty stack »), sans nommer la fonction. D'où RetourEnvoi, déduit.
+RetourEnvoi __wrap__ZN7esphome3api9APIServer25send_homeassistant_actionERKNS0_26HomeassistantActionRequestE(
     esphome::api::APIServer*, const esphome::api::HomeassistantActionRequest& appel) {
     std::string json = "{\"service\":";
     json_texte(json, appel.service.c_str(), appel.service.size());
@@ -242,6 +282,7 @@ void __wrap__ZN7esphome3api9APIServer25send_homeassistant_actionERKNS0_26Homeass
     }
     json += "}}";
     web_vers_page(json.c_str());
+    return RetourEnvoi(true);  // transmise à la page ; void(true) est permis
 }
 
 // Actions de l'API (celles que Home Assistant appelle) : [{"n": nom, "a": [[variable,
@@ -253,16 +294,16 @@ EMSCRIPTEN_KEEPALIVE const char* web_actions() {
     if (api != nullptr) {
         bool premier = true;
         for (auto* service : api->get_user_services()) {
-            auto r = service->encode_list_service_response(std::span<char>(g_brouillon));
+            auto r = decrire_action(service);
             if (!premier) json += ',';
             premier = false;
             json += "{\"n\":";
-            json_texte(json, r.name.c_str(), r.name.size());
+            json_texte(json, texte_de(r.name).data(), r.name.size());
             json += ",\"a\":[";
             for (size_t i = 0; i < r.args.size(); i++) {
                 if (i) json += ',';
                 json += '[';
-                json_texte(json, r.args[i].name.c_str(), r.args[i].name.size());
+                json_texte(json, texte_de(r.args[i].name).data(), r.args[i].name.size());
                 json += ',' + std::to_string(static_cast<int>(r.args[i].type)) + ']';
             }
             json += "]}";
@@ -279,8 +320,8 @@ EMSCRIPTEN_KEEPALIVE int32_t web_action(const char* nom, const char* valeurs) {
     auto* api = esphome::api::global_api_server;
     if (api == nullptr) return -3;
     for (auto* service : api->get_user_services()) {
-        auto r = service->encode_list_service_response(std::span<char>(g_brouillon));
-        if (!(r.name == nom)) continue;
+        auto r = decrire_action(service);
+        if (texte_de(r.name) != nom) continue;
         std::vector<std::string> champs;
         if (r.args.size() > 0) {
             const char* debut = valeurs;
@@ -314,7 +355,7 @@ EMSCRIPTEN_KEEPALIVE int32_t web_action(const char* nom, const char* valeurs) {
                     break;
             }
         }
-        return service->execute_service(req) ? 0 : -2;
+        return executer_action(service, req) ? 0 : -2;
     }
     return -3;
 }

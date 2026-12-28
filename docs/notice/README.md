@@ -92,7 +92,7 @@ Ce qui se passe quand vous touchez l'écran : tap, appui long (garder le doigt u
 | 10 | Clim : consigne, − et + | consigne : fenêtre de la clim (un autre appareil choisi : sa fenêtre) ; − / + : un pas | — |
 | 11 | Rangée sous l'horloge : plantes et capteurs | ligne suivante | sur les plantes : détail des plantes |
 | 12 | Carte centrale | panneau suivant, ou écarter un message | fenêtre des alertes |
-| 13 | Une carte de la rangée du bas (sa grande icône) | la commande de son appareil | la fenêtre de son appareil |
+| 13 | Une carte de la rangée du bas (sa grande icône) | la commande de son appareil | la fenêtre de son appareil ; sans appareil, la [météo](weather.md#version-française) |
 | 14 | Les températures d'un jour | le planning de ce jour, 6 s | — |
 
 Le tap et l'appui long de 5 (heures, minutes, date) et des boutons 6 à 8 peuvent faire autre chose, ouvrir la [maison](house.md#version-française) par exemple, choisi dans le blueprint ([écran d'accueil](home.md#les-trois-boutons-en-haut-à-droite-6-à-8)).

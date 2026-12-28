@@ -8,7 +8,7 @@ Home Assistant gives the tablet its encryption key, and keeps it: nothing to cop
 
 <div class="etapes" markdown>
 
-1. **Open the discovered device.** Within 30 minutes of the tablet's start: *Settings → Devices & services*. The tablet shows up as discovered, ESPHome integration.
+1. **Open the discovered device.** Within 30 minutes of the tablet's start: *Settings → Devices & services*. The tablet shows up as discovered, ESPHome integration, under the name « M5Stack Tab5 Home Assistant HMI » (the Waveshare 7B too).
 
 2. **Configure, then Submit.** *Configure*, then *Submit*. Home Assistant creates the key, gives it to the tablet and keeps it.
 
@@ -18,7 +18,7 @@ A tablet Home Assistant already knows, installed again with an erase (« Erase d
 
 <div class="reussi" markdown>
 
-**It worked if** the tablet is listed under *Settings → Devices & services → ESPHome*, and its device page shows its controls, sensors and configuration. That page is where every [tablet setting](settings.md) lives.
+**It worked if** the clock on the tablet takes the time zone of Home Assistant, the tablet is listed under *Settings → Devices & services → ESPHome*, and its device page shows its controls, sensors and configuration. That page is where every [tablet setting](settings.md) lives.
 
 ![The tablet's device page in Home Assistant: device info, controls, sensors, activity and the Configuration card (screen to show, light or dark, language…)](../images/installation/ha_appareil_en.png)
 
@@ -32,6 +32,10 @@ A tablet Home Assistant already knows, installed again with an erase (« Erase d
 - **The tablet is not discovered**: *Settings → Devices & services → Add integration → ESPHome*, then type the tablet's IP address ([step 3](wifi.md#good-to-know)) and port 6053. Same result: Home Assistant gives it its key. The fresh-install test of the project adds the tablet this way.
 
 </details>
+
+## Give its entities their English names
+
+A new tablet shows up with French entity names (« Langue », « Réveil », « Zones masquées »…), whatever the language of its screen. With the « Tab5 » integration of [step 1](home-assistant-files.md#with-hacs), *Settings → System → Repairs* offers « Tab5: switch the entities to their English names »: open it, *Submit*. The rest of this guide uses those names (« Language », « Alarm », « Hidden zones »…). It is optional, and works later too: the entities keep their history. Files copied by hand do not offer it: the entities then keep their French names, and everything works the same ([more](settings.md)).
 
 ## Nothing else to allow
 
@@ -51,7 +55,7 @@ Home Assistant donne sa clé de chiffrement à la tablette, et la garde : rien �
 
 <div class="etapes" markdown>
 
-1. **Ouvrez l'appareil découvert.** Dans les 30 minutes qui suivent le démarrage de la tablette : *Paramètres → Appareils et services*. La tablette apparaît comme découverte, intégration ESPHome.
+1. **Ouvrez l'appareil découvert.** Dans les 30 minutes qui suivent le démarrage de la tablette : *Paramètres → Appareils et services*. La tablette apparaît comme découverte, intégration ESPHome, sous le nom « M5Stack Tab5 Home Assistant HMI » (la Waveshare 7B aussi).
 
 2. **Configurer, puis Valider.** *Configurer*, puis *Valider*. Home Assistant crée la clé, la donne à la tablette et la garde.
 
@@ -61,7 +65,7 @@ Une tablette que Home Assistant connaît déjà, réinstallée avec effacement (
 
 <div class="reussi" markdown>
 
-**C'est bon si** la tablette est listée dans *Paramètres → Appareils et services → ESPHome*, et que la page de son appareil montre ses contrôles, ses capteurs et sa configuration. C'est sur cette page que vivent tous les [réglages de la tablette](settings.md#version-française).
+**C'est bon si** l'horloge de la tablette prend le fuseau horaire de Home Assistant, que la tablette est listée dans *Paramètres → Appareils et services → ESPHome*, et que la page de son appareil montre ses contrôles, ses capteurs et sa configuration. C'est sur cette page que vivent tous les [réglages de la tablette](settings.md#version-française).
 
 ![La page de l'appareil de la tablette dans Home Assistant : informations, contrôles, capteurs, activité et la carte Configuration (écran à afficher, clair ou sombre, langue…)](../images/installation/ha_appareil_fr.png)
 
@@ -75,6 +79,10 @@ Une tablette que Home Assistant connaît déjà, réinstallée avec effacement (
 - **La tablette n'est pas découverte** : *Paramètres → Appareils et services → Ajouter une intégration → ESPHome*, puis tapez l'adresse IP de la tablette ([étape 3](wifi.md#bon-à-savoir)) et le port 6053. Même résultat : Home Assistant lui donne sa clé. Le test d'installation à neuf du projet ajoute la tablette de cette façon.
 
 </details>
+
+## Donner leurs noms anglais à ses entités
+
+Une tablette neuve arrive avec des entités aux noms français (« Langue », « Réveil », « Zones masquées »…), quelle que soit la langue de l'écran. Avec l'intégration « Tab5 » de l'[étape 1](home-assistant-files.md#avec-hacs), *Paramètres → Système → Corrections* propose « Tab5 : passer les entités à leurs noms anglais » : ouvrez-la, *Valider*. La suite de ce guide emploie ces noms (« Language », « Alarm », « Hidden zones »…). C'est facultatif, et possible plus tard : les entités gardent leur historique. Avec des fichiers copiés à la main, elle n'est pas proposée : les entités gardent leurs noms français, et tout marche pareil ([en savoir plus](settings.md#version-française)).
 
 ## Rien d'autre à autoriser
 

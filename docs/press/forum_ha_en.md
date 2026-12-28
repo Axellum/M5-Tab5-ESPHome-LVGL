@@ -5,7 +5,7 @@
 > du lot 6c), ton « partagé au cas où ». Catégorie : **Share your Projects**.
 >
 > **Mis à jour le 04/10/2026** pour les pièces de la 3.2 (blueprint et limites) ; le reste date de la 3.0
-> (« French or English » : sept langues aujourd'hui, titre « Installing (3.0) ») — à relire en entier avant de publier.
+> — à relire en entier avant de publier. **22/12/2026** : langues et pièces remises à jour, « (3.0) » retiré du titre.
 >
 > **À vérifier juste avant de publier :**
 > - la 3.0.0 est publiée et le flasheur web (https://axellum.github.io/M5-Tab5-ESPHome-LVGL/install/) la propose en version stable ;
@@ -33,13 +33,13 @@ I have been using an M5Stack Tab5 as the screen of my home for a few months. I'm
 - ESPHome firmware with an LVGL interface (1280×720), running on the tablet itself: no browser, no dashboard page.
 - Home Assistant pushes what changed; the tablet never polls.
 - Clock and alarm clock, 15-day forecast, rain in the next hour, climate, lights, shutter, plant sensors, a TV remote, a local "Okay Nabu" wake word, and a few offline games.
-- French or English, switchable from Home Assistant.
+- Seven languages, switchable on the tablet or from Home Assistant.
 
-**Installing (3.0)**
+**Installing**
 
 - Flash it from the browser over USB: https://axellum.github.io/M5-Tab5-ESPHome-LVGL/install/. The Wi-Fi is set right after, from the same page or from the tablet's fallback access point.
 - Add the tablet in Home Assistant; Home Assistant gives it its encryption key. There is no secret in the firmware, and updates must be signed.
-- Pick your devices with a blueprint. Since 3.2 the tiles at the bottom are rooms: up to 5 rooms of 5 devices (lights, switches, covers, media players, scenes, sensors…), with their names and icons taken from Home Assistant. Climate, TV, phone battery, two temperatures and up to 5 plant sensors have their own places. What you leave empty disappears from the screen.
+- Pick your devices with a blueprint. Since 3.2 the tiles at the bottom are rooms: up to 10 rooms of 20 devices (lights, switches, covers, media players, scenes, sensors…), with their names and icons taken from Home Assistant. Climate, TV, phone battery, two temperatures and up to 5 plant sensors have their own places. What you leave empty disappears from the screen.
 - Weather comes from any weather entity. Rain in the next hour and warnings come from Météo-France by default; OpenWeatherMap and MeteoAlarm can be chosen instead.
 - Without Home Assistant, a demo mode fills the screen with made-up data.
 

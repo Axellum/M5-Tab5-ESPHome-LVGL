@@ -87,6 +87,12 @@ static time_t s_skip_before = 0;
 static time_t s_snooze_until = 0;
 static int s_snooze_count = 0;
 
+// Heure prévue de la sonnerie planifiée en cours, 0 si aucune (alarm_reprise()).
+static time_t s_sonnerie_ts = 0;
+// s_snooze_until vient d'alarm_restaurer_reprise(), pas d'un appui sur « Répéter ».
+static bool s_reprise_restauree = false;
+static bool s_restauration_faite = false;
+
 // Horodatage du dernier passage d'alarm_due(). Sert à distinguer le temps qui
 // s'est écoulé PENDANT que l'appareil tournait (rien à rattraper : le tick d'1 s
 // a déjà vu chaque seconde) du temps écoulé SANS tick — appareil éteint, boucle
@@ -202,13 +208,25 @@ time_t alarm_next_ring(time_t now) {
 // faite par l'enveloppe ci-dessous, à la sortie, et pas ici — l'écrire au début
 // mettrait le plancher à `now` et une sonnerie tombant exactement sur `now` ne
 // serait jamais retenue (`ts <= floor_ts`).
+// Une heure rendue par la mémoire permanente ne vaut que pour un réveil allumé et récent.
+static void oublier_reprise_perimee(time_t now) {
+    const time_t ecart = now > s_snooze_until ? now - s_snooze_until : s_snooze_until - now;
+    if (!s_reprise_restauree || (g_alarm_cfg.enabled && ecart <= ALARM_REPRISE_S)) return;
+    s_snooze_until = 0;
+    s_snooze_count = 0;
+    s_reprise_restauree = false;
+}
+
 static bool alarm_due_(time_t now) {
   // Désactiver le réveil doit tout couper, y compris une répétition en cours :
   // c'est `alarm_dismiss()` (appelé par la bascule d'activation) qui s'en
   // charge, pas ce test. Ici, un snooze armé passe donc bien avant le reste.
+  oublier_reprise_perimee(now);
   if (s_snooze_until > 0) {
     if (now < s_snooze_until) return false;
+    s_sonnerie_ts = s_snooze_until;
     s_snooze_until = 0;
+    s_reprise_restauree = false;
     return true;
   }
 
@@ -217,6 +235,7 @@ static bool alarm_due_(time_t now) {
   if (next == 0 || now < next) return false;
 
   s_skip_before = next;  // cette sonnerie-ci est consommée
+  s_sonnerie_ts = next;
   s_snooze_count = 0;
   alarm_invalidate();
   return true;
@@ -238,13 +257,30 @@ void alarm_snooze(time_t now, int minutes) {
   if (minutes < 1) minutes = 1;
   s_snooze_count++;
   s_snooze_until = now + static_cast<time_t>(minutes) * 60;
+  s_reprise_restauree = false;
 }
+
+uint32_t alarm_reprise() { return static_cast<uint32_t>(s_snooze_until > 0 ? s_snooze_until : s_sonnerie_ts); }
+
+void alarm_restaurer_reprise(uint32_t heure) {
+    if (s_restauration_faite) return;
+    s_restauration_faite = true;
+    if (heure == 0) return;
+    s_snooze_until = static_cast<time_t>(heure);
+    // Une répétition au moins : ni le briefing ni le titre d'une première sonnerie.
+    s_snooze_count = 1;
+    s_reprise_restauree = true;
+}
+
+void alarm_sonnerie_finie() { s_sonnerie_ts = 0; }
 
 int alarm_snooze_count() { return s_snooze_count; }
 
 void alarm_dismiss(time_t now) {
   s_snooze_until = 0;
   s_snooze_count = 0;
+  s_sonnerie_ts = 0;
+  s_reprise_restauree = false;
   if (now > s_skip_before) s_skip_before = now;
   alarm_invalidate();
 }
@@ -258,6 +294,9 @@ void alarm_reset_state() {
   s_skip_before = 0;
   s_snooze_until = 0;
   s_snooze_count = 0;
+  s_sonnerie_ts = 0;
+  s_reprise_restauree = false;
+  s_restauration_faite = false;
   s_last_tick = 0;
 }
 

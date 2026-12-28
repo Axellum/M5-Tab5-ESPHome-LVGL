@@ -9,7 +9,7 @@ contact_links:
     about: "Installation help, \"how do I…\" — ask in Discussions. · Aide à l'installation, « comment faire… » : posez la question dans Discussions."
   - name: "Hardware compatibility report · Retour de compatibilité matérielle"
     url: https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/discussions/categories/hardware-compatibility
-    about: "Tried it on a ST7121 or ILI9881C Tab5? Tell us how it went. · Essayé sur un Tab5 ST7121 ou ILI9881C ? Racontez."
+    about: "Tried it on an ILI9881C Tab5 (nobody has yet), or on a Waveshare 7B? Tell us how it went. · Essayé sur un Tab5 ILI9881C (personne ne l'a fait), ou sur une Waveshare 7B ? Racontez."
   - name: "Show your build · Montrez votre installation"
     url: https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/discussions/categories/show-and-tell
     about: "Photos, your own layout, your own automations. · Photos, votre disposition, vos automatisations."
