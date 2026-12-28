@@ -105,9 +105,9 @@ constexpr int nb(const Cote (&t)[N]) {
     return n;
 }
 constexpr int kPetites = kPlacesTuiles - 1;
-// Les calques, puis chaque carte : ses cotes, sa cellule, ses polices et ses onglets.
-constexpr int kEcrituresJours = nb(kJourGrand) + 6 + 3 + kPetites * (nb(kJourPetit) + 6 + 1);
-constexpr int kEcrituresHeures = nb(kHeureGrand) + 7 + 2 + 6 + kPetites * (nb(kHeurePetit) + 7 + 1 + 6);
+// Les calques, puis chaque carte : ses cotes, sa cellule, ses polices, ses onglets et l'appui de la grande.
+constexpr int kEcrituresJours = nb(kJourGrand) + 6 + 3 + 2 + kPetites * (nb(kJourPetit) + 6 + 1);
+constexpr int kEcrituresHeures = nb(kHeureGrand) + 7 + 2 + 6 + 2 + kPetites * (nb(kHeurePetit) + 7 + 1 + 6);
 constexpr int kEcrituresAppareils = nb(kAppareilGrand) + 3 + 4 + 2 + kPetites * (nb(kAppareilPetit) + 3 + 4 + 2);
 constexpr int kEcritures = 3 * 2 + kEcrituresJours + kEcrituresHeures + kEcrituresAppareils;
 
@@ -125,6 +125,11 @@ void poser(const Cote (&t)[N], lv_obj_t* const (&o)[NB_QUI]) {
         if (c.l != kG) changer_num(o[c.qui], LV_STYLE_WIDTH, cote_x(c.l));
         if (c.h != kG) changer_num(o[c.qui], LV_STYLE_HEIGHT, cote_y(c.h));
     }
+}
+
+// La grande carte fonce sous le doigt sans rétrécir : la courbe, posée sur sa cellule, en dépasserait.
+void sans_retrait(lv_obj_t* corps) {
+    for (lv_style_prop_t prop : {LV_STYLE_TRANSFORM_SCALE_X, LV_STYLE_TRANSFORM_SCALE_Y}) changer_appui(corps, prop, LV_SCALE_NONE);
 }
 
 // La cellule d'une prévision, et le fond de carte qui la remplit.
@@ -152,6 +157,7 @@ void jour(int p) {
         return;
     }
     poser(kJourGrand, o);
+    sans_retrait(parent(s.icon_l1));
     changer_police(s.max_lbl, police(u.chiffres_55));
     changer_police(s.min_lbl, police(u.texte_45));
 }
@@ -175,6 +181,7 @@ void heure(int p) {
         return;
     }
     poser(kHeureGrand, o);
+    sans_retrait(corps);
     changer_police(s.temp_lbl, police(u.chiffres_55));
 }
 
@@ -241,6 +248,9 @@ int journee_ecritures() { return kEcritures; }
 void journee_entrer() {
     const TuilesUI& t = g_tuiles_ui;
     lv_obj_t* const page = parent(g_interface_ui.panneau);
+    // Avant traverser() : au démarrage, le repérage des boutons verre (2 s plus tard) ne verrait
+    // plus la courbe ni la carte du climat, qui garderaient l'accueil classique sans effet d'appui.
+    boutons_verre_marquer(page);
     s_barre = ui_rectangle(page, LV_OPA_COVER, 0);
     lv_obj_move_to_index(s_barre, 0);
     ui_poser(s_barre, 0, 0, cote_x(132), kEcranH);

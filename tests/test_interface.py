@@ -300,11 +300,12 @@ def test_journee_les_ecritures_sont_comptees():
     # cellule : x et y de la cellule, taille de la cellule et du corps.
     cellule = 2 + 2 * 2
     # heure : y du corps, sa police, et deux onglets sans fond, bordure ni ombre.
+    # la grande carte des jours, celle des heures : largeur et hauteur gardées sous le doigt.
     # appareil : y et taille ; largeur et rayon de la pastille et du bouton ; deux polices ou
     # deux alignements.
     attendu = (3 * 2
-               + ecrit("kJourGrand") + cellule + 3 + 4 * (ecrit("kJourPetit") + cellule + 1)
-               + ecrit("kHeureGrand") + cellule + 1 + 2 + 6 + 4 * (ecrit("kHeurePetit") + cellule + 1 + 1 + 6)
+               + ecrit("kJourGrand") + cellule + 3 + 2 + 4 * (ecrit("kJourPetit") + cellule + 1)
+               + ecrit("kHeureGrand") + cellule + 1 + 2 + 6 + 2 + 4 * (ecrit("kHeurePetit") + cellule + 1 + 1 + 6)
                + ecrit("kAppareilGrand") + 3 + 4 + 2 + 4 * (ecrit("kAppareilPetit") + 3 + 4 + 2))
     parts = dict(re.findall(r"constexpr int kEcritures(\w*) = (.*?);", JOURNEE))
     formule = re.sub(r"kEcritures(\w+)", lambda m: f"({parts[m.group(1)]})", parts[""]).replace("kPetites", "4")
@@ -314,6 +315,11 @@ def test_journee_les_ecritures_sont_comptees():
     # jour (hauteur_jour, déjà noté par kJourGrand).
     entrer = _fonction(JOURNEE, "void journee_entrer() {")
     assert entrer.count("changer_num(") == 2
+    # Démarrage directement en « Journée » : les boutons verre repérés avant de rendre la courbe
+    # et la carte du climat transparentes au doigt.
+    assert entrer.index("boutons_verre_marquer(page);") < entrer.index("traverser(true);")
+    for grande in ("void jour(int p) {", "void heure(int p) {"):
+        assert _fonction(JOURNEE, grande).count("sans_retrait(") == 1
     assert {"ICONE_1", "ICONE_2", "BOUTON", "BAS"} <= {q for q, _ in _cotes_de("kJourGrand")}
 
 
