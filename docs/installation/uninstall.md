@@ -47,7 +47,7 @@ Three things to look at before deleting:
 - **`tab5_sauvegardes/`** holds the old copies of your files, of your automations and of your dashboards that the integration had replaced. Delete it last, once everything else works.
 - **The line `packages: !include_dir_named packages`** of `configuration.yaml`: leave it if the `packages` folder still holds files of yours. Left with an empty folder, it does no harm. Same for `system_log: fire_event: true`: remove it only if you had added it for the tablet.
 
-Then *Developer tools → YAML → Check configuration*, and *Settings → ⋮ → Restart Home Assistant*.
+Then *Settings → Tools → YAML → Check configuration*, and *Settings → ⋮ → Restart Home Assistant*.
 
 ## 4. The names left behind
 
@@ -126,7 +126,7 @@ Laissez la tablette allumée et connectée à son Wi-Fi : Home Assistant lui rep
 
 Rien à faire ici si vous aviez décompressé les fichiers à la main.
 
-- **Marketplace** (Home Assistant 2026.11 ou plus récent) : *Paramètres → Marketplace*, ouvrez Tab5, ⋮ en haut à droite → *Uninstall* (désinstaller), puis *Delete and uninstall* (supprimer et désinstaller ; [page de Home Assistant](https://www.home-assistant.io/integrations/marketplace/), en anglais). Si Tab5 reste dans la liste des dépôts ajoutés par un lien, retirez-le aussi de là.
+- **Marketplace** (Home Assistant 2026.11 ou plus récent) : *Paramètres → Marketplace*, ouvrez Tab5, ⋮ en haut à droite → *Désinstaller*, puis *Supprimer et désinstaller* ([page de Home Assistant](https://www.home-assistant.io/integrations/marketplace/), en anglais). Si Tab5 reste dans la liste des dépôts ajoutés par un lien, retirez-le aussi de là.
 - **HACS** : d'abord *Paramètres → Appareils et services → Tab5*, ⋮ → *Supprimer* ; puis, dans HACS, ⋮ au bout de la ligne Tab5 → *Remove* (retirer ; [page de HACS](https://www.hacs.xyz/docs/use/repositories/dashboard/), en anglais).
 
 Si Home Assistant demande à redémarrer, attendez la fin de l'étape 3. **Les fichiers restent** : l'intégration ne les efface jamais d'elle-même, c'est l'étape suivante.
@@ -148,7 +148,7 @@ Trois choses à regarder avant de supprimer :
 - **`tab5_sauvegardes/`** garde les anciennes copies de vos fichiers, de vos automatisations et de vos tableaux de bord que l'intégration avait remplacés. Supprimez-le en dernier, quand tout le reste marche.
 - **La ligne `packages: !include_dir_named packages`** de `configuration.yaml` : laissez-la si le dossier `packages` contient encore des fichiers à vous. Avec un dossier vide, elle ne gêne pas. De même pour `system_log: fire_event: true` : ne la retirez que si vous l'aviez ajoutée pour la tablette.
 
-Puis *Outils de développement → YAML → Vérifier la configuration*, et *Paramètres → ⋮ → Redémarrer Home Assistant*.
+Puis *Paramètres → Outils → YAML → Vérifier la configuration*, et *Paramètres → ⋮ → Redémarrer Home Assistant*.
 
 ## 4. Les noms qui restent
 
