@@ -49,6 +49,10 @@ substitutions:
   corps_h: ${ modal_card_h | int - 92 }
   # Zone d'un graphique dans une carte pleine largeur, 18 px de marge de chaque côté (1166).
   graphique_l: ${ corps_w | int - 36 }
+  # Télécommande : décalage de l'icône et du mot des deux colonnes de touches. Sur une carte plus
+  # petite que le Tab5, ils reprennent la marge du thème : « Marche / Arrêt » (144 px) tient alors
+  # sur une ligne dans les 231 px de la 7B, à 14 px des bords.
+  tv_commande_dx: ${ 0 if (corps_w | int) >= 1202 else -24 }
   # Deux demi-cartes côte à côte, 24 px entre elles : largeur (589) et x de la seconde (637).
   demi_w: ${ (corps_w | int - 24) // 2 }
   demi_x: ${ 24 + (corps_w | int - 24) // 2 + 24 }

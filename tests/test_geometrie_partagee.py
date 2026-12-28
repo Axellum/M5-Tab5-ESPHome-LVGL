@@ -24,7 +24,7 @@ import re
 import yaml
 import pytest
 from tests.commun import (CARTES, DRAPEAUX_CARTE, ChargeurSansBalises as _Chargeur, _jetons as jetons_resolus,
-                          geometrie, geometrie_cpp, jeton, lire as _lire, resoudre, source)
+                          charger, geometrie, geometrie_cpp, jeton, lire as _lire, resoudre, source)
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
@@ -270,6 +270,22 @@ def test_grille_du_calendrier_centree_dans_la_carte(carte):
     assert abs(droite - x0) <= 1, f"grille décentrée : {x0} px à gauche, {droite} px à droite ({carte})"
     if carte == "tab5":
         assert droite == x0
+
+
+@pytest.mark.parametrize("carte", CARTES)
+def test_phrase_du_reveil_dans_sa_carte(carte):
+    """Réveil, sous les chiffres : une ligne, à 22 px des bords et dans la hauteur de la carte,
+    dans les sept langues (sur la 7B, la phrase touchait les deux bords jusqu'au 27/12/2026)."""
+    j = jetons_resolus(carte)
+    ligne = next(li for li in _lire("Tab5", "ui_components", "alarm_popup.yaml").splitlines() if '"Glisser les chiffres' in li)
+    phrase = re.search(r'text: "([^"]+)"', ligne).group(1)
+    champ = {c: _resolu(re.search(rf'\b{c}: (?:"([^"]+)"|(\d+))', ligne).group(1) or "22", carte) for c in ("y", "width")}
+    assert champ["width"] == int(j["demi_w"]) - 44 and " x: 22," in ligne
+    for langue in ("fr", "de", "en", "es", "it", "nl", "tr"):
+        texte = phrase if langue == "fr" else charger("Tab5", "lang", f"{langue}.yaml")[phrase]
+        assert _largeur_roboto_22(texte) <= champ["width"], (langue, texte, carte)
+    chiffres = 60 * int(j["corps_h"]) // 598 + 3 * int(j["ligne_roboto_130_b"])
+    assert champ["y"] >= chiffres and champ["y"] + 27 <= int(j["corps_h"]) - 8, (champ, chiffres, carte)
 
 
 # ─── Géométrie partagée du C++ (lot L5) ──────────────────────────────────────

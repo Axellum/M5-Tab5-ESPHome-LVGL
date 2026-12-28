@@ -1381,7 +1381,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Heure": "Ora"
 "Annonces": "Annunci"
 "HEURE DU RÉVEIL": "ORA DELLA SVEGLIA"
-"Glisser les chiffres vers le haut ou vers le bas.": "Scorri le cifre in su o in giù."
+"Glisser les chiffres pour régler l'heure.": "Scorri le cifre per regolare l'ora."
 "Sonne à l'heure fixe, les jours cochés ci-dessous.": "Suona all'ora fissa, nei giorni selezionati sotto."
 "Jours de l'heure fixe": "Giorni dell'ora fissa"
 "Tous les jours": "Tutti i giorni"
@@ -1553,6 +1553,9 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Température normale": "Temperatura normale"
 "Température élevée": "Temperatura elevata"
 "Température critique": "Temperatura critica"
+"temp|Normale": "Normale"
+"temp|Élevée": "Elevata"
+"temp|Critique": "Critica"
 "Aucun serveur choisi": "Nessun server scelto"
 "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server ».": "Scegli i suoi sensori in Home Assistant: liste «Tab5 · AI server»."
 # Serveur IA, boutons d'action (tab5_serveur_ia.cpp, ADR-0060).
