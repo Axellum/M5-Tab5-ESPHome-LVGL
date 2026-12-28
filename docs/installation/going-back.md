@@ -75,7 +75,7 @@ You compile your own firmware? Compile the older version again from its tag and 
 
 - The home screen comes back and fills up. In Home Assistant, the « Firmware » entity shows the older version as installed.
 - **Set the alarm clock again before the night**, then the settings you wrote down.
-- If the faulty version is a stable one, the « Firmware » entity offers it again: **do not press *Install***. With the « Tab5 » integration, do not tick « Install the files of this version again now » either: it would put the newer files back.
+- If the faulty version is a stable one, the « Firmware » entity offers it again: **do not press *Update***. With the « Tab5 » integration, do not tick « Install the files of this version again now » either: it would put the newer files back.
 - You left a beta? Also switch beta versions off for Tab5 in HACS (Marketplace: Tab5's menu → *Exclude pre-releases*), or it will offer you the files of the next one.
 - When a newer version comes out, update as usual ([updates](updates.md)), then **check the alarm clock and the settings again**: those you had in the faulty version may come back.
 
@@ -160,7 +160,7 @@ Vous compilez votre firmware ? Recompilez l'ancienne version depuis son tag et e
 
 - L'accueil revient et se remplit. Dans Home Assistant, l'entité « Firmware » donne l'ancienne version comme installée.
 - **Réglez de nouveau le réveil avant la nuit**, puis les réglages notés.
-- Si la version fautive est une stable, l'entité « Firmware » la propose de nouveau : **n'appuyez pas sur *Installer***. Avec l'intégration « Tab5 », ne cochez pas non plus « Réinstaller maintenant les fichiers de cette version » : cela remettrait les fichiers plus récents.
+- Si la version fautive est une stable, l'entité « Firmware » la propose de nouveau : **n'appuyez pas sur *Mettre à jour***. Avec l'intégration « Tab5 », ne cochez pas non plus « Réinstaller maintenant les fichiers de cette version » : cela remettrait les fichiers plus récents.
 - Vous quittez une bêta ? Désactivez aussi les versions bêta de Tab5 dans HACS (Marketplace : menu de Tab5 → *Exclure les versions préliminaires*, *Exclude pre-releases* en 2026.11), sinon il vous proposera les fichiers de la suivante.
 - Quand une version plus récente sort, mettez à jour comme d'habitude ([mises à jour](updates.md#version-française)), puis **vérifiez encore le réveil et les réglages** : ceux que vous aviez dans la version fautive peuvent revenir.
 
