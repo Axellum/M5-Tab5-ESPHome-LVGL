@@ -338,6 +338,8 @@ light:
       # Dalle vraiment éteinte (Tab5/ecran/tab5_dalle.cpp) : voile noir dessiné tout de
       # suite, puis les commandes DCS que tient la dalle, avant que LVGL se fige.
       - lambda: 'dalle_eteindre(id(tab5_display));'
+      # Un second appui posé pendant le fondu ne commande rien quand l'écran se rallume.
+      - lambda: 'ui_doigt_ignorer();'
       - lvgl.pause:
 
 # Dalle éteinte avec le rétroéclairage (Tab5/ecran/tab5_dalle.cpp, audit anti-casse du

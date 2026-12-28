@@ -241,8 +241,8 @@ button:
           force: true
 
 script:
-  # « Éteindre l'écran », au choix sur un bouton du haut ou sur l'horloge (28/12/2026, idée
-  # d'Axel ; code « eteindre_ecran » de kCodesGestes, lancé par tab5_geste). La même extinction
+  # « Éteindre l'écran », au choix sur un bouton du haut ou sur l'horloge (28/12/2026 ;
+  # code « eteindre_ecran » de kCodesGestes, lancé par tab5_geste). La même extinction
   # que l'extinction auto (plus bas) et que HA : `backlight` s'éteint, le reste suit. Un toucher
   # le rallume sans rien actionner (LVGL en pause ne le lit pas), et rien ne coupe ce
   # rallumage : « Tab5 Tap-to-Wake » ne règle que la tape sur le boîtier.
@@ -250,7 +250,8 @@ script:
   # de la dalle (tab5-hardware.yaml) rallume tout écran éteint ; éteindre tout de suite le
   # rallumerait au lever. Les 20 ms d'abord : sortir de l'événement LVGL, que `lvgl.pause`
   # figerait en plein traitement. Un nouvel appui repart du début (restart).
-  # Une fenêtre arrivée pendant l'attente (réveil, sonnette) garde l'écran allumé.
+  # Une fenêtre arrivée pendant l'attente (réveil, sonnette) garde l'écran allumé. Au bout de
+  # 10 s doigt posé, on renonce : l'écran ne doit pas s'éteindre plus tard, à contretemps.
   - id: tab5_ecran_eteindre
     mode: restart
     then:
@@ -258,11 +259,12 @@ script:
       - wait_until:
           condition:
             lambda: 'return !ui_doigt_pose();'
+          timeout: 10s
       - if:
           condition:
             lambda: |-
-              return id(backlight).remote_values.is_on() && !id(alarm_ringing) &&
-                     !ModalRegistry::any_popup_visible();
+              return !ui_doigt_pose() && id(backlight).remote_values.is_on() &&
+                     !id(alarm_ringing) && !ModalRegistry::any_popup_visible();
           then:
             # [AI-DEBUG] « Pourquoi l'écran s'est éteint ? » : cette ligne le dit.
             - logger.log:

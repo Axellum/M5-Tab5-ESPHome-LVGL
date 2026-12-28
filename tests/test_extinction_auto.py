@@ -128,11 +128,18 @@ def test_geste_eteindre_l_ecran():
     assert s["mode"] == "restart"
     delai, attente, si = s["then"]
     assert "delay" in delai
-    assert attente == {"wait_until": {"condition": {"lambda": "return !ui_doigt_pose();"}}}
-    for motif in (r"remote_values\.is_on\(\)", r"!id\(alarm_ringing\)", r"!ModalRegistry::any_popup_visible\(\)"):
+    assert attente == {"wait_until": {"condition": {"lambda": "return !ui_doigt_pose();"}, "timeout": "10s"}}
+    for motif in (r"!ui_doigt_pose\(\)", r"remote_values\.is_on\(\)", r"!id\(alarm_ringing\)", r"!ModalRegistry::any_popup_visible\(\)"):
         assert re.search(motif, si["if"]["condition"]["lambda"]), motif
     assert si["if"]["then"][-1] == {"light.turn_off": "backlight"}
     assert any("id(tab5_nuit_ecran).state) id(ecran_eteint_par_nuit) = true" in str(a) for a in si["if"]["then"])
+
+
+def test_un_doigt_pose_pendant_le_fondu_ne_commande_rien():
+    """Levé écran éteint, il restait « pressé » pour LVGL en pause : oublié juste avant la pause."""
+    for fichier in ("tab5-hardware.yaml", "carte-waveshare-7b.yaml"):
+        lumiere = next(l for l in _yaml(fichier)["light"] if l.get("id") == "backlight")
+        assert lumiere["on_turn_off"][-2:] == [{"lambda": "ui_doigt_ignorer();"}, {"lvgl.pause": None}], fichier
 
 
 def test_un_toucher_rallume_toujours():

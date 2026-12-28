@@ -288,6 +288,7 @@ light:
     on_turn_off:
       - lambda: 'roue_actions_fermer();'
       - lambda: 'dalle_eteindre(id(tab5_display));'
+      - lambda: 'ui_doigt_ignorer();'
       - lvgl.pause:
 
 # Recopiés de tab5-hardware.yaml : rallumage de la dalle et dalle éteinte pendant une OTA

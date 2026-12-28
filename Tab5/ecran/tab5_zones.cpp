@@ -157,7 +157,7 @@ constexpr CodeGeste kCodesGestes[] = {
     {"froid", Ecran::FROID, GesteAction::ECRAN},
     // Serveur IA : un serveur de LLM local (10/10/2026, ADR-0059) : ajouté à la fin (NVS, index 28).
     {"serveur_ia", Ecran::SERVEUR_IA, GesteAction::ECRAN},
-    // Éteindre l'écran (28/12/2026, idée d'Axel) : ajouté à la fin (NVS, index 29).
+    // Éteindre l'écran (28/12/2026) : ajouté à la fin (NVS, index 29).
     {"eteindre_ecran", Ecran::AUCUN, GesteAction::ETEINDRE_ECRAN},
 };
 constexpr int kNbCodes = static_cast<int>(sizeof(kCodesGestes) / sizeof(kCodesGestes[0]));
