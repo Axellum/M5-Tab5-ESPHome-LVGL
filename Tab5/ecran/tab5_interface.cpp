@@ -134,6 +134,7 @@ struct Ecriture {
     lv_style_value_t avant;
     lv_style_prop_t prop;
     bool avait;
+    bool appui;  // celle de l'état pressé
 };
 struct BandeUI {
     lv_obj_t *fond, *bas, *icone, *titre, *texte, *compte, *rond, *coche;
@@ -167,7 +168,8 @@ struct Etat {
 };
 Etat* s_e = nullptr;
 
-void changer(lv_obj_t* o, lv_style_prop_t prop, lv_style_value_t v) {
+constexpr lv_style_selector_t etat(bool appui) { return static_cast<lv_style_selector_t>(appui ? LV_STATE_PRESSED : LV_STATE_DEFAULT); }
+void changer(lv_obj_t* o, lv_style_prop_t prop, lv_style_value_t v, bool appui = false) {
     if (o == nullptr || s_e == nullptr) return;
     if (s_e->nb_ecritures >= kEcrituresMax) {
         ESP_LOGE("tab5.interface", "Trop de propriétés changées");
@@ -176,13 +178,20 @@ void changer(lv_obj_t* o, lv_style_prop_t prop, lv_style_value_t v) {
     Ecriture& e = s_e->ecritures[s_e->nb_ecritures++];
     e.o = o;
     e.prop = prop;
-    e.avait = lv_obj_get_local_style_prop(o, prop, &e.avant, LV_PART_MAIN) == LV_STYLE_RES_FOUND;
-    lv_obj_set_local_style_prop(o, prop, v, LV_PART_MAIN);
+    e.appui = appui;
+    e.avait = lv_obj_get_local_style_prop(o, prop, &e.avant, etat(appui)) == LV_STYLE_RES_FOUND;
+    lv_obj_set_local_style_prop(o, prop, v, etat(appui));
 }
 void changer_num(lv_obj_t* o, lv_style_prop_t prop, int32_t n) {
     lv_style_value_t v;
     v.num = n;
     changer(o, prop, v);
+}
+// Seulement sous le doigt : ce que l'appui des boutons verre change (tab5_anim.cpp).
+void changer_appui(lv_obj_t* o, lv_style_prop_t prop, int32_t n) {
+    lv_style_value_t v;
+    v.num = n;
+    changer(o, prop, v, true);
 }
 void changer_police(lv_obj_t* o, const lv_font_t* f) {
     if (f == nullptr) return;
@@ -713,6 +722,8 @@ bool entrer() {
         changer_num(u.widget[IW_COURBE], p, LV_OPA_TRANSP);
     }
     changer_num(u.widget[IW_COURBE], LV_STYLE_BG_OPA, LV_OPA_TRANSP);  // la courbe : sur la carte elle-même
+    // Sous le doigt aussi : l'appui d'un bouton verre lui rendrait un fond (style_btn_pressed).
+    changer_appui(u.widget[IW_COURBE], LV_STYLE_BG_OPA, LV_OPA_TRANSP);
 
     ui_hidden(u.centrale, true);
     ui_poser(u.panneau, kX, kY, kL, kH);
@@ -758,8 +769,8 @@ void quitter() {
     lv_obj_move_to_index(u.widget[IW_COURBE], lv_obj_get_index(u.widget[IW_VOCAL]) + 1);  // sa place du YAML
     while (s_e->nb_ecritures > 0) {
         const Ecriture& e = s_e->ecritures[--s_e->nb_ecritures];
-        if (e.avait) lv_obj_set_local_style_prop(e.o, e.prop, e.avant, LV_PART_MAIN);
-        else lv_obj_remove_local_style_prop(e.o, e.prop, LV_PART_MAIN);
+        if (e.avait) lv_obj_set_local_style_prop(e.o, e.prop, e.avant, etat(e.appui));
+        else lv_obj_remove_local_style_prop(e.o, e.prop, etat(e.appui));
     }
     ui_hidden(u.centrale, false);
     lv_free(s_e);
@@ -779,6 +790,7 @@ bool interface_courbe() { return s_e != nullptr && s_e->bas_bandes == 0; }
 bool interface_sous_le_doigt() {
     lv_indev_t* indev = lv_indev_active();
     if (!interface_grande() || indev == nullptr) return false;
+    if (ModalRegistry::any_popup_visible()) return false;  // la carte est derrière la fenêtre
     lv_point_t p;
     lv_area_t z;
     lv_indev_get_point(indev, &p);
