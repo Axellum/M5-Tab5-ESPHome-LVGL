@@ -8,10 +8,9 @@
 static const uint8_t kI18nLangCount = 7;
 static const char* const kI18nLangNames[] = {"Français", "English", "Deutsch", "Nederlands", "Español", "Italiano", "Türkçe"};
 static const char* const kI18nLangCodes[] = {"fr", "en", "de", "nl", "es", "it", "tr"};
-static const uint16_t kI18nKeyCount = 1417;
+static const uint16_t kI18nKeyCount = 1416;
 
 static const char* const kI18nCtx[] = {
-    "",
     "",
     "",
     "",
@@ -1889,7 +1888,6 @@ static const char* const kI18nKeys[] = {
     "En lecture",
     "En ligne",
     "En mode Fixe, seuls les jours cochés comptent.",
-    "En mouvement",
     "En pause",
     "Ensoleillé",
     "Entre %d et %d %%",
@@ -3310,7 +3308,6 @@ static const char* const kI18n_en[] = {
     "Playing",  // "En lecture"
     "Online",  // "En ligne"
     "In Fixed mode, only the checked days count.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "Moving",  // "En mouvement"
     "Paused",  // "En pause"
     "Sunny",  // "Ensoleillé"
     "Between %d and %d %%",  // "Entre %d et %d %%"
@@ -4731,7 +4728,6 @@ static const char* const kI18n_de[] = {
     "Läuft",  // "En lecture"
     "Online",  // "En ligne"
     "Im Modus „Fest“ zählen nur die gewählten Tage.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "In Bewegung",  // "En mouvement"
     "Pausiert",  // "En pause"
     "Sonnig",  // "Ensoleillé"
     "Zwischen %d und %d %%",  // "Entre %d et %d %%"
@@ -6152,7 +6148,6 @@ static const char* const kI18n_nl[] = {
     "Speelt",  // "En lecture"
     "Online",  // "En ligne"
     "In de modus Vast tellen alleen de aangevinkte dagen.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "In beweging",  // "En mouvement"
     "Gepauzeerd",  // "En pause"
     "Zonnig",  // "Ensoleillé"
     "Tussen %d en %d %%",  // "Entre %d et %d %%"
@@ -7573,7 +7568,6 @@ static const char* const kI18n_es[] = {
     "Reproduciendo",  // "En lecture"
     "En línea",  // "En ligne"
     "En modo Fija, solo cuentan los días marcados.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "En movimiento",  // "En mouvement"
     "En pausa",  // "En pause"
     "Soleado",  // "Ensoleillé"
     "Entre %d y %d %%",  // "Entre %d et %d %%"
@@ -8994,7 +8988,6 @@ static const char* const kI18n_it[] = {
     "In riproduzione",  // "En lecture"
     "Online",  // "En ligne"
     "In modalità Fissa contano solo i giorni selezionati.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "In movimento",  // "En mouvement"
     "In pausa",  // "En pause"
     "Soleggiato",  // "Ensoleillé"
     "Tra %d e %d %%",  // "Entre %d et %d %%"
@@ -10415,7 +10408,6 @@ static const char* const kI18n_tr[] = {
     "Çalıyor",  // "En lecture"
     "Çevrimiçi",  // "En ligne"
     "Sabit modda yalnızca işaretli günler geçerlidir.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "Hareket ediyor",  // "En mouvement"
     "Duraklatıldı",  // "En pause"
     "Güneşli",  // "Ensoleillé"
     "%d ile %d %% arası",  // "Entre %d et %d %%"

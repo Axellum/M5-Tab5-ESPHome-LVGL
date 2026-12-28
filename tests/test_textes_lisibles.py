@@ -137,3 +137,10 @@ def test_le_reveil_nomme_le_bouton_montre():
             continue
         textes = yaml.safe_load(langue.read_text(encoding="utf-8"))
         assert textes[bouton] in textes[phrase], langue.name
+
+
+def test_un_seul_mot_pour_un_volet_qui_bouge():
+    """La liste des volets disait « Mouvement » et le grand état, à côté, « En mouvement »."""
+    textes = "".join(p.read_text(encoding="utf-8") for p in sorted((REPO / "Tab5" / "ecran").glob("tab5_tuiles*.cpp")))
+    mots = re.findall(r'\btr\("([^"\n]*[Mm]ouvement[^"\n]*)"\)', textes)
+    assert len(mots) >= 3 and set(mots) == {"Mouvement"}

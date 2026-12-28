@@ -58,7 +58,7 @@ A shutter card set to *confirm* or *read-only* in the blueprint is not in this w
 
 - Un volet dessiné : ses lames descendent depuis le haut quand le volet se ferme.
 - **Faites-le glisser** du doigt vers le haut ou le bas, depuis n'importe où sur la fenêtre, et **levez le doigt** : le volet va à cette position. Le dessin et le nombre suivent le doigt ; rien ne part pendant le glissement, et un simple toucher n'envoie rien.
-- À sa droite, son nom, la position en grands chiffres et l'état en mots : « Ouvert », « Fermé », « Partiel », « En mouvement », « Prêt », « Hors ligne ».
+- À sa droite, son nom, la position en grands chiffres et l'état en mots : « Ouvert », « Fermé », « Partiel », « Mouvement », « Prêt », « Hors ligne ».
 - Le dessin suit le vrai volet pendant qu'il bouge, jamais sous votre doigt.
 - **Ouvrir**, **Stop**, **Fermer**, en bas à droite.
 

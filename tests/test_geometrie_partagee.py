@@ -157,6 +157,28 @@ def test_tout_ouvrir_tout_fermer_dans_leurs_boutons(carte):
 
 
 @pytest.mark.parametrize("carte", CARTES)
+def test_volet_dessine_et_boutons_aux_memes_marges(carte):
+    """Volets, carte POSITION : le volet dessiné et le bouton Fermer à la même distance de leur
+    bord, et de l'air entre le volet et Ouvrir (10 px jusqu'au 27/12/2026, 56 px à gauche et 14 à
+    droite). Le nom, la position et l'état au milieu des trois boutons."""
+    j = jetons_resolus(carte)
+    texte = _lire("Tab5", "ui_components", "volet_popup.yaml")
+    carte_l = int(j["corps_w"]) - 402 * int(j["corps_w"]) // 1202
+    cadre = texte.split("id: volet_cadre\n", 1)[1]
+    gauche, largeur = (_resolu(re.search(rf"\b{c}: (.+)", cadre).group(1).strip(), carte) for c in ("x", "width"))
+    boutons = [[_resolu(v, carte) for v in b] for b in re.findall(
+        r'volet_btn\.yaml, vars: \{ x: "([^"]+)".*? w: "([^"]+)".*?appel: popup_volet_commande', texte)]
+    assert len(boutons) == 3 and boutons == sorted(boutons)
+    fin = boutons[-1][0] + boutons[-1][1]
+    assert gauche == carte_l - fin, (gauche, carte_l - fin, carte)
+    assert boutons[0][0] - (gauche + largeur) >= 20, (boutons, gauche + largeur, carte)
+    milieu = (boutons[0][0] + fin) // 2 - carte_l // 2
+    for ident in ("volet_nom", "volet_position", "volet_etat"):
+        x = _resolu(re.search(r"\bx: (.+)", texte.split(f"id: {ident}\n", 1)[1]).group(1).strip(), carte)
+        assert abs(x - milieu) <= 1, (ident, x, milieu, carte)
+
+
+@pytest.mark.parametrize("carte", CARTES)
 def test_raccourcis_de_luminosite_dans_leurs_boutons(carte):
     """Lumières : « 100 % » garde 3 px d'air de chaque côté dans son bouton (il touchait les
     bords d'un bouton de 62 px sur la 7B jusqu'au 18/10/2026), les quatre boutons dans la carte

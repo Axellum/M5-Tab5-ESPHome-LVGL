@@ -13,7 +13,7 @@
 #         « like ha animation, not a basic slider ») — une fenêtre dont le tablier à lames
 #         descend depuis le coffre selon la position — et, à sa droite, son nom, la
 #         position en grand (« 45 », chiffres de l'horloge, « % » de la date), l'état en
-#         mots dessous (« Partiel », « En mouvement »…) et Ouvrir / Stop / Fermer
+#         mots dessous (« Partiel », « Mouvement »…) et Ouvrir / Stop / Fermer
 #         (gabarit volet_btn.yaml). On fait glisser le volet du doigt, vers le haut ou le
 #         bas : le dessin et le nombre suivent, la position part au relâcher. Position
 #         inconnue (NaN, -1 du volet à course simulée, volet qui ne la donne pas) : le
@@ -138,7 +138,7 @@ obj:
                 - obj:
                     id: volet_cadre
                     align: TOP_LEFT
-                    x: ${ 56 * (corps_w | int) // 1202 }
+                    x: 22
                     y: 56
                     width: ${ 336 * (corps_w | int) // 1202 }
                     height: ${ 12 * ((corps_h | int - 142) // 12) + 54 }
@@ -180,13 +180,13 @@ obj:
                                 clickable: false
                                 scrollable: false
 
-                # À droite du volet (x 392..796, milieu à +196 du centre de la carte) :
+                # À droite du volet, centrés sur les trois boutons (jeton volet_droite_dx) :
                 # le nom du volet choisi (coupé avec « … » par le C++), la position, l'état.
                 - label:
                     id: volet_nom
                     text: ""
                     align: TOP_MID
-                    x: ${ 196 * (corps_w | int) // 1202 }
+                    x: ${volet_droite_dx}
                     y: 56
                     text_font: roboto_32_b
 
@@ -195,7 +195,7 @@ obj:
                 - obj:
                     id: volet_position
                     align: TOP_MID
-                    x: ${ 196 * (corps_w | int) // 1202 }
+                    x: ${volet_droite_dx}
                     y: ${ 56 + 48 * (corps_h | int) // 598 }
                     width: SIZE_CONTENT
                     height: SIZE_CONTENT
@@ -218,12 +218,13 @@ obj:
                     id: volet_etat
                     text: "--"
                     align: TOP_MID
-                    x: ${ 196 * (corps_w | int) // 1202 }
+                    x: ${volet_droite_dx}
                     y: ${ 56 + 144 * (corps_h | int) // 598 }
                     styles: style_police_date
 
                 # Ouvrir / Stop / Fermer du volet choisi, côte à côte, le bas aligné sur
-                # celui du volet dessiné (566 sur le Tab5 : y 404, 162 de haut).
-                - !include { file: volet_btn.yaml, vars: { x: "${ 402 * (corps_w | int) // 1202 }", y: "${ 56 + 12 * ((corps_h | int - 142) // 12) + 54 - 162 * (corps_h | int) // 598 }", w: "${ 120 * (corps_w | int) // 1202 }", h: "${ 162 * (corps_h | int) // 598 }", pastille: "${ [80 * (corps_w | int) // 1202, 80 * (corps_h | int) // 598] | min }", rayon: "${ [80 * (corps_w | int) // 1202, 80 * (corps_h | int) // 598] | min // 2 }", pastille_y: "${ 24 * (corps_h | int) // 598 }", texte_y: "${ 0 - 22 * (corps_h | int) // 598 }", appel: popup_volet_commande, commande: ouvrir, icon: "\U000F005D", icon_font: mdi_font_45, icon_style: style_text_accent, text: "Ouvrir" } }
-                - !include { file: volet_btn.yaml, vars: { x: "${ 534 * (corps_w | int) // 1202 }", y: "${ 56 + 12 * ((corps_h | int - 142) // 12) + 54 - 162 * (corps_h | int) // 598 }", w: "${ 120 * (corps_w | int) // 1202 }", h: "${ 162 * (corps_h | int) // 598 }", pastille: "${ [80 * (corps_w | int) // 1202, 80 * (corps_h | int) // 598] | min }", rayon: "${ [80 * (corps_w | int) // 1202, 80 * (corps_h | int) // 598] | min // 2 }", pastille_y: "${ 24 * (corps_h | int) // 598 }", texte_y: "${ 0 - 22 * (corps_h | int) // 598 }", appel: popup_volet_commande, commande: arreter, icon: "\U000F04DB", icon_font: mdi_font_45, icon_style: style_text_warning, text: "Stop" } }
-                - !include { file: volet_btn.yaml, vars: { x: "${ 666 * (corps_w | int) // 1202 }", y: "${ 56 + 12 * ((corps_h | int - 142) // 12) + 54 - 162 * (corps_h | int) // 598 }", w: "${ 120 * (corps_w | int) // 1202 }", h: "${ 162 * (corps_h | int) // 598 }", pastille: "${ [80 * (corps_w | int) // 1202, 80 * (corps_h | int) // 598] | min }", rayon: "${ [80 * (corps_w | int) // 1202, 80 * (corps_h | int) // 598] | min // 2 }", pastille_y: "${ 24 * (corps_h | int) // 598 }", texte_y: "${ 0 - 22 * (corps_h | int) // 598 }", appel: popup_volet_commande, commande: fermer, icon: "\U000F0045", icon_font: mdi_font_45, icon_style: style_text_accent, text: "Fermer" } }
+                # celui du volet dessiné (566 sur le Tab5 : y 404, 162 de haut), le dernier à 22 px du
+                # bord de la carte, comme le volet de l'autre côté (jetons volet_btn_*).
+                - !include { file: volet_btn.yaml, vars: { x: "${volet_btn_x}", y: "${ 56 + 12 * ((corps_h | int - 142) // 12) + 54 - 162 * (corps_h | int) // 598 }", w: "${volet_btn_l}", h: "${ 162 * (corps_h | int) // 598 }", pastille: "${ [80 * (corps_w | int) // 1202, 80 * (corps_h | int) // 598] | min }", rayon: "${ [80 * (corps_w | int) // 1202, 80 * (corps_h | int) // 598] | min // 2 }", pastille_y: "${ 24 * (corps_h | int) // 598 }", texte_y: "${ 0 - 22 * (corps_h | int) // 598 }", appel: popup_volet_commande, commande: ouvrir, icon: "\U000F005D", icon_font: mdi_font_45, icon_style: style_text_accent, text: "Ouvrir" } }
+                - !include { file: volet_btn.yaml, vars: { x: "${ (volet_btn_x | int) + 1 * (volet_btn_pas | int) }", y: "${ 56 + 12 * ((corps_h | int - 142) // 12) + 54 - 162 * (corps_h | int) // 598 }", w: "${volet_btn_l}", h: "${ 162 * (corps_h | int) // 598 }", pastille: "${ [80 * (corps_w | int) // 1202, 80 * (corps_h | int) // 598] | min }", rayon: "${ [80 * (corps_w | int) // 1202, 80 * (corps_h | int) // 598] | min // 2 }", pastille_y: "${ 24 * (corps_h | int) // 598 }", texte_y: "${ 0 - 22 * (corps_h | int) // 598 }", appel: popup_volet_commande, commande: arreter, icon: "\U000F04DB", icon_font: mdi_font_45, icon_style: style_text_warning, text: "Stop" } }
+                - !include { file: volet_btn.yaml, vars: { x: "${ (volet_btn_x | int) + 2 * (volet_btn_pas | int) }", y: "${ 56 + 12 * ((corps_h | int - 142) // 12) + 54 - 162 * (corps_h | int) // 598 }", w: "${volet_btn_l}", h: "${ 162 * (corps_h | int) // 598 }", pastille: "${ [80 * (corps_w | int) // 1202, 80 * (corps_h | int) // 598] | min }", rayon: "${ [80 * (corps_w | int) // 1202, 80 * (corps_h | int) // 598] | min // 2 }", pastille_y: "${ 24 * (corps_h | int) // 598 }", texte_y: "${ 0 - 22 * (corps_h | int) // 598 }", appel: popup_volet_commande, commande: fermer, icon: "\U000F0045", icon_font: mdi_font_45, icon_style: style_text_accent, text: "Fermer" } }

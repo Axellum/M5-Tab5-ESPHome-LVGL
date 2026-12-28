@@ -386,7 +386,7 @@ struct PopupVolet : PopupPieces<&TuilesUI::vol_popup> {
 };
 PopupVolet s_pv;
 
-// Géométrie (volet_popup.yaml) : à droite du volet dessiné (x 392..796 de la carte), le
+// Géométrie (volet_popup.yaml) : à droite du volet dessiné, centrés sur les boutons (volet_droite_dx), le
 // nom en haut (y 56), la position (y 104, chiffres de 130 px), l'état dessous, ou seul
 // entre le nom et les commandes (y 404) quand la position n'est pas connue. Valeurs du
 // Tab5, ramenées au corps de la carte (lot 4 du portage, tab5_geometrie.h).
@@ -465,7 +465,7 @@ const char* vol_etat_mots(const Etat& e, uint32_t& couleur) {
     }
     if (vol_mouvement(e.brut)) {
         couleur = UIColor.INFO;
-        return tr("En mouvement");
+        return tr("Mouvement");  // le mot de sa carte et de sa ligne (vue_def)
     }
     if (est(e.brut, "closed")) {
         couleur = UIColor.TEXT_DIM;
