@@ -19,6 +19,11 @@
 #       (i2s_audio_speaker.cpp:145) : sans la restauration faite par
 #       `tab5_alarm_ring_cleanup`, la première réponse vocale après une sonnerie
 #       sortirait au volume du réveil.
+# @ai_instruction La sourdine est un réglage À PART du volume : `set_volume()` ne lève pas
+#       celle que Home Assistant a mise (`media_player.volume_mute`), et elle survit à un
+#       redémarrage. La sonnerie et l'aperçu la lèvent (`speaker.mute_off`), et
+#       `tab5_alarm_restore_volume` la remet. Toujours sur le HAUT-PARLEUR, jamais par un
+#       `unmute` du lecteur : lui garde la sourdine voulue, en flash, et la montre à HA.
 # @ai_instruction Toute nouvelle entité de réglage doit (1) appeler
 #       `script.tab5_alarm_refresh` à chaque changement — c'est ce que fait le
 #       modèle `<<: *reglage_valeur` (ou `*reglage_bascule`) —, sinon
@@ -650,6 +655,14 @@ script:
               microphone.is_capturing: tab5_microphone
           timeout: 2s
       - delay: 250ms
+      # Sourdine de Home Assistant : levée comme pour la sonnerie, sauf si le haut-parleur
+      # joue déjà. L'aperçu attend son tour, et ce qui joue doit rester muet.
+      - if:
+          condition:
+            not:
+              speaker.is_playing: tab5_speaker
+          then:
+            - speaker.mute_off: tab5_speaker
       # Une `lambda:` : rtttl.play avec `rtttl: !lambda` ne voit pas nos en-têtes depuis
       # ESPHome 2026.10.0 (voir tab5_alarm_melodie plus haut).
       - lambda: 'id(alarm_rtttl).play(std::string(alarm_melody_rtttl(g_alarm_cfg.melody)));'
@@ -747,6 +760,10 @@ script:
                 id(alarm_rtttl).set_gain(alarm_ring_gain(g_alarm_cfg.volume, id(alarm_ring_cycle),
                                                          id(tab5_alarm_crescendo).state));
                 id(alarm_ring_cycle) += 1;
+            # Sourdine mise par Home Assistant : sans ça, la fenêtre s'affiche et rien ne
+            # s'entend (27/12/2026). À chaque passage, comme le volume : elle peut arriver
+            # pendant la sonnerie. Remise par tab5_alarm_restore_volume.
+            - speaker.mute_off: tab5_speaker
             - script.execute: { id: tab5_alarm_overlay, montrer: false }
             - if:
                 condition:
@@ -920,9 +937,17 @@ script:
   # Arrêt définitif (bouton de l'overlay, tap écran, voix, bouton HA).
   # `alarm_dismiss` UNIQUEMENT si la sonnerie venait du tick planifié — un
   # « Tester » ou le bouton Arrêter des réglages ne doit pas manger le vrai réveil.
+  # Seule exception : rien ne sonne et une répétition attend. Arrêter l'annule, la fenêtre
+  # Réveil le promet (alarm_next_detail()). Regardé avant tout le reste, qui baisse
+  # alarm_ringing : arrêter un « Tester » ou un aperçu n'annule pas la répétition qui attend
+  # derrière. L'aperçu est arrêté avec, le nettoyage remet le volume et le micro à sa place.
   - id: tab5_alarm_stop
     mode: single
     then:
+      - lambda: |-
+          if (!id(alarm_ringing) && !id(tab5_alarm_preview).is_running() && alarm_reprise() != 0)
+            id(alarm_ring_scheduled) = true;
+      - script.stop: tab5_alarm_preview
       - globals.set:
           id: alarm_ringing
           value: 'false'
@@ -1017,6 +1042,8 @@ script:
   # `system_volume` n'est jamais modifié : on ne fait que le ré-appliquer.
   # volume_push_ts : le lecteur n'applique le volume qu'au passage suivant, et le
   # rattrapage de tab5-ha-controls.yaml lirait encore celui du réveil.
+  # La sourdine de Home Assistant aussi est remise, d'après le lecteur, qui l'a gardée ; pas
+  # si un réveil a commencé pendant un aperçu : il finirait ce passage en silence.
   - id: tab5_alarm_restore_volume
     mode: restart
     then:
@@ -1024,6 +1051,13 @@ script:
       - media_player.volume_set:
           id: speaker_player
           volume: !lambda 'return id(system_muted) ? 0.0f : id(system_volume);'
+      - if:
+          condition:
+            and:
+              - media_player.is_muted: speaker_player
+              - lambda: 'return !id(alarm_ringing);'
+          then:
+            - speaker.mute_on: tab5_speaker
 
   # ─── Overlay de sonnerie (plein écran) ────────────────────────────────────
   # `montrer` = premier affichage par tab5_alarm_ring_start (sous-titre, cloche,

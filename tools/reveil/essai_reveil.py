@@ -637,10 +637,7 @@ SCENARIOS = {
 }
 
 # Scénario → ce qui ne va pas dans le firmware. Corrigé ? Retirer la ligne.
-DEFAUTS_CONNUS = {
-    "sourdine-de-ha": "réveil muet quand Home Assistant a coupé le son de la tablette (27/12/2026)",
-    "arreter-une-repetition": "« Arrêter » n'annule pas une répétition en attente (27/12/2026)",
-}
+DEFAUTS_CONNUS: dict[str, str] = {}
 
 
 # ─── Lancement ──────────────────────────────────────────────────────────────

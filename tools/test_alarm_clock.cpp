@@ -686,6 +686,18 @@ static void test_horloge_en_retard_puis_corrigee() {
     vivre(at(2026, 9, 25, 7, 15), at(2026, 9, 25, 7, 40), -kJour);
     vivre(at(2026, 9, 25, 7, 40), fin, 0);
     expect_sonneries({s7}, "arrêté à 07:15, heure corrigée à 07:40 : pas une seconde fois");
+
+    // De même « Arrêter » pendant l'attente d'une répétition (tab5_alarm_stop) : il l'annule, et
+    // la sonnerie qui l'a précédée compte.
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 6, 0), at(2026, 9, 25, 7, 0), -kJour);
+    expect(alarm_due(now_is(at(2026, 9, 25, 7, 0) - kJour)), "un jour de retard : sonne à 07:00");
+    alarm_snooze(now_is(at(2026, 9, 25, 7, 1) - kJour), 9);
+    alarm_sonnerie_finie();
+    alarm_dismiss(now_is(at(2026, 9, 25, 7, 5) - kJour));
+    vivre(at(2026, 9, 25, 7, 5), at(2026, 9, 25, 7, 20), -kJour);
+    vivre(at(2026, 9, 25, 7, 20), fin, 0);
+    expect_sonneries({s7}, "répétition annulée à 07:05, heure corrigée à 07:20 : silence jusqu'à demain");
 }
 
 // Le réveil d'hier soir, minuit passé : rattrapé comme un autre, jamais deux fois.

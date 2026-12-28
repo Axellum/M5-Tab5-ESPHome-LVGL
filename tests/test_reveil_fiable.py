@@ -6,6 +6,8 @@ ce que le moteur pur (tools/test_alarm_clock.cpp) ne voit pas, dans les scripts 
 - La répétition et la sonnerie en cours survivent à un redémarrage : restaurées avant
   d'être recopiées, écrites en flash sans attendre.
 - Le volume du réveil ne devient pas celui de la tablette.
+- La sourdine de Home Assistant ne rend pas le réveil muet, et revient après lui.
+- « Arrêter » annule une répétition en attente.
 """
 import pytest
 import yaml
@@ -241,3 +243,34 @@ def test_le_volume_du_reveil_ne_devient_pas_celui_de_la_tablette(alarme):
     # Juste après la sonnerie, le lecteur n'a pas encore repris l'ancien volume.
     remise = _script(alarme, "tab5_alarm_restore_volume")
     assert _rang(remise, "id(volume_push_ts) = millis()") < _rang(remise, "media_player.volume_set")
+
+
+def test_la_sourdine_de_ha_ne_rend_pas_le_reveil_muet(alarme):
+    """27/12/2026 : `set_volume()` ne lève pas un `media_player.volume_mute` de Home Assistant.
+    Levée sur le haut-parleur, pas par un `unmute` du lecteur, qui effacerait en flash la
+    sourdine voulue : un redémarrage pendant la sonnerie la perdrait."""
+    lever = {"speaker.mute_off": "tab5_speaker"}
+    cycle = _cycle(alarme)
+    assert cycle.index(lever) < _rang(cycle, "play_media"), "à chaque passage, adresse ou mélodie"
+    apercu = _script(alarme, "tab5_alarm_preview")
+    leve = _rang(apercu, "speaker.mute_off")
+    assert leve < _rang(apercu, "alarm_rtttl).play(")
+    assert apercu[leve]["if"] == {"condition": {"not": {"speaker.is_playing": "tab5_speaker"}}, "then": [lever]}, \
+        "une musique muette ne s'entend pas parce qu'on essaie une mélodie"
+    remise = _si(_script(alarme, "tab5_alarm_restore_volume"))[-1]
+    assert remise["condition"] == {"and": [{"media_player.is_muted": "speaker_player"},
+                                           {"lambda": "return !id(alarm_ringing);"}]}
+    assert remise["then"] == [{"speaker.mute_on": "tab5_speaker"}]
+    # Le nettoyage baisse alarm_ringing avant, sinon la remise ne se ferait jamais.
+    nettoyage = _script(alarme, "tab5_alarm_ring_cleanup")
+    assert _rang(nettoyage, "'id': 'alarm_ringing'") < _rang(nettoyage, "tab5_alarm_restore_volume")
+
+
+def test_arreter_annule_une_repetition_en_attente(alarme):
+    """27/12/2026 : la fenêtre Réveil le promet. Pas pendant un « Tester » ni un aperçu : c'est
+    eux qu'on arrête, et la répétition qui attend derrière doit rester."""
+    arret = _script(alarme, "tab5_alarm_stop")
+    for garde in ("!id(alarm_ringing)", "!id(tab5_alarm_preview).is_running()", "alarm_reprise() != 0"):
+        assert garde in arret[0]["lambda"]
+    assert arret[1] == {"script.stop": "tab5_alarm_preview"}, "après l'avoir regardé"
+    assert "alarm_ring_scheduled" in str(_si(arret)[0]["condition"]) and "alarm_dismiss" in str(_si(arret)[0]["then"])
