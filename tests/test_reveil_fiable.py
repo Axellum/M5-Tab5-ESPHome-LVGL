@@ -153,6 +153,24 @@ def test_la_fin_d_une_reponse_vocale_n_attend_pas_sans_fin():
     assert int(attentes[1]["timeout"].rstrip("s")) >= 120, "une longue réponse n'est pas coupée"
 
 
+def test_le_micro_ne_reprend_pas_le_bus_a_un_son_en_cours():
+    """Passé les 180 s, une longue réponse ou une musique lancée à la voix joue encore : micro
+    et haut-parleur partagent le bus I2S. Le micro repart quand le haut-parleur se tait."""
+    voix = yaml.load(lire("Tab5", "paquets", "tab5-assist.yaml"), Loader=_Chargeur)
+    joue = {"speaker.is_playing": "tab5_speaker"}
+    fin = next(i for i in _si(voix["voice_assistant"]["on_end"]) if "micro_wake_word.start" in str(i["then"]))
+    assert {"not": joue} in fin["condition"]["and"], "le micro repart pendant que le haut-parleur joue"
+    # Un lecteur coincé « en annonce » ne doit pas empêcher « Ok Nabu » de revenir.
+    assert "is_announcing" not in str(fin["condition"])
+    assert "tab5_micro_apres_le_son" in str(fin["else"])
+    reprise = _script(voix, "tab5_micro_apres_le_son")
+    assert reprise[0] == {"wait_until": {"condition": {"not": joue}}}
+    relance = reprise[1]["if"]
+    assert "micro_wake_word.start" in str(relance["then"])
+    for garde in ("tab5_wake_word_active", "!id(alarm_ringing)", "voice_assistant.is_running"):
+        assert garde in str(relance["condition"]), garde
+
+
 def test_les_globales_du_reveil():
     globales = {g["id"]: g for g in yaml.load(lire("Tab5", "paquets", "tab5-globals.yaml"), Loader=_Chargeur)["globals"]}
     assert globales["alarm_reprise_nvs"]["restore_value"] is True

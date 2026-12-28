@@ -163,11 +163,18 @@ voice_assistant:
             - not:
                 speaker.is_playing: tab5_speaker
         timeout: 180s
+    # [I2S-BUS] 180 s passées, le haut-parleur peut jouer encore (longue réponse, musique
+    # lancée à la voix) : le micro ne lui prend jamais le bus, il attend qu'il se taise.
     - if:
         condition:
-          - switch.is_on: tab5_wake_word_active
+          and:
+            - switch.is_on: tab5_wake_word_active
+            - not:
+                speaker.is_playing: tab5_speaker
         then:
           - micro_wake_word.start:
+        else:
+          - script.execute: tab5_micro_apres_le_son
     - script.execute: tab5_vocal_disarm_stop
   on_error:
     - logger.log:
@@ -215,6 +222,28 @@ image:
       - lambda: 'assist_image_state_ui(id(assist_img_hint), id(assist_img_widget), AssistImage::ERROR);'
 
 script:
+  # « Ok Nabu » après une réponse ou une musique de plus de 180 s (on_end ci-dessus). Le
+  # lecteur et le filet de 10 s (tab5-alarm.yaml) le relancent aussi, mais ni l'un ni
+  # l'autre si le lecteur reste coincé « en annonce » ; ici, seul le haut-parleur compte.
+  - id: tab5_micro_apres_le_son
+    mode: restart
+    then:
+      - wait_until:
+          condition:
+            not:
+              speaker.is_playing: tab5_speaker
+      - if:
+          condition:
+            and:
+              - switch.is_on: tab5_wake_word_active
+              - not:
+                  micro_wake_word.is_running:
+              - lambda: 'return !id(alarm_ringing);'
+              - not:
+                  voice_assistant.is_running:
+          then:
+            - micro_wake_word.start:
+
   # Seul chemin qui DÉSARME le modèle « Stop » : il ne se relâche que si plus rien
   # ne le tient — réveil qui sonne (tab5-alarm.yaml l'arme au début de la sonnerie),
   # volet en mouvement (poussée HA, tab5-api-logic.yaml) ou réponse vocale en cours.
