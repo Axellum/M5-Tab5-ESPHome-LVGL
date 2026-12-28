@@ -61,6 +61,8 @@ constexpr int kPlaces = 3;          // lignes à l'écran au plus, ligne spécia
 constexpr int kParLigne = 4;        // éléments d'une ligne
 constexpr int8_t kSpeciale = -1;    // dans l'ordre des lignes : les plantes, l'écoute
 constexpr int32_t kLargeur = kAccLigneL;   // largeur de l'horloge (rangee.yaml), des panneaux Ok Nabu (401)
+constexpr int32_t kLargeurNabuGrande = acc_x(296);  // panneaux Ok Nabu dans l'interface « Alertes » (ADR-0090)
+constexpr int32_t kLargeurJournee = acc_x(318);     // la rangée, à côté des températures dans « Journée »
 constexpr int32_t kMarge = 8;       // écart minimal entre deux éléments, et aux bords
 // Dans le cadre du panneau Ok Nabu, plus d'air aux bords : le cadre du thème peut être une
 // gélule (Capsule : rayon 45, borné à 36 par les 72 px du cadre, bordure de 4 px) ; avec
@@ -170,7 +172,10 @@ void remplir(const Defileur& d, int p, int l) {
         n++;
         if (e[i].mesure) n_mesures++;
     }
-    const int32_t place = kLargeur - (n + 1) * d.marge;
+    int32_t largeur = kLargeur;
+    if (d.z == RANGEE_NABU && interface_grande()) largeur = kLargeurNabuGrande;
+    else if (interface_journee()) largeur = kLargeurJournee;
+    const int32_t place = largeur - (n + 1) * d.marge;
     const Taille* t = &d.seules;
     bool couper = false;
     if (n_mesures > 0) {

@@ -933,7 +933,8 @@ void peindre_carte(int p, int r, int t) {
     if (p < 0 || p >= kPlacesTuiles || u.carte_icone[p] == nullptr) return;
     Vue v;
     vue(r, t, v);
-    peindre_vue_sur(v, {u.carte_pastille[p], u.carte_icone[p], u.carte_nom[p], u.carte_etat[p]}, kLargeurCarteTexte);
+    peindre_vue_sur(v, {u.carte_pastille[p], u.carte_icone[p], u.carte_nom[p], u.carte_etat[p]},
+                    interface_carte_texte(p, kLargeurCarteTexte));
     // Un capteur ne commande rien : sa pastille ne s'enfonce pas (switch_card.yaml).
     if (u.carte_pastille[p] != nullptr) lv_obj_set_clickable(u.carte_pastille[p], v.agit);
 }
@@ -942,7 +943,8 @@ void peindre_carte(int p, int r, int t) {
 // (formule des zones, ADR-0018 : pas de 250 px sur le Tab5, kAccTuilePas). Une place entière
 // montre sa carte (switches_card.yaml) ; une place coupée la masque et montre ses cases
 // (ADR-0066 lot B, tab5_tuiles_cases.cpp). Les pages de pièce de la météo (ADR-0066 lot A)
-// passent par ici aussi : le même dessin.
+// passent par ici aussi : le même dessin. L'interface « Journée » (ADR-0090) a ses places à
+// elle, fixes (interface_carte).
 void peindre_cartes() {
     const TuilesUI& u = g_tuiles_ui;
     if (!cartes_affichees()) return;
@@ -952,14 +954,16 @@ void peindre_cartes() {
     for (int p = 0; p < kPlacesTuiles; p++) {
         const disposition::Place& pl = d.place[p];
         const bool entiere = pl.coupe == disposition::Coupe::ENTIERE;
+        CartePlace q{x, kAccTuileY, kAccTuileL, kAccTuileH};
+        interface_carte(p, !entiere, q);
         ui_hidden(u.carte[p], !entiere);
         if (pl.coupe == disposition::Coupe::MOITIES || pl.coupe == disposition::Coupe::QUARTS)
-            cases_peindre_place(p, pl, x, r);
+            cases_peindre_place(p, pl, q, r);
         else
             cases_masquer(p);
         if (pl.coupe == disposition::Coupe::VIDE) continue;
         if (entiere && u.carte[p] != nullptr) {
-            ui_x(u.carte[p], x);
+            ui_x(u.carte[p], q.x);
             peindre_carte(p, r, pl.element[0]);
         }
         x += kAccTuilePas;
@@ -1422,6 +1426,10 @@ void tuiles_rejouer_theme() {
     s_bouton_actif = !g_central_ctx.ha_mode;
     tuiles_appliquer_ui();
     popups_rejouer_theme();
+}
+
+void tuiles_replacer() {
+    if (s_charge) peindre_cartes();
 }
 
 void tuiles_repeindre(int r, int t) {

@@ -4486,6 +4486,7 @@ void theme_rejouer_ui() {
     historique_rejouer_theme();
     meteo_rejouer_theme();
     zone_gauche_rejouer_theme();
+    interface_rejouer_theme();
     // Lecteur de musique (ADR-0050) : pastille active, aléatoire et répétition actifs, muet.
     lecteur_rejouer_theme();
     // Musique de toute la maison (ADR-0067) : cartes des pièces, catégories, accents.

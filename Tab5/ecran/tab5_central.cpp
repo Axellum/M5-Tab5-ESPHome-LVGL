@@ -161,6 +161,13 @@ struct LabelNiveau {
     uint8_t niveau = 0;
 };
 static LabelNiveau s_label_niveau[kHaAlertSlotCount + 1];  // alertes HA 0..3, puis info
+// Pour la grande carte de l'interface « Alertes » (ADR-0090, central_alertes) : le bandeau
+// vient-il du suivi du froid, combien d'alertes attendent dans HA derrière les quatre
+// bandeaux, et la vigilance du bandeau info séparée de ce qui la suit.
+static bool s_alerte_froid[kHaAlertSlotCount];
+static int s_alertes_en_attente = 0;
+static int s_info_vigilance = 0;  // 3 rouge, 2 orange, 1 jaune, 0 aucune
+static std::string s_info_reste;
 static lv_obj_t* s_lbl_vocal = nullptr;
 
 static void colorer_niveau(int index, lv_obj_t* lbl, const std::string& couleur) {
@@ -410,6 +417,7 @@ bool parse_and_update_ha_alerts_bulk(const std::string& payload, HaAlertSlotUI s
         ctx.has_ha[i] = false;
         clear_ha_alert_slot(slots[i]);
     }
+    s_alertes_en_attente = 0;
 
     if (payload.empty()) {
         sync_central_panel_visibility(ctx);
@@ -447,6 +455,7 @@ bool parse_and_update_ha_alerts_bulk(const std::string& payload, HaAlertSlotUI s
             char brut[512];
             texte_ha_copier(brut, sizeof(brut), parts[2], strlen(parts[2]));
             std::string texte = ha_alerte_texte(brut);
+            s_alerte_froid[slot_idx] = alerte_texte_lire(brut).code == AlerteTexteCode::FROID;
             ctx.has_ha[slot_idx] = !texte.empty();
             colorer_niveau(slot_idx, slots[slot_idx].lbl, parts[1]);
             lv_label_set_recolor(slots[slot_idx].lbl, false);
@@ -470,6 +479,7 @@ bool parse_and_update_ha_alerts_bulk(const std::string& payload, HaAlertSlotUI s
     // bandeaux affichés (celles tapées ici ne comptent plus).
     const int total = a_lire - masquees_ici;
     if (total > slot_idx) {
+        s_alertes_en_attente = total - slot_idx;
         char cpt[16];
         for (int i = 0; i < slot_idx; i++) {
             if (!slots[i].cpt) continue;
@@ -623,8 +633,9 @@ static std::string compose_info_code(const std::string& code, const std::string&
     const char* vigi = lu.vigi;
     const bool meteo_vue = !meteo_id.empty() && tab5_dismiss_local_has(dismissed_local, meteo_id);
     if (!meteo_vue) {
-        if (strcmp(vigi, "rouge") == 0) return vigilance_alert_banner_utf8("Rouge");
-        if (strcmp(vigi, "orange") == 0) return vigilance_alert_banner_utf8("Orange");
+        s_info_vigilance = strcmp(vigi, "rouge") == 0 ? 3 : (strcmp(vigi, "orange") == 0 ? 2 : 0);
+        if (s_info_vigilance == 3) return vigilance_alert_banner_utf8("Rouge");
+        if (s_info_vigilance == 2) return vigilance_alert_banner_utf8("Orange");
     }
     std::string ligne;
     char tmp[192];
@@ -649,7 +660,9 @@ static std::string compose_info_code(const std::string& code, const std::string&
         snprintf(tmp, sizeof(tmp), tr("%d indispo"), nb_indispo);
         ajoute(tmp);
     }
+    s_info_reste = ligne;
     if (jaune && !meteo_vue) {
+        s_info_vigilance = 1;
         std::string t = tr("Vigilance Jaune");
         if (!ligne.empty()) t += " · " + ligne;
         return t;
@@ -665,6 +678,8 @@ bool update_info_text_ui(lv_obj_t* lbl_info, lv_obj_t* info_wrap, lv_obj_t* plan
     if (!lbl_info) return false;
 
     std::string t = trim_ws(texte);
+    s_info_vigilance = 0;
+    s_info_reste.clear();
 
     if (t.rfind("@ha|", 0) == 0) {
         // Codé (package HA du lot 4c et après) : texte composé ici.
@@ -679,11 +694,14 @@ bool update_info_text_ui(lv_obj_t* lbl_info, lv_obj_t* info_wrap, lv_obj_t* plan
                 return false;
             }
             t = normalize_text_utf8(t);
+            s_info_reste = t;
         } else {
             t = banner;
+            s_info_vigilance = ha_alert_niveau(couleur) + 1;
         }
     } else if (!t.empty()) {
         t = normalize_text_utf8(t);
+        s_info_reste = t;
     }
 
     ctx.has_info = !t.empty();
@@ -726,6 +744,24 @@ bool update_info_text_ui(lv_obj_t* lbl_info, lv_obj_t* info_wrap, lv_obj_t* plan
     if (ctx.current_panel == kInfoPanel) return rotator_owns_card(ctx) && !ModalRegistry::any_popup_visible();
     return alerte_rouge_en_tete(kInfoPanel, ctx);
 }
+
+// Interface « Alertes » (ADR-0090) : relu par tab5_interface.cpp, les drapeaux font foi (un
+// bandeau lu sur la dalle baisse le sien tout de suite).
+int central_alertes(CentraleAlerte out[kHaAlertSlotCount]) {
+    int n = 0;
+    for (int i = 0; i < kHaAlertSlotCount; i++) {
+        lv_obj_t* const lbl = s_label_niveau[i].lbl;
+        if (!g_central_ctx.has_ha[i] || lbl == nullptr) continue;
+        out[n++] = CentraleAlerte{i, s_label_niveau[i].niveau + 1, s_alerte_froid[i], lv_label_get_text(lbl)};
+    }
+    return n;
+}
+
+int central_alertes_en_attente() { return s_alertes_en_attente; }
+
+int central_vigilance_a_lire() { return g_central_ctx.has_info ? s_info_vigilance : 0; }
+
+const char* central_info_reste() { return g_central_ctx.has_info ? s_info_reste.c_str() : ""; }
 
 // -----------------------------------------------------------------------------
 // Phrase pluie composée ici (lot 4c, 27/09/2026)
@@ -885,6 +921,7 @@ static void apply_forecast_page(int old_page, int page, lv_dir_t dir,
         tuiles_peindre_meteo();
 
         update_central_forecast_page_ui(page, page_title_wrap, lbl_page_title, ctx);
+        interface_page_changee();
 }
 
 // Une seule recette pour les pastilles des pages, de la carte des pièces et de la rangée
@@ -922,6 +959,7 @@ void central_mode_ha(lv_obj_t* page_title_wrap, lv_obj_t* lbl_page_title, Centra
     // carte (sinon le timer de 6 s réaffichait l'ancien titre par-dessus la pièce).
     liberer_carte(ctx);
     update_central_forecast_page_ui(ctx.forecast_page, page_title_wrap, lbl_page_title, ctx);
+    interface_page_changee();
 }
 
 void handle_swipe_gesture(lv_dir_t dir, int32_t pt_y,
@@ -939,7 +977,7 @@ void handle_swipe_gesture(lv_dir_t dir, int32_t pt_y,
     // temporairement a DEBUG pour voir cette trace, elle est muette autrement.
     ESP_LOGD("tab5.central", "swipe: dir=%d y=%d page=%d", (int) dir, (int) pt_y, ctx.forecast_page);
 
-    if (pt_y < FORECAST_SWIPE_Y_MIN) return;
+    if (pt_y < FORECAST_SWIPE_Y_MIN && !interface_sous_le_doigt()) return;
     if (dir != LV_DIR_LEFT && dir != LV_DIR_RIGHT) return;
     // Un curseur glissé dans une fenêtre qui laisse remonter le geste (volume de l'Assistant) :
     // c'est son réglage, pas une page.

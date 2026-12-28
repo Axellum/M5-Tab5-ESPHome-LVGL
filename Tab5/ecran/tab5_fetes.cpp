@@ -1814,7 +1814,8 @@ void construire_decors(DecorFete decor) {
 void fetes_appliquer(lv_obj_t* page_main, lv_obj_t* ancre_popups, lv_obj_t* zone_vocal, bool decors_actifs) {
     if (page_main == nullptr) return;
     s_page = page_main;
-    s_decors_actifs = decors_actifs;
+    // Décors et capsules sont dessinés autour de l'accueil classique (ADR-0090).
+    s_decors_actifs = decors_actifs && !interface_grande();
     const int32_t w = lv_obj_get_width(page_main);
     const int32_t h = lv_obj_get_height(page_main);
     if (w > 0 && h > 0) {
@@ -1838,7 +1839,7 @@ void fetes_appliquer(lv_obj_t* page_main, lv_obj_t* ancre_popups, lv_obj_t* zone
 
     const bool clair = theme_est_clair();
     s_vocal_visible = (zone_vocal == nullptr || !lv_obj_is_hidden(zone_vocal));
-    const bool besoin_capsules = clair && fetes_contraste_faible(UIColor.TEXT_SOFT, UIColor.BG);
+    const bool besoin_capsules = !interface_grande() && clair && fetes_contraste_faible(UIColor.TEXT_SOFT, UIColor.BG);
     construire_capsules(zone_vocal, besoin_capsules);
 
     s_decor_actif = fetes_decor_du_theme(theme_index_actif());
