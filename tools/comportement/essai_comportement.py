@@ -222,7 +222,7 @@ async def volets(t: Tablette) -> None:
         raise Echec(f"volet sans état, second appui rapide : {t.ordres()}")
     await t.ouvrir("House")
     await asyncio.sleep(2)
-    await bouton(t, "Volet du salon", ("t01", "fermer", ""))
+    await bouton(t, "Volet du…", ("t01", "fermer", ""))  # « Volet du salon », coupé faute de place
     if "Fermer" not in await t.textes():
         raise Echec("volet sans état : l'ordre envoyé ne se lit pas")
     await t.attendre_vue(lambda vus: "Fermer" not in [o.texte for o in vus], 3, "l'ordre envoyé reste affiché")
