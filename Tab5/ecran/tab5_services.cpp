@@ -51,7 +51,16 @@ bool push_unchanged(PushChannel ch, const char* data, size_t len) {
     Last& last = s_last[i];
     const uint32_t h = fnv1a_32(data, len);
     const uint32_t n = static_cast<uint32_t>(len);
-    if (last.seen && last.hash == h && last.len == n) return true;
+    // [AI-WARNING] Quinze jours identiques mais pas datés d'aujourd'hui : à relire, la date
+    // (cal_jours_anchor_day) est fausse, pas le contenu. HA décale les jours à minuit : reçus
+    // par une horloge en retard d'une seconde (ou pas encore réglée), ils gardaient la veille
+    // (ou aucune date) jusqu'au prochain changement, et le réveil calé sur le travail prenait
+    // l'horaire du lendemain (27/12/2026, tests/test_ancre_previsions.py). Limite connue : un
+    // envoi que HA fait avant SON minuit et reçu après celui de la tablette est daté d'un
+    // jour de trop, jusqu'à l'envoi de minuit de HA (décalé, donc relu).
+    const int32_t auj = ch == PushChannel::JOURS ? local_day_number_today() : -1;
+    const bool a_redater = auj >= 0 && auj != cal_jours_anchor_day;
+    if (!a_redater && last.seen && last.hash == h && last.len == n) return true;
     last.hash = h;
     last.len = n;
     last.seen = true;

@@ -26,6 +26,7 @@
 #include "tab5_fetes_logique.h"
 #include "tab5_geometrie.h"
 #include "tab5_registry.h"
+#include "tab5_roue.h"
 #include "lvgl.h"
 #include <algorithm>
 #include <cstring>
@@ -639,7 +640,7 @@ void sur_rond(lv_event_t* e) {
         s_e->appuyee = s_e->cle[reinterpret_cast<intptr_t>(lv_event_get_user_data(e))];
         return;
     }
-    if (ui_appui_glisse()) return;
+    if (appui_parti()) return;
     if (g_interface_ui.lue != nullptr) g_interface_ui.lue(s_e->appuyee);
     peindre(false);
 }
@@ -663,7 +664,7 @@ void sur_panneau(lv_event_t* e) {
         roue_navigation_ouvrir();
         return;
     }
-    if (ui_appui_glisse()) return;
+    if (appui_parti()) return;
     const InterfaceUI& u = g_interface_ui;
     lv_point_t p{0, 0};
     lv_area_t z;

@@ -142,6 +142,7 @@ bool s_session = false;         // .bss : faux à chaque démarrage
 bool s_copie_en_nvs = false;    // une copie non vide attend en NVS
 bool s_ha_vu = false;           // HA joint au moins une fois depuis le démarrage
 bool s_ha_synchro = false;      // client « Home Assistant » synchronisé (on_client_synced)
+bool s_ha_client_venu = false;  // un client « Home Assistant » s'est connecté (ha_injoignable)
 uint32_t s_wifi_absent_depuis = 0;
 uint32_t s_derniere_copie = 0;
 uint16_t s_nb_copie = 0xFFFF;
@@ -485,7 +486,20 @@ void journal_mark_delivered() {
 #endif
 }
 
-void ha_client_synchro(bool synchro) { s_ha_synchro = synchro; }
+void ha_client_synchro(bool synchro) {
+    s_ha_synchro = synchro;
+    s_ha_client_venu = true;
+}
+
+bool ha_injoignable() {
+    auto* api = esphome::api::global_api_server;
+    if (!s_ha_client_venu || api == nullptr) return false;
+    for (const auto& client : api->active_clients()) {
+        const char* nom = client->get_name();  // même filtre que ha_evenement_envoyer()
+        if (nom != nullptr && std::strstr(nom, "Home Assistant") != nullptr) return false;
+    }
+    return true;
+}
 
 bool ha_evenement_envoyer(const char* evenement) {
 #ifdef USE_API_HOMEASSISTANT_SERVICES

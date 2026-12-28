@@ -22,8 +22,9 @@
 // repeignait tout le bandeau météo (boucle 66 ms au repos → 144 ms au push).
 // Vrai si `payload` est identique au précédent reçu sur ce canal (empreinte
 // FNV-1a 32 bits + longueur ; la première réception après boot n'est jamais
-// « identique »). Une collision ferait sauter UNE mise à jour, rattrapée au
-// changement suivant.
+// « identique »). Canal JOURS : un lot qui n'est pas daté d'aujourd'hui n'est pas non plus
+// « identique », il est relu pour être redaté. Une collision ferait sauter UNE mise à
+// jour, rattrapée au changement suivant.
 enum class PushChannel : uint8_t {
     JOURS, HEURES_0, HEURES_1, HEURES_2, VIGILANCE, PLUIE, ALERTES_HA, INFO, COUNT
 };

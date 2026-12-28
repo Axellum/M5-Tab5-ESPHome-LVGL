@@ -485,6 +485,52 @@ async def nuit(t: Tablette) -> None:
         raise Echec("la fin de la nuit rallume un écran éteint exprès")
 
 
+async def sonner(t: Tablette) -> None:
+    """Home Assistant éteint l'écran, puis une sonnette ouvre les caméras : l'écran s'allume."""
+    t.lumiere(False)
+    await t.attendre(lambda: t.etat["ecran"] == "0" and t.etat["fige"] == "1", 3, "Home Assistant n'éteint pas l'écran")
+    await t.ouvrir("Cameras")
+    await t.attendre(lambda: t.etat["ecran"] == "1" and t.etat["fige"] == "0", 3, "la sonnette laisse l'écran éteint")
+
+
+async def sonnette(t: Tablette) -> None:
+    """Écran éteint, une sonnette l'allume sur les caméras ; il se rendort seul, sauf si on ferme au doigt."""
+    await sonner(t)
+    await t.attendre(lambda: t.etat["ecran"] == "0", 50, "personne n'a touché, l'écran reste allumé")
+    if t.etat["fenetre"] != "Home":
+        raise Echec("l'écran s'éteint avant que les caméras se ferment")
+    await sonner(t)
+    await t.toucher((await t.trouver(CROIX)).centre)
+    await t.attendre_fenetre("Home", "la croix ne ferme pas les caméras")
+    await reste_allume(t, 50, "fermé au doigt, l'écran s'éteint quand même")
+
+
+async def sonnette_rappel(t: Tablette) -> None:
+    """Un rappel de rendez-vous juste après une sonnette garde l'écran allumé jusqu'à sa fin, puis l'écran se rendort."""
+    await sonner(t)
+    # Annoncé 15 min avant (rdv_lead_min), donc 41 s après la sonnette ; les caméras le cachent
+    # jusqu'à leur fermeture, à 45 s. Sans la voix de Home Assistant, qui ne répond pas ici.
+    await t.appeler("tab5_maj_rdv_prochains", payload=f"{int(time.time()) + 15 * 60 + 41}|Dentiste")
+    await t.attendre_vue(lambda vus: any("Dentiste" in o.texte for o in vus), 50, "le rappel ne s'affiche pas")
+    debut = time.monotonic()
+    while any("Dentiste" in x for x in await t.textes()):
+        t.lire()
+        if t.etat["ecran"] == "0":
+            raise Echec(f"écran éteint {time.monotonic() - debut:.0f} s après l'arrivée du rappel à l'écran, encore affiché")
+        await asyncio.sleep(0.1)
+    await t.attendre(lambda: t.etat["ecran"] == "0", 5, "le rappel fini, l'écran reste allumé")
+
+
+async def sonnette_reveil(t: Tablette) -> None:
+    """Un réveil arrêté pendant une sonnette laisse l'écran allumé, comme un réveil seul."""
+    await sonner(t)
+    for bouton_ha, fenetre, duree in (("Réveil : tester", "Alarm ringing", 3), ("Réveil : arrêter", "Cameras", 0)):
+        t.client.button_command(t.entites[bouton_ha].key)
+        await t.attendre_fenetre(fenetre, f"« {bouton_ha} » : pas de fenêtre {fenetre}")
+        await asyncio.sleep(duree)
+    await reste_allume(t, 52, "le réveil arrêté, l'écran s'éteint")
+
+
 async def eteindre(t: Tablette) -> None:
     """Home Assistant éteint et rallume l'écran ; éteint, un doigt le rallume ; allumé et réglé sur « Jamais », il reste."""
     await maison(t)
@@ -533,7 +579,7 @@ async def connexion(t: Tablette) -> None:
 
 SCENARIOS = {f.__name__: f for f in (
     fenetres, gestes, inactivite, lampes, volets, appareils, climatisation, musique, meteo, calendrier, alertes, historique, froid,
-    volume, veille, secteur, nuit, eteindre, economie, connexion)}
+    volume, veille, secteur, nuit, sonnette, sonnette_rappel, sonnette_reveil, eteindre, economie, connexion)}
 
 
 # ─── Lancement ──────────────────────────────────────────────────────────────
