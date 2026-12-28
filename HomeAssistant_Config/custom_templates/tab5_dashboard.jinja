@@ -118,6 +118,7 @@ tab5_dashboard: {{ dict(a, macro=macro, version=v) | tojson }}
   ('horloge_fond', 'switch', '(tab5_fond_de_l_horloge|clock_background)'),
   ('okay_nabu', 'switch', '(tab5_rallumer_l_ecran_a_okay_nabu|wake_screen_on_okay_nabu)'),
   ('extinction', 'select', '(tab5_extinction_auto_de_l_ecran|screen_auto_off)'),
+  ('exigence_reveil', 'select', '(tab5_exigence_du_mot_de_reveil|wake_word_strictness)'),
   ('extinction_batterie', 'switch', '(tab5_extinction_auto_sur_batterie_seulement|screen_auto_off_on_battery_only)'),
   ('economie', 'select', '(tab5_economie_d_energie|power_saving)'), ('sur_batterie', 'binary_sensor', '(tab5_sur_batterie|on_battery)'),
   ('courant', 'sensor', '(tab5_courant_batterie|battery_current)'),
@@ -1238,6 +1239,7 @@ views:
 {%- for cle, e, fr_, en_, icone, ligne in [('pipeline', '', 'Mode en cours', 'Current mode', 'mdi:robot', false),
                                            ('', 'select.tab5_pipeline_de_discussion', 'Pipeline du mode « Discu » (Not set = boutons masqués)', 'Discu mode pipeline (Not set = buttons hidden)', 'mdi:chat-processing-outline', false),
                                            ('mot', '', "Mot d'activation", 'Wake word', 'mdi:account-voice', false),
+                                           ('exigence_reveil', '', "Exigence du mot d'activation", 'Wake word strictness', 'mdi:ear-hearing', true),
                                            ('mot_2', '', "2ᵉ mot d'activation", 'Second wake word', 'mdi:account-voice', false),
                                            ('pipeline_2', '', 'Pipeline du 2ᵉ mot', 'Second wake word pipeline', 'mdi:robot-outline', false),
                                            ('fin_parole', '', 'Fin de la parole', 'End of speech', 'mdi:timer-sand-complete', true)] %}
@@ -2879,6 +2881,12 @@ views:
     'es': 'Palabra de activación',
     'it': 'Parola di attivazione',
     'tr': 'Uyandırma sözcüğü'},
+  "Exigence du mot d'activation": {
+    'de': 'Strenge beim Aktivierungswort',
+    'nl': 'Strengheid activeringswoord',
+    'es': 'Exigencia de la palabra de activación',
+    'it': 'Severità della parola di attivazione',
+    'tr': 'Uyandırma sözcüğü katılığı'},
   "2ᵉ mot d'activation": {
     'de': '2. Aktivierungswort',
     'nl': 'Tweede activeringswoord',

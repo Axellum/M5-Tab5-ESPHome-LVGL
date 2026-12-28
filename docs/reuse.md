@@ -52,7 +52,7 @@ The Waveshare ESP32-P4-WIFI6-Touch-LCD-7B (7 inches, 1024×600) runs the same fi
 2. **The size is written once**: the layout tokens derive from it, and the C++ gets it through build flags (`-DTAB5_ECRAN_L`, `-DTAB5_ECRAN_H`). A test checks the C++ against the tokens for every board.
 3. **Hardware the new board lacks keeps its ids, as stubs** (battery gauge, clock chip, power switches): the other packages do not change, and Home Assistant finds the same entities.
 4. **The layout is the Tab5's, scaled**: every position `x × L / 1280`, `y × H / 720`; large fonts scaled by 0.82, small ones kept readable; a few texts moved where they no longer fitted.
-5. **Then the board itself**: panel mounted upside down, ESPHome 2026.9.1 at least, PSRAM at 200 MHz.
+5. **Then the board itself**: panel mounted upside down, ESPHome 2026.12.2 at least, PSRAM at 200 MHz.
 
 The ADRs that followed are what a board can change: [ADR-0005](decisions/0005-boot-delay-gpio-expander-reset.md) (the boot delay comes from the board), [ADR-0064](decisions/0064-screen-really-off-night.md) (how each panel really turns off), [ADR-0065](decisions/0065-games-optional-module.md) (games as an optional module, off on a board without a motion sensor, `tab5_jeux`), [ADR-0069](decisions/0069-screen-direction-from-home-assistant.md) (screen direction set from Home Assistant). The board page: [Waveshare 7B](waveshare-7b.md); side by side: [Tab5 or 7B](tab5-vs-waveshare-7b.md).
 
@@ -137,7 +137,7 @@ La Waveshare ESP32-P4-WIFI6-Touch-LCD-7B (7 pouces, 1024×600) fait tourner le m
 2. **La taille est écrite une fois** : les jetons de mise en page en découlent, et le C++ la reçoit par des options de compilation (`-DTAB5_ECRAN_L`, `-DTAB5_ECRAN_H`). Un test compare le C++ aux jetons pour chaque carte.
 3. **Le matériel absent de la nouvelle carte garde ses identifiants, en bouchons** (jauge de batterie, puce d'horloge, interrupteurs d'alimentation) : les autres packages ne changent pas, et Home Assistant retrouve les mêmes entités.
 4. **La mise en page est celle du Tab5, à l'échelle** : chaque position `x × L / 1280`, `y × H / 720` ; les grandes polices à 0,82, les petites gardées lisibles ; quelques textes déplacés là où ils ne tenaient plus.
-5. **Puis la carte elle-même** : dalle montée à l'envers, ESPHome 2026.9.1 au moins, PSRAM à 200 MHz.
+5. **Puis la carte elle-même** : dalle montée à l'envers, ESPHome 2026.12.2 au moins, PSRAM à 200 MHz.
 
 Les ADR suivantes disent ce qu'une carte peut changer : [ADR-0005](decisions/0005-boot-delay-gpio-expander-reset.md) (le délai au démarrage vient de la carte), [ADR-0064](decisions/0064-screen-really-off-night.md) (comment chaque dalle s'éteint vraiment), [ADR-0065](decisions/0065-games-optional-module.md) (les jeux en module optionnel, absents sur une carte sans capteur de mouvement, `tab5_jeux`), [ADR-0069](decisions/0069-screen-direction-from-home-assistant.md) (le sens de l'écran réglé depuis Home Assistant). La page de la carte : [Waveshare 7B](waveshare-7b.md#version-française) ; côte à côte : [Tab5 ou 7B](tab5-vs-waveshare-7b.md#version-française).
 

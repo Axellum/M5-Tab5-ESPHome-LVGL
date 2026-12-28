@@ -30,7 +30,7 @@ button:
   scrollbar_mode: "OFF"
   styles: style_clim_btn_page
   on_short_click:
-    - lambda: 'if (!ui_appui_glisse()) id(tab5_ecran_ouvrir).execute((int) Ecran::MUSIQUE);'
+    - lambda: 'if (!appui_parti()) id(tab5_ecran_ouvrir).execute((int) Ecran::MUSIQUE);'
   widgets:
     # Pochette carrée à gauche, sur toute la hauteur moins 16 px d'air ; sans image, la
     # note de musique du popup. Son rayon suit celui de la carte (peindre_zone).

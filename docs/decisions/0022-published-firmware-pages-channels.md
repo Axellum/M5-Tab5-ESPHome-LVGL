@@ -36,7 +36,7 @@ Checked on 2026-09-27 (ESPHome 2026.9.0 installed on the dev PC, `esphome/build-
 
 ## Consequences
 
-- **Axel sets the secret once**, in the `publication` environment since 2026-10-01 (`gh secret set TAB5_CLE_SIGNATURE --env publication < C:\Users\axell\.tab5\tab5_signature.pem`, from `cmd`: PowerShell has no `<`); an AI never types a key. Pages must be enabled with the « GitHub Actions » source.
+- **Axel sets the secret once**, in the `publication` environment since 2026-10-01 (`gh secret set TAB5_CLE_SIGNATURE --env publication < tab5_signature.pem`, from `cmd`: PowerShell has no `<`); an AI never types a key. Pages must be enabled with the « GitHub Actions » source.
 - A **lost or leaked key**: the secret and the digest in the workflow change together, and published tablets can only be flashed again over USB (ADR-0020).
 - Relaunching the workflow for a tag rebuilds and replaces its files (`--clobber`); relaunching it for any tag republishes the page with the current `web/`.
 - The download is protected by the signature, not by HTTPS (`verify_ssl: false`).

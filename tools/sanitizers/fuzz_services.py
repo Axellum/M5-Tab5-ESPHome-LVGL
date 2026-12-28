@@ -270,14 +270,14 @@ class Tablette:
         return self.proc.returncode
 
 
-async def connecter(hote: str, cle: str | None):
+async def connecter(hote: str, cle: str | None, nom: str = "Tab5 fuzz sanitizers"):
     from aioesphomeapi import APIClient
 
     for _ in range(60):
         try:
             if cle is None:
                 cle = _lire_cle_demo() or await _donner_une_cle(hote)
-            client = APIClient(hote, 6053, "", noise_psk=cle, client_info="Tab5 fuzz sanitizers")
+            client = APIClient(hote, 6053, "", noise_psk=cle, client_info=nom)
             await asyncio.wait_for(client.connect(login=True), 10)
             return client, cle
         except SystemExit:

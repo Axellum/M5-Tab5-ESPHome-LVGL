@@ -70,7 +70,7 @@ A tap shows the next panel at once; a tap on a message or an alert dismisses it 
 
 ## Bottom card region — rooms
 
-The five cards at the bottom show either the **weather forecast** (the default) or, after a tap on the Home Assistant button (top right), the **devices** of a room. Each of the five pages is also a room of up to five devices, described in Home Assistant by the blueprint « Tab5 — emplacements ». The Home Assistant button is lit while the devices are shown, and hidden when no room has a device.
+The five cards at the bottom show either the **weather forecast** (the default) or, after a tap on the Home Assistant button (top right), the **devices** of a room. Each page is also a room, up to ten in all, of up to twenty devices each (beyond five, the last cards are cut in two, then in four), described in Home Assistant by the blueprint « Tab5 — emplacements ». The Home Assistant button is lit while the devices are shown, and hidden when no room has a device.
 
 **User manual:** [Bottom row and rooms](notice/tiles.md) · **Internals:** [details](screens_internals.md#bottom-card-region--rooms)
 
@@ -220,7 +220,7 @@ A remote for the TV: power, source and menu keys, a round pad with OK, a volume 
 
 ## Energy popup — solar installation (optional)
 
-Only if sensors are picked in the « Énergie » sections of the blueprint. It opens with a tap on the card of one of those sensors, or with a long press on the Home Assistant button when the solar production is received. The window has up to four pages, shown only when their data exists: **Flow** (solar, home, grid and battery as circles joined by lines as thick as the power), **Today** (the sun's course and the hour-by-hour production against the forecast), **Production** (live cards and a history by hours, days or months) and **Balance** (in kWh). Swipe left or right, or tap a page name.
+Only if sensors are picked in the « Énergie » sections of the blueprint. It opens with a tap on the card of one of those sensors, or with a long press on the Home Assistant button when the solar production is received. The window has up to five pages, shown only when their data exists: **Flow** (solar, home, grid and battery as circles joined by lines as thick as the power), **Today** (the sun's course and the hour-by-hour production against the forecast), **Production** (live cards and a history by hours, days or months), **Charges** (the last charges of your electric cars) and **Balance** (in kWh). Swipe left or right, or tap a page name.
 
 ![Home Assistant energy dashboard on the ESP32-P4 wall screen: the energy window, Flow page: solar, home, grid and battery as circles, joined by lines as thick as the power flowing](images/notice/energie-flux-en.webp)
 
@@ -250,7 +250,7 @@ Every room at once, like a Home Assistant dashboard: one column per room of the 
 
 ## Weather popup — the forecast in graphs
 
-The weather in graphs, on three pages named at the top (tap a name or swipe): **Today** (now: icon, temperature, condition, low and high, and the rain expected; then the next hours with a temperature curve and rain bars), **10 days** (one row per day with a bar from the low to the high on a common scale) and **Details** (the rain in the next hour, humidity, UV index, frost and snow probabilities). It opens with a long press on a weather card that holds no device, from the navigation wheel, or from Home Assistant.
+The weather in graphs, on pages named at the top (tap a name or swipe): **Today** (now: icon, temperature, condition, low and high, and the rain expected; then the next hours with a temperature curve and rain bars), **10 days** (one row per day with a bar from the low to the high on a common scale), **Details** (the rain in the next hour, humidity, UV index, frost and snow probabilities) and, in France with Vigie, **Normal** (today against the normals and records of the month). It opens with a long press on a weather card that holds no device, from the navigation wheel, or from Home Assistant.
 
 ![Home Assistant wall screen (ESP32-P4): the weather window, Today page: temperature and rain hour by hour](images/notice/meteo-aujourdhui-en.webp)
 
@@ -298,7 +298,7 @@ The dashboard of a local LLM server (Ollama, llama.cpp, LM Studio, vLLM…): a b
 
 ## Cars popup — your electric cars at a glance
 
-One large card per electric car (two at most), side by side; with a single car, one card across the whole width. Each card shows the car's name, a silhouette tinted by its state (green while charging, blue when plugged in, dim otherwise), the **battery in a ring** with its percentage, the **range**, a line with the state (« En charge · 7.20 kW », « Branchée », « Débranchée », or « Hors ligne » for a car that sleeps: its last known values stay on screen) and, under it, the energy added and the time left while charging, or the charge limit. With no car chosen, a short message says where to choose them. Opened by a short tap on a car circle of the Flux page of the Energy popup, or by « Go to screen → Cars ». **Internals:** [details](screens_internals.md#cars-popup--your-electric-cars-at-a-glance)
+One large card per electric car (two at most), side by side; with a single car, one card across the whole width. Each card shows the car's name, a silhouette tinted by its state (green while charging, blue when plugged in, dim otherwise), the **battery in a ring** with its percentage, the **range**, a line with the state (« Charging · 7.20 kW », « Plugged in », « Unplugged », or « Offline » for a car that sleeps: its last known values stay on screen) and, under it, the energy added and the time left while charging, or the charge limit. With no car chosen, a short message says where to choose them. Three more pages, named at the top (or swipe), each shown only when its data exists: **Charging** (Tab5 only: the battery, the limit and the arrival time of each car, a strip of the 24 hours with the hours it charged and the sun forecast, and a **suggested slot** to charge on the sun: a suggestion from the forecast, never a fact), **Trips** (with an odometer: the km of the month, an **estimated** kWh / 100 km, seven days of km and of kWh received) and **State** (the pressure of the four tyres, the cabin and outside temperatures, the doors, the Sentry mode and the software; what Home Assistant does not give reads « -- »). Opened by a short tap on a car circle of the Flux page of the Energy popup, or by « Go to screen → Cars ». **Internals:** [details](screens_internals.md#cars-popup--your-electric-cars-at-a-glance)
 
 ---
 
@@ -314,7 +314,7 @@ Color is used consistently as a primary information channel — to let you read 
 | **Batteries** (phone, tablet, solar production, plant sensors) | green: above 80 % · blue: 41–80 % · amber: 20–40 % · red: below 20 % · grey: unknown |
 | **Microphone icon** | see the voice assistant above |
 
-32 themes, each with a dark and a light mode, change the colours, the shapes (radius, borders, shadows) and the fonts of the time, the date and the titles; a new tablet starts in « Relief doux ».
+32 themes, each with a dark and a light mode, change the colours, the shapes (radius, borders, shadows) and the fonts of the time, the date and the titles; a new tablet starts in « Soft relief » (« Relief doux » on a screen in French).
 
 ![Six themes of the Tab5 home screen drawn by the firmware itself: Pixel dark with a kitchen leak alert, Bonbon light with the living room's devices, Sorbet dark with a weather warning, Béton brut light with a low battery alert, Zen Sumi dark with the garden's devices and Capsule light with rain in 10 minutes](images/tab5_themes_en.jpg)
 
@@ -450,7 +450,7 @@ Un appui montre tout de suite le panneau suivant ; un appui sur un message ou un
 
 ## Zone de cartes du bas — les pièces
 
-Les cinq cartes du bas montrent soit la **prévision météo** (par défaut), soit, après un appui sur le bouton Home Assistant (en haut à droite), les **appareils** d'une pièce. Chacune des cinq pages est aussi une pièce de cinq appareils au plus, décrite dans Home Assistant par le blueprint « Tab5 — emplacements ». Le bouton Home Assistant est allumé tant que les appareils sont affichés, et masqué quand aucune pièce n'a d'appareil.
+Les cinq cartes du bas montrent soit la **prévision météo** (par défaut), soit, après un appui sur le bouton Home Assistant (en haut à droite), les **appareils** d'une pièce. Chaque page est aussi une pièce, dix au plus en tout, de vingt appareils au plus chacune (au-delà de cinq, les dernières cartes sont coupées en deux, puis en quatre), décrite dans Home Assistant par le blueprint « Tab5 — emplacements ». Le bouton Home Assistant est allumé tant que les appareils sont affichés, et masqué quand aucune pièce n'a d'appareil.
 
 **Notice :** [Rangée du bas et pièces](notice/tiles.md#version-française) · **Détails techniques :** [le détail](screens_internals.md#zone-de-cartes-du-bas--les-pièces)
 
@@ -600,7 +600,7 @@ Une télécommande pour la TV : touches marche, source et menu, une croix ronde 
 
 ## Popup Énergie — installation solaire (facultatif)
 
-Seulement si des capteurs sont choisis dans les sections « Énergie » du blueprint. Elle s'ouvre par un appui sur la carte d'un de ces capteurs, ou par un appui long sur le bouton Home Assistant quand la production solaire est reçue. La fenêtre a jusqu'à quatre pages, affichées seulement si leurs données existent : **Flux** (solaire, maison, réseau et batterie en cercles reliés par des traits aussi épais que la puissance), **Aujourd'hui** (la course du soleil et la production heure par heure face à la prévision), **Production** (des cartes en direct et un historique par heures, jours ou mois) et **Bilan** (en kWh). Glissez à gauche ou à droite, ou touchez le nom d'une page.
+Seulement si des capteurs sont choisis dans les sections « Énergie » du blueprint. Elle s'ouvre par un appui sur la carte d'un de ces capteurs, ou par un appui long sur le bouton Home Assistant quand la production solaire est reçue. La fenêtre a jusqu'à cinq pages, affichées seulement si leurs données existent : **Flux** (solaire, maison, réseau et batterie en cercles reliés par des traits aussi épais que la puissance), **Aujourd'hui** (la course du soleil et la production heure par heure face à la prévision), **Production** (des cartes en direct et un historique par heures, jours ou mois), **Charges** (les dernières charges de vos voitures électriques) et **Bilan** (en kWh). Glissez à gauche ou à droite, ou touchez le nom d'une page.
 
 ![Tableau de bord énergie Home Assistant sur l'écran mural ESP32-P4 : la fenêtre de l'énergie, page des flux : solaire, maison, réseau et batterie en cercles, reliés par des lignes aussi épaisses que la puissance qui passe](images/notice/energie-flux-fr.webp)
 
@@ -630,7 +630,7 @@ Toutes les pièces d'un coup, comme un tableau de bord Home Assistant : une colo
 
 ## Popup Météo — les prévisions en graphiques
 
-La météo en graphiques, sur trois pages nommées en haut (touchez un nom ou glissez) : **Aujourd'hui** (maintenant : icône, température, conditions, minimum et maximum, pluie attendue ; puis les prochaines heures avec une courbe de température et des barres de pluie), **10 jours** (une ligne par jour avec une barre du minimum au maximum sur une échelle commune) et **Détails** (la pluie dans l'heure, l'humidité, l'indice UV, les probabilités de gel et de neige). Elle s'ouvre par un appui long sur une carte météo sans appareil, depuis la roue de navigation, ou depuis Home Assistant.
+La météo en graphiques, sur des pages nommées en haut (touchez un nom ou glissez) : **Aujourd'hui** (maintenant : icône, température, conditions, minimum et maximum, pluie attendue ; puis les prochaines heures avec une courbe de température et des barres de pluie), **10 jours** (une ligne par jour avec une barre du minimum au maximum sur une échelle commune), **Détails** (la pluie dans l'heure, l'humidité, l'indice UV, les probabilités de gel et de neige) et, en France avec Vigie, **Normale** (aujourd'hui face aux normales et aux records du mois). Elle s'ouvre par un appui long sur une carte météo sans appareil, depuis la roue de navigation, ou depuis Home Assistant.
 
 ![Écran mural Home Assistant (ESP32-P4) : la fenêtre de la météo, page Aujourd'hui : température et pluie heure par heure](images/notice/meteo-aujourdhui-fr.webp)
 

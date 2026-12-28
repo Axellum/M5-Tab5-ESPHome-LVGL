@@ -123,7 +123,7 @@ def scan(ui_dir: Path = UI, cartes_min: int = CARTES_MIN) -> list[str]:
         # Un fichier n'est soumis au chrome modal que s'il construit une carte
         # modale. Les pages LVGL plein écran (page_arcade, pages de jeux) sont
         # hors périmètre d'ADR-0009 — c'est l'exception déjà documentée règle 7
-        # de Tab5/README.md pour les flux plein cadre.
+        # de Tab5/AGENTS.md pour les flux plein cadre.
         cartes = [n for n in noeuds if _styles(n) & CARTES]
         n_cartes += len(cartes)
 

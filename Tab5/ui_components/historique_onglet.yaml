@@ -23,6 +23,6 @@ button:
   styles: style_clim_btn
   pressed: { bg_opa: 30% }
   on_short_click:
-    - lambda: 'if (!ui_appui_glisse()) historique_onglet(${n});'
+    - lambda: 'if (!appui_parti()) historique_onglet(${n});'
   widgets:
     - label: { text: "", align: CENTER, width: 190, text_align: CENTER, long_mode: DOT }
