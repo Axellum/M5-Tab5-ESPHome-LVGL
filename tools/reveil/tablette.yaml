@@ -3,7 +3,7 @@
 # @file tools/reveil/tablette.yaml
 # @role Tablette virtuelle de l'essai du réveil : celle du rendu hors tablette
 #       (tab5-rendu-host.yaml, les vrais packages et les vraies sources), plus une mélodie
-#       qui dure (composants/rtttl) et une sonde qui écrit dans le journal ce que voit et
+#       qui dure (composants/rtttl), une sourdine qui coupe (composants/son_essai) et une sonde qui écrit dans le journal ce que voit et
 #       entend quelqu'un devant l'écran. Ne se flashe nulle part.
 # @ai_instruction ESPHome lit les chemins depuis le dossier du fichier compilé :
 #       tools/reveil/essai_reveil.py --preparer le copie à la racine (tab5-reveil.yaml, gitignoré).
@@ -16,6 +16,18 @@ external_components:
       type: local
       path: tools/reveil/composants
 
+# Le haut-parleur et le lecteur du rendu, avec leur sourdine. Home Assistant voit le lecteur,
+# comme sur la tablette : c'est lui qui le coupe.
+speaker:
+  - id: !extend tab5_speaker
+    platform: son_essai
+
+media_player:
+  - id: !extend speaker_player
+    platform: son_essai
+    haut_parleur: tab5_speaker
+    internal: false
+
 # Ce que l'essai lit, sans passer par l'API : le réveil doit sonner sans Home Assistant.
 # Une ligne à chaque changement, et une par seconde : une tablette figée se tait aussi, c'est
 # son heure qui avance qui prouve qu'elle est muette. `heure` est celle de la tablette.
@@ -25,10 +37,10 @@ interval:
       - lambda: |-
           static char avant[128] = "";
           char etat[128];
-          snprintf(etat, sizeof etat, "ETAT heure=%lld melodie=%d fenetre=%d ecran=%d volume=%.2f",
+          snprintf(etat, sizeof etat, "ETAT heure=%lld melodie=%d fenetre=%d ecran=%d volume=%.2f sourdine=%d",
                    (long long) id(sntp_time)->now().timestamp, id(alarm_rtttl)->is_playing(),
                    !lv_obj_is_hidden(id(alarm_ring_layer)), id(backlight)->remote_values.is_on(),
-                   id(speaker_player)->volume);
+                   id(speaker_player)->volume, id(tab5_speaker)->get_mute_state());
           if (strcmp(etat, avant) == 0) return;
           strcpy(avant, etat);
           ESP_LOGI("essai", "%s", etat);
@@ -44,3 +56,7 @@ api:
     - service: essai_ecran_eteint
       then:
         - light.turn_off: backlight
+    # Un tap sur une mélodie de la page Sonnerie : elle s'écoute.
+    - service: essai_apercu
+      then:
+        - script.execute: tab5_alarm_preview
