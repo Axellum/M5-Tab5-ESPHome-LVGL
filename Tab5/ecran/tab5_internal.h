@@ -608,6 +608,10 @@ bool clim_ref_choisir(ClimRef& out);
 // passe par clim_target) : un pas de plus (sens > 0) ou de moins, borné ; affichage tout de
 // suite, envoi par tab5_debounce_clim_tuile (« tRT » ou « cpR »). Consigne inconnue : rien.
 void clim_ref_pas(const ClimRef& c, int sens);
+// tab5_tuiles_roue.cpp, une commande part de la roue : les ordres du popup encore sans réponse
+// ne comptent plus, l'écran montre l'état réel (la roue n'affiche que ce que HA confirme), sauf
+// les options d'une clim de tuile ou de pièce, gardées jusqu'au prochain état reçu.
+void clim_ordres_oublier(const ClimRef& c);
 // tab5_reglables.cpp, la tuile − / + et sa liste : consigne d'une clim de tuile ou de pièce
 // écrite comme sur la carte (« 21.5 ° », « -- » ; clim_consigne_zone) et sa couleur ; renvoie la couleur de
 // l'icône (comme clim_carte_valeur).

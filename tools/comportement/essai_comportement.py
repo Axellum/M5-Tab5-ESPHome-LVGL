@@ -363,6 +363,47 @@ async def climatisation(t: Tablette) -> None:
     await confirmer(target="25.5")
     await consigne(MOINS, "25")
 
+    # L'appareil n'exécute pas l'ordre : Home Assistant n'envoie rien, l'écran revient seul à l'état réel.
+    accent = (await t.trouver("Chaud")).couleur
+
+    def allumes(vus: list) -> set[str]:
+        return {o.texte for o in vus if o.texte in ("Froid", "Chaud", "Éteint") and o.couleur == accent}
+
+    def montre(vus: list) -> tuple[set[str], set[str]]:
+        return allumes(vus), {"25.0", "25.5"} & {o.texte for o in vus}
+
+    if (vu := montre(await t.voir())) != ({"Chaud"}, {"25.0"}):
+        raise Echec(f"clim en chaud à 25 ° : {vu}")
+    await bouton(t, PLUS, ("clim", "consigne", "25.5"))
+    await bouton(t, "Froid", ("clim", "mode", "cool"))
+    await t.attendre_vue(lambda vus: montre(vus) == ({"Froid"}, {"25.5"}), 2, "l'ordre ne s'affiche pas tout de suite")
+    await t.attendre_vue(lambda vus: montre(vus) == ({"Chaud"}, {"25.0"}), 14, "ordre sans réponse : l'écran ne revient pas")
+    # Hors ligne : aucun mode encadré, un appui n'y change rien.
+    await confirmer(mode="unavailable", target="nan")
+    await t.attendre_vue(lambda vus: not allumes(vus), 3, "clim hors ligne, un mode reste encadré")
+    await t.toucher((await t.trouver("Froid")).centre)
+    await asyncio.sleep(0.5)
+    if vu := allumes(await t.voir()):
+        raise Echec(f"clim hors ligne, l'appui encadre {vu}")
+    await confirmer(mode="heat", target="25.0")
+    await t.toucher((await t.trouver(CROIX)).centre)
+    await t.attendre_fenetre("Home", "la fenêtre de la clim ne se ferme pas")
+
+    # La même règle sur la tuile − / +, réglée sur l'enceinte (35 %).
+    await t.toucher(ecrans.CONSIGNE_CLIM, 1200)
+    await asyncio.sleep(0.5)
+    await t.toucher(ecrans.LIGNES_REGLABLES[4])
+    await etat(t, "r3|playing|35;")
+    await t.attendre_vue(lambda vus: "35 %" in [o.texte for o in vus], 3, "l'enceinte n'est pas sur la tuile − / +")
+    await bouton(t, PLUS, ("r3", "regler", "40"))
+    await t.attendre_vue(lambda vus: "40 %" in [o.texte for o in vus], 2, "tuile − / + : l'ordre ne s'affiche pas")
+    await t.attendre_vue(lambda vus: "35 %" in [o.texte for o in vus], 14, "tuile − / + : l'ordre sans réponse reste")
+    await bouton(t, PLUS, ("r3", "regler", "40"))
+    await etat(t, "r3|playing|40;")
+    await asyncio.sleep(11)
+    if "40 %" not in await t.textes():
+        raise Echec("tuile − / + : l'ordre confirmé ne reste pas")
+
 
 async def musique(t: Tablette) -> None:
     """La musique : le morceau s'affiche, chaque bouton envoie sa commande au lecteur montré."""
