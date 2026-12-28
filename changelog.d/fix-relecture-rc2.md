@@ -12,5 +12,7 @@
   La tuile affiche deux secondes « Ouvrir » ou « Fermer », et ignore un autre appui pendant ce temps.
 - **Seconde sonnette, caméras encore ouvertes et écran éteint** : l'écran se rallume, comme pour
   la première.
-- **« Tout éteindre » de la fenêtre Lumières** : avec une seule pièce, un glissement parti du
-  bouton n'éteint plus la pièce.
+- **Un doigt qui glisse ne commande plus rien** : un glissement parti de « Tout éteindre » avec
+  une seule pièce, d'un niveau, d'un blanc ou d'une couleur de la fenêtre Lumières, d'un bouton
+  du premier anneau de la roue ou du grand bouton de la fenêtre d'un appareil n'envoie plus
+  l'ordre au lever du doigt. Un toucher, même un peu tremblé, passe comme avant.

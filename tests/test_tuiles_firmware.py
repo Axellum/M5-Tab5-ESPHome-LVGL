@@ -642,6 +642,18 @@ def test_un_glissement_ne_commande_rien():
     # Une seule pièce : aucune page à tourner, le geste ne rend pas le lever du doigt muet.
     tout = _fonction(_cpp(), "popup_lumiere_tout_eteindre")
     assert garde in tout and tout.index(garde) < tout.index("tuiles_piece_eteindre(")
+    # De même les lignes des Lumières et des Volets, « Tout ouvrir » / « Tout fermer », la roue et
+    # la fenêtre d'un appareil, qui n'ont pas de page à tourner (28/12/2026) : garde du gabarit.
+    for gabarit, appel in (("piece_ligne", "${choisir}(${idx})"), ("piece_ligne", "${appui}(${idx}, false)"),
+                           ("piece_ligne", "${appui}(${idx}, true)"), ("volet_btn", '${appel}("${commande}")'),
+                           ("roue_bouton", "roue_actions_choisir(${n})"),
+                           ("appareil_popup", "popup_appareil_appui()")):
+        appels = re.findall(r"lambda: '(.*?)" + re.escape(appel) + ";'", _lire("Tab5", "ui_components", f"{gabarit}.yaml"))
+        assert appels and set(appels) == {"if (!appui_parti()) "}, (gabarit, appel, appels)
+    for gabarit in ("light_level_btn", "light_white_btn", "light_color_preset_btn"):
+        toucher = _lire("Tab5", "ui_components", f"{gabarit}.yaml").split("on_short_click:\n", 1)[1]
+        assert toucher.startswith("    - if:\n        condition: { lambda: 'return !appui_parti();' }\n        then:\n"), gabarit
+        assert "\n    - " not in toucher.split("widgets:", 1)[0], f"{gabarit} : une action hors de la garde"
     # Le point de départ est retenu sur l'écran tactile ; la distance se vérifie sur PC
     # (appui_deplace, static_assert de tab5_geometrie.h).
     assert "appui_suivre();" in _lire("Tab5", "paquets", "tab5-roue.yaml")

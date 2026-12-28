@@ -46,7 +46,7 @@ for _dossier in ("demo", "rendu", "comportement"):
     sys.path.insert(0, str(RACINE / "tools" / _dossier))
 
 import ecrans  # noqa: E402
-from scenarios import (PIECES, PIECES_MINIMALES, RANGEE, REGLABLES, SCENES, build_etats_tuiles, build_jours_bulk_payload,  # noqa: E402
+from scenarios import (PIECES, RANGEE, REGLABLES, SCENES, build_etats_tuiles, build_jours_bulk_payload,  # noqa: E402
                        build_tuiles_payload, build_zones_absentes)
 from tablette import CONFIGURATION, Echec, Tablette, configuration  # noqa: E402
 
@@ -130,7 +130,7 @@ async def gestes(t: Tablette) -> None:
 
 
 async def glissements(t: Tablette) -> None:
-    """Un bouton touché en glissant de côté : une fenêtre l'écoute sans rien bouger derrière, « Tout éteindre » l'ignore."""
+    """Un bouton touché en glissant : la fenêtre l'écoute sans rien bouger derrière, aucun appareil n'est commandé."""
     async def bas() -> list[str]:
         return [o.texte for o in await t.voir() if o.texte and o.y1 > 500]
 
@@ -150,18 +150,53 @@ async def glissements(t: Tablette) -> None:
     vus = await t.textes()
     if "Redémarrer HA" not in vus or "Redémarrer Home Assistant ?" in vus:
         raise Echec("« Annuler » touché en glissant : la page des Réglages change, ou la question reste")
-    # Une seule pièce : la fenêtre Lumières n'a pas de page à tourner.
-    await t.appeler("tab5_maj_tuiles", payload=build_tuiles_payload(PIECES_MINIMALES, RANGEE, REGLABLES))
-    await etat(t, build_etats_tuiles(PIECES_MINIMALES))
+
+    async def commande(quoi: str, point: tuple[int, int], attendu: tuple[str, str, str]) -> None:
+        """Glisser depuis ce point n'envoie rien ; le toucher envoie cet ordre."""
+        x, y = point
+        t.oublier()
+        await t.glisser(point, (x + (160 if x < 1000 else -160), y))
+        await asyncio.sleep(0.4)
+        t.lire()
+        if t.ordres():
+            raise Echec(f"glissement parti de {quoi} : {t.ordres()}")
+        await tuile(t, point, attendu, quoi)
+
+    async def pastille(nom: str) -> tuple[int, int]:
+        """La pastille d'une ligne, à gauche de son nom (coupé faute de place : son début suffit)."""
+        noms = [o for o in await t.voir() if o.texte.startswith(nom) and o.y1 > 100]
+        if not noms:
+            raise Echec(f"aucune ligne « {nom} » dans la fenêtre {t.etat['fenetre']}")
+        o = min(noms, key=lambda o: o.x1)
+        return o.x1 - 44, o.centre[1] + 15
+
+    # Une seule pièce : les fenêtres Lumières et Volets n'ont pas de page à tourner.
+    salon = {0: PIECES[0]}
+    await t.appeler("tab5_maj_tuiles", payload=build_tuiles_payload(salon, RANGEE, REGLABLES))
+    await etat(t, build_etats_tuiles(salon))
+    await etat(t, "t01|open|50|;")
     await t.ouvrir("Lights")
-    x, y = (await t.trouver("Tout éteindre")).centre
-    t.oublier()
-    await t.glisser((x, y), (x + 160, y))
-    await asyncio.sleep(0.4)
-    t.lire()
-    if t.ordres():
-        raise Echec(f"glissement parti de « Tout éteindre » : {t.ordres()}")
-    await bouton(t, "Tout éteindre", ("p0", "eteindre", ""))
+    await commande("« Tout éteindre »", (await t.trouver("Tout éteindre")).centre, ("p0", "eteindre", ""))
+    await commande("« 35 % »", (await t.trouver("35 %")).centre, ("t02", "luminosite_pct", "35"))
+    x, y = (await t.trouver("Chaud")).centre
+    await commande("« Chaud »", (x, y), ("t02", "couleur", "warmwhite"))
+    await commande("la première couleur", (x - 8, y + 105), ("t02", "couleur", "gold"))  # sous « Chaud »
+    await commande("la pastille d'une lampe", await pastille("Lampe d'am"), ("t02", "basculer", ""))
+    await t.ouvrir("Shutter")
+    for texte, action in (("Tout ouvrir", "ouvrir"), ("Tout fermer", "fermer")):
+        await commande(f"« {texte} »", (await t.trouver(texte)).centre, ("t01", action, ""))
+    await commande("la pastille du volet", await pastille("Volet du"), ("t01", "fermer", ""))
+    # Ni la fenêtre d'un appareil ni la roue n'ont de pages.
+    t.choisir("Aller à l'écran", "Home")
+    await t.attendre_fenetre("Home", "la fenêtre Volets ne se ferme pas")
+    await t.toucher(ecrans.TUILE_SCENE, 1200)
+    await t.attendre_fenetre("Device", "l'appui long sur la scène n'ouvre pas sa fenêtre")
+    await commande("le bouton de la scène", ecrans.BOUTON_APPAREIL, ("t04", "lancer", ""))
+    t.choisir("Aller à l'écran", "Home")
+    await t.attendre_fenetre("Home", "la fenêtre de la scène ne se ferme pas")
+    await t.toucher(ecrans.TUILE_VOLET, 1200)
+    roue = ecrans.roue_centres(*ecrans.TUILE_VOLET, ecrans.ROUE_BOUTONS["volet"])
+    await commande("« Fermer » de la roue", roue[3], ("t01", "fermer", ""))  # Maison, Ouvrir, Stop, Fermer…
 
 
 async def inactivite(t: Tablette) -> None:

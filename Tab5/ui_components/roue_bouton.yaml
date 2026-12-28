@@ -3,6 +3,7 @@
 # tuile, une famille de réglages (son point) ou un lien (« Maison », « Détails »).
 # Var : n (0 à 5, rang de gauche à droite, nombre NON quoté : c'est l'argument int de
 # roue_actions_choisir()).
+# Un tap au bout d'un glissement ne fait rien (appui_parti).
 # Position, icône (mdi_font_36 : MDI_CODE_TARGETS, motif roue_bouton_*_icone, fonction
 # glyphe_roue de tab5_roue.cpp), point, aspect (verre, verre teinté et halo de l'état
 # courant, contour d'un lien) : posés par tab5_roue.cpp à chaque ouverture, qui masque aussi
@@ -24,7 +25,7 @@ button:
   radius: 36
   pad_all: 0
   on_short_click:
-    - lambda: 'roue_actions_choisir(${n});'
+    - lambda: 'if (!appui_parti()) roue_actions_choisir(${n});'
   widgets:
     - label: { id: "roue_bouton_${n}_icone", text: "", align: CENTER, text_font: mdi_font_36, styles: style_text_soft }
     - obj: { id: "roue_bouton_${n}_point", align: CENTER, width: 8, height: 8, radius: 4, hidden: true, styles: style_invisible, bg_opa: 100%, clickable: false, scrollable: false }
