@@ -644,9 +644,21 @@ def test_un_glissement_ne_commande_rien():
     assert "appui_suivre();" in _lire("Tab5", "paquets", "tab5-roue.yaml")
     roue = _lire("Tab5", "ecran", "tab5_roue.cpp")
     assert "appui_deplace(" in _fonction(roue, "appui_parti")
-    # Un curseur glissé dans une fenêtre qui laisse passer le geste (volume de l'Assistant) :
-    # son réglage, pas une page. Rendu muet, il se figerait sous le doigt.
-    assert swipe.index("&lv_slider_class") < muet
+
+
+def test_un_glissement_dans_une_fenetre_n_est_pas_a_l_accueil():
+    """LVGL remonte jusqu'à l'accueil le geste d'une fenêtre qui ne l'arrête pas : « Arrêter »
+    du réveil touché en glissant restait sans effet, et la page changeait derrière. De même
+    pour un bouton ou un curseur de l'Assistant (28/12/2026)."""
+    swipe = _fonction(_lire("Tab5", "ecran", "tab5_central.cpp"), "handle_swipe_gesture")
+    garde = "if (ModalRegistry::est_fenetre(o)) return;"
+    assert "o = lv_indev_get_active_obj(); o != nullptr; o = lv_obj_get_parent(o)" in swipe
+    assert swipe.index(garde) < swipe.index("lv_indev_wait_release(")
+    # La sonnerie est inscrite, comme toute fenêtre (tools/check_tab5_registry.py).
+    assert "ModalRegistry::add(id(alarm_ring_layer)," in _lire("Tab5", "paquets", "tab5-navigation.yaml")
+    # « Arrêter » agit même après un appui long, que on_short_click ignore.
+    arreter = _lire("Tab5", "ui_components", "alarm_ring_overlay.yaml").split("id: btn_alarm_ring_stop", 1)[1]
+    assert "on_click:\n          - script.execute: tab5_alarm_stop" in arreter.split("- button:", 1)[0]
 
 
 def test_rouleau_des_pieces_en_mode_ha():
