@@ -409,6 +409,17 @@ def test_froid_rouge_qui_dure_revient_meme_lu():
         assert c(froid("chaud", 2), avance=HEURE) == []
 
 
+def test_froid_arret_de_ha_ne_compte_pas_dans_le_rouge_qui_dure():
+    """HA arrêté 3 h pendant un rouge lu : l'alerte ne revient pas comme « 2 h d'affilée » ;
+    deux heures de rouge mesuré ensuite la font revenir."""
+    c = Capteur()
+    c(froid("chaud", 2))
+    c.tap("froid:sensor.frigo#1", froid("chaud", 2))
+    assert c(froid("chaud", 2), evenement="demarrage", avance=3 * HEURE) == []
+    assert c(froid("chaud", 2), avance=HEURE) == []
+    assert c(froid("chaud", 2), avance=HEURE) == ["froid:sensor.frigo#2"]
+
+
 def test_froid_autre_genre_de_probleme_revient():
     """Trop froid ou capteur muet : ce n'est plus le même problème. Un aller-retour ne la
     fait pas revenir à chaque fois."""

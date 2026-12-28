@@ -126,7 +126,8 @@
       {%- set niveau = a.c.split('|')[1] | int(1) -%}
       {%- if niveau >= 2 -%}
         {%- set froid.h = (p.get('h') or maintenant) if p is not none and (p.f | int(0)) == 0 else maintenant -%}
-        {%- set niveau = 3 if maintenant - froid.h >= rouge_long else 2 -%}
+        {#- Le temps où HA était arrêté ne compte pas : personne ne mesurait. -#}
+        {%- set niveau = 3 if maintenant - [froid.h, ns.demarrage] | max >= rouge_long else 2 -%}
       {%- endif -%}
       {%- set froid.n = [genre, niveau] -%}
       {%- if p is not none and p.get('v') is mapping -%}
