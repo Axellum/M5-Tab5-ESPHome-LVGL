@@ -168,11 +168,14 @@ voice_assistant:
                 speaker.is_playing: tab5_speaker
         timeout: 180s
     # [I2S-BUS] 180 s passées, le haut-parleur peut jouer encore (longue réponse, musique
-    # lancée à la voix) : le micro ne lui prend jamais le bus, il attend qu'il se taise.
+    # lancée à la voix), ou se taire au milieu d'un morceau, le lecteur encore « en annonce » :
+    # le micro ne lui prend pas le bus, tab5_micro_apres_le_son attend la fin.
     - if:
         condition:
           and:
             - switch.is_on: tab5_wake_word_active
+            - not:
+                media_player.is_announcing:
             - not:
                 speaker.is_playing: tab5_speaker
         then:
@@ -228,7 +231,12 @@ image:
 script:
   # « Ok Nabu » après une réponse ou une musique de plus de 180 s (on_end ci-dessus). Le
   # lecteur et le filet de 10 s (tab5-alarm.yaml) le relancent aussi, mais ni l'un ni
-  # l'autre si le lecteur reste coincé « en annonce » ; ici, seul le haut-parleur compte.
+  # l'autre si le lecteur reste coincé « en annonce ».
+  # [AI-WARNING] Un haut-parleur muet n'a pas forcément fini (28/12/2026) : 2 s sans données
+  # l'arrêtent (timeout, tab5-hardware.yaml), par exemple entre deux titres ou flux coupé. Le
+  # lecteur reste « en annonce », son on_announcement ne recoupera pas le micro ; si celui-ci
+  # a pris le bus, la suite est muette. On attend donc la fin de l'annonce, 35 s au plus
+  # (lecteur coincé), et tout recommence si le son reprend.
   - id: tab5_micro_apres_le_son
     mode: restart
     then:
@@ -236,17 +244,30 @@ script:
           condition:
             not:
               speaker.is_playing: tab5_speaker
+      - wait_until:
+          condition:
+            or:
+              - not:
+                  media_player.is_announcing:
+              - speaker.is_playing: tab5_speaker
+          timeout: 35s
       - if:
           condition:
-            and:
-              - switch.is_on: tab5_wake_word_active
-              - not:
-                  micro_wake_word.is_running:
-              - lambda: 'return !id(alarm_ringing);'
-              - not:
-                  voice_assistant.is_running:
+            speaker.is_playing: tab5_speaker
           then:
-            - micro_wake_word.start:
+            - script.execute: tab5_micro_apres_le_son
+          else:
+            - if:
+                condition:
+                  and:
+                    - switch.is_on: tab5_wake_word_active
+                    - not:
+                        micro_wake_word.is_running:
+                    - lambda: 'return !id(alarm_ringing);'
+                    - not:
+                        voice_assistant.is_running:
+                then:
+                  - micro_wake_word.start:
 
   # Seul chemin qui DÉSARME le modèle « Stop » : il ne se relâche que si plus rien
   # ne le tient — réveil qui sonne (tab5-alarm.yaml l'arme au début de la sonnerie),

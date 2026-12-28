@@ -7,7 +7,8 @@
 - **Réveil éteint puis rallumé pendant que l'horloge retarde** : une fois l'heure corrigée, il
   n'est plus sauté sans avoir sonné.
 - **Longue réponse vocale ou musique lancée à la voix** : au bout de trois minutes, le micro ne
-  prend plus la place du haut-parleur ; « Okay Nabu » revient quand le son s'arrête.
+  prend plus la place du haut-parleur, même si le son se coupe un moment (changement de titre,
+  réseau) ; « Okay Nabu » revient quand le son s'arrête, 35 s après si le lecteur reste bloqué.
 - **Volet sans retour d'état** : deux appuis rapides n'envoient plus un ordre puis son contraire.
   La tuile affiche deux secondes « Ouvrir » ou « Fermer », et ignore un autre appui pendant ce temps.
 - **Seconde sonnette, caméras encore ouvertes et écran éteint** : l'écran se rallume, comme pour
