@@ -260,7 +260,8 @@ inline Palette UIColor = PALETTE_SOMBRE;
 
 // Palettes du bandeau central et de l'horloge (thèmes, lot 3) : égales à UIColor, sauf
 // en mode clair d'un thème qui garde ces zones sombres (`zones_sombres:` de
-// Tab5/themes/<thème>.yaml) — elles prennent alors sa palette sombre. Ce qui est peint
+// Tab5/themes/<thème>.yaml) — elles prennent alors sa palette sombre — et sauf
+// l'horloge sans fond, qui prend celle qui se lit sur la page (palette_horloge()). Ce qui est peint
 // dans ces zones les lit à la place d'UIColor : styles style_bandeau_* et
 // style_horloge_* (tab5-styles.yaml), et le C++ du bandeau (vigilance, pluie, planning,
 // alertes, réponse vocale).

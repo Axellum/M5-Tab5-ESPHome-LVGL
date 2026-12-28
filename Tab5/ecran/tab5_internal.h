@@ -651,6 +651,9 @@ const char* pluie_phrase_lue(int& niveau);
 // connue), et couleur d'une pluie horaire en mm (rôles RAIN_* de la palette).
 int previsions_heures_lisibles();
 uint32_t couleur_pluie_mm(float mm, const Palette& p = UIColor);
+// Couleur `c` de la date, lisible sur la page quand l'heure y a pris l'autre palette du thème
+// (theme_horloge_fond) ; telle quelle sinon. Code dans tab5_theme.cpp.
+uint32_t couleur_lisible_horloge(uint32_t c);
 
 // --- Zone à gauche de l'horloge (tab5_zone_gauche.cpp, ADR-0051) ---
 // tab5_zones.cpp : la clé « gauche|défaut|c1|… » de tab5_maj_emplacements (lue par

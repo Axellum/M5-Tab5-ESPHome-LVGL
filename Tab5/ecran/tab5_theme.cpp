@@ -18,7 +18,8 @@
  *       repeindre depuis son dernier état dans une fonction <module>_rejouer_theme(),
  *       appelée ci-dessous ; une couleur lue d'un capteur par une lambda YAML se rejoue
  *       dans tab5_theme_repeindre. Dans le bandeau central, lire UIBandeau ; dans
- *       l'horloge, UIHorloge (un thème clair peut les garder sombres). Preuve : le rendu
+ *       l'horloge, UIHorloge (un thème clair peut les garder sombres ; sans fond, l'heure
+ *       prend la palette qui se lit sur la page, palette_horloge()). Preuve : le rendu
  *       hors tablette compare la bascule à chaud au démarrage à froid dans le même thème
  *       (tools/rendu/, tâches « clair » et « galerie » de rendu-host.yml).
  *       Les tables entre `// >>> formes` et `// <<< formes` sont écrites par
@@ -34,6 +35,15 @@
 // premier thème, en sombre (le générateur refuse formes et polices sur ce thème).
 static int s_theme = 0;
 static bool s_clair = false;
+static bool s_horloge_fond = false;  // réglage « Fond de l'horloge » (éteint par défaut)
+static bool s_horloge_page = false;  // l'heure a pris l'autre palette, celle qui se lit sur la page
+
+static void horloge_palette() {
+    const Theme& t = THEMES[s_theme];
+    const Palette& p = palette_horloge(t, s_clair, s_horloge_fond);
+    s_horloge_page = &p != &palette_horloge(t, s_clair, true);
+    UIHorloge = p;
+}
 
 bool theme_selectionner(int theme, int mode, bool nuit) {
     if (theme < 0 || theme >= THEME_COUNT) theme = 0;
@@ -44,11 +54,23 @@ bool theme_selectionner(int theme, int mode, bool nuit) {
     UIColor = p;
     // Zones qu'un thème clair garde sombres : elles prennent la palette sombre du thème.
     UIBandeau = clair && t.bandeau_sombre ? t.sombre : p;
-    UIHorloge = clair && t.horloge_sombre ? t.sombre : p;
     s_theme = theme;
     s_clair = clair;
+    horloge_palette();
     ESP_LOGI("tab5.theme", "Thème %s, %s", t.nom, clair ? "clair" : "sombre");
     return true;
+}
+
+bool theme_horloge_fond(bool fond) {
+    if (fond == s_horloge_fond) return false;
+    s_horloge_fond = fond;
+    const bool avant = s_horloge_page;
+    horloge_palette();
+    return s_horloge_page != avant;
+}
+
+uint32_t couleur_lisible_horloge(uint32_t c) {
+    return s_horloge_page ? couleur_lisible_sur(c, &UIColor.BG, 1, kContrasteGros) : c;
 }
 
 bool theme_ui_pret() { return esphome::App.is_setup_complete(); }

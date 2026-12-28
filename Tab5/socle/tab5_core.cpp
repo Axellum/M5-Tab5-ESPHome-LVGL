@@ -7,8 +7,10 @@
  *       différence, `time(nullptr)` passe par `tab5_time_source`.
  */
 #include "tab5_core.h"
+#include "tab5_fetes_logique.h"  // fetes_luminance_srgb()
 #include "tab5_geometrie.h"
 #include "tab5_i18n.h"
+#include "tab5_tokens.h"  // Theme, Palette
 
 #include <cmath>
 #include <cstdio>
@@ -233,6 +235,41 @@ void texte_glyphes_copier(char* dst, size_t cap, const char* src, size_t n, bool
         std::memcpy(dst + k, tmp, w);
         k += w;
     }
+}
+
+float couleur_contraste(uint32_t a, uint32_t b) {
+    const float la = fetes_luminance_srgb(a), lb = fetes_luminance_srgb(b);
+    return ((la > lb ? la : lb) + 0.05f) / ((la > lb ? lb : la) + 0.05f);
+}
+
+uint32_t couleur_lisible_sur(uint32_t c, const uint32_t* fonds, int n, float cible) {
+    // Le plus faible contraste de `x` avec les fonds.
+    auto pire = [fonds, n](uint32_t x) {
+        float p = 21.0f;
+        for (int i = 0; i < n; i++) p = std::fmin(p, couleur_contraste(x, fonds[i]));
+        return p;
+    };
+    if (pire(c) >= cible) return c;
+    const uint32_t vers = pire(0x000000) >= pire(0xFFFFFF) ? 0x00 : 0xFF;
+    constexpr int kPas = 32;
+    for (int k = 1; k < kPas; k++) {
+        uint32_t x = 0;
+        for (int d = 16; d >= 0; d -= 8) {
+            const int v = static_cast<int>((c >> d) & 0xFF);
+            x |= static_cast<uint32_t>(v + (static_cast<int>(vers) - v) * k / kPas) << d;
+        }
+        if (pire(x) >= cible) return x;
+    }
+    return vers * 0x010101u;
+}
+
+const Palette& palette_horloge(const Theme& t, bool clair, bool fond) {
+    if (!clair) return t.sombre;
+    const Palette& du_theme = t.horloge_sombre ? t.sombre : t.clair;
+    const Palette& autre = t.horloge_sombre ? t.clair : t.sombre;
+    const float lu = couleur_contraste(du_theme.TEXT_SOFT, t.clair.BG);
+    if (fond || lu >= kContrasteTexte || lu >= couleur_contraste(autre.TEXT_SOFT, t.clair.BG)) return du_theme;
+    return autre;
 }
 
 std::string texte_glyphes(const std::string& s, bool lignes) {
