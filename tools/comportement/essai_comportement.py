@@ -505,6 +505,18 @@ async def sonnette(t: Tablette) -> None:
     await reste_allume(t, 50, "fermé au doigt, l'écran s'éteint quand même")
 
 
+async def sonnette_deux(t: Tablette) -> None:
+    """Écran éteint par-dessus les caméras encore ouvertes : une seconde sonnette le rallume, puis il se rendort."""
+    await sonner(t)
+    t.lumiere(False)
+    await t.attendre(lambda: t.etat["ecran"] == "0" and t.etat["fige"] == "1", 3, "Home Assistant n'éteint pas l'écran")
+    if t.etat["fenetre"] != "Cameras":
+        raise Echec(f"les caméras devaient rester ouvertes, pas {t.etat['fenetre']}")
+    t.choisir("Aller à l'écran", "Cameras")
+    await t.attendre(lambda: t.etat["ecran"] == "1" and t.etat["fige"] == "0", 3, "la seconde sonnette laisse l'écran éteint")
+    await t.attendre(lambda: t.etat["ecran"] == "0", 50, "personne n'a touché, l'écran reste allumé")
+
+
 async def sonnette_rappel(t: Tablette) -> None:
     """Un rappel de rendez-vous juste après une sonnette garde l'écran allumé jusqu'à sa fin, puis l'écran se rendort."""
     await sonner(t)
@@ -579,7 +591,7 @@ async def connexion(t: Tablette) -> None:
 
 SCENARIOS = {f.__name__: f for f in (
     fenetres, gestes, inactivite, lampes, volets, appareils, climatisation, musique, meteo, calendrier, alertes, historique, froid,
-    volume, veille, secteur, nuit, sonnette, sonnette_rappel, sonnette_reveil, eteindre, economie, connexion)}
+    volume, veille, secteur, nuit, sonnette, sonnette_deux, sonnette_rappel, sonnette_reveil, eteindre, economie, connexion)}
 
 
 # ─── Lancement ──────────────────────────────────────────────────────────────
