@@ -1037,7 +1037,44 @@ async def verifier_agenda_muet(ha: HA, rapport: Rapport) -> None:
     rapport.verifier(await demander(AGENDA, autre) == sorted([AGENDA, autre]),
                      f"contre-épreuve : {AGENDA} et {autre} répondent tous les deux", "un des deux manque")
 
-    panne = time.time()
+    # Un rendez-vous dans deux heures, à garder pendant la panne (le mot de travail le distingue
+    # des postes).
+    async def rendez_vous_pousses() -> tuple[int, list[str]]:
+        """(passages où aucun agenda n'a répondu, listes envoyées par ces passages) si l'agenda
+        est en panne ; sinon (passages où il a répondu, leurs listes)."""
+        passages, listes = 0, []
+        for t in await ha.traces("tab5_rdv_prochains", "script"):
+            if t.get("state") != "stopped" or horodatage((t.get("timestamp") or {}).get("start")) < debut:
+                continue
+            trace = await ha.trace("tab5_rdv_prochains", t["run_id"], "script")
+            if (variables_de_trace(trace).get("rdv_lus") == []) is not en_panne:
+                continue
+            passages += 1
+            listes += [str(a["service_data"].get("payload")) for a in appels_de_trace(trace)
+                       if a["service"].endswith("_tab5_maj_rdv_prochains")]
+        return passages, listes
+
+    async def attendre_rendez_vous() -> tuple[int, list[str]]:
+        fin, vus = time.monotonic() + 30, (0, [])
+        while not vus[1] and time.monotonic() < fin:
+            await ha.post("/api/services/script/turn_on", {"entity_id": "script.tab5_rdv_prochains"})
+            await asyncio.sleep(2)
+            vus = await rendez_vous_pousses()
+        return vus
+
+    from zoneinfo import ZoneInfo
+
+    await ha.post("/api/services/input_text/set_value", {"entity_id": "input_text.tab5_mot_travail", "value": "travail"})
+    heure = dt.datetime.now(ZoneInfo(FUSEAU)) + dt.timedelta(hours=2)
+    await ha.post("/api/services/calendar/create_event", {
+        "entity_id": AGENDA, "summary": "Dentiste", "start_date_time": f"{heure:%Y-%m-%d %H:%M:%S}",
+        "end_date_time": f"{heure + dt.timedelta(minutes=30):%Y-%m-%d %H:%M:%S}"})
+    debut, en_panne = time.time(), False
+    passages, listes = await attendre_rendez_vous()
+    rapport.verifier(bool(listes) and listes[-1].endswith("|Dentiste"), "le rendez-vous part vers la tablette",
+                     f"{passages} passage(s), envois {listes}")
+
+    panne = debut = time.time()
     await panne_de_l_agenda(ha, True)
     try:
         etat = await attendre_attribut(ha, AGENDA, None, "unavailable")
@@ -1050,19 +1087,12 @@ async def verifier_agenda_muet(ha: HA, rapport: Rapport) -> None:
         vu, jours, detail = await jours_pousses(ha, panne, True)
         rapport.verifier(vu and postes(jours) == POSTES_AGENDA,
                          "agenda muet : les postes connus partent toujours, avec leurs heures", f"{detail}, {postes(jours)}")
-        # Rendez-vous : les passages où l'agenda est vu muet (un passage de l'instant d'avant
-        # la panne, encore normal, ne compte pas).
-        fin, muets, envois = time.monotonic() + 30, 0, []
-        while not muets and time.monotonic() < fin:
-            await asyncio.sleep(1)
-            for t in await ha.traces("tab5_rdv_prochains", "script"):
-                trace = await ha.trace("tab5_rdv_prochains", t["run_id"], "script")
-                if t.get("state") == "stopped" and variables_de_trace(trace).get("agenda_muet") is True:
-                    muets += 1
-                    envois += [a["service"] for a in appels_de_trace(trace)
-                               if a["service"].endswith("_tab5_maj_rdv_prochains")]
-        rapport.verifier(muets > 0 and envois == [], "agenda muet : les rendez-vous de la tablette ne sont pas effacés",
-                         f"{muets} passage(s) avec l'agenda muet, envois {envois}")
+        # Rendez-vous : les passages où l'agenda n'a pas répondu (un passage de l'instant
+        # d'avant la panne, encore normal, ne compte pas).
+        en_panne = True
+        passages, listes = await attendre_rendez_vous()
+        rapport.verifier(bool(listes) and all(x.endswith("|Dentiste") for x in listes),
+                         "agenda muet : le rendez-vous connu reste sur la tablette", f"{passages} passage(s), envois {listes}")
     finally:
         retour = time.time()
         await panne_de_l_agenda(ha, False)

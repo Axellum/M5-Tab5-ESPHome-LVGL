@@ -13,7 +13,7 @@ A Home Assistant dashboard running natively as ESP32-P4 firmware (ESPHome 2026.1
 In order, before editing code or answering questions about architecture:
 
 1. [`CARTOGRAPHIE_TAB5.md`](CARTOGRAPHIE_TAB5.md) — full dependency graph, file-by-file inventory, and a verified list of known technical debt / dead code.
-2. [`Tab5/README.md`](Tab5/README.md) — file-by-file description of the ESPHome packages, the HA service contract table, the globals table, and **10 mandatory code rules**. Layout of `Tab5/`: [`Tab5/AGENTS.md`](Tab5/AGENTS.md). The games: [`docs/arcade.md`](docs/arcade.md), only when touching a game.
+2. [`Tab5/README.md`](Tab5/README.md) — file-by-file description of the ESPHome packages, the HA service contract table, and the globals table. Layout of `Tab5/` and the **10 mandatory code rules**: [`Tab5/AGENTS.md`](Tab5/AGENTS.md). The games: [`docs/arcade.md`](docs/arcade.md), only when touching a game.
 3. [`docs/decisions/`](docs/decisions/README.md) — why non-obvious architectural choices were made. Check here before "fixing" something that looks wrong.
 4. [`docs/troubleshooting.md`](docs/troubleshooting.md) — incidents already diagnosed on this exact device. Check here before re-diagnosing a symptom that looks familiar.
 5. The target file itself, including its `[AI-CONTEXT]` header (see below), and the `AGENTS.md` of its folder.
@@ -36,7 +36,7 @@ pre-commit run --all-files                                             # the hoo
 - **OTA-flashing the real device only if explicitly asked**, then prove it by the device's own entities ([`Tab5/AGENTS.md`](Tab5/AGENTS.md)).
 - `python`, `build` and `build-min` are required checks; `build` reports "skipped" (= success) on docs-only changes. CI, every guard, the host engine tests, the demo dry-run and the 7B: [`tools/AGENTS.md`](tools/AGENTS.md).
 
-## Code rules (full detail in `Tab5/README.md`)
+## Code rules (full detail in `Tab5/AGENTS.md`)
 
 In full: [`Tab5/AGENTS.md`](Tab5/AGENTS.md).
 
