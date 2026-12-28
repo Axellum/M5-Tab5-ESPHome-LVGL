@@ -187,7 +187,9 @@ script:
     fields:
       app: *champ_app
       demande:
-        description: Heure de l'appui (horodatage), donnée par script.tab5_tv_app.
+        description: >-
+          Heure de l'appui (horodatage), donnée par script.tab5_tv_app ou par le
+          blueprint. Sans elle : le début de ce lancement.
         required: false
         selector:
           text:
@@ -251,6 +253,16 @@ script:
           tv: >-
             {%- set t = states('select.tab5_tv_samsung') -%}
             {{ t if t.startswith('media_player.') and expand(t) | count > 0 else '' }}
+          # L'heure de l'appui. TV éteinte entre la fin du lancement d'avant et celui-ci :
+          # c'est la touche marche/arrêt, passée avant lui dans la file de la TV
+          # (packages/tab5_commandes.yaml). L'application est voulue après elle : on compte
+          # depuis maintenant. `this` : ce script juste avant ce lancement. Rien ne dit QUI a
+          # éteint la TV : éteinte à la main au même moment, elle se rallume ; marche/arrêt
+          # pendant un lancement demandé à la voix, l'application touchée ensuite est perdue.
+          appui: >-
+            {%- set entre = tv and is_state(tv, 'off') and this is defined and this.state == 'off'
+                  and as_timestamp(states[tv].last_changed) > as_timestamp(this.last_changed) -%}
+            {{ now().timestamp() if entre else demande | default(none) | float(now().timestamp()) }}
           # Télécommande : le remote.* du même appareil, sinon celui du même nom.
           telecommande: >-
             {%- set r = (device_entities(device_id(tv)) | select('match', 'remote[.]') | first | default('')) if tv else '' -%}
@@ -302,8 +314,7 @@ script:
       - &toujours_voulue
         condition: template
         value_template: >-
-          {{ not (is_state(tv, 'off') and demande | default(none) is number
-                  and as_timestamp(states[tv].last_changed) > demande) }}
+          {{ not (is_state(tv, 'off') and as_timestamp(states[tv].last_changed) > appui) }}
 
       # TV éteinte : l'allumer et lui laisser le temps de monter sa pile réseau,
       # sinon la commande part avant que la TV ne réponde.

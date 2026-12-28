@@ -1,0 +1,254 @@
+# ============================================================================
+# [AI-CONTEXT]
+# @file packages/tab5_commandes.yaml
+# @role Les commandes de la tablette, une file par appareil (27/12/2026). Le blueprint
+#       « Tab5 — emplacements » est une seule file (mode queued : l'ordre des poussées en
+#       dépend) et attendait la fin de chaque action : une lampe lente retenait toutes les
+#       commandes suivantes, « Stop » d'un volet compris, et les tuiles se figeaient.
+# @architecture script.tab5_commande reçoit les ordres d'un appui, choisit une des six
+#       files script.tab5_file_1 à _6 et rend la main tout de suite. Une file (mode
+#       queued) attend, elle, la fin de chaque action.
+#       - même appareil : la même file, donc l'ordre des appuis est gardé. Le même appareil
+#         se reconnaît à son device_id (la télécommande et le lecteur d'une TV), un groupe
+#         ou une scène à ses membres (attribut entity_id) ;
+#       - autre appareil : une file libre. Les six occupées par d'autres : la moins chargée.
+#       Quels appareils occupent quelle file : sensor.tab5_files (attribut `files`), écrit
+#       par tab5_commande seulement. Une file finie (son script est « off ») est libre, quoi
+#       que dise le capteur : une action en erreur ne peut donc pas la bloquer. Sans ce
+#       capteur, tout passe par la file 1 : dans l'ordre, l'un après l'autre, et 1 s de plus
+#       par appui (l'attente du jeton).
+# @ai_warning Home Assistant met le capteur à jour un instant APRÈS l'événement. Sans
+#       l'attente du `jeton` dans tab5_commande, deux appuis arrivés ensemble lisaient la
+#       même mémoire et partaient dans deux files : une lampe touchée deux fois restait
+#       allumée, « Chaud » puis « + » finissait en froid. Ne pas retirer cette attente.
+#       - deux automatisations du blueprint (une par tablette, ou une en double) reçoivent le
+#         même appui : le deuxième ordre pour les mêmes entités est ignoré (attribut `appuis`,
+#         les 20 derniers). L'un après l'autre, deux « basculer » s'annuleraient. Les
+#         entités, pas les appareils : deux relais d'un même module sont deux ordres.
+# @limites L'ordre n'est pas gardé entre une lampe et une scène qui ne dit pas ses membres
+#       (Philips Hue), ni avec un groupe de groupes : un seul niveau de membres est lu.
+#       Un ordre qui touche plusieurs files attend les autres 30 s au plus. Un appareil dont
+#       l'action ne finit jamais garde sa file : lui seul est perdu, puis tout s'arrête
+#       quand cette file est pleine (50 appuis). La consigne de clim est bornée à l'appui,
+#       avec les limites du mode d'avant.
+# @contract Un ordre : action, target, data comme dans une automatisation, et au besoin
+#       - si / sauf (entite, etats) : l'ordre part seulement si l'entité est (n'est pas) dans
+#         un de ces états, lus quand la file y arrive, donc après l'appui d'avant ;
+#       - une donnée « @etat » : remplacée au même moment par l'état de l'entité visée ;
+#       - cles : d'autres entités de la même file (l'action d'un script n'a pas de cible) ;
+#       - urgent : « Stop » d'un volet. Il part tout de suite (script.tab5_commande_directe),
+#         même les six files prises ou l'ouverture encore en cours : la commande d'un volet
+#         fait maison dure souvent toute sa course. [AI-WARNING] Sauf si un ordre d'avant
+#         attend peut-être encore pour le même volet : « Stop » passerait devant lui, et le
+#         volet partirait après.
+#       Un ordre sans entité visée (entity_id vide) est ignoré.
+# @ai_warning Appelé par le blueprint seulement, qui est la liste blanche : rien ici ne
+#       vérifie l'action demandée. Aucun événement de la tablette ne doit y mener.
+# @ai_instruction Un blueprint plus ancien ignore ce fichier ; un blueprint récent sans lui
+#       envoie ses ordres un par un, comme avant. Le tri des ordres est recopié dans le
+#       blueprint pour ce cas (tests/test_commandes.py compare les deux).
+# @install Nécessite homeassistant.packages: !include_dir_named packages. Aucun placeholder.
+# ============================================================================
+
+template:
+  - triggers:
+      - trigger: event
+        event_type: tab5_files
+    sensor:
+      - name: "Tab5 · command queues"
+        unique_id: tab5_files
+        default_entity_id: sensor.tab5_files
+        icon: mdi:tray-full
+        # La file du dernier appui.
+        state: "{{ trigger.event.data.file }}"
+        attributes:
+          files: "{{ trigger.event.data.files }}"
+          jeton: "{{ trigger.event.data.jeton }}"
+          appuis: "{{ trigger.event.data.appuis }}"
+
+script:
+  tab5_commande:
+    alias: "Tab5 — send a command to its device's queue"
+    description: >-
+      Appelé par le blueprint « Tab5 — emplacements » avec les ordres d'un appui. Les confie
+      à la file de l'appareil et rend la main sans attendre leur fin.
+    # Une par une : deux appuis ne choisissent pas la même file libre en même temps.
+    mode: queued
+    max: 50
+    fields:
+      ordres:
+        description: Liste d'ordres (voir l'en-tête de packages/tab5_commandes.yaml).
+        required: true
+        selector:
+          object:
+    sequence:
+      - variables:
+          appareils: >-
+            {%- set ns = namespace(l=[]) -%}
+            {%- for o in ordres -%}
+              {%- set cible = (o.target | default({})).entity_id | default([]) -%}
+              {%- for x in [cible, o.cles | default([])] -%}
+                {%- for e in ([x] if x is string else x) if e is match('[a-z0-9_]+[.]') -%}
+                  {%- for m in [e] + ((state_attr(e, 'entity_id') or []) | list) -%}
+                    {%- set ns.l = ns.l + [device_id(m) or m] -%}
+                  {%- endfor -%}
+                {%- endfor -%}
+              {%- endfor -%}
+            {%- endfor -%}
+            {{ ns.l | unique | list }}
+          # {'1': [appareils], …} : les files occupées en ce moment seulement.
+          occupees: >-
+            {%- set files = state_attr('sensor.tab5_files', 'files') or {} -%}
+            {%- set ns = namespace(d={}) -%}
+            {%- for n in '123456' if is_state('script.tab5_file_' ~ n, 'on') -%}
+              {%- set ns.d = dict(ns.d, **{n: files.get(n, [])}) -%}
+            {%- endfor -%}
+            {{ ns.d }}
+          # Files qui servent déjà un de ces appareils. Plusieurs (« tout éteindre » après deux
+          # lampes) : la plus haute, qui attend les autres. Toujours la plus haute : deux files
+          # ne peuvent donc pas s'attendre l'une l'autre.
+          partagees: >-
+            {%- set ns = namespace(l=[]) -%}
+            {%- for n, a in occupees.items() if a | select('in', appareils) | list | count > 0 -%}
+              {%- set ns.l = ns.l + [n | string] -%}
+            {%- endfor -%}
+            {{ ns.l | sort }}
+          file: >-
+            {%- set libres = '123456' | list | reject('in', occupees) | list -%}
+            {%- set ns = namespace(n='1', c=999) -%}
+            {%- for n in occupees if state_attr('script.tab5_file_' ~ n, 'current') | int(0) < ns.c -%}
+              {%- set ns.n = n -%}
+              {%- set ns.c = state_attr('script.tab5_file_' ~ n, 'current') | int(0) -%}
+            {%- endfor -%}
+            {%- if state_attr('sensor.tab5_files', 'files') is not mapping -%}1
+            {%- else -%}{{ partagees | last if partagees else (libres | first if libres else ns.n) }}
+            {%- endif -%}
+          # Un ordre urgent ne passe devant que si tout ce qui est rangé pour ses appareils est
+          # déjà parti : une seule exécution par file, qui n'attend pas une autre file (aucun
+          # appareil commun).
+          directe: >-
+            {%- set ns = namespace(oui=state_attr('sensor.tab5_files', 'files') is mapping
+                  and ordres | selectattr('urgent', 'defined') | selectattr('urgent') | list | count > 0) -%}
+            {%- for n in partagees -%}
+              {%- if state_attr('script.tab5_file_' ~ n, 'current') | int(0) > 1 -%}{%- set ns.oui = false -%}{%- endif -%}
+              {%- for m, a in occupees.items() if m | string != n | string
+                    and a | select('in', occupees.get(n | string, [])) | list | count > 0 -%}
+                {%- set ns.oui = false -%}
+              {%- endfor -%}
+            {%- endfor -%}
+            {{ ns.oui }}
+          jeton: "{{ context.id }}"
+          # L'appui (l'événement de la tablette, d'où vient l'automatisation) et ses entités.
+          visees: >-
+            {%- set ns = namespace(l=[]) -%}
+            {%- for o in ordres -%}
+              {%- for x in [(o.target | default({})).entity_id | default([]), o.cles | default([])] -%}
+                {%- set ns.l = ns.l + ([x] if x is string else x | list) -%}
+              {%- endfor -%}
+            {%- endfor -%}
+            {{ ns.l | select | unique | list }}
+          appui: "{{ ([context.parent_id | default('', true)] + visees) | join(' ') }}"
+          appuis: "{{ state_attr('sensor.tab5_files', 'appuis') or [] }}"
+      - condition: template
+        value_template: "{{ not (context.parent_id and visees and appui in appuis) }}"
+      - event: tab5_files
+        event_data:
+          jeton: "{{ jeton }}"
+          file: "{{ file }}"
+          appuis: "{{ (appuis + [appui])[-20:] }}"
+          files: >-
+            {{ occupees if directe else
+               dict(occupees, **{file | string: (occupees.get(file | string, []) + appareils) | unique | list}) }}
+      - wait_template: "{{ state_attr('sensor.tab5_files', 'jeton') == jeton }}"
+        timeout: "00:00:01"
+        continue_on_timeout: true
+      - action: script.turn_on
+        target:
+          entity_id: "script.{{ 'tab5_commande_directe' if directe else 'tab5_file_' ~ file }}"
+        data:
+          variables:
+            ordres: "{{ ordres }}"
+            attendre: "{{ [] if directe else partagees | reject('eq', file | string) | list }}"
+            appareils: "{{ appareils }}"
+
+  tab5_file_1: &file
+    alias: "Tab5 — device queue 1"
+    description: Une file de commandes ; script.tab5_commande choisit laquelle.
+    mode: queued
+    max: 50
+    fields:
+      ordres:
+        description: Liste d'ordres, confiée par script.tab5_commande.
+        required: true
+        selector:
+          object:
+      attendre:
+        description: Numéros des files qui servent encore un des mêmes appareils, à laisser finir.
+        required: false
+        selector:
+          object:
+      appareils:
+        description: Les appareils de ces ordres.
+        required: false
+        selector:
+          object:
+    sequence:
+      - if: "{{ attendre | default([]) | count > 0 }}"
+        then:
+          # Finie, ou reprise depuis par un autre appareil, qui ne nous regarde pas. Le
+          # capteur disparaît un instant quand on recharge les modèles : on attend encore.
+          - wait_template: >-
+              {%- set files = state_attr('sensor.tab5_files', 'files') -%}
+              {%- set ns = namespace(n=0) -%}
+              {%- for n in attendre if is_state('script.tab5_file_' ~ n, 'on')
+                    and (files is not mapping or files.get(n | string, []) | select('in', appareils) | list | count > 0) -%}
+                {%- set ns.n = ns.n + 1 -%}
+              {%- endfor -%}
+              {{ ns.n == 0 }}
+            timeout: "00:00:30"
+            continue_on_timeout: true
+      - repeat:
+          # Triés une fois, avant le premier : un ordre ne change pas le choix des suivants.
+          for_each: >-
+            {%- set ns = namespace(l=[]) -%}
+            {%- for o in ordres -%}
+              {%- set oui = o.si is not defined or states(o.si.entite) in o.si.etats -%}
+              {%- set non = o.sauf is defined and states(o.sauf.entite) in o.sauf.etats -%}
+              {%- if oui and not non and (o.target is not defined or o.target.entity_id) -%}
+                {%- set ns.l = ns.l + [o] -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {{ ns.l }}
+          sequence:
+            - variables:
+                donnees: >-
+                  {%- set ns = namespace(d={}) -%}
+                  {%- for k, v in (repeat.item.data | default({})).items() -%}
+                    {%- set ns.d = dict(ns.d, **{k: states(repeat.item.target.entity_id) if v == '@etat' else v}) -%}
+                  {%- endfor -%}
+                  {{ ns.d }}
+            - action: "{{ repeat.item.action }}"
+              target:
+                entity_id: "{{ (repeat.item.target | default({})).entity_id | default([]) }}"
+              data: "{{ donnees }}"
+              continue_on_error: true
+  tab5_file_2:
+    <<: *file
+    alias: "Tab5 — device queue 2"
+  tab5_file_3:
+    <<: *file
+    alias: "Tab5 — device queue 3"
+  tab5_file_4:
+    <<: *file
+    alias: "Tab5 — device queue 4"
+  tab5_file_5:
+    <<: *file
+    alias: "Tab5 — device queue 5"
+  tab5_file_6:
+    <<: *file
+    alias: "Tab5 — device queue 6"
+  tab5_commande_directe:
+    <<: *file
+    alias: "Tab5 — command sent at once"
+    description: « Stop » d'un volet, sans file ; script.tab5_commande choisit quand.
+    mode: parallel
