@@ -13,7 +13,8 @@
  *         - limite LVGL à 30 images/s (kEcoPeriodeMs), sauf pendant un jeu.
  *       « Sur batterie » se décide au courant de l'INA226 (economie_courant_lu).
  *       Aussi ici, parce qu'elles en dépendent (09/10/2026, ADR-0045) : le niveau des
- *       animations (ChoixAnimations) et le Wi-Fi éco (wifi_eco_voulu).
+ *       animations (ChoixAnimations) et le Wi-Fi éco (wifi_eco_voulu). Et l'antenne du
+ *       Wi-Fi (antenne_externe_voulue, 27/12/2026), à côté de l'autre réglage de la radio.
  * @architecture_constraint Aucune dépendance ESPHome ni LVGL : ce fichier se compile sur
  *       PC (tools/test_alarm_clock.cpp l'inclut, g++ en CI). L'état vivant et les appels
  *       du YAML sont dans tab5_economie.cpp.
@@ -205,6 +206,72 @@ inline bool wifi_eco_voulu(uint8_t choix, bool sur_batterie, bool flux_en_cours)
     return !flux_en_cours && economie_active(choix, sur_batterie);
 }
 
+// ─── Antenne Wi-Fi (27/12/2026) ───
+// Select « WiFi Antenna » (tab5-sensors-diagnostics.yaml), gardé d'un démarrage à l'autre.
+// [AI-WARNING] Ne pas appliquer « External » sans l'essai de l'autre antenne : gardé alors
+// qu'aucune antenne n'est branchée, il isolerait la tablette à chaque démarrage, sans que
+// HA puisse le corriger (avant, redémarrer remettait l'interne). Sans Wi-Fi pendant
+// kAntenneEssaiMs, l'autre antenne est donc essayée, et ainsi de suite. « Internal » ne
+// bascule jamais : elle est toujours là.
+//   - Une connexion ne compte qu'une fois tenue kAntenneTenueMs : une antenne qui accroche
+//     quelques secondes de temps en temps ne retient pas la bascule.
+//   - Connectée par l'interne de secours depuis kAntenneRappelMs, l'externe a une seconde
+//     chance : une box éteinte quelques minutes laissait la tablette sur l'interne. Une
+//     seule, tant que l'externe n'a pas tenu kAntenneFiableMs : sans antenne, ou avec une
+//     antenne qui lâche sans arrêt, la tablette finit sur l'interne. Jamais pendant un flux
+//     (voix, son, mise à jour) : l'essai coupe le Wi-Fi.
+// Deux minutes : en général plus qu'un essai d'ESPHome (point d'accès connu, puis
+// balayage), et plusieurs essais avant le `reboot_timeout` du Wi-Fi (15 min).
+enum class ChoixAntenne : uint8_t {
+    INTERNE = 0,  // défaut
+    EXTERNE = 1,
+};
+constexpr uint32_t kAntenneEssaiMs = 120u * 1000u;
+constexpr uint32_t kAntenneTenueMs = 60u * 1000u;
+constexpr uint32_t kAntenneRappelMs = 600u * 1000u;
+constexpr uint32_t kAntenneFiableMs = 3600u * 1000u;
+
+struct EtatAntenne {
+    bool demandee = false;    // « External » déjà pris en compte
+    bool externe = false;     // antenne en service
+    bool connecte = false;    // au passage précédent
+    bool rappelee = false;    // seconde chance de l'externe déjà donnée
+    uint32_t depuis_ms = 0;   // début de l'essai, ou dernier instant d'une connexion tenue
+    uint32_t connecte_ms = 0;  // début de la connexion en cours
+};
+
+// L'antenne externe doit-elle être en service ? Appelée chaque seconde. Index inconnu :
+// interne.
+inline bool antenne_externe_voulue(EtatAntenne& a, uint8_t choix, bool connecte, bool flux_en_cours,
+                                   uint32_t maintenant_ms) {
+    if (static_cast<ChoixAntenne>(choix) != ChoixAntenne::EXTERNE) {
+        a = EtatAntenne{};
+        return false;
+    }
+    if (!a.demandee) {
+        a = EtatAntenne{};
+        a.demandee = a.externe = true;
+        a.depuis_ms = maintenant_ms;
+    }
+    if (connecte && !a.connecte) a.connecte_ms = maintenant_ms;
+    a.connecte = connecte;
+    const uint32_t tenue_ms = connecte ? maintenant_ms - a.connecte_ms : 0;
+    if (tenue_ms >= kAntenneTenueMs) a.depuis_ms = maintenant_ms;
+    if (a.externe && tenue_ms >= kAntenneFiableMs) a.rappelee = false;
+    const bool muette = !connecte && maintenant_ms - a.depuis_ms >= kAntenneEssaiMs;
+    const bool rappel = !a.externe && !a.rappelee && !flux_en_cours && tenue_ms >= kAntenneRappelMs;
+    if (muette || rappel) {
+        if (rappel) a.rappelee = true;
+        a.externe = !a.externe;
+        a.connecte = false;  // la connexion à venir est celle de l'autre antenne
+        a.depuis_ms = maintenant_ms;
+    }
+    return a.externe;
+}
+
+// Choix refait dans HA : repartir de l'antenne demandée, même si l'autre servait.
+inline void antenne_reprendre(EtatAntenne& a) { a.demandee = false; }
+
 // ─── Appels du YAML (tab5_economie.cpp : un seul état, celui de la tablette) ───
 // INA226 (tab5-sensors-diagnostics.yaml) et CHG_STAT : vrai si « sur batterie » a changé.
 bool economie_courant(float courant_a, bool batterie_presente, bool en_charge);
@@ -221,3 +288,6 @@ bool economie_plafond_sortie(float plafond);
 float economie_sortie_actuelle();
 // Vrai si la période de LVGL demandée a changé (le YAML l'applique alors).
 bool economie_periode(uint32_t periode_ms);
+// Antenne Wi-Fi : le choix vient d'être fait ; l'antenne à mettre en service.
+void antenne_choisie();
+bool antenne_externe(uint8_t choix, bool connecte, bool flux_en_cours, uint32_t maintenant_ms);
