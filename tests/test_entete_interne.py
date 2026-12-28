@@ -22,9 +22,6 @@ SANS_APPELANT = {
     "clims_enumerer",
     "forecast_page_suivante",   # tab5_central.cpp
 }
-# Appelée nulle part, et déjà retirée par la PR #696 : permise, pas exigée, pour que cette PR passe
-# avant ou après sans rien casser. Ligne à retirer une fois la #696 fusionnée.
-EN_COURS_DE_RETRAIT = {"pages_onglet_largeur"}
 
 
 RE_TEXTE = re.compile(r'"(?:[^"\\\n]|\\.)*"')
@@ -56,7 +53,7 @@ def sans_appelant(tab5: Path = regles.TAB5, entry: Path = regles.ENTRY) -> set[s
 
 
 def test_chaque_fonction_de_l_entete_interne_sert_ailleurs():
-    trouvees = sans_appelant() - EN_COURS_DE_RETRAIT
+    trouvees = sans_appelant()
     assert not trouvees - SANS_APPELANT, (
         f"{sorted(trouvees - SANS_APPELANT)} : déclarée dans tab5_internal.h, aucune autre unité ne l'appelle ; "
         "la retirer, ou la garder dans le namespace anonyme de son fichier")

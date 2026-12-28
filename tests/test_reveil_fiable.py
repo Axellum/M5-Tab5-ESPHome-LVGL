@@ -153,6 +153,77 @@ def test_la_fin_d_une_reponse_vocale_n_attend_pas_sans_fin():
     assert int(attentes[1]["timeout"].rstrip("s")) >= 120, "une longue réponse n'est pas coupée"
 
 
+def test_le_micro_ne_reprend_pas_le_bus_a_un_son_en_cours():
+    """Passé les 180 s, une longue réponse ou une musique lancée à la voix joue encore : micro
+    et haut-parleur partagent le bus I2S. Le micro repart quand le haut-parleur se tait."""
+    voix = yaml.load(lire("Tab5", "paquets", "tab5-assist.yaml"), Loader=_Chargeur)
+    joue = {"speaker.is_playing": "tab5_speaker"}
+    fin = next(i for i in _si(voix["voice_assistant"]["on_end"]) if "micro_wake_word.start" in str(i["then"]))
+    assert {"not": joue} in fin["condition"]["and"], "le micro repart pendant que le haut-parleur joue"
+    # Un réveil parti pendant la réponse : le micro lui laisse le bus, sa fin le relancera.
+    assert {"lambda": "return !id(alarm_ringing);"} in fin["condition"]["and"]
+    # Muet, mais encore « en annonce » : c'est peut-être une coupure, le script tranche.
+    assert {"not": {"media_player.is_announcing": None}} in fin["condition"]["and"]
+    assert "tab5_micro_apres_le_son" in str(fin["else"])
+    script = next(s for s in voix["script"] if s["id"] == "tab5_micro_apres_le_son")
+    assert script["mode"] == "restart", "le script se relance lui-même quand le son reprend"
+    relance = script["then"][-1]["if"]["else"][0]["if"]
+    assert "micro_wake_word.start" in str(relance["then"])
+    for garde in ("tab5_wake_word_active", "!id(alarm_ringing)", "voice_assistant.is_running"):
+        assert garde in str(relance["condition"]), garde
+
+
+def _micro_reprend_a(son, annonce, fin=600):
+    """Déroule tab5_micro_apres_le_son seconde par seconde : à quelle seconde le micro repart,
+    None s'il ne repart pas. `son` et `annonce` : ce que rendent le haut-parleur et le lecteur."""
+    voix = yaml.load(lire("Tab5", "paquets", "tab5-assist.yaml"), Loader=_Chargeur)
+    actions = _script(voix, "tab5_micro_apres_le_son")
+
+    def vrai(c, t):
+        [(nom, valeur)] = c.items() if isinstance(c, dict) else [(c, None)]
+        if nom in ("and", "or"):
+            return (all if nom == "and" else any)(vrai(x, t) for x in valeur)
+        if nom == "not":
+            return not vrai(valeur, t)
+        # Ni réveil, ni conversation, « Ok Nabu » activé, micro coupé.
+        return {"speaker.is_playing": lambda: son(t), "media_player.is_announcing": lambda: annonce(t),
+                "switch.is_on": lambda: True, "lambda": lambda: True, "micro_wake_word.is_running": lambda: False,
+                "voice_assistant.is_running": lambda: False}[nom]()
+
+    t, file = 0, list(actions)
+    while file:
+        [(nom, valeur)] = file.pop(0).items()
+        if nom == "wait_until":
+            limite = t + int(valeur["timeout"].rstrip("s")) if "timeout" in valeur else fin
+            while not vrai(valeur["condition"], t) and t < limite:
+                t += 1
+            if t >= fin:
+                return None
+        elif nom == "if":
+            file = list(valeur["then"] if vrai(valeur["condition"], t) else valeur.get("else", [])) + file
+        elif nom == "script.execute":
+            assert valeur == "tab5_micro_apres_le_son"
+            file = list(actions)
+        else:
+            assert nom == "micro_wake_word.start", nom
+            return t
+    return None
+
+
+@pytest.mark.parametrize("silences,annonce_jusqua,attendu,cas", [
+    ([(100, 999)], 100, 100, "la musique finit : le micro repart aussitôt"),
+    ([(40, 50), (100, 999)], 100, 100, "10 s de coupure : il attend la vraie fin"),
+    ([(20, 50), (60, 90), (120, 999)], 120, 120, "deux coupures de 30 s : chaque reprise relance l'attente"),
+    ([(40, 999)], 999, 75, "lecteur coincé en annonce : 35 s après le dernier son"),
+    ([(40, 999)], 60, 60, "le flux s'arrête pendant la coupure : pas plus longtemps que l'annonce"),
+    ([(0, 5), (100, 999)], 100, 100, "les 180 s tombent pendant une coupure"),
+])
+def test_une_coupure_du_son_ne_rend_pas_le_bus_au_micro(silences, annonce_jusqua, attendu, cas):
+    """28/12/2026 : 2 s sans son arrêtent le haut-parleur au milieu d'un morceau (changement de
+    titre, flux coupé). Le micro prenait alors le bus I2S, et la suite restait muette."""
+    assert _micro_reprend_a(lambda t: not any(a <= t < b for a, b in silences), lambda t: t < annonce_jusqua) == attendu, cas
+
+
 def test_les_globales_du_reveil():
     globales = {g["id"]: g for g in yaml.load(lire("Tab5", "paquets", "tab5-globals.yaml"), Loader=_Chargeur)["globals"]}
     assert globales["alarm_reprise_nvs"]["restore_value"] is True

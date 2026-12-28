@@ -898,4 +898,9 @@ void tuiles_brancher_popup_volet() {
     pages_brancher(&s_pages_lumieres);
 }
 
-void popup_lumiere_tout_eteindre() { tuiles_piece_eteindre(s_pl.piece); }
+void popup_lumiere_tout_eteindre() {
+    // Au bout d'un glissement : rien. Avec une seule pièce, le popup n'a pas de page à
+    // tourner et le bouton gardait son appui (28/12/2026).
+    if (appui_parti()) return;
+    tuiles_piece_eteindre(s_pl.piece);
+}
