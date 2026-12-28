@@ -93,6 +93,15 @@ void voitures_repeindre();
 // id YAML de plus). nullptr tant que le popup n'est pas lié.
 lv_obj_t* voitures_corps();
 
+// --- Briques communes aux pages du popup (une seule version, pour les quatre fichiers) ---
+// Un label posé à (x, y) sur `l` px de large (texte coupé par « … » au-delà).
+void voitures_poser_texte(lv_obj_t* lbl, const char* txt, int32_t x, int32_t y, int32_t l);
+// « 1 h 35 » ou « 42 min » (la même écriture que la page Flux du popup Énergie).
+void voitures_duree(char* out, size_t n, float minutes);
+// Une carte de verre, non cliquable, masquée : le style partagé style_glass_card lui-même
+// (VoituresUI::style_carte), pour que ses formes et ses couleurs suivent le thème.
+lv_obj_t* voitures_verre(lv_obj_t* parent);
+
 // Un onglet touché (pages_onglet.yaml, `choisir`) : `rang` parmi les pages qui ont des données.
 void voitures_page(int rang);
 

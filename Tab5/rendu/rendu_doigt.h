@@ -27,6 +27,8 @@
 #pragma once
 #include "esphome.h"
 
+void appui_suivre();  // Tab5/ecran/tab5_roue.h : ce pointeur naît après le démarrage
+
 struct RenduDoigt {
     lv_indev_t* indev = nullptr;
     bool appuye = false;
@@ -61,6 +63,7 @@ inline void rendu_doigt_poser(int32_t x, int32_t y) {
         d.indev = lv_indev_create();
         lv_indev_set_type(d.indev, LV_INDEV_TYPE_POINTER);
         lv_indev_set_read_cb(d.indev, rendu_doigt_lire);
+        appui_suivre();
     }
     d.x = x;
     d.y = y;

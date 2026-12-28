@@ -105,18 +105,6 @@ lv_obj_t* libelle(lv_obj_t* parent, const lv_font_t* police, int32_t largeur, lv
     return l;
 }
 
-// La carte de verre : le style partagé style_glass_card lui-même (tab5-styles.yaml), pas une copie, pour que
-// ses formes (rayon, bords, opacité) et ses couleurs suivent le thème comme celles de l'Aperçu.
-lv_obj_t* carte_verre(lv_obj_t* parent, lv_style_t* style) {
-    lv_obj_t* o = lv_obj_create(parent);
-    lv_obj_remove_style_all(o);
-    lv_obj_add_style(o, style, LV_PART_MAIN);
-    lv_obj_set_clickable(o, false);
-    lv_obj_set_scrollable(o, false);
-    lv_obj_set_hidden(o, true);
-    return o;
-}
-
 // Les widgets de chaque carte, à la première montre : le conteneur de la page est la carte modale du
 // popup, les polices sont celles de l'Aperçu. Sans eux (popup pas encore lié), rien n'est créé.
 void creer() {
@@ -129,7 +117,7 @@ void creer() {
     s_police_grande = lv_obj_get_style_text_font(u.autonomie[0], LV_PART_MAIN);
     s_police = lv_obj_get_style_text_font(u.sous[0], LV_PART_MAIN);
     for (Colonne& o : s_c) {
-        o.fond = carte_verre(corps, u.style_carte);
+        o.fond = voitures_verre(corps);
         o.nom = libelle(o.fond, s_police_grasse, 0);
         o.compteur = libelle(o.fond, s_police, 0);
         o.km = libelle(o.fond, s_police_grande, 0);

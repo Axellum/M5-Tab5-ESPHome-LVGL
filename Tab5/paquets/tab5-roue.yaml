@@ -5,7 +5,8 @@
 #       ui_components/roue_actions.yaml (roue_bouton.yaml, roue_choix.yaml,
 #       roue_legende.yaml) que tab5_roue.cpp dessine, le lien « Maison » et l'ancre de la
 #       roue de navigation (ADR-0042, la carte centrale) ; puis
-#       roue_brancher() (arcs, geste bloqué, effet d'appui). Ce que la roue offre pour une
+#       roue_brancher() (arcs, geste bloqué, effet d'appui). Lance aussi appui_suivre(), qui sert
+#       à tous les boutons gardés par appui_parti() (glissement ou toucher), pas à la roue seule. Ce que la roue offre pour une
 #       tuile se décide dans tab5_tuiles_roue.cpp. Sorti de tab5-tuiles.yaml le 08/10/2026
 #       (lot L7 de l'audit du 07/10/2026), mêmes pointeurs, même ordre.
 # @architecture_constraint Lancé par le script tab5_tuiles_ui (tab5-tuiles.yaml), juste après
@@ -64,4 +65,6 @@ script:
           roue.ouvrir_ecran = [](int e) { id(tab5_ecran_ouvrir).execute(e); };
           // Roue de navigation (ADR-0042) : ancrée au centre de la carte centrale.
           roue.carte_centrale = id(central_card);
+          // Où chaque appui commence : un glissement n'actionne aucun bouton (appui_parti).
+          appui_suivre();
           roue_brancher();
