@@ -46,7 +46,7 @@ for _dossier in ("demo", "rendu", "comportement"):
     sys.path.insert(0, str(RACINE / "tools" / _dossier))
 
 import ecrans  # noqa: E402
-from scenarios import (PIECES, RANGEE, REGLABLES, SCENES, Piece, Tuile, build_etats_tuiles,  # noqa: E402
+from scenarios import (PIECES, RANGEE, REGLABLES, SCENES, Piece, Reglable, Tuile, build_etats_tuiles,  # noqa: E402
                        build_jours_bulk_payload, build_tuiles_payload, build_zones_absentes, cle_tuile)
 from tablette import CONFIGURATION, Echec, Tablette, configuration  # noqa: E402
 
@@ -403,6 +403,20 @@ async def climatisation(t: Tablette) -> None:
     await asyncio.sleep(11)
     if "40 %" not in await t.textes():
         raise Echec("tuile − / + : l'ordre confirmé ne reste pas")
+    # Un volet met plus de 10 s à arriver : l'écran garde l'ordre, et le + suivant part de lui.
+    store = Reglable("vol", "Store", bornes=("0", "100", "10", "%"), etat="open", valeur="50")
+    await t.appeler("tab5_maj_tuiles", payload=build_tuiles_payload(PIECES, RANGEE, (*REGLABLES, store)))
+    await etat(t, "r4|open|50;")
+    await t.toucher(ecrans.CONSIGNE_CLIM, 1200)
+    await asyncio.sleep(0.5)
+    await t.toucher(ecrans.LIGNES_REGLABLES[5])
+    await t.attendre_vue(lambda vus: "50 %" in [o.texte for o in vus], 3, "le volet n'est pas sur la tuile − / +")
+    await bouton(t, PLUS, ("r4", "regler", "60"))
+    await etat(t, "r4|opening|53;")
+    await asyncio.sleep(11)
+    if "60 %" not in await t.textes():
+        raise Echec("tuile − / + : un volet encore en route est revenu à son ancienne position")
+    await bouton(t, PLUS, ("r4", "regler", "70"))
 
 
 async def musique(t: Tablette) -> None:

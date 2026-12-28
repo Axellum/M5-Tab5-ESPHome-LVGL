@@ -190,6 +190,15 @@ def test_un_ordre_sans_confirmation_ne_reste_pas_a_l_ecran():
     assert _lire("Tab5", "ecran", "tab5_tuiles_roue.cpp").count("clim_ordres_oublier(") == 2
 
 
+def test_un_volet_a_le_temps_de_sa_course():
+    """28/12/2026 : à 10 s, la tuile − / + revenait à l'ancienne position d'un volet encore en
+    route, et l'appui suivant sur + le renvoyait en arrière."""
+    assert "constexpr uint32_t kOrdreVoletMs = 60000;" in _lire("Tab5", "socle", "tab5_ordre.h")
+    tic = _corps_fonction(_lire("Tab5", "ecran", "tab5_reglables.cpp"), "ordres_tic")
+    assert "type_de(s_m.d[i]) == Type::VOL ? kOrdreVoletMs : kOrdreMs;" in tic
+    assert ".expirer(s_etats[i].valeur, esphome::millis(), delai)" in tic
+
+
 def test_les_options_d_une_clim_de_tuile_ne_reviennent_pas_seules():
     """Le blueprint pousse une clim de tuile ou de pièce à un changement de mode ou de consigne ;
     préréglage, ventilation et oscillation partent avec les mesures (5 minutes). Sans réponse, un

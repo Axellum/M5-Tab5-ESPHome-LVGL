@@ -519,9 +519,10 @@ void roue_reglable_suivre();
 void ordres_tic(lv_timer_t* timer) {
     bool reste = false, change = false;
     for (int i = 0; i < kHA; i++) {
-        if (s_ordres[i].expirer(s_etats[i].valeur, esphome::millis())) {
+        const uint32_t delai = type_de(s_m.d[i]) == Type::VOL ? kOrdreVoletMs : kOrdreMs;
+        if (s_ordres[i].expirer(s_etats[i].valeur, esphome::millis(), delai)) {
             ESP_LOGW("tab5.reglables", "r%d : ordre sans confirmation en %u s, retour a l'etat reel", i,
-                     static_cast<unsigned>(kOrdreMs / 1000));
+                     static_cast<unsigned>(delai / 1000));
             change = true;
         }
         reste = reste || s_ordres[i].attend;

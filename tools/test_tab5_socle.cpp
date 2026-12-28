@@ -1043,6 +1043,19 @@ static void test_ordre() {
     expect(consigne.abandonner(t) && std::isnan(t), "ordre : hors ligne, la consigne redevient inconnue");
     expect(!consigne.abandonner(t), "ordre : rien à abandonner");
 
+    // Un volet vers 60 % : ses positions de passage ne remplacent pas l'ordre, et un second
+    // appui en pleine course part de 60, pas de la position dépassée.
+    Ordre<float> volet;
+    float position = 50.0f;
+    volet.donner(position, 60.0f, 0);
+    expect(!volet.expirer(position, 2 * kOrdreMs, kOrdreVoletMs), "ordre : un volet qui roule garde l'ordre après 20 s");
+    position = 53.0f;
+    volet.recevoir(position, ordre_nombre_confirme(volet, 53.0f, 10.0f));
+    expect(position == 60.0f, "ordre : la position de passage d'un volet n'efface pas l'ordre");
+    expect(!volet.expirer(position, kOrdreVoletMs - 1, kOrdreVoletMs), "ordre : volet, encore montré juste avant 60 s");
+    expect(volet.expirer(position, kOrdreVoletMs, kOrdreVoletMs) && position == 53.0f,
+           "ordre : volet arrêté en route, retour à sa dernière position");
+
     // Champ que HA ne pousse pas tout de suite : le délai passé, l'ordre reste montré, et le
     // premier état reçu ensuite fait foi, même contraire.
     Ordre<std::string> eco;
