@@ -214,7 +214,7 @@ Dans l'animation (Home Assistant en anglais) : **1–2** *⋮ → Custom reposit
 - **HACS montre une boîte avec un titre seul, ou « Dépôt introuvable »** : rechargez la page ([incident connu](../troubleshooting.md#ajout-de-tab5-dans-hacs---dépôt-introuvable--ou-une-boîte-vide-07102026)).
 - **« Got more than 8190 bytes » dans le journal** : mettez Home Assistant à jour en 2026.10.4 ou plus, ou posez les fichiers [à la main](#à-la-main) ([incident connu](../troubleshooting.md#hacs---download-failed---400---got-more-than-8190-bytes-when-reading--24102026)).
 - **Téléchargée, mais ni notification ni entité « Tab5 · »** : il manque l'étape 4, ou la ligne `packages:` de l'étape 1 ([incident connu](../troubleshooting.md#intégration-tab5-hacs--téléchargée-mais-rien-ne-se-passe)).
-- **HACS ne propose pas une pré-release** : HACS ne propose que les releases complètes, les pré-releases seulement une fois les versions bêta activées pour ce dépôt dans HACS (dans le Marketplace : menu de Tab5 → *Inclure les versions préliminaires*).
+- **HACS ne propose pas une pré-release** : HACS ne propose que les releases complètes, les pré-releases seulement une fois les versions bêta activées pour ce dépôt dans HACS (dans le Marketplace : menu de Tab5 → *Inclure les versions préliminaires*, *Include pre-releases* en 2026.11).
 
 </details>
 

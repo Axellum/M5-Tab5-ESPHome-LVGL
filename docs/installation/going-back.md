@@ -161,7 +161,7 @@ Vous compilez votre firmware ? Recompilez l'ancienne version depuis son tag et e
 - L'accueil revient et se remplit. Dans Home Assistant, l'entité « Firmware » donne l'ancienne version comme installée.
 - **Réglez de nouveau le réveil avant la nuit**, puis les réglages notés.
 - Si la version fautive est une stable, l'entité « Firmware » la propose de nouveau : **n'appuyez pas sur *Installer***. Avec l'intégration « Tab5 », ne cochez pas non plus « Réinstaller maintenant les fichiers de cette version » : cela remettrait les fichiers plus récents.
-- Vous quittez une bêta ? Désactivez aussi les versions bêta de Tab5 dans HACS (Marketplace : menu de Tab5 → *Exclure les versions préliminaires*), sinon il vous proposera les fichiers de la suivante.
+- Vous quittez une bêta ? Désactivez aussi les versions bêta de Tab5 dans HACS (Marketplace : menu de Tab5 → *Exclure les versions préliminaires*, *Exclude pre-releases* en 2026.11), sinon il vous proposera les fichiers de la suivante.
 - Quand une version plus récente sort, mettez à jour comme d'habitude ([mises à jour](updates.md#version-française)), puis **vérifiez encore le réveil et les réglages** : ceux que vous aviez dans la version fautive peuvent revenir.
 
 Dites ce qui n'allait pas dans un [ticket](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/issues), avec les deux numéros de version : c'est ainsi que ça se corrige.
