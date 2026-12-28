@@ -91,6 +91,9 @@ substitutions:
   # Largeur d'une ligne (342) : la carte de gauche de ces popups (386 sur le Tab5, ramenée
   # au corps : kPieceLigneL) moins 22 px de marge de chaque côté (lot 4 du portage).
   piece_ligne_l: ${ 386 * (corps_w | int) // 1202 - 44 }
+  # Début du nom et de l'état dans la ligne : 86 ; sur une ligne plus basse, 10 px après la
+  # pastille (12 + piece_ligne_h − 8 + 10), comme kPieceLigneTexteX.
+  piece_ligne_texte_x: ${ 86 if (piece_ligne_h | int) >= 84 else 14 + (piece_ligne_h | int) }
   # Tout ouvrir / Tout fermer du popup Volets (volet_popup.yaml) : côte à côte sous les lignes,
   # à leurs bords (163 px, 16 px entre eux, x 22 sur le Tab5). Le mot (roboto_22, qui ne
   # rétrécit pas : « Tout fermer » 118 px) veut 134 px de bouton ; sur une carte trop étroite,
@@ -103,9 +106,12 @@ substitutions:
   # Stop / Fermer (largeur, pas), le dernier à 22 px du bord droit comme le volet dessiné à
   # gauche ; il reste 36 px entre le volet et le premier sur le Tab5, 22 sur la 7B. Le nom, la
   # position et l'état ont leur milieu à volet_droite_dx du milieu de la carte : celui des boutons.
-  volet_btn_l: ${ 120 * (corps_w | int) // 1202 }
-  volet_btn_pas: ${ 132 * (corps_w | int) // 1202 }
+  # 105 px au moins par bouton : « Schließen » (99 px en roboto_22, qui ne rétrécit pas) y tient ;
+  # sur la 7B, le volet dessiné (volet_cadre_l) leur cède 27 px.
+  volet_btn_l: ${ [120 * (corps_w | int) // 1202, 105] | max }
+  volet_btn_pas: ${ [132 * (corps_w | int) // 1202, (volet_btn_l | int) + 6] | max }
   volet_btn_x: ${ corps_w | int - 402 * (corps_w | int) // 1202 - 22 - (volet_btn_l | int) - 2 * (volet_btn_pas | int) }
+  volet_cadre_l: ${ [336 * (corps_w | int) // 1202, (volet_btn_x | int) - 44] | min }
   volet_droite_dx: ${ (corps_w | int - 402 * (corps_w | int) // 1202) // 2 - 22 - ((volet_btn_l | int) + 2 * (volet_btn_pas | int)) // 2 }
   # Raccourcis de luminosité du popup Lumières (light_level_btn.yaml) : quatre boutons de 80 px
   # au pas de 90 depuis x 22 sur le Tab5. « 100 % » (roboto_22) fait 60 px : sur une carte où

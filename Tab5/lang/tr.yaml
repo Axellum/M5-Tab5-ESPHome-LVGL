@@ -138,8 +138,8 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # Shutter popup (long press of a shutter tile, 2026-10-05)
 "POSITION": "KONUM"
 "VOLETS": "PANJURLAR"
-"Tout ouvrir": "Tümünü aç"
-"Tout fermer": "Tümünü kapat"
+"Tout ouvrir": "Hepsini aç"
+"Tout fermer": "Hepsini kapa"
 "Stop": "Dur"
 "Partiel": "Kısmen açık"
 # Device popup (long press of a switch, scene or media tile, 2026-10-06)

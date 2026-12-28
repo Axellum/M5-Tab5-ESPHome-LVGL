@@ -122,8 +122,8 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # Shutter popup (long press of a shutter tile, 2026-10-05)
 "POSITION": "POSITION"
 "VOLETS": "ROLLLÄDEN"
-"Tout ouvrir": "Alle öffnen"
-"Tout fermer": "Alle schließen"
+"Tout ouvrir": "Alle auf"
+"Tout fermer": "Alle zu"
 "Stop": "Stopp"
 "Partiel": "Teilweise"
 # Device popup (long press of a switch, scene or media tile, 2026-10-06)

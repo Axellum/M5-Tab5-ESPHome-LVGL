@@ -140,7 +140,7 @@ obj:
                     align: TOP_LEFT
                     x: 22
                     y: 56
-                    width: ${ 336 * (corps_w | int) // 1202 }
+                    width: ${volet_cadre_l}
                     height: ${ 12 * ((corps_h | int - 142) // 12) + 54 }
                     styles: [style_bg_arc_track, style_border_glass_rim]
                     bg_opa: COVER
@@ -158,7 +158,7 @@ obj:
                           align: TOP_LEFT
                           x: 10
                           y: 40
-                          width: ${ 336 * (corps_w | int) // 1202 - 24 }
+                          width: ${ volet_cadre_l | int - 24 }
                           height: ${ 12 * ((corps_h | int - 142) // 12) }
                           styles: style_bg_accent
                           bg_opa: 15%
@@ -174,7 +174,7 @@ obj:
                                 align: TOP_LEFT
                                 x: 0
                                 y: 0
-                                width: ${ 336 * (corps_w | int) // 1202 - 24 }
+                                width: ${ volet_cadre_l | int - 24 }
                                 height: ${ 12 * ((corps_h | int - 142) // 12) }
                                 styles: style_transparent
                                 clickable: false

@@ -19,7 +19,7 @@ from pathlib import Path
 
 import ecrans
 from fontTools.ttLib import TTFont
-from tests.commun import REPO, charger, contrat, lire, source
+from tests.commun import geometrie, REPO, charger, contrat, lire, source
 
 FICHIER = "tab5_roue_navigation.cpp"
 
@@ -246,10 +246,11 @@ def test_chaque_mot_sur_sa_pastille():
     for gabarit in (lire("Tab5", "ui_components", "roue_legende.yaml"), nom):
         assert "bg_opa: COVER\n" in gabarit and "radius: 14\n" in gabarit
     roue = lire(source("tab5_roue.cpp"))
-    assert "    legende(u.nom, tete.nom, " in roue
+    assert "legende(u.nom, tete.nom, s.xa, nom_y, std::clamp(droite - gauche, kMotMin, kNomL), gauche, droite);" in roue
+    assert "std::abs(s.cy[i] - nom_y) < kIconeDemi + kLegendeH / 2 ? kIconeDemi : 0;" in roue
     # Le nom reste entre les icônes de sa rangée : opaque, il les cacherait.
-    assert "droite = std::min(droite, s.cx[i] - kIconeDemi);" in roue
-    assert "gauche = std::max(gauche, s.cx[i] + kIconeDemi);" in roue
+    assert "droite = std::min(droite, s.cx[i] - demi);" in roue
+    assert "gauche = std::max(gauche, s.cx[i] + demi);" in roue
     assert "ui_x(lbl, std::clamp(x - l / 2, gauche, std::max(gauche, droite - l)));" in roue
     legende = lire(source("tab5_roue.cpp")).split("void legende(", 1)[1].split("\n}\n", 1)[0]
     assert "LV_STYLE_BG_COLOR, UIColor.GLASS_HI" in legende
@@ -264,16 +265,16 @@ def _largeur_texte(police, texte):
     return round(sum(hmtx[cmap[ord(c)]][0] for c in texte) * 22 / police["head"].unitsPerEm)
 
 
-def _mots_du_second_anneau(xa, ya, n, famille, mots, police, k):
+def _mots_du_second_anneau(xa, ya, n, famille, mots, police, k, ecran=(1280, 720)):
     """Pastilles (x1, y1, x2, y2) des mots des choix et centres des choix : mot_recul,
     largeurs_libres et legende() de tab5_roue.cpp refaits (texte centré dans son label de
     kLegendeL px, coupé à la largeur libre)."""
     ech, sin5 = ecrans._roue_echelle, ecrans._roue_sin5
     dessous = ecrans.roue_dessous(ya)
     a_f = ecrans._roue_disposer(xa, ya, n, ecrans.ROUE_RAYON, ecrans.ROUE_PAS_ANGLE, 90,
-                                ecrans.ROUE_DIAMETRE // 2, dessous)[famille][2]
+                                ecrans.ROUE_DIAMETRE // 2, dessous, ecran)[famille][2]
     choix = ecrans._roue_disposer(xa, ya, len(mots), ecrans.ROUE_RAYON2, ecrans.ROUE_PAS_ANGLE2, a_f,
-                                  ecrans.ROUE_DIAMETRE2 // 2, dessous)
+                                  ecrans.ROUE_DIAMETRE2 // 2, dessous, ecran)
     l_max, h = k["kLegendeL"], k["kLegendeH"]
     largeurs = [_largeur_texte(police, m) + 2 * k["kMotPad"] for m in mots]
     mx, my = [], []
@@ -284,18 +285,61 @@ def _mots_du_second_anneau(xa, ya, n, famille, mots, police, k):
         dy = ech(r, sin5(a))
         mx.append(xa + ech(r, sin5(a + 90)))
         my.append(ya + dy if dessous else ya - dy)
+    cys = [min(max(y, h // 2), ecran[1] - h // 2) for y in my]
     boites = []
     for i, larg in enumerate(largeurs):
         libre = l_max
         for j in range(len(mots)):
-            if j != i and abs(my[i] - my[j]) < h:
-                libre = min(libre, abs(mx[i] - mx[j]) - k["kEcartMots"])
+            if j != i and abs(cys[i] - cys[j]) < h:
+                part = abs(mx[i] - mx[j]) - k["kEcartMots"]
+                libre = min(libre, part + max(0, part - min(l_max, largeurs[j])))
         libre = max(libre, k["kMotMin"])
-        cy = min(max(my[i] - h // 2, 0), 720 - h) + h // 2
         t = min(larg, libre)
-        cx = min(max(mx[i] - t // 2, 0), 1280 - t) + t // 2
-        boites.append((cx - t / 2, cy - h / 2, cx + t / 2, cy + h / 2))
+        cx = min(max(mx[i] - t // 2, 0), ecran[0] - t) + t // 2
+        boites.append((cx - t / 2, cys[i] - h / 2, cx + t / 2, cys[i] + h / 2))
     return boites, [(x, y) for x, y, _ in choix]
+
+
+def test_un_mot_long_prend_la_place_d_un_voisin_court():
+    """Sur la 7B, la roue d'Appareils s'ouvre sous la carte centrale : « Températures » et « Clims »
+    y sont sur la même rangée. Coupé à la moitié de leur écart, le premier finissait par « … »."""
+    roue = lire(source("tab5_roue.cpp"))
+    assert "part + std::max(int32_t{0}, part - mot_largeur(lbl[j], mot[j]))" in roue
+    assert "std::abs(mot_y(y[i]) - mot_y(y[j])) >= kLegendeH" in roue
+    assert "largeurs_libres(u.legende, " in roue and "largeurs_libres(u.choix_legende, " in roue
+
+
+def test_mots_de_la_7b_sans_recouvrement():
+    """Sur la 7B, la roue de navigation s'ouvre vers le bas et ses derniers mots sont ramenés dans
+    l'écran : deux noms de pièces longs, sur deux rangées avant, s'y recouvraient de 30 px. Et
+    « Températures » y tient en entier, dans chaque langue."""
+    roue = lire(source("tab5_roue.cpp"))
+    k = {nom: _k(roue, nom) for nom in ("kLegendeL", "kLegendeH", "kDiametre", "kMotEcart", "kEcartMots", "kMotMin",
+                                   "kMotPad", "kMotPadMin")}
+    police = TTFont(Path(REPO) / "Tab5" / "fonts" / "roboto_700.ttf")
+    ecran = tuple(int(geometrie("waveshare-7b")[c]) for c in ("carte_ecran_l", "carte_ecran_h"))
+    ancre = (ecrans.CARTE_CENTRALE[0] * ecran[0] // 1280, (ecrans.CARTE_CENTRALE[1] * ecran[1] + 360) // 720)
+    assert ecran == (1024, 600) and ecrans.roue_dessous(ancre[1])
+
+    def boites(famille, mots):
+        b, _ = _mots_du_second_anneau(*ancre, ecrans.ROUE_NAVIGATION, famille, mots, police, k, ecran)
+        for i, c in enumerate(b):
+            assert c[0] >= 0 and c[2] <= ecran[0] and c[1] >= 0 and c[3] <= ecran[1], mots[i]
+            for d in b[i + 1:]:
+                air = max(d[0] - c[2], c[0] - d[2], d[1] - c[3], c[1] - d[3])
+                assert air >= k["kEcartMots"] - 1, (mots, mots[i], air)   # 1 : demi-largeurs entières
+        return b
+
+    noms = ("Salle à manger", "Chambre parentale", "Bureau", "Salon", "Cuisine", "Chambre d'amis")
+    for a in noms:
+        for c in noms:
+            boites(ecrans.NAV_PIECES, ["Maison", a, c, "Entrée", "Jardin", "Garage"])
+    appareils = [mot for _, _, mot in _table("kAppareils") if mot != "Énergie"]
+    for langue in ("fr", "de", "en", "es", "it", "nl", "tr"):
+        table = {} if langue == "fr" else charger(Path(REPO) / "Tab5" / "lang" / f"{langue}.yaml")
+        mots = [table.get(m) or m for m in appareils]
+        for mot, c in zip(mots, boites(ecrans.NAV_APPAREILS, mots)):
+            assert c[2] - c[0] >= _largeur_texte(police, mot) + 2 * k["kMotPadMin"], (langue, mot)
 
 
 def test_mots_d_appareils_sans_recouvrement():
