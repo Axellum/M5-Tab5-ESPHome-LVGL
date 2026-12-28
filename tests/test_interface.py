@@ -236,6 +236,38 @@ def test_les_temperatures_gardent_leur_capsule():
     assert "fetes_appliquer(" in decors.split("- id: tab5_interface_ui", 1)[0], "rejouée au changement d'interface"
 
 
+@pytest.mark.parametrize("carte", ["tab5", "waveshare-7b"])
+@pytest.mark.parametrize("interface", ["Alertes", "Journee"])
+def test_les_capsules_suivent_les_places(interface, carte):
+    """Une place changée dans kPlaces… sans sa capsule laisserait un cadre vide à côté du texte."""
+    g, cx, cy = _cotes(carte)
+    L, H = g["kEcranL"], g["kEcranH"]
+    corps = _fonction(lire(TAB5 / "ecran" / "tab5_fetes.cpp"), "void construire_capsules(")
+    bloc = corps.split({"Alertes": "if (interface_grande()) {", "Journee": "if (interface_journee()) {"}[interface], 1)[1]
+    bloc = bloc.split("return;", 1)[0]
+    # sx() et sy() de tab5_fetes.cpp : la division entière du C.
+    micro, temp = ((x * L // 1280, y * H // 720, x * L // 1280 + w * L // 1280, y * H // 720 + h * H // 720)
+                   for x, y, w, h, _ in (map(int, m) for m in re.findall(r"pill\((\d+), (\d+), (\d+), (\d+), (\d+)\);", bloc)))
+    rect = (_rectangles if interface == "Alertes" else _rectangles_journee)(carte)[2]
+    appui = rect["micro"]
+    for i in (0, 1):  # centrée sur la zone d'appui du micro, sans en sortir
+        assert abs((micro[i] + micro[i + 2]) - (appui[i] + appui[i + 2])) <= 6, (carte, micro, appui)
+        assert micro[i] >= appui[i] - 1 and micro[i + 2] <= appui[i + 2] + 1, (carte, micro, appui)
+    p = _places(interface)
+    _, y, _, h = p["IW_CLIMAT"]
+    axe = cy(y) + cy(h) // 2 + cy(p["IW_RANGEE_SALON"][1])  # LEFT_MID de climate_card
+    assert abs((temp[1] + temp[3]) // 2 - axe) <= 3, (carte, temp, axe)
+    if interface == "Alertes":
+        assert (temp[0], temp[2]) == pytest.approx((rect["clim"][0], rect["clim"][2]), abs=5)
+    else:
+        assert temp[0] < rect["temp_gauche"][0] and temp[2] > rect["temp_droite"][2], (carte, temp)
+    # 11 px : la rangée des plantes commence par du vide (« Journée »).
+    voisins = {n: r for n, r in rect.items() if n not in ("micro", "horloge", "clim", "temp_gauche", "temp_droite")}
+    for c in (micro, temp):
+        for nom, r in voisins.items():
+            assert min(c[2], r[2]) - max(c[0], r[0]) <= 11 or min(c[3], r[3]) <= max(c[1], r[1]), (carte, nom, c, r)
+
+
 def test_l_interface_classique_ne_paie_rien():
     bloc = LVGL.split("id: interface_panneau", 1)[1].split("- obj:", 1)[0]
     assert "hidden: true" in bloc and "widgets:" not in bloc
