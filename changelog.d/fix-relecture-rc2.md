@@ -13,6 +13,7 @@
   réseau) ; « Okay Nabu » revient quand le son s'arrête, 35 s après si le lecteur reste bloqué.
 - **Volet sans retour d'état** : deux appuis rapides n'envoient plus un ordre puis son contraire.
   La tuile affiche deux secondes « Ouvrir » ou « Fermer », et ignore un autre appui pendant ce temps.
+  Cela ne vaut que pour le dernier volet commandé : en toucher un autre lève la protection du premier.
 - **Seconde sonnette, caméras encore ouvertes et écran éteint** : l'écran se rallume, comme pour
   la première.
 - **Un doigt qui glisse ne commande plus rien** : un glissement parti de « Tout éteindre » avec
