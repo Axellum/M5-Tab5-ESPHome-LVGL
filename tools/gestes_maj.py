@@ -27,7 +27,7 @@ Règles (une seule liste, `besoins()`) :
   réparation `custom_components/tab5/tableau.py` (ADR-0075) — et 3 encore une dernière fois si la
   révision de départ ne l'avait pas : un tableau collé jusque-là n'a pas son marqueur de version ;
 - l'intégration recharge le YAML seule et enchaîne le firmware quand la case « Mettre ensuite
-  la tablette à jour » est cochée (ADR-0035) : installer sa mise à jour (= « Installer » +
+  la tablette à jour » est cochée (ADR-0035) : installer sa mise à jour (= « Mettre à jour » +
   redémarrer HA) donne donc les fichiers HA, le rechargement et le firmware ; `tab5_hacs.zip`
   n'est jamais à télécharger à la main (c'est le fichier que lit HACS).
 

@@ -50,7 +50,7 @@ When the journal says « crash (exception) » with no report (first seen at the 
 
 1. Tablet plugged into the PC over USB-C. `python tools/capture_serie.py` lists the Espressif devices and refuses to guess: pass `--mac` (the tablet's MAC is its USB serial number) or `--port`.
 2. `python tools/capture_serie.py --mac <MAC>`: listens up to 10 min without resetting the tablet (DTR and RTS off before opening), writes `capture-serie-<date>.log` as it goes, and stops 60 s after a reboot.
-3. Trigger the event (for example *Install* on the « Firmware » entity in HA).
+3. Trigger the event (for example *Update* on the « Firmware » entity in HA).
 4. Read the summary: panic block, reboots, ESPHome's crash report, addresses. Decode with the ELF of the firmware **that crashed** (the one before the update): `python tools/capture_serie.py --relire capture-serie-….log --elf tab5-ha-hmi-st7123.elf`.
 
 Never open another Espressif device plugged into the same PC. Closing the ESP Web Tools window (Chrome) restarts the tablet once.
@@ -119,7 +119,7 @@ Quand le journal dit « plantage (exception) » sans rapport (vu la première fo
 
 1. Tablette branchée au PC en USB-C. `python tools/capture_serie.py` liste les appareils Espressif et refuse de deviner : donner `--mac` (la MAC de la tablette est son numéro de série USB) ou `--port`.
 2. `python tools/capture_serie.py --mac <MAC>` : écoute jusqu'à 10 min sans réinitialiser la tablette (DTR et RTS coupés avant l'ouverture), écrit `capture-serie-<date>.log` au fil de l'eau, s'arrête 60 s après un redémarrage.
-3. Provoquer l'événement (par exemple *Installer* sur l'entité « Firmware » dans HA).
+3. Provoquer l'événement (par exemple *Mettre à jour* sur l'entité « Firmware » dans HA).
 4. Lire le résumé : bloc de panique, redémarrages, rapport de plantage d'ESPHome, adresses. Décoder avec l'ELF du firmware **qui a planté** (celui d'avant la mise à jour) : `python tools/capture_serie.py --relire capture-serie-….log --elf tab5-ha-hmi-st7123.elf`.
 
 Ne jamais ouvrir un autre appareil Espressif branché au même PC. Fermer la fenêtre d'ESP Web Tools (Chrome) redémarre la tablette une fois.
