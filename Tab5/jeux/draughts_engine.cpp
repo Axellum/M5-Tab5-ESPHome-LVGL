@@ -38,9 +38,6 @@ static inline bool dark_playable(int r, int c) { return is_dark_sq(r, c); }
 static inline bool enemy(uint8_t p, Side s) {
     return s == SIDE_WHITE ? is_black(p) : is_white(p);
 }
-static inline bool friend_p(uint8_t p, Side s) {
-    return s == SIDE_WHITE ? is_white(p) : is_black(p);
-}
 static inline bool already_cap(const uint8_t* caps, int nc, uint8_t sq) {
     for (int i = 0; i < nc; i++) if (caps[i] == sq) return true;
     return false;
