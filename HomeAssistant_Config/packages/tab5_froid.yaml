@@ -88,7 +88,8 @@
 #       r niveau 2 déjà signalé (none : jamais, 0 : en ce moment, sinon quitté depuis),
 #       w dernier rappel (0 : jamais), a dernier signe de la sonde (à la demi-heure près),
 #       b dernière valeur mesurée, y a déjà donné une valeur non ronde, f figée (0 non, 1 oui, sinon
-#       heure de son retour), j dernier calcul (de même),
+#       heure de son retour), q début de cet arrêt (0 : jamais), j dernier calcul (à la
+#       demi-heure près),
 #       z revenu à la normale depuis (0 : pas au niveau 0),
 #       i incident en cours {c, n, d, m}, x dernier incident {c, d, l durée en minutes, m}, mn, mx, pts, bas, haut).
 # @install Avec les autres packages (homeassistant.packages: !include_dir_named
@@ -304,10 +305,12 @@ script:
               {%- set v = (((brut | float - 32) * 5 / 9) if fahr else brut | float) if brut | is_number else none -%}
               {#- Sonde figée (@figee) : le dernier signe `a`, décalé du temps où HA était
                   arrêté (aucun calcul depuis une heure) ou l'entité indisponible, puis avancé
-                  par un signe nouveau (par demi-heure, sauf quand il décide). -#}
+                  par un signe nouveau (par demi-heure, sauf quand il décide). Déjà figée,
+                  elle le reste : un arrêt de HA ne la guérit pas. -#}
               {%- set trou = maintenant - (p.get('j') or maintenant) -%}
               {%- set k0 = namespace(a=p.get('a'), signe=0) -%}
               {%- if k0.a is not none and (trou > 3600 or trou < 0) -%}{%- set k0.a = k0.a + trou -%}{%- endif -%}
+              {%- if k0.a is not none and p.get('f') == 1 -%}{%- set k0.a = [k0.a, maintenant - duree_figee * 60] | min -%}{%- endif -%}
               {%- if v is not none -%}
                 {%- if k0.a is not none and p.get('u') and p.get('f') != 1 -%}
                   {%- set k0.a = [k0.a + maintenant - p.get('u'), maintenant] | min -%}
@@ -335,10 +338,12 @@ script:
               {%- set figee = v is not none and decimale and maintenant - signe >= duree_figee * 60 -%}
               {%- set v = none if figee else v -%}
               {%- set retour = 1 if figee or (v is none and p.get('f') == 1) else maintenant if p.get('f') == 1 else p.get('f') or 0 -%}
-              {#- Statistiques horaires : la courbe (moyennes) et les extrêmes de 24 h ;
-                  sans les heures recopiées d'une sonde figée. -#}
+              {%- set arret = signe if figee and p.get('f') != 1 else p.get('q') or 0 -%}
+              {#- Statistiques horaires : la courbe (moyennes) et les extrêmes de 24 h ; sans
+                  les heures recopiées d'une sonde figée, de son arrêt à son retour. -#}
               {%- set h = namespace(m={}, bas=[], haut=[]) -%}
-              {%- for r in sh.get(e, []) if r is mapping and not (retour == 1 and as_datetime(r.start).timestamp() >= signe) -%}
+              {%- for r in sh.get(e, []) if r is mapping and not (arret and as_datetime(r.start).timestamp() >= arret
+                   and (retour == 1 or as_datetime(r.start).timestamp() < retour)) -%}
                 {%- set i = ((as_datetime(r.start) - d0).total_seconds() / 3600) | round(0) | int -%}
                 {%- if 0 <= i < 24 -%}
                   {%- if r.get('mean') is number -%}
@@ -466,7 +471,7 @@ script:
                 {%- set k.r = maintenant -%}
               {%- endif -%}
               {%- set ns.l = ns.l + [{'e': e, 'nom': nom, 't': t, 'v': v, 'n': q.n, 'c': q.c, 'd': depuis,
-                    'a': signe, 'b': derniere, 'y': decimale, 'f': retour,
+                    'a': signe, 'b': derniere, 'y': decimale, 'f': retour, 'q': arret,
                     'j': p.get('j') if p.get('j') and 0 <= maintenant - p.get('j') < 1800 else maintenant,
                     'g': q.g, 'p': q.p, 'pm': q.pm, 'u': q.u, 'h': k.h, 'r': k.r, 'w': k.w, 'z': k.z, 'i': ic, 'x': x,
                     'mn': bas24 | min if bas24 else none, 'mx': haut24 | max if haut24 else none,
