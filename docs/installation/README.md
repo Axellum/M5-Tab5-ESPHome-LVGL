@@ -30,6 +30,14 @@ Seven steps, in this order: nothing to compile, the firmware installs from the b
 - **Home Assistant Container** has no apps: `config` is the folder of your computer that you gave to the container.
 - Not sure? *Settings → System → Repairs → ⋮ → System information*, « Configuration directory » ([Home Assistant's own page](https://www.home-assistant.io/docs/configuration/)).
 
+### Which version does this guide describe?
+
+This site follows the project day by day: it may describe a function that is in the beta, or not published yet, while the install page gives you the latest stable version. Something described here is not on your screen? Compare the versions before looking for a fault:
+
+- **yours**: in Home Assistant, the tablet's « Firmware » entity, and « Tab5 · HA files version » for the files;
+- **what came after it**: the [changelog](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/blob/main/CHANGELOG.md) (in French), newest first; « Unreleased » is not in a stable version yet, but may already be in the beta;
+- **the guide as it was for your version** (3.7.0 or later): put your version in this address, for example 3.12.1: `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/tree/v3.12.1/docs/installation`
+
 ## The seven steps
 
 | Step | Where | What you do |
@@ -55,6 +63,7 @@ Everything else is set in Home Assistant, with the mouse: the « Tab5 · » list
 - [Weather providers](weather.md): outside France, or another rain or warning source.
 - [Updates](updates.md): firmware from Home Assistant, Home Assistant files, coming from an older version.
 - [Going back to the previous version](going-back.md), when an update goes wrong.
+- [Removing everything](uninstall.md): a clean Home Assistant, and the tablet as it came.
 - [Build your own firmware](build.md), instead of step 2.
 
 ## First installation: nothing shows up?
@@ -94,11 +103,19 @@ Sept étapes, dans cet ordre : rien à compiler, le firmware s'installe depuis l
 
 ### Où trouver le dossier config
 
-- **Home Assistant OS** (Home Assistant Green, Raspberry Pi, machine virtuelle…) : installez une de ses applications (*Apps*), appelées « modules complémentaires » dans les versions plus anciennes.
-    - *Samba share* montre le dossier sur votre ordinateur, le plus simple pour y décompresser une archive. *Paramètres → Apps → Samba share → Install* (installer) ; donnez-lui un nom d'utilisateur et un mot de passe dans son onglet *Configuration*, puis *Start* (démarrer). Sous Windows, tapez `\\` et le nom de votre Home Assistant (*Paramètres → Système → Réseau*) dans la barre d'adresse de l'explorateur de fichiers ; sur un Mac, *Finder → Se connecter au serveur*, `smb://` et ce nom. Ouvrez le dossier `config`.
+- **Home Assistant OS** (Home Assistant Green, Raspberry Pi, machine virtuelle…) : installez une de ses applications, appelées « modules complémentaires » dans les versions plus anciennes.
+    - *Samba share* montre le dossier sur votre ordinateur, le plus simple pour y décompresser une archive. *Paramètres → Applications → Samba share → Installer* ; donnez-lui un nom d'utilisateur et un mot de passe dans son onglet *Configuration*, puis *Démarrer*. Sous Windows, tapez `\\` et le nom de votre Home Assistant (*Paramètres → Système → Réseau*) dans la barre d'adresse de l'explorateur de fichiers ; sur un Mac, *Finder → Se connecter au serveur*, `smb://` et ce nom. Ouvrez le dossier `config`.
     - *File editor* ou *Studio Code Server* ouvrent les fichiers dans le navigateur : assez pour ajouter une ligne à `configuration.yaml`.
 - **Home Assistant Container** n'a pas d'applications : `config` est le dossier de votre ordinateur que vous avez donné au conteneur.
 - Un doute ? *Paramètres → Système → Corrections → ⋮ → Informations système*, « Configuration directory » (dossier de configuration) ([la page de Home Assistant](https://www.home-assistant.io/docs/configuration/), en anglais).
+
+### Quelle version ce guide décrit-il ?
+
+Ce site suit le projet au jour le jour : il peut décrire une fonction qui est dans la bêta, ou pas encore publiée, alors que la page d'installation vous donne la dernière version stable. Une chose décrite ici n'est pas sur votre écran ? Comparez les versions avant de chercher une panne :
+
+- **la vôtre** : dans Home Assistant, l'entité « Firmware » de la tablette, et « Tab5 · HA files version » pour les fichiers ;
+- **ce qui est venu après** : le [journal des changements](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/blob/main/CHANGELOG.md), le plus récent d'abord ; « Unreleased » n'est pas encore dans une version stable, mais peut déjà être dans la bêta ;
+- **le guide tel qu'il était pour votre version** (à partir de la 3.7.0) : mettez votre version dans cette adresse, par exemple 3.12.1 : `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/tree/v3.12.1/docs/installation`
 
 ## Les sept étapes
 
@@ -125,6 +142,7 @@ Tout le reste se règle dans Home Assistant, à la souris : les listes « Tab5 �
 - [Fournisseurs météo](weather.md#version-française) : hors de France, ou une autre source de pluie ou de vigilances.
 - [Mises à jour](updates.md#version-française) : le firmware depuis Home Assistant, les fichiers Home Assistant, depuis une ancienne version.
 - [Revenir à la version précédente](going-back.md#version-française), quand une mise à jour se passe mal.
+- [Tout retirer](uninstall.md#version-française) : un Home Assistant propre, et la tablette comme à l'achat.
 - [Compiler son propre firmware](build.md#version-française), à la place de l'étape 2.
 
 ## Première installation : rien n'apparaît ?

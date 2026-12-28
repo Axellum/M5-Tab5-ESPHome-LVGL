@@ -120,8 +120,6 @@ void choix_peindre(lv_obj_t* const* boutons, int n, int actif) {
     }
 }
 
-int32_t pages_onglet_largeur(int n) { return onglet_echelle(largeur_tab5(n, kOngletsDebut)); }
-
 void pages_onglets(lv_obj_t* const* onglets, int max, const char* const* noms, int n, int courante,
                    const char* const* suffixes, bool titre_court) {
     const bool montres = n >= 2;

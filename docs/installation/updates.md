@@ -14,7 +14,7 @@ From the release that follows 3.12.1 (built with ESPHome 2026.12), the firmware 
 
 ## The firmware, from Home Assistant
 
-A tablet installed from the [install page](flash.md) gets its updates from Home Assistant: its « Firmware » entity reads the published manifest every 6 hours, and *Install* downloads the image, which the tablet checks against the project key ([ADR-0022](../decisions/0022-published-firmware-pages-channels.md)). Not willing to wait: run the action `homeassistant.update_entity` on that entity.
+A tablet installed from the [install page](flash.md) gets its updates from Home Assistant: its « Firmware » entity reads the published manifest every 6 hours, and *Update* downloads the image, which the tablet checks against the project key ([ADR-0022](../decisions/0022-published-firmware-pages-channels.md)). Not willing to wait: run the action `homeassistant.update_entity` on that entity.
 
 The tablet follows the channel it was installed from (Stable or Beta); to switch, install again from the [install page](flash.md#3-pick-the-channel), without erasing. A firmware you compile yourself has no « Firmware » entity: see [build your own firmware](build.md#updates-over-wi-fi).
 
@@ -26,14 +26,14 @@ The « To do » block of each release's notes lists what that release changed an
 
 | How you installed | Per update | Only if the notes ask for it |
 |---|---|---|
-| **HACS integration** ([installed this way](home-assistant-files.md#with-hacs)) | *Settings → Updates → Tab5 → Install*, then restart Home Assistant: **2 gestures**. The integration puts the files, reloads the YAML and, if « Then update the tablet » is ticked, installs the firmware. | the [dashboard](dashboard.md): 3 gestures up to 3.9.1; from the release after it, one confirmation in *Repairs* (once the dashboard carries its version marker) |
+| **HACS integration** ([installed this way](home-assistant-files.md#with-hacs)) | *Settings → Updates → Tab5 → Update*, then restart Home Assistant: **2 gestures**. The integration puts the files, reloads the YAML and, if « Then update the tablet » is ticked, installs the firmware. | the [dashboard](dashboard.md): 3 gestures up to 3.9.1; from the release after it, one confirmation in *Repairs* (once the dashboard carries its version marker) |
 | **By hand** (`tab5_home_assistant.zip`) | the files (download, copy: 2), the reload (2), the firmware (1): **5 gestures** | the [dashboard](dashboard.md): 3 gestures |
 
 `tab5_hacs.zip`, on the release page, is the file HACS reads: never download it by hand. Going from the zip to the integration saves 3 gestures per update ([install it with HACS](home-assistant-files.md#with-hacs)).
 
 Home Assistant 2026.11 includes HACS under the name « Marketplace » (*Settings → Marketplace*; [its release notes](https://www.home-assistant.io/blog/2026/11/04/release-202611/)). According to them, what HACS had installed stays installed, custom repositories included, a first installation needs no restart, and « updates still need a restart for now », on every installation type. For this project, a first installation of Tab5 through the Marketplace is tried by the CI on a new Home Assistant 2026.11.3 with 3.10.0: added from its link, installed, the integration added and its files active, no restart ([`marketplace-ha.yml`](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/actions/workflows/marketplace-ha.yml), steps in [Home Assistant files](home-assistant-files.md#with-hacs)). Not tried: an update through the Marketplace.
 
-**With the HACS integration** ([installed this way](home-assistant-files.md#with-hacs)): each release shows up in *Settings → Updates* as « Tab5 — fichiers HA · HA files ». *Install*, then restart Home Assistant. **The integration must also be added** in *Settings → Devices & services* (it is listed there as « Tab5 — fichiers HA · HA files », apart from the tablet under ESPHome): an update downloaded by HACS for an integration that was never added does nothing ([troubleshooting](../troubleshooting.md#tab5-integration-hacs-downloaded-but-nothing-happens)). At start, the integration:
+**With the HACS integration** ([installed this way](home-assistant-files.md#with-hacs)): each release shows up in *Settings → Updates* as « Tab5 — fichiers HA · HA files ». *Update*, then restart Home Assistant. **The integration must also be added** in *Settings → Devices & services* (it is listed there as « Tab5 — fichiers HA · HA files », apart from the tablet under ESPHome): an update downloaded by HACS for an integration that was never added does nothing ([troubleshooting](../troubleshooting.md#tab5-integration-hacs-downloaded-but-nothing-happens)). At start, the integration:
 
 - saves the current files in `config/tab5_sauvegardes/` (the 5 latest backups are kept);
 - puts the new ones in place: a Tab5 file you edited by hand is replaced too, and the notification names it (its copy stays in the backup); a Tab5 file that was already there without coming from the integration (copied by hand) and differs is also named in *Settings → System → Repairs*, with its backup folder;
@@ -43,7 +43,7 @@ Home Assistant 2026.11 includes HACS under the name « Marketplace » (*Settings
 
 A problem shows in *Settings → System → Repairs*: missing `packages:` line, files refused, restart needed ([what to do](../troubleshooting.md#tab5-integration-hacs-a-message-in-repairs)). HACS offers full releases only: pre-releases (Beta channel) only if beta versions are switched on for this repository in HACS. To put the files back after a mistake: *Settings → Devices & services → Tab5 → Configure*, « Install the files of this version again now ».
 
-**By hand, they do not update themselves**: replace them with those of `tab5_home_assistant.zip` from the same release ([step 1](home-assistant-files.md)), then *Developer tools → YAML → All YAML configuration*, and run the action `homeassistant.reload_custom_templates` (or restart Home Assistant). A blueprint imported from its URL rather than unzipped: import it again.
+**By hand, they do not update themselves**: replace them with those of `tab5_home_assistant.zip` from the same release ([step 1](home-assistant-files.md)), then *Settings → Tools → YAML → All YAML configuration*, and run the action `homeassistant.reload_custom_templates` (or restart Home Assistant). A blueprint imported from its address rather than unzipped: copy `tab5_emplacements.yaml` from the archive over the one in `config/blueprints/automation/Axellum/`.
 
 The files of an archive know their version: when the tablet runs a newer major or minor release (X.Y; a patch release alone does not count), Home Assistant says so (notification « Tab5 : fichiers Home Assistant à mettre à jour », sensor « Tab5 · HA files out of date »). Files copied from the repository have no version and are never compared.
 
@@ -55,7 +55,7 @@ At each update, the integration keeps the files it replaces or removes in `confi
 
 1. Copy the content of the most recent folder into `config/`, replacing the files there (Samba share, File editor or Studio Code Server). To go back further, copy the folders one after the other, from the most recent to the one you want: each one holds only the files that changed at its update.
 2. A file added by the newer version is in no backup, so it stays. To remove it, compare `config/packages/` with the `tab5_home_assistant.zip` of the version you go back to.
-3. *Developer tools → YAML → Check configuration*, then reload as for files put by hand (above), or restart Home Assistant.
+3. *Settings → Tools → YAML → Check configuration*, then reload as for files put by hand (above), or restart Home Assistant.
 
 The integration then leaves these files alone: it installs its files once per version, when HACS brings a new one, or when « Install the files of this version again now » is ticked (that puts the newer files back). The next version installed through HACS replaces them, names them as edited by hand, and keeps them in a new backup. While the files are older than the integration, « Then update the tablet » waits: it starts the firmware only once « Tab5 · HA files version » shows the integration's version.
 
@@ -83,7 +83,7 @@ A new firmware **without** the package does not crash and logs nothing, but what
 
 Replace the files, then set each list to your old value: `VOTRE_EMAIL_gmail_com` → « Tab5 · work calendar », `calendar.famille` → rendez-vous, `calendar.anniversaires` and the public-holiday calendar (usually picked by default), `VOTRE_TELEPHONE` → téléphone, `VOTRE_CAPTEUR_PRESENCE` → capteur de présence, `VOTRE_TV` → TV Samsung, and the IP of the `tab5_tv_app_url` line of `secrets.yaml` → « Tab5 · TV address » (the line can then go). The weather choice is kept. Keep `volet_serre_tracking.yaml` in `config/packages/` if you use it, and pick your shutter in its list.
 
-**Set « Tab5 · work calendar » before the new automations run**: reload *Input texts* and *Template entities* first, choose, then reload *Scripts*, *Automations* and *REST commands*. Until it is set, every day counts as a rest day, and the alarm clock follows.
+**Set « Tab5 · work calendar » before the new automations run**: reload *Input texts* and *Template entities* first, choose, then reload *Scripts*, *Automations* and *RESTful Command*. Until it is set, every day counts as a rest day, and the alarm clock follows.
 
 ## Upgrading from 2.x
 
@@ -117,7 +117,7 @@ Then `secrets.yaml` can go (keep the old key only if you may flash 2.x again), a
 
 ## Le firmware, depuis Home Assistant
 
-Une tablette installée depuis la [page d'installation](flash.md#version-française) reçoit ses mises à jour par Home Assistant : son entité « Firmware » lit le manifeste publié toutes les 6 h, et *Installer* télécharge l'image, que la tablette vérifie avec la clé du projet ([ADR-0022](../decisions/0022-published-firmware-pages-channels.md)). Pour ne pas attendre : lancez l'action `homeassistant.update_entity` sur cette entité.
+Une tablette installée depuis la [page d'installation](flash.md#version-française) reçoit ses mises à jour par Home Assistant : son entité « Firmware » lit le manifeste publié toutes les 6 h, et *Mettre à jour* télécharge l'image, que la tablette vérifie avec la clé du projet ([ADR-0022](../decisions/0022-published-firmware-pages-channels.md)). Pour ne pas attendre : lancez l'action `homeassistant.update_entity` sur cette entité.
 
 La tablette suit le canal depuis lequel elle a été installée (Stable ou Bêta) ; pour en changer, réinstallez depuis la [page d'installation](flash.md#3-choisir-le-canal), sans effacer. Un firmware compilé soi-même n'a pas d'entité « Firmware » : voir [compiler son propre firmware](build.md#mises-à-jour-par-le-wi-fi).
 
@@ -129,14 +129,14 @@ Le bloc « À faire » des notes de chaque release dit ce que cette release a ch
 
 | Comment vous avez installé | À chaque mise à jour | Seulement si les notes le demandent |
 |---|---|---|
-| **Intégration de HACS** ([installée ainsi](home-assistant-files.md#avec-hacs)) | *Paramètres → Mises à jour → Tab5 → Installer*, puis redémarrer Home Assistant : **2 gestes**. L'intégration pose les fichiers, recharge le YAML et, si « Mettre ensuite la tablette à jour » est coché, installe le firmware. | le [tableau de bord](dashboard.md#version-française) : 3 gestes jusqu'à la 3.9.1 ; à partir de la release qui la suit, une confirmation dans *Corrections* (quand le tableau porte son marqueur de version) |
+| **Intégration de HACS** ([installée ainsi](home-assistant-files.md#avec-hacs)) | *Paramètres → Mises à jour → Tab5 → Mettre à jour*, puis redémarrer Home Assistant : **2 gestes**. L'intégration pose les fichiers, recharge le YAML et, si « Mettre ensuite la tablette à jour » est coché, installe le firmware. | le [tableau de bord](dashboard.md#version-française) : 3 gestes jusqu'à la 3.9.1 ; à partir de la release qui la suit, une confirmation dans *Corrections* (quand le tableau porte son marqueur de version) |
 | **À la main** (`tab5_home_assistant.zip`) | les fichiers (télécharger, copier : 2), le rechargement (2), le firmware (1) : **5 gestes** | le [tableau de bord](dashboard.md#version-française) : 3 gestes |
 
 `tab5_hacs.zip`, sur la page de la release, est le fichier que lit HACS : ne le téléchargez jamais à la main. Passer du zip à l'intégration économise 3 gestes à chaque mise à jour ([l'installer avec HACS](home-assistant-files.md#avec-hacs)).
 
 Home Assistant 2026.11 intègre HACS sous le nom « Marketplace » (*Paramètres → Marketplace* ; [ses notes de version](https://www.home-assistant.io/blog/2026/11/04/release-202611/)). D'après elles, ce que HACS avait installé reste installé, dépôts personnalisés compris, une première installation ne demande pas de redémarrage, et « updates still need a restart for now » (les mises à jour demandent encore un redémarrage), sur tous les types d'installation. Pour ce projet, une première installation de Tab5 par le Marketplace est essayée par la CI sur un Home Assistant 2026.11.3 neuf avec la 3.10.0 : ajout par son lien, installation, intégration ajoutée et fichiers actifs, sans redémarrage ([`marketplace-ha.yml`](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/actions/workflows/marketplace-ha.yml), étapes dans [Fichiers Home Assistant](home-assistant-files.md#avec-hacs)). Pas essayé : une mise à jour par le Marketplace.
 
-**Avec l'intégration de HACS** ([installée ainsi](home-assistant-files.md#avec-hacs)) : chaque release apparaît dans *Paramètres → Mises à jour*, « Tab5 — fichiers HA · HA files ». *Installer*, puis redémarrez Home Assistant. **L'intégration doit aussi être ajoutée** dans *Paramètres → Appareils et services* (elle y apparaît sous « Tab5 — fichiers HA · HA files », à part de la tablette rangée sous ESPHome) : une mise à jour téléchargée par HACS pour une intégration jamais ajoutée ne fait rien ([incidents connus](../troubleshooting.md#intégration-tab5-hacs--téléchargée-mais-rien-ne-se-passe)). Au démarrage, l'intégration :
+**Avec l'intégration de HACS** ([installée ainsi](home-assistant-files.md#avec-hacs)) : chaque release apparaît dans *Paramètres → Mises à jour*, « Tab5 — fichiers HA · HA files ». *Mettre à jour*, puis redémarrez Home Assistant. **L'intégration doit aussi être ajoutée** dans *Paramètres → Appareils et services* (elle y apparaît sous « Tab5 — fichiers HA · HA files », à part de la tablette rangée sous ESPHome) : une mise à jour téléchargée par HACS pour une intégration jamais ajoutée ne fait rien ([incidents connus](../troubleshooting.md#intégration-tab5-hacs--téléchargée-mais-rien-ne-se-passe)). Au démarrage, l'intégration :
 
 - garde les fichiers actuels dans `config/tab5_sauvegardes/` (les 5 dernières sauvegardes sont gardées) ;
 - pose les nouveaux : un fichier du Tab5 modifié à la main est remplacé lui aussi, et la notification le nomme (sa copie reste dans la sauvegarde) ; un fichier du Tab5 déjà là sans venir de l'intégration (copié à la main) et différent est aussi nommé dans *Paramètres → Système → Corrections*, avec son dossier de sauvegarde ;
@@ -146,7 +146,7 @@ Home Assistant 2026.11 intègre HACS sous le nom « Marketplace » (*Paramètres
 
 Un problème s'affiche dans *Paramètres → Système → Corrections* : ligne `packages:` absente, fichiers refusés, redémarrage nécessaire ([que faire](../troubleshooting.md#intégration-tab5-hacs--un-message-dans-corrections)). HACS ne propose que les releases complètes : les pré-releases (canal Bêta) seulement si les versions bêta sont activées pour ce dépôt dans HACS. Pour remettre les fichiers après une erreur : *Paramètres → Appareils et services → Tab5 → Configurer*, « Réinstaller maintenant les fichiers de cette version ».
 
-**À la main, ils ne se mettent pas à jour seuls** : remplacez-les par ceux de `tab5_home_assistant.zip` de la même release ([étape 1](home-assistant-files.md#version-française)), puis *Outils de développement → YAML → Toute la configuration YAML*, et lancez l'action `homeassistant.reload_custom_templates` (ou redémarrez Home Assistant). Un blueprint importé depuis son adresse plutôt que décompressé : importez-le de nouveau.
+**À la main, ils ne se mettent pas à jour seuls** : remplacez-les par ceux de `tab5_home_assistant.zip` de la même release ([étape 1](home-assistant-files.md#version-française)), puis *Paramètres → Outils → YAML → Toute la configuration YAML*, et lancez l'action `homeassistant.reload_custom_templates` (ou redémarrez Home Assistant). Un blueprint importé depuis son adresse plutôt que décompressé : copiez `tab5_emplacements.yaml` de l'archive par-dessus celui de `config/blueprints/automation/Axellum/`.
 
 Les fichiers d'une archive connaissent leur version : quand la tablette tourne une release majeure ou mineure plus récente (X.Y ; une version corrective seule ne compte pas), Home Assistant le dit (notification « Tab5 : fichiers Home Assistant à mettre à jour », capteur « Tab5 · HA files out of date »). Des fichiers copiés depuis le dépôt n'ont pas de version et ne sont jamais comparés.
 
@@ -158,7 +158,7 @@ Vous utilisez le [tableau de bord](dashboard.md#version-française) ? À partir 
 
 1. Copiez le contenu du dossier le plus récent dans `config/`, en remplaçant les fichiers qui y sont (partage Samba, File editor ou Studio Code Server). Pour remonter plus loin, copiez les dossiers l'un après l'autre, du plus récent à celui que vous voulez : chacun ne contient que les fichiers changés à sa mise à jour.
 2. Un fichier ajouté par la version plus récente n'est dans aucune sauvegarde : il reste. Pour le retirer, comparez `config/packages/` avec le `tab5_home_assistant.zip` de la version où vous revenez.
-3. *Outils de développement → YAML → Vérifier la configuration*, puis rechargez comme pour des fichiers posés à la main (plus haut), ou redémarrez Home Assistant.
+3. *Paramètres → Outils → YAML → Vérifier la configuration*, puis rechargez comme pour des fichiers posés à la main (plus haut), ou redémarrez Home Assistant.
 
 L'intégration laisse ensuite ces fichiers tranquilles : elle installe ses fichiers une fois par version, quand HACS en apporte une nouvelle, ou quand « Réinstaller maintenant les fichiers de cette version » est coché (cela remet les fichiers plus récents). La version suivante installée par HACS les remplace, les nomme comme modifiés à la main, et les garde dans une nouvelle sauvegarde. Tant que les fichiers sont plus anciens que l'intégration, « Mettre ensuite la tablette à jour » attend : le firmware n'est lancé qu'une fois que « Tab5 · HA files version » donne la version de l'intégration.
 
@@ -186,7 +186,7 @@ Un firmware récent **sans** le package ne plante pas et n'écrit rien au journa
 
 Remplacez les fichiers, puis réglez chaque liste sur votre ancienne valeur : `VOTRE_EMAIL_gmail_com` → « Tab5 · work calendar », `calendar.famille` → rendez-vous, `calendar.anniversaires` et l'agenda des jours fériés (en général choisis par défaut), `VOTRE_TELEPHONE` → téléphone, `VOTRE_CAPTEUR_PRESENCE` → capteur de présence, `VOTRE_TV` → TV Samsung, et l'IP de la ligne `tab5_tv_app_url` de `secrets.yaml` → « Tab5 · TV address » (la ligne peut ensuite partir). Le choix météo est gardé. Gardez `volet_serre_tracking.yaml` dans `config/packages/` si vous l'utilisez, et choisissez votre volet dans sa liste.
 
-**Réglez « Tab5 · work calendar » avant que les nouvelles automatisations tournent** : rechargez d'abord *Entrées de texte* et *Entités de template*, choisissez, puis rechargez *Scripts*, *Automatisations* et *Commandes REST*. Tant qu'il n'est pas choisi, tous les jours comptent comme des jours de repos, et le réveil suit.
+**Réglez « Tab5 · work calendar » avant que les nouvelles automatisations tournent** : rechargez d'abord *Entrées de texte* et *Entités basées sur modèle*, choisissez, puis rechargez *Scripts*, *Automatisations* et *RESTful Command*. Tant qu'il n'est pas choisi, tous les jours comptent comme des jours de repos, et le réveil suit.
 
 ## Passer à la 3.0
 
