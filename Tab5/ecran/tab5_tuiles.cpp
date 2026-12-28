@@ -430,6 +430,7 @@ const char* heritage_glyphe_carte(int t) {
 
 // Minuteries d'une tuile : confirmation (option k, 3 s), « OK » après « lancer » (1 s).
 Minuterie s_confirmation;
+const char* s_action_armee = nullptr;  // la commande que s_confirmation attend de confirmer
 Minuterie s_ok;
 Minuterie s_sens;  // sens d'un volet basculé : « Ouvrir » / « Fermer » sur la ligne d'état
 Minuterie s_ordre;  // ordre envoyé à un volet sans retour d'état : dit 2 s, un second appui ignoré
@@ -1624,6 +1625,7 @@ void tuile_titre_appui(int place) {
     Etat& e = s_etats[r][t];
     e.sens = vol_sens(e) == SENS_FERMER ? SENS_OUVRIR : SENS_FERMER;
     if (minuterie_sur(s_ordre, r, t)) minuterie_arreter(s_ordre);  // un sens choisi exprès part aussitôt
+    if (minuterie_sur(s_confirmation, r, t)) minuterie_arreter(s_confirmation);  // l'ordre armé n'est plus le sien
     minuterie_armer(s_sens, r, t, kSensMs);  // repeint : flèche, et la ligne d'état 2 s
 }
 
@@ -1720,12 +1722,17 @@ void tuiles::tuile_appui_piece(int r, int t, bool long_appui) {
     }
     if (vol_ordre_affiche(r, t)) return;
     // Option k : un second appui dans les 3 s envoie ; la ligne d'état le demande.
+    // [AI-WARNING] C'est la commande ARMÉE qui part, pas celle du second geste : sur un volet,
+    // armer par un appui long (ou « ⋯ ») puis confirmer d'un appui court enverrait l'autre sens.
+    // Pareil si l'état a changé entre les deux.
     if (d.options & OPT_K) {
         if (!minuterie_sur(s_confirmation, r, t)) {
+            s_action_armee = action;
             minuterie_armer(s_confirmation, r, t, kConfirmationMs);
             return;
         }
         minuterie_arreter(s_confirmation);
+        action = s_action_armee;
     }
     envoyer_tuile(r, t, action);
     if (type == Type::ACT) minuterie_armer(s_ok, r, t, kOkMs);

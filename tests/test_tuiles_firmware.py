@@ -1000,6 +1000,18 @@ def test_un_volet_sans_etat_ouvre_et_ferme_tour_a_tour():
     assert "(ouvrait || fermait)) e.sens = ouvrait ? SENS_FERMER : SENS_OUVRIR;" in recu
 
 
+def test_confirmer_envoie_l_ordre_arme():
+    """28/12/2026 : un volet à confirmer, armé par « ⋯ » (appui long) puis confirmé d'un appui
+    court, partait dans l'autre sens : la commande était recalculée au second appui."""
+    appui = _fonction(_cpp(), "tuile_appui_piece")
+    armer = appui.index("s_action_armee = action;")
+    envoyer = appui.index("action = s_action_armee;")
+    assert armer < appui.index("minuterie_armer(s_confirmation") < envoyer < appui.index("envoyer_tuile(r, t, action);")
+    assert appui.count("envoyer_tuile(") == 1
+    # Le titre choisit un sens : l'ordre armé avant ne vaut plus.
+    assert "minuterie_arreter(s_confirmation)" in _fonction(_cpp(), "tuile_titre_appui")
+
+
 def test_un_second_appui_rapide_sur_un_volet_sans_etat_ne_l_inverse_pas():
     """Le sens change à l'envoi : un doigt qui tapait deux fois envoyait « ouvrir » puis
     « fermer ». La tuile dit 2 s l'ordre envoyé et ignore un autre appui (28/12/2026)."""

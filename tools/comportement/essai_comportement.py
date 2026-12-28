@@ -54,6 +54,7 @@ CROIX, PLUS, MOINS = "\U000F0156", "\U000F0415", "\U000F0374"
 PRECEDENT, SUIVANT = "\U000F0141", "\U000F0142"
 HAUT, BAS, GAUCHE, DROITE = "\U000F005D", "\U000F0045", "\U000F004D", "\U000F0054"
 HAUT_PARLEUR = "\U000F057E"
+TROIS_POINTS = "\U000F01D8"
 # Une page des Réglages, pas une fenêtre (tab5_modal_registry_init).
 ALIAS = {"System console": "Settings"}
 MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre",
@@ -318,6 +319,23 @@ async def appareils(t: Tablette) -> None:
     if t.ordres():
         raise Echec(f"« Je pars » part sans confirmation : {t.ordres()}")
     await tuile(t, je_pars, ("t13", "lancer", ""), "« Je pars » confirmé")
+    # Un volet à confirmer : l'ordre armé part, quel que soit le geste qui confirme.
+    await volet_a_confirmer(t)
+    nom = (await t.trouver("Store")).centre
+    plus = min((o.centre for o in t.objets if o.texte == TROIS_POINTS and o.centre[1] > nom[1]),
+               key=lambda p: (p[0] - nom[0]) ** 2 + (p[1] - nom[1]) ** 2)
+    t.oublier()
+    await t.toucher(plus)
+    demande = (await t.trouver("Confirmer ?")).centre
+    if t.ordres():
+        raise Echec(f"« ⋯ » d'un volet à confirmer : parti sans confirmation, {t.ordres()}")
+    await tuile(t, demande, ("t01", "ouvrir", ""), "volet ouvert, « ⋯ » puis « Confirmer ? »")
+    await confirmer_volet(t, (nom, 100), (plus, 100), "fermer", "volet ouvert, son nom puis « ⋯ »")
+    await t.toucher((await t.trouver(CROIX)).centre)
+    await t.attendre_fenetre("Home", "la fenêtre Maison ne se ferme pas")
+    await confirmer_volet(t, (ecrans.TUILE_VOLET, 1200), (ecrans.TUILE_VOLET, 100), "ouvrir", "accueil, long puis court")
+    await maison(t)
+    await t.ouvrir("House")
     await etat(t, "t42|paused|nan|;")
     await t.attendre_vue(lambda vus: "Pause" in [o.texte for o in vus], 3, "enceinte en pause mal affichée")
     if (vus := (await t.textes())).count(hors := "Hors ligne") != 1:  # la prise du portail, écrite en entier
@@ -543,6 +561,27 @@ async def pastille(t: Tablette, nom: str) -> tuple[int, int]:
     return min(ronds, key=lambda o: (o.centre[0] - x) ** 2 + (o.centre[1] - y) ** 2).centre
 
 
+async def volet_a_confirmer(t: Tablette) -> None:
+    """Le volet du salon, ouvert, demande une confirmation."""
+    store = Tuile("vol", "Store", "volet", "k", etat="open", valeur="100")
+    pieces = {**PIECES, 0: Piece("Salon", {**PIECES[0].tuiles, 1: store})}
+    await t.appeler("tab5_maj_tuiles", payload=build_tuiles_payload(pieces, RANGEE, REGLABLES))
+    await etat(t, build_etats_tuiles(pieces))
+
+
+async def confirmer_volet(t: Tablette, armer: tuple[tuple[int, int], int], confirmer: tuple[tuple[int, int], int],
+                          commande: str, quoi: str) -> None:
+    """Le premier appui (point, durée) arme sans rien envoyer, le second envoie l'ordre armé."""
+    t.oublier()
+    await t.toucher(*armer)
+    await asyncio.sleep(0.3)
+    t.lire()
+    if t.ordres():
+        raise Echec(f"{quoi} : parti sans confirmation, {t.ordres()}")
+    await t.toucher(*confirmer)
+    await t.ordre(("t01", commande, ""), quoi)
+
+
 async def volets_sans_etat(t: Tablette, quoi: str) -> None:
     """Sept puis vingt volets sans retour d'état : la première carte et la dernière, entières, en moitié, en quart."""
     for n, entiere in ((7, True), (20, False)):
@@ -627,6 +666,9 @@ async def interfaces(t: Tablette) -> None:
         if t.ordres():
             raise Echec(f"{nom} : glisser commande aussi, {t.ordres()}")
         await asyncio.sleep(0.5)
+        await volet_a_confirmer(t)
+        rond = await pastille(t, "Store")
+        await confirmer_volet(t, (rond, 1200), (rond, 100), "ouvrir", f"{nom} : volet à confirmer, long puis court")
         await volets_sans_etat(t, nom)
         await t.toucher(places["maison"])
         # Un thème changé pendant qu'elle est montrée, puis remis.

@@ -182,9 +182,9 @@ void placer_etages(lv_obj_t* ligne) {
 // La ligne de la tuile tRT, ses gestes déjà lus (tuile_gestes) : pressable si son toucher
 // fait quelque chose, le dessin de sa carte du mode HA, puis « ⋯ » si elle a un appui long.
 // Un état trop long pour rester à côté de « ⋯ » (« Hors ligne » sur la 7B) passe avant lui.
-// [AI-WARNING] « ⋯ » devient alors transparent, jamais caché : sa place garde son geste. Un
-// volet à confirmer passe à « Confirmer ? » sous le doigt ; caché, « ⋯ » laisserait le
-// deuxième toucher à la ligne, dont le toucher court envoie l'ordre INVERSE.
+// [AI-WARNING] « ⋯ » devient alors transparent, jamais caché : sa place garde son geste (l'appui
+// long d'un appareil « Hors ligne », par exemple). Un volet à confirmer passe à « Confirmer ? »
+// sous le doigt : l'ordre armé part, qu'on touche « ⋯ » ou le texte (tuile_appui_piece).
 void dessiner_ligne(lv_obj_t* ligne, int r, int t, bool agit, bool appui_long) {
     lv_obj_t* pastille = enfant(ligne, 0);
     lv_obj_t* etat = enfant(ligne, 2);
