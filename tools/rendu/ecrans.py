@@ -841,6 +841,17 @@ def salon_de(n: int) -> tuple:
             Service("tab5_maj_emplacements", (("payload", build_etats_tuiles({0: maison[0]})),)))
 
 
+# Essai (jamais fusionné) : un Salon de vingt éléments, un volet sans retour d'état à la place 9 et une
+# prise hors ligne à la place 10.
+def salon_long() -> tuple:
+    tuiles = [e for e in ELEMENTS_COUPES if e.type != "vol"]
+    tuiles.insert(9, Tuile("vol", "Volet du salon", "volet", etat="unknown"))
+    tuiles[10] = Tuile("bin", "Porte", "porte", etat="unavailable", complement="door")
+    maison = {**PIECES, 0: Piece(PIECES[0].nom, dict(enumerate(tuiles[:20])))}
+    return (Service("tab5_maj_tuiles", (("payload", build_tuiles_payload(maison, RANGEE, REGLABLES)),)),
+            Service("tab5_maj_emplacements", (("payload", build_etats_tuiles({0: maison[0]})),)))
+
+
 SALON_DE_LA_DEMO = (Service("tab5_maj_tuiles", (("payload", build_tuiles_payload(PIECES, RANGEE, REGLABLES)),)),
                     Service("tab5_maj_emplacements", (("payload", build_etats_tuiles({0: PIECES[0]})),)))
 # Huit pièces (ADR-0066, lot A) : la maison de la démo et trois pièces de plus (Garage,
@@ -1390,6 +1401,12 @@ ECRANS: tuple[Ecran, ...] = (
     *ecrans_des_pieces(PIECES),
     # Tuiles coupées (ADR-0066) : le Salon à 6, 8, 11 et 20 éléments, en mode HA ; à 8, la
     # météo (places coupées sans épaules).
+    *(Ecran(f"volet-journee-{mot}", salon_long() + (INTERFACE_JOURNEE, Toucher(*INTERFACE_JOURNEE_BOUTON_HA), Attendre(1.5)) + appuis,
+            (Toucher(*INTERFACE_JOURNEE_BOUTON_HA), INTERFACE_CLASSIQUE) + SALON_DE_LA_DEMO, attente=0.2)
+      for mot, appuis in (("pret", ()), ("ouvrir", (Toucher(1176, 360),)),
+                          ("fermer", (Toucher(1176, 360), Attendre(2.6), Toucher(1176, 360))),
+                          ("apres", (Toucher(1176, 360), Attendre(2.6), Toucher(1176, 360), Attendre(3.5))))),
+    Ecran("volet-classique", salon_long() + (Toucher(*BOUTON_HA), Attendre(1.5)), (Toucher(*BOUTON_HA),) + SALON_DE_LA_DEMO),
     *(Ecran(f"accueil-ha-{n}-elements", salon_de(n) + (Toucher(*BOUTON_HA),), (Toucher(*BOUTON_HA),) + SALON_DE_LA_DEMO)
       for n in NOMBRES_COUPES),
     Ecran("accueil-8-elements-meteo", salon_de(8), SALON_DE_LA_DEMO),

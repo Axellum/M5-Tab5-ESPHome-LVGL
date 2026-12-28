@@ -61,6 +61,7 @@ Usage (voir .github/workflows/rendu-host.yml, une tâche par langue) :
 from __future__ import annotations
 
 import argparse
+import os
 import asyncio
 import hashlib
 import logging
@@ -331,16 +332,33 @@ class Rendu:
         await asyncio.sleep(ATTENTE_RETOUR)
 
     async def galerie(self, prefixe: str) -> None:
-        """L'accueil et le popup de la climatisation, dans le thème affiché."""
-        await self.capturer(f"{prefixe}-accueil")
-        clim = next(e for e in ECRANS if e.nom == "climatisation")
-        for etape in clim.etapes:
-            await self.jouer(etape)
-        await asyncio.sleep(clim.attente)
-        await self.capturer(f"{prefixe}-clim")
-        for etape in clim.fermer:
-            await self.jouer(etape)
-        await self.accueil()
+        """Essai, jamais fusionné : la rangée sous l'horloge dans les trois accueils."""
+        import ecrans
+        interface = "Tab5 Interface"
+        prefixe = prefixe.replace("_", "-")
+        sept = os.environ.get("CARTE") == "waveshare-7b"
+        await self.capturer(f"{prefixe}-classique")
+        x, y = (512, 225) if sept else (640, 270)
+        for ligne in (2, 3, 1):
+            await self.appeler("rendu_toucher", x=x, y=y, duree=80)
+            await asyncio.sleep(0.9)
+            if ligne > 1:
+                await self.capturer(f"{prefixe}-classique-ligne{ligne}")
+        for option, nom in (("Alerts", "alertes"), ("Today", "journee")):
+            self.choisir(interface, option)
+            await asyncio.sleep(0.9)
+            await self.capturer(f"{prefixe}-{nom}")
+        self.choisir(interface, "Classic")
+        await asyncio.sleep(0.9)
+        if prefixe.endswith("-clair") and any(n in prefixe for n in ("art-deco", "conte-", "chalet", "nicolas", "ardoise-clair")):
+            grave = ecrans.FROID_CONGELATEUR.split("|")
+            grave[2:5] = ["-8.0", "2", "chaud"]
+            await self.appeler("tab5_maj_froid", payload="|".join(grave))
+            for k in range(3):  # l'icône clignote : l'une des trois la montre
+                await asyncio.sleep(0.17)
+                await self.capturer(f"{prefixe}-froid{k}")
+            await self.appeler("tab5_maj_froid", payload=ecrans.FROID_CONGELATEUR)
+            await asyncio.sleep(0.6)
 
 
 def ecrans_a_capturer(carte: str = "tab5", seulement: set[str] | None = None, sans_jeux: bool = False) -> list:
