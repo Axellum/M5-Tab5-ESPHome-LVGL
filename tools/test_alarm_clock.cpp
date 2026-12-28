@@ -669,6 +669,23 @@ static void test_horloge_en_retard_puis_corrigee() {
     vivre(at(2026, 9, 25, 10, 0), at(2026, 9, 25, 14, 0), -8 * kHeure);
     vivre(at(2026, 9, 25, 14, 0), fin, 0);
     expect_sonneries({s7}, "8 h de retard corrigées à 14:00 : le réveil de 07:00 ne sonne pas en plein après-midi");
+
+    // Éteint puis rallumé à 06:50 (tab5_alarm_enabled appelle alarm_dismiss) : rien n'a sonné.
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 6, 0), at(2026, 9, 25, 6, 50), -40 * 60);
+    alarm_dismiss(now_is(at(2026, 9, 25, 6, 50) - 40 * 60));
+    vivre(at(2026, 9, 25, 6, 50), at(2026, 9, 25, 7, 5), -40 * 60);
+    vivre(at(2026, 9, 25, 7, 5), fin, 0);
+    expect_sonneries({at(2026, 9, 25, 7, 5), s7}, "40 min de retard, éteint puis rallumé à 06:50 : 07:00 sonne à 07:05");
+
+    // Un jour de retard : il a vraiment sonné, longtemps, puis l'heure se corrige.
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 6, 0), at(2026, 9, 25, 7, 0), -kJour);
+    expect(alarm_due(now_is(at(2026, 9, 25, 7, 0) - kJour)), "un jour de retard : sonne à 07:00");
+    alarm_dismiss(now_is(at(2026, 9, 25, 7, 15) - kJour));
+    vivre(at(2026, 9, 25, 7, 15), at(2026, 9, 25, 7, 40), -kJour);
+    vivre(at(2026, 9, 25, 7, 40), fin, 0);
+    expect_sonneries({s7}, "arrêté à 07:15, heure corrigée à 07:40 : pas une seconde fois");
 }
 
 static void test_repetition_et_horloge_corrigee() {

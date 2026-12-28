@@ -90,6 +90,10 @@ static time_t s_skip_before = 0;
 static bool s_plancher_suspect = false;
 static time_t s_suspect_depuis = 0;  // début du doute, ou dernier saut de l'horloge depuis
 
+// Dernière fois que la tablette a vraiment sonné, à l'heure qu'elle croyait (0 depuis le
+// démarrage). Le plancher ne le dit pas : éteindre le réveil le pose aussi.
+static time_t s_derniere_sonnerie = 0;
+
 static time_t s_snooze_until = 0;
 static int s_snooze_count = 0;
 static time_t s_snooze_duree = 0;  // secondes demandées par le dernier « Répéter »
@@ -182,7 +186,8 @@ static bool plancher_futur(time_t now) { return s_skip_before > now + ALARM_REPR
 static time_t dernier_examen(time_t now) {
     if (s_last_tick > now) return now - 1;
     if (now - s_last_tick <= ALARM_REPRISE_S) return s_last_tick;
-    const bool vient_de_sonner = !s_plancher_suspect && s_last_tick - s_skip_before < ALARM_REPRISE_S;
+    const time_t depuis = s_last_tick - s_derniere_sonnerie;  // négatif si l'horloge a un peu reculé
+    const bool vient_de_sonner = !s_plancher_suspect && depuis > -ALARM_REPRISE_S && depuis < ALARM_REPRISE_S;
     return vient_de_sonner ? now - 1 : now - ALARM_REPRISE_S;
 }
 
@@ -289,6 +294,7 @@ static bool alarm_due_(time_t now) {
   if (s_snooze_until > 0) {
     if (now < s_snooze_until) return false;
     s_sonnerie_ts = s_snooze_until;
+    s_derniere_sonnerie = now;
     s_snooze_until = 0;
     s_reprise_restauree = false;
     return true;
@@ -301,6 +307,7 @@ static bool alarm_due_(time_t now) {
   s_skip_before = next;  // cette sonnerie-ci est consommée
   s_plancher_suspect = false;
   s_sonnerie_ts = next;
+  s_derniere_sonnerie = now;
   s_snooze_count = 0;
   alarm_invalidate();
   return true;
@@ -343,12 +350,14 @@ void alarm_sonnerie_finie() { s_sonnerie_ts = 0; }
 int alarm_snooze_count() { return s_snooze_count; }
 
 void alarm_dismiss(time_t now) {
-  s_snooze_until = 0;
-  s_snooze_count = 0;
-  s_sonnerie_ts = 0;
-  s_reprise_restauree = false;
-  if (now > s_skip_before) s_skip_before = now;
-  alarm_invalidate();
+    // Arrêtée pendant qu'elle sonne ou entre deux répétitions : le délai part de l'arrêt.
+    if (s_sonnerie_ts != 0 || s_snooze_until != 0) s_derniere_sonnerie = now;
+    s_snooze_until = 0;
+    s_snooze_count = 0;
+    s_sonnerie_ts = 0;
+    s_reprise_restauree = false;
+    if (now > s_skip_before) s_skip_before = now;
+    alarm_invalidate();
 }
 
 void alarm_reset_state() {
@@ -360,6 +369,7 @@ void alarm_reset_state() {
   s_skip_before = 0;
   s_plancher_suspect = false;
   s_suspect_depuis = 0;
+  s_derniere_sonnerie = 0;
   s_snooze_until = 0;
   s_snooze_count = 0;
   s_snooze_duree = 0;

@@ -112,12 +112,14 @@ time_t alarm_next_ring(time_t now);
 //     (corrigée pendant qu'il sonne, la durée de la sonnerie s'ajoute à ce délai) ;
 //   - il a sonné plus tôt que cela, ou à une fausse date : il sonne aussi à la vraie heure ;
 //   - l'heure saute par-dessus lui : il sonne aussitôt s'il date de moins d'ALARM_REPRISE_S,
-//     sinon jamais ;
+//     sinon jamais. Il faut qu'il n'ait pas sonné dans cette demi-heure : l'avoir éteint puis
+//     rallumé ne compte pas pour une sonnerie ;
 //   - à partir de la correction, une répétition attend au plus la durée demandée.
 // Restent possibles : un redémarrage dans la demi-heure qui suit la correction et dans celle
 // qui précède le réveil le fait sauter (la flash rend le plancher de la fausse heure) ; une
 // horloge en retard d'un jour, à moins d'une demi-heure près, ou retardée après la sonnerie
-// puis corrigée en deux fois, peut le faire sonner deux fois.
+// puis corrigée en deux fois, peut le faire sonner deux fois ; de même un redémarrage entre
+// la sonnerie et la correction (la flash garde le plancher, pas la dernière sonnerie).
 bool alarm_due(time_t now);
 constexpr int ALARM_GRACE_S = 120;
 
