@@ -16,4 +16,5 @@
 - **Un doigt qui glisse ne commande plus rien** : un glissement parti de « Tout éteindre » avec
   une seule pièce, d'un niveau, d'un blanc ou d'une couleur de la fenêtre Lumières, d'un bouton
   du premier anneau de la roue ou du grand bouton de la fenêtre d'un appareil n'envoie plus
-  l'ordre au lever du doigt. Un toucher, même un peu tremblé, passe comme avant.
+  l'ordre au lever du doigt. De même « Confirmer » le redémarrage de Home Assistant ou de la
+  tablette ; « Annuler » agit toujours. Un toucher, même un peu tremblé, passe comme avant.

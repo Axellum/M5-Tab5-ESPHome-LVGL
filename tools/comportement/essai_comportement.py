@@ -144,12 +144,23 @@ async def glissements(t: Tablette) -> None:
         raise Echec(f"la page a changé derrière le réveil : {avant} puis {apres}")
     t.choisir("Aller à l'écran", "System console")
     await t.attendre_fenetre("Settings", "la page Système ne s'ouvre pas")
+    for ouvrir, question in (("Reboot tablette", "Redémarrer la tablette ?"),
+                             ("Redémarrer HA", "Redémarrer Home Assistant ?")):
+        await t.toucher((await t.trouver(ouvrir)).centre)
+        t.oublier()
+        x, y = (await t.trouver("Confirmer")).centre
+        await t.glisser((x + 60, y), (x - 60, y))
+        vus = await t.textes()
+        if question not in vus or "esphome.tab5_redemarrage_ha_confirme" in [e for e, _ in t.evenements]:
+            raise Echec(f"« {question} » confirmé par un glissement ({vus})")
+        x, y = (await t.trouver("Annuler")).centre
+        await t.glisser((x + 60, y), (x - 60, y))
+        vus = await t.textes()
+        if ouvrir not in vus or question in vus:
+            raise Echec(f"« {question} », « Annuler » touché en glissant : la page change, ou la question reste")
     await t.toucher((await t.trouver("Redémarrer HA")).centre)
-    x, y = (await t.trouver("Annuler")).centre
-    await t.glisser((x + 60, y), (x - 60, y))
-    vus = await t.textes()
-    if "Redémarrer HA" not in vus or "Redémarrer Home Assistant ?" in vus:
-        raise Echec("« Annuler » touché en glissant : la page des Réglages change, ou la question reste")
+    await t.toucher((await t.trouver("Confirmer")).centre)
+    await t.evenement("esphome.tab5_redemarrage_ha_confirme")
 
     async def commande(quoi: str, point: tuple[int, int], attendu: tuple[str, str, str]) -> None:
         """Glisser depuis ce point n'envoie rien ; le toucher envoie cet ordre."""

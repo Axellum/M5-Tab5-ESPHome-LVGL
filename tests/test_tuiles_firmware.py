@@ -654,6 +654,11 @@ def test_un_glissement_ne_commande_rien():
         toucher = _lire("Tab5", "ui_components", f"{gabarit}.yaml").split("on_short_click:\n", 1)[1]
         assert toucher.startswith("    - if:\n        condition: { lambda: 'return !appui_parti();' }\n        then:\n"), gabarit
         assert "\n    - " not in toucher.split("widgets:", 1)[0], f"{gabarit} : une action hors de la garde"
+    # « Confirmer » un redémarrage aussi ; « Annuler » agit même en glissant.
+    console = _lire("Tab5", "ui_components", "console_sys.yaml")
+    for suite in ("event: esphome.tab5_redemarrage_ha_confirme", "button.press: btn_restart"):
+        toucher = console.split(suite, 1)[0].rsplit("on_short_click:", 1)[1].strip()
+        assert toucher.startswith("- if:\n") and "condition: { lambda: 'return !appui_parti();' }" in toucher, suite
     # Le point de départ est retenu sur l'écran tactile ; la distance se vérifie sur PC
     # (appui_deplace, static_assert de tab5_geometrie.h).
     assert "appui_suivre();" in _lire("Tab5", "paquets", "tab5-roue.yaml")
