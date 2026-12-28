@@ -559,8 +559,7 @@ static int gen_impl(const Position& p, Move* out, bool caps_only) {
     return n;
 }
 
-int gen_moves(const Position& p, Move* out)    { return gen_impl(p, out, false); }
-int gen_captures(const Position& p, Move* out) { return gen_impl(p, out, true);  }
+int gen_moves(const Position& p, Move* out) { return gen_impl(p, out, false); }
 
 int gen_legal(const Position& p, Move* out) {
     Position q = p;
@@ -1304,7 +1303,6 @@ bool search_step() {
 bool     search_active()     { return g_ss && g_ss->active; }
 Move     search_best()       { return g_ss ? g_ss->best : g_fallback_best; }
 int      search_depth_done() { return g_ss ? g_ss->best_depth : 0; }
-int      search_score()      { return g_ss ? g_ss->best_score : 0; }
 uint32_t search_nodes()      { return g_nodes; }
 uint32_t search_cpu_ms()     { return g_ss ? g_ss->cpu_ms : 0; }
 uint16_t search_budget_ms()  { return g_ss ? AI_LEVELS[g_ss->level].budget_ms : 0; }

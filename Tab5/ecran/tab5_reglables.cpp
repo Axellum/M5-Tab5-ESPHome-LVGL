@@ -270,6 +270,8 @@ bool actif(const Def& d, const Etat& e) {
 // Couleur de l'icône (et de la valeur d'une clim) selon le type et l'état, comme les
 // tuiles : hors ligne grisé, éteint discret.
 uint32_t couleur_icone(const Def& d, const Etat& e) {
+    // Un volet sans retour d'état obéit : pas grisé, comme sa tuile.
+    if (type_de(d) == Type::VOL && e.recu && modele_ha::volet_sans_etat(e.brut)) return UIColor.TEXT_DIM;
     if (hors_ligne(e)) return UIColor.INACTIVE;
     if (!actif(d, e)) return UIColor.TEXT_DIM;
     switch (type_de(d)) {

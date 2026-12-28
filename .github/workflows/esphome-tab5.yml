@@ -31,6 +31,10 @@ name: ESPHome Tab5 Compilation
 #     LCD-7B (`tab5_carte: waveshare-7b`, ADR-0061), prise en charge : sur la carte de l'auteur
 #     du 14/10 au 07/11/2026, publiée avec les releases (publication.yml). Mêmes déclencheurs
 #     que `build` ; check NON requis.
+#   - reveil : le réveil sonne-t-il ? Ses vrais scripts dans la tablette virtuelle, horloge
+#     avancée : sonner à l'heure sans Home Assistant, répéter, arrêter, minuit,
+#     redémarrage (tools/reveil/essai_reveil.py, 27/12/2026). Lancé quand le firmware, la tablette
+#     virtuelle ou l'essai changent ; check NON requis. ~5 min.
 #
 # Les autres workflows (rendu hors tablette, sanitizers, installation dans un HA neuf,
 # intégration HACS, site, publication) ne sont pas requis : docs/INVENTAIRE_CONFIGS_TESTS.md.
@@ -75,6 +79,7 @@ jobs:
     outputs:
       firmware: ${{ steps.filter.outputs.firmware }}
       ecrans: ${{ steps.filter.outputs.ecrans }}
+      reveil: ${{ steps.filter.outputs.reveil }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - id: filter
@@ -96,6 +101,14 @@ jobs:
               - 'Tab5/paquets/geometrie-tab5.yaml'
               - 'Tab5/paquets/ecran-*.yaml'
               - '.github/workflows/esphome-tab5.yml'
+            reveil:
+              - 'tab5-ha-hmi.yaml'
+              - 'tab5-rendu-host.yaml'
+              - 'Tab5/**'
+              - 'tools/reveil/**'
+              - 'tools/demo/**'
+              - '.github/workflows/esphome-tab5.yml'
+              - '!**/*.md'
 
   python:
     runs-on: ubuntu-latest
@@ -195,8 +208,73 @@ jobs:
             tools/test_parse.cpp Tab5/socle/tab5_parse.cpp Tab5/socle/tab5_champs.cpp \
             Tab5/socle/tab5_core.cpp Tab5/socle/tab5_i18n.cpp
           "$RUNNER_TEMP/test_parse"
+      - name: Lecteur de musique (le vrai tab5_lecteur.cpp, sous ASan + UBSan)
+        # Pochette du morceau montré, pochette ratée, appui sans Home Assistant : widgets et
+        # horloge factices (tools/hote/lecteur/). Copié hors de Tab5/ecran/, à côté des
+        # bouchons qui y prennent le nom de tab5_internal.h.
+        run: |
+          mkdir -p "$RUNNER_TEMP/lecteur"
+          cp Tab5/ecran/tab5_lecteur.h Tab5/ecran/tab5_lecteur.cpp "$RUNNER_TEMP/lecteur/"
+          cp tools/hote/lecteur/bouchons_lecteur.h "$RUNNER_TEMP/lecteur/tab5_internal.h"
+          g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer \
+            -Wall -Wextra -Wno-format-truncation -I tools/hote/lecteur -I "$RUNNER_TEMP/lecteur" -I Tab5/socle \
+            -o "$RUNNER_TEMP/test_lecteur" tools/test_lecteur.cpp "$RUNNER_TEMP/lecteur/tab5_lecteur.cpp" \
+            Tab5/socle/tab5_parse.cpp Tab5/socle/tab5_champs.cpp Tab5/socle/tab5_core.cpp Tab5/socle/tab5_i18n.cpp
+          "$RUNNER_TEMP/test_lecteur"
       - name: Payloads du mode démo conformes au contrat firmware
         run: python tools/demo/demo_pusher.py --dry-run
+
+  reveil:
+    needs: changes
+    if: needs.changes.outputs.reveil == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+      - name: Version plancher d'ESPHome (min_version de tab5-ha-hmi.yaml)
+        id: version
+        run: |
+          v=$(sed -n 's/^[[:space:]]*min_version:[[:space:]]*\([0-9][0-9.]*\).*/\1/p' tab5-ha-hmi.yaml | head -n 1)
+          echo "esphome=$v" >> "$GITHUB_OUTPUT"
+      # Mêmes clés que la tâche « compiler » de rendu-host.yml : même version, même plateforme.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/pip
+          key: pip-esphome-${{ steps.version.outputs.esphome }}-py3.13
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.platformio
+          key: pio-host-${{ steps.version.outputs.esphome }}
+      - name: ESPHome à la version plancher (son aioesphomeapi sert à l'essai), Pillow, faketime
+        env:
+          ESPHOME_VERSION: ${{ steps.version.outputs.esphome }}
+        run: |
+          bash tools/ci/pip_reessai.sh "esphome==$ESPHOME_VERSION" pillow
+          sudo apt-get install -y --no-install-recommends faketime
+      - name: Compiler la tablette virtuelle du réveil
+        # Le fuseau d'une horloge `host` est celui de la compilation (le runner est en UTC).
+        env:
+          TZ: Europe/Paris
+        run: |
+          python tools/reveil/essai_reveil.py --preparer
+          esphome compile tab5-reveil.yaml
+      - name: Faire sonner le réveil
+        run: |
+          prog=$(find .esphome/build/tab5-rendu -name program -type f | head -n 1)
+          python tools/reveil/essai_reveil.py --programme "$prog" --resultats resultats-reveil | tee reveil.txt
+          code=${PIPESTATUS[0]}
+          { echo '```'; cat reveil.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: reveil
+          path: resultats-reveil/**/*.log
+          if-no-files-found: ignore
+          retention-days: 14
 
   build:
     needs: changes
