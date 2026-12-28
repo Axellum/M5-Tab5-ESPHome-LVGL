@@ -373,8 +373,11 @@ def sans_l_heure(vus: list) -> list:
 
 
 async def pastille(t: Tablette, nom: str) -> tuple[int, int]:
-    """Le rond de la carte d'un appareil : son fond est à 20 %, le plus proche du nom."""
-    x, y = (await t.trouver(nom)).centre
+    """Le rond de la carte d'un appareil : son fond est à 20 %, le plus proche du nom (coupé faute de place)."""
+    vus = await t.voir()
+    if (titre := next((o for o in vus if o.texte.startswith(nom)), None)) is None:
+        raise Echec(f"« {nom}… » n'est pas à l'écran : {[o.texte for o in vus if o.texte]}")
+    x, y = titre.centre
     ronds = [o for o in t.objets if o.opacite == 51 and o.x2 - o.x1 == o.y2 - o.y1 and o.x2 - o.x1 > 80]
     return min(ronds, key=lambda o: (o.centre[0] - x) ** 2 + (o.centre[1] - y) ** 2).centre
 
@@ -424,7 +427,7 @@ async def interfaces(t: Tablette) -> None:
         await t.toucher(places["maison"])
         await t.attendre_vue(lambda vus: "Plafonnier" in [o.texte for o in vus], 3, f"{nom} : les appareils ne viennent pas")
         await asyncio.sleep(0.5)
-        for appareil, cle in (("Lampe d'ambiance", "t02"), ("Plafonnier", "t03")):
+        for appareil, cle in (("Lampe d'am", "t02"), ("Plafonnier", "t03")):
             await tuile(t, await pastille(t, appareil), (cle, "basculer", ""), f"{nom} : {appareil}")
         depart, arrivee = places["glisser"]
         await t.glisser(depart, arrivee)
@@ -680,7 +683,8 @@ async def connexion(t: Tablette) -> None:
 
 SCENARIOS = {f.__name__: f for f in (
     fenetres, gestes, inactivite, lampes, volets, appareils, climatisation, musique, meteo, calendrier, alertes,
-    interfaces, historique, froid, volume, veille, secteur, nuit, sonnette, sonnette_rappel, sonnette_reveil, eteindre, economie, connexion)}
+    interfaces, historique, froid, volume, veille, secteur, nuit, sonnette, sonnette_rappel, sonnette_reveil,
+    eteindre, economie, connexion)}
 
 
 # ─── Lancement ──────────────────────────────────────────────────────────────

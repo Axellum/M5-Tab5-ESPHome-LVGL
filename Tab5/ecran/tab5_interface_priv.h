@@ -25,6 +25,7 @@ constexpr int32_t cote_y(int32_t v) { return v < 0 ? -acc_y(-v) : acc_y(v); }
 // Change une propriété locale d'un widget de l'accueil et note ce qu'elle valait : quitter()
 // rend tout, dans l'ordre inverse.
 void changer_num(lv_obj_t* o, lv_style_prop_t prop, int32_t n);
+void changer_appui(lv_obj_t* o, lv_style_prop_t prop, int32_t n);  // sous le doigt seulement
 void changer_police(lv_obj_t* o, const lv_font_t* f);
 const lv_font_t* police(esphome::font::Font* f);
 const lv_font_t* police(const lv_style_t* s);  // celle du thème, lue dans son style
