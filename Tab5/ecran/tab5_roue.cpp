@@ -738,3 +738,27 @@ bool roue_ouverte_par(void (*rejouer)()) { return ouverte() && s_roue.rappels.re
 void roue_rejouer_theme() {
     if (ouverte() && s_roue.rappels.rejouer != nullptr) s_roue.rappels.rejouer();
 }
+
+// Glissement ou toucher (tab5_roue.h). LVGL ne garde pas l'endroit où l'appui commence.
+static lv_point_t s_appui_debut = {0, 0};
+
+static void appui_debut_rappel(lv_event_t* ev) {
+    lv_indev_get_point(static_cast<lv_indev_t*>(lv_event_get_user_data(ev)), &s_appui_debut);
+}
+
+void appui_suivre() {
+    for (lv_indev_t* in = lv_indev_get_next(nullptr); in != nullptr; in = lv_indev_get_next(in)) {
+        lv_indev_remove_event_cb_with_user_data(in, appui_debut_rappel, in);  // une seule fois chacun
+        lv_indev_add_event_cb(in, appui_debut_rappel, LV_EVENT_PRESSED, in);
+    }
+}
+
+bool appui_parti() {
+    lv_indev_t* const indev = lv_indev_active();
+    if (indev == nullptr) return false;
+    const lv_dir_t geste = lv_indev_get_gesture_dir(indev);
+    if (geste == LV_DIR_LEFT || geste == LV_DIR_RIGHT) return true;
+    lv_point_t p;
+    lv_indev_get_point(indev, &p);
+    return appui_deplace(p.x - s_appui_debut.x, p.y - s_appui_debut.y);
+}

@@ -245,10 +245,11 @@ def test_tap_du_titre_de_la_piece_en_mode_ha():
     assert bouton.split("on_long_press:", 1)[1].strip().startswith("- lambda: 'roue_navigation_ouvrir();'")
     valide = _fonction(_maison(), "maison_titre_appui_valide")
     assert "if (!g_central_ctx.ha_mode && g_central_ctx.forecast_page < kPagesMeteo) return false;" in valide
-    # Garde commune « appui au bout d'un glissement » (lot L10) : tab5_internal.h.
-    assert "return !ui_appui_glisse();" in valide
-    garde = _lire("Tab5", "ecran", "tab5_internal.h").split("inline bool ui_appui_glisse()", 1)[1].split("\n}", 1)[0]
-    assert "lv_indev_get_press_moved" in garde and "lv_indev_get_gesture_dir" in garde
+    # Garde commune « appui au bout d'un glissement » : la distance depuis l'endroit touché, ou un
+    # geste gauche / droite (tab5_roue.h ; les 6 mm : static_assert de tab5_geometrie.h).
+    assert "return !appui_parti();" in valide
+    garde = _fonction(_lire("Tab5", "ecran", "tab5_roue.cpp"), "appui_parti")
+    assert "appui_deplace(" in garde and "lv_indev_get_gesture_dir" in garde and "press_moved" not in garde
 
 
 def test_glyphes_dans_les_polices():

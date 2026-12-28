@@ -214,7 +214,7 @@ void alertes_ouvrir() {
     AlertesUI& u = g_alertes_ui;
     if (u.popup == nullptr) return;
     // Appui long au bout d'un glissement (swipe des prévisions, doigt gardé 400 ms) : rien.
-    if (ui_appui_glisse()) return;
+    if (appui_parti()) return;
     construire();
     if (u.liste != nullptr) lv_obj_scroll_to_y(u.liste, 0, LV_ANIM_OFF);
     animate_popup_open(u.popup);

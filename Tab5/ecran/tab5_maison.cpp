@@ -358,11 +358,12 @@ bool maison_titre_appui_valide() {
     if (!g_central_ctx.ha_mode && g_central_ctx.forecast_page < kPagesMeteo) return false;
     // Un tap au bout d'un glissement (swipe des pièces) : rien, comme l'appui long qui
     // ouvre les alertes (alertes_ouvrir).
-    return !ui_appui_glisse();
+    return !appui_parti();
 }
 
 void maison_ligne_appui(int c, int k, bool long_appui) {
     if (c < 0 || c >= kMaisonColonnes || k < 0 || k >= kMaisonLignes) return;
+    if (appui_parti()) return;  // un glissement ne commande rien, un doigt qui roule si
     const Place pl = s_place[c][k];
     if (pl.r < 0) return;
     lv_obj_t* ligne = g_maison_ui.ligne[c][k];
@@ -374,6 +375,7 @@ void maison_page(int onglet) {
 }
 
 void maison_eteindre_lumieres() {
+    if (appui_parti()) return;
     for (int r = 0; r < tuiles_pieces_nombre(); r++)
         if (tuiles_piece_a_lumieres(r)) tuiles_piece_eteindre(r);
 }
