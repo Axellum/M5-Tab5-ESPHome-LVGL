@@ -1,0 +1,84 @@
+name: Mesure de l'accueil (essai, jamais mergé)
+# Même machine, mêmes options : le point de départ de la branche dans main, puis la branche.
+on:
+  push:
+    branches: [essai/mesure-rc2]
+permissions:
+  contents: read
+jobs:
+  mesure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Les machines de GitHub n'ont pas toutes le même processeur : trois, chacune avec les deux
+    # programmes, sinon un écart entre deux essais peut venir de la machine.
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+      - id: version
+        run: echo "esphome=$(sed -n 's/^[[:space:]]*min_version:[[:space:]]*\([0-9][0-9.]*\).*/\1/p' tab5-ha-hmi.yaml | head -n 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/pip
+          key: pip-esphome-${{ steps.version.outputs.esphome }}-py3.13
+      - env:
+          ESPHOME_VERSION: ${{ steps.version.outputs.esphome }}
+        run: |
+          bash tools/ci/pip_reessai.sh "esphome==$ESPHOME_VERSION" pillow
+          sudo apt-get install -y --no-install-recommends faketime
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.platformio
+          key: pio-host-${{ steps.version.outputs.esphome }}
+      - name: Compiler main puis la branche
+        env:
+          TZ: Europe/Paris
+        run: |
+          base=$(git rev-parse origin/essai/rc2-base)
+          echo "main = $base" | tee -a "$GITHUB_STEP_SUMMARY"
+          git worktree add ../copie-main "$base"
+          git worktree add ../copie-branche HEAD
+          mkdir -p programmes
+          for v in main branche; do
+            python tools/mesure/instrumenter.py "../copie-$v"
+            (cd "../copie-$v" && esphome compile tab5-rendu-host.yaml > "$GITHUB_WORKSPACE/build_$v.log" 2>&1) || { tail -n 60 "build_$v.log"; exit 1; }
+            cp "$(find "../copie-$v/.esphome/build/tab5-rendu" -name program -type f | head -n 1)" "programmes/$v"
+          done
+      - name: Mesurer, trois passes alternées
+        env:
+          TZ: Europe/Paris
+          DEPART: "2026-06-16 07:45:00"
+          FAKETIME_DONT_FAKE_MONOTONIC: "1"
+        run: |
+          mkdir -p journaux captures
+          lscpu | grep -E "Model name|MHz|L2|L3" | tee -a journaux/machine.txt "$GITHUB_STEP_SUMMARY"
+          for passe in 1 2 3; do
+            if [ "$passe" = 2 ]; then ordre="branche main"; else ordre="main branche"; fi
+            for v in $ordre; do
+              rm -rf "$RUNNER_TEMP/prefs"; mkdir -p "$RUNNER_TEMP/prefs"; rm -f "../copie-$v/tools/demo/cle_demo.txt"
+              j="journaux/$v-$passe.log"
+              ESPHOME_PREFDIR="$RUNNER_TEMP/prefs" ESPHOME_SNAPSHOT_DIR="$PWD/captures" \
+                faketime -f "$DEPART" "$PWD/programmes/$v" >> "$j" 2>&1 &
+              sleep 8
+              python tools/mesure/accueil.py --racine "../copie-$v" --variante "$v" --tours 6 >> "$j" 2>&1 || { tail -n 40 "$j"; echo "::error::pilote $v $passe"; exit 1; }
+              pkill -f "programmes/$v" || true
+              sleep 3
+            done
+          done
+          set -o pipefail
+          python tools/mesure/bilan.py journaux/*.log | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: mesure-accueil-${{ matrix.machine }}
+          path: |
+            journaux/
+            build_*.log
+          retention-days: 14
