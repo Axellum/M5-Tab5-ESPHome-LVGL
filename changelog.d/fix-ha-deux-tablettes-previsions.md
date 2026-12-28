@@ -1,0 +1,3 @@
+### Corrigé
+
+- **Deux tablettes, deux écrans différents** : avec une automatisation par tablette, toucher une tuile sur l'une commandait aussi l'appareil placé au même endroit sur l'autre. Une automatisation où le nom de sa tablette est écrit ne suit plus que cette tablette ; laissée au nom par défaut (`tab5_ha_hmi`), elle sert toujours toutes les tablettes : écrivez donc un nom dans chacune. Avec une seule tablette, rien ne change. À faire : copier `custom_templates/tab5_tablette.jinja`, recharger les modèles personnalisés (ou redémarrer Home Assistant), puis réimporter le blueprint ; aucun firmware à installer.
