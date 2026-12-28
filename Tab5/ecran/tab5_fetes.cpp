@@ -1566,8 +1566,16 @@ void construire_capsules(lv_obj_t* zone_vocal, bool actif) {
         lv_obj_set_style_border_color(c, lv_color_hex(UIColor.GLASS_RIM), LV_PART_MAIN);
         lv_obj_set_style_border_opa(c, LV_OPA_70, LV_PART_MAIN);
     };
+    const bool micro = zone_vocal == nullptr || !lv_obj_is_hidden(zone_vocal);
+    if (interface_grande()) {
+        // « Alertes » (ADR-0090) : le micro entre ses deux boutons, les températures sous la date.
+        if (micro) pill(130, 341, 100, 72, 16);
+        pill(20, 194, 405, 52, 16);
+        ui_hidden(s_capsules, false);
+        return;
+    }
     // 1. Micro central dans la colonne vocale (uniquement si zone_vocal visible)
-    if (zone_vocal == nullptr || !lv_obj_is_hidden(zone_vocal)) {
+    if (micro) {
         pill(156, 46, 134, 134, 67);
     }
     // 2. Températures Salon / Serre (carte alignée sur la colonne droite)
@@ -1814,7 +1822,7 @@ void construire_decors(DecorFete decor) {
 void fetes_appliquer(lv_obj_t* page_main, lv_obj_t* ancre_popups, lv_obj_t* zone_vocal, bool decors_actifs) {
     if (page_main == nullptr) return;
     s_page = page_main;
-    // Décors et capsules sont dessinés autour de l'accueil classique (ADR-0090).
+    // Les décors sont dessinés autour de l'accueil classique (ADR-0090) ; les capsules suivent l'interface.
     s_decors_actifs = decors_actifs && !interface_grande();
     const int32_t w = lv_obj_get_width(page_main);
     const int32_t h = lv_obj_get_height(page_main);
@@ -1839,7 +1847,7 @@ void fetes_appliquer(lv_obj_t* page_main, lv_obj_t* ancre_popups, lv_obj_t* zone
 
     const bool clair = theme_est_clair();
     s_vocal_visible = (zone_vocal == nullptr || !lv_obj_is_hidden(zone_vocal));
-    const bool besoin_capsules = !interface_grande() && clair && fetes_contraste_faible(UIColor.TEXT_SOFT, UIColor.BG);
+    const bool besoin_capsules = clair && fetes_contraste_faible(UIColor.TEXT_SOFT, UIColor.BG);
     construire_capsules(zone_vocal, besoin_capsules);
 
     s_decor_actif = fetes_decor_du_theme(theme_index_actif());

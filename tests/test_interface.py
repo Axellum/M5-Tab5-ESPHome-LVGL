@@ -210,7 +210,7 @@ def test_tout_ce_qui_change_est_rendu():
     reste = (2        # la rangée FLEX de nabu_a et nabu_b
              + 6      # « Journée » : les trois panneaux sous l'horloge et leur rangée FLEX
              + 1 + 1  # polices du micro et d'Ok Nabu
-             + 4      # bordure et ombre de l'horloge et de la courbe
+             + 6      # bordure, ombre et contour de l'horloge et de la courbe
              + 2)     # fond de la courbe, au repos et sous le doigt
     marge = int(re.search(r"kAutresEcritures = (\d+);", CPP).group(1))
     assert entrer.count("changer_") == 1 + 1 + 2 + 2 + 2, "une écriture de plus : la compter ici"
@@ -220,6 +220,19 @@ def test_tout_ce_qui_change_est_rendu():
     assert "lv_obj_get_index(u.widget[IW_VOCAL]) + 1" in quitter
     ids = re.findall(r"^            id: (\w+)$", LVGL, re.M)
     assert ids[ids.index("zone_vocal") + 1] == "zone_graphique"
+
+
+def test_les_temperatures_gardent_leur_capsule():
+    """Quatre thèmes de fête ont, en clair, une page saturée : températures et micro y sont posés
+    sur une capsule claire, à leur place dans chaque interface (28/12/2026)."""
+    fetes = lire("Tab5", "ecran", "tab5_fetes.cpp")
+    appliquer = _fonction(fetes, "void fetes_appliquer(")
+    assert "besoin_capsules = clair && fetes_contraste_faible(" in appliquer
+    assert "s_decors_actifs = decors_actifs && !interface_grande();" in appliquer
+    capsules = _fonction(fetes, "void construire_capsules(")
+    assert capsules.index("if (interface_grande()) {") < capsules.index("pill(855, 132, 405, 84, 16);")
+    decors = lire("Tab5", "paquets", "tab5-interface.yaml").split("- id: tab5_interface_decors", 1)[1]
+    assert "fetes_appliquer(" in decors.split("- id: tab5_interface_ui", 1)[0], "rejouée au changement d'interface"
 
 
 def test_l_interface_classique_ne_paie_rien():
