@@ -1567,6 +1567,14 @@ void construire_capsules(lv_obj_t* zone_vocal, bool actif) {
         lv_obj_set_style_border_opa(c, LV_OPA_70, LV_PART_MAIN);
     };
     const bool micro = zone_vocal == nullptr || !lv_obj_is_hidden(zone_vocal);
+    if (interface_journee()) {
+        // « Journée » : devant le fond de la barre de gauche, qui se met au premier rang de la page.
+        lv_obj_move_to_index(s_capsules, 1);
+        if (micro) pill(16, 484, 100, 100, 50);
+        pill(566, 18, 386, 66, 16);
+        ui_hidden(s_capsules, false);
+        return;
+    }
     if (interface_grande()) {
         // « Alertes » (ADR-0090) : le micro entre ses deux boutons, les températures sous la date.
         if (micro) pill(130, 341, 100, 72, 16);

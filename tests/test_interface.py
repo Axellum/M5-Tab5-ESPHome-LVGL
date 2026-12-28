@@ -230,6 +230,7 @@ def test_les_temperatures_gardent_leur_capsule():
     assert "besoin_capsules = clair && fetes_contraste_faible(" in appliquer
     assert "s_decors_actifs = decors_actifs && !interface_grande();" in appliquer
     capsules = _fonction(fetes, "void construire_capsules(")
+    assert capsules.index("if (interface_journee()) {") < capsules.index("if (interface_grande()) {")
     assert capsules.index("if (interface_grande()) {") < capsules.index("pill(855, 132, 405, 84, 16);")
     decors = lire("Tab5", "paquets", "tab5-interface.yaml").split("- id: tab5_interface_decors", 1)[1]
     assert "fetes_appliquer(" in decors.split("- id: tab5_interface_ui", 1)[0], "rejouée au changement d'interface"
