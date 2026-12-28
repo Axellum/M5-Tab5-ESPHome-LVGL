@@ -59,6 +59,7 @@ The window does not close by itself while a conversation goes on, even without a
 
 - **Domo** uses the assistant set as *preferred* in *Settings → Voice assistants*. **Discu** uses the one picked in the « Tab5 · chat pipeline » list: any assistant with a conversation agent, an online language model or a local one. Left on « Not set », the Domo and Discu buttons are hidden and the tablet stays in Domo ([the two voice modes](../installation/settings.md#voice-assistant-the-two-modes)).
 - **« Wake screen on Okay Nabu »**, on by default: « Okay Nabu » lights up a screen that is off. Off, the screen stays dark and the answer is only spoken ([tablet settings](../installation/settings.md)).
+- **« Wake word strictness »**, Normal by default: if the tablet starts listening when nobody called it, pick **Strict**. It then misses a few more calls said from far away or over a television: come closer, or go back to Normal.
 - **The language of the voice** that speaks is the one of the pipeline in Home Assistant: give it a voice of the screen's language ([screen languages](../translations.md)).
 
 ## Limits
@@ -133,6 +134,7 @@ La fenêtre ne se ferme pas seule tant qu'une conversation se poursuit, même sa
 
 - **Domo** utilise l'assistant défini comme *préféré* dans *Paramètres → Assistants vocaux*. **Discu** utilise celui choisi dans la liste « Tab5 · chat pipeline » : n'importe quel assistant avec un agent de conversation, un modèle de langage en ligne ou local. Laissée sur « Not set », les boutons Domo et Discu sont masqués et la tablette reste en Domo ([les deux modes vocaux](../installation/settings.md#assistant-vocal--les-deux-modes)).
 - **« Wake screen on Okay Nabu »**, activé d'origine : « Okay Nabu » rallume un écran éteint. Désactivé, l'écran reste noir et la réponse est seulement dite ([réglages de la tablette](../installation/settings.md#version-française)).
+- **« Wake word strictness »** (exigence du mot de réveil), Normal d'origine : si la tablette se met à écouter alors que personne ne l'a appelée, choisissez **Strict**. Elle rate alors un peu plus d'appels dits de loin ou par-dessus une télé : rapprochez-vous, ou revenez à Normal.
 - **La langue de la voix** qui parle est celle du pipeline dans Home Assistant : donnez-lui une voix de la langue de l'écran ([langues de l'écran](../translations.md#version-française)).
 
 ## Limites

@@ -167,7 +167,7 @@ Une voiture d'une autre marque marche de la même façon, du moment que Home Ass
 | Volvo | [Volvo](https://www.home-assistant.io/integrations/volvo/) | une application d'API sur le portail des développeurs de Volvo |
 | beaucoup de marques | [A Better Routeplanner](https://www.home-assistant.io/integrations/abrp/) (Home Assistant 2026.11) | un compte ABRP avec la voiture dans son garage ; les valeurs viennent d'ABRP, pas de la voiture |
 
-**Intégrations de la communauté**, quand la marque n'en a pas d'officielle : installées depuis le **Marketplace** (Home Assistant 2026.11 et plus récent : *Paramètres → Marketplace*, ou *Add from link* avec l'adresse du dépôt) ou avec [HACS](https://hacs.xyz/) avant la 2026.11. Home Assistant ne les vérifie pas : regarder si elles sont encore tenues à jour. Toutes celles-ci ont eu une nouvelle version entre le 25 novembre et le 2 décembre 2026 :
+**Intégrations de la communauté**, quand la marque n'en a pas d'officielle : installées depuis le **Marketplace** (Home Assistant 2026.11 et plus récent : *Paramètres → Marketplace*, ou *Ajouter grâce à un lien* avec l'adresse du dépôt) ou avec [HACS](https://hacs.xyz/) avant la 2026.11. Home Assistant ne les vérifie pas : regarder si elles sont encore tenues à jour. Toutes celles-ci ont eu une nouvelle version entre le 25 novembre et le 2 décembre 2026 :
 
 - Hyundai et Kia : [kia_uvo](https://github.com/Hyundai-Kia-Connect/kia_uvo) ;
 - Mercedes : [mbapi2020](https://github.com/ReneNulschDE/mbapi2020) ;
