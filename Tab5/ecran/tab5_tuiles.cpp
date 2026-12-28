@@ -648,7 +648,10 @@ void vue_def(const Def& d, const Etat& e, int r, int t, Vue& v) {
             break;
         case Type::VOL:
             actif = !est(s, "closed");
-            if (vol_mouvement(s)) {
+            if (modele_ha::volet_sans_etat(s)) {
+                actif = false;
+                snprintf(v.ligne, sizeof(v.ligne), "%s", tr("Prêt"));
+            } else if (vol_mouvement(s)) {
                 snprintf(v.ligne, sizeof(v.ligne), "%s", tr("Mouvement"));
                 c = UIColor.INFO;
             } else if (est(s, "open")) {
@@ -724,13 +727,14 @@ void vue_def(const Def& d, const Etat& e, int r, int t, Vue& v) {
     }
     uint32_t c_ligne = c;
     // Pas encore d'état depuis le démarrage (les états ne sont pas gardés) : « -- » grisé.
-    // unavailable / unknown : « Hors ligne », grisé (un script ou une scène n'en a pas).
+    // unavailable / unknown : « Hors ligne », grisé (un script ou une scène n'en a pas ; un
+    // volet « unknown » obéit sans rien dire : « Prêt », volet_sans_etat).
     if (!e.recu) {
         actif = false;
         c = c_ligne = UIColor.INACTIVE;
         v.droite = nullptr;
         snprintf(v.ligne, sizeof(v.ligne), "--");
-    } else if (est(s, "unavailable") || (est(s, "unknown") && type != Type::ACT)) {
+    } else if (est(s, "unavailable") || (est(s, "unknown") && type != Type::ACT && type != Type::VOL)) {
         actif = false;
         c = c_ligne = UIColor.INACTIVE;
         v.droite = nullptr;
@@ -930,6 +934,8 @@ void peindre_carte(int p, int r, int t) {
     Vue v;
     vue(r, t, v);
     peindre_vue_sur(v, {u.carte_pastille[p], u.carte_icone[p], u.carte_nom[p], u.carte_etat[p]}, kLargeurCarteTexte);
+    // Un capteur ne commande rien : sa pastille ne s'enfonce pas (switch_card.yaml).
+    if (u.carte_pastille[p] != nullptr) lv_obj_set_clickable(u.carte_pastille[p], v.agit);
 }
 
 // Cartes du mode HA : la pièce affichée, places vides masquées et les autres centrées
@@ -1101,6 +1107,16 @@ void envoyer(const char* emplacement, const char* action) {
 
 void envoyer_tuile(int r, int t, const char* action) {
     envoyer(tuile_cle(r, t).s, action);
+    // Volet sans retour d'état : aucun état ne viendra retourner son sens (vol_sens_suivre),
+    // l'appui suivant part donc dans l'autre sens que la commande envoyée. Sans cela, un
+    // appui envoyait toujours « ouvrir ».
+    Etat& e = s_etats[r][t];
+    if (s_m.tuiles[r][t].type != static_cast<uint8_t>(Type::VOL) || !modele_ha::volet_sans_etat(e.brut)) return;
+    if (est(action, "ouvrir")) e.sens = SENS_FERMER;
+    else if (est(action, "fermer")) e.sens = SENS_OUVRIR;
+    else return;
+    if (minuterie_sur(s_sens, r, t)) minuterie_arreter(s_sens);  // « Ouvrir » 2 s : c'est parti
+    else peindre_tuile(r, t);
 }
 
 void ouvrir_popup(lv_obj_t* popup) {
@@ -1265,8 +1281,13 @@ bool tuiles_etat_recu(const char* cle, size_t n_cle, const char* reste, size_t n
     if (cle[0] != 't' || !piece_index(cle[1], r) || !tuile_index(cle[2], t) || t >= kTuilesMax) return false;
     charger();
     Etat& e = s_etats[r][t];
+    const bool ouvrait = est(e.brut, "opening"), fermait = est(e.brut, "closing");
     etat_lire(e, reste, n_reste);
-    if (s_m.tuiles[r][t].type == static_cast<uint8_t>(Type::VOL)) vol_sens_suivre(e);
+    if (s_m.tuiles[r][t].type == static_cast<uint8_t>(Type::VOL)) {
+        vol_sens_suivre(e);
+        // Course vue, puis plus d'état : l'appui suivant part dans l'autre sens que la course.
+        if (modele_ha::volet_sans_etat(e.brut) && (ouvrait || fermait)) e.sens = ouvrait ? SENS_FERMER : SENS_OUVRIR;
+    }
     // Popup du volet : un état poussé remplace la position envoyée au relâcher.
     popup_volet_etat_pousse(r, t);
     if (!heritage()) peindre_tuile(r, t);
@@ -1566,6 +1587,7 @@ bool tuiles_titre_piece(std::string& titre) {
 // l'onglet du nom) : bascule le sens du volet de cette place entière, comme le bouton de
 // titre de la 3.1. Une place coupée (ADR-0066) n'a pas de titre de tuile.
 void tuile_titre_appui(int place) {
+    if (appui_parti()) return;  // un glissement change de pièce, il ne touche pas un volet
     charger();
     // Mode météo sans appareils : un titre de prévision ne fait rien.
     if (!g_central_ctx.ha_mode && !s_appareils_meteo) return;
@@ -1703,6 +1725,9 @@ bool tuile_ouvrir_popup(int r, int t) {
 }
 
 void tuile_appui(int place, bool long_appui) {
+    // Au bout d'un glissement : rien, même trop lent pour changer de pièce (27/12/2026). Un doigt
+    // qui roule ou tremble sur le bouton reste un toucher.
+    if (appui_parti()) return;
     charger();
     // Mode météo sans appareils : boutons masqués ; pas d'appui non plus par une autre voie.
     if (!g_central_ctx.ha_mode && !s_appareils_meteo) return;
