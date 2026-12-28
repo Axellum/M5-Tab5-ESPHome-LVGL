@@ -217,6 +217,7 @@ script:
           duree_muet: 30    # minutes sans mesure avant « capteur muet »
           duree_calme: 720  # minutes sans niveau 2 avant un nouveau message au téléphone
           duree_rappel: 120 # minutes de niveau 2 sans interruption avant le rappel
+          duree_normale: 60 # minutes revenu à la normale (niveau 0) : le rappel est de nouveau permis
           # Les appareils, dans l'ordre : réfrigérateurs puis congélateurs, quatre au plus.
           appareils: >-
             {%- set f = states('input_text.tab5_choix_frigos').split(',') | map('trim')
@@ -379,13 +380,20 @@ script:
                              | replace('\n', ' ') | trim)[:40] -%}
               {%- set ns.niveau = [ns.niveau, q.n] | max -%}
               {#- Téléphone : premier niveau 2 depuis duree_calme, puis un rappel. -#}
-              {%- set k = namespace(h=0, r=p.get('r'), w=p.get('w') or 0) -%}
+              {%- set k = namespace(h=0, r=p.get('r'), w=p.get('w') or 0, z=p.get('z') or 0) -%}
+              {#- Une heure à la normale (niveau 0) : ce qui suit est une autre panne, le rappel
+                  déjà parti ne la retient plus. L'orange, lui, n'est qu'une oscillation. -#}
+              {%- if k.z and maintenant - k.z >= duree_normale * 60 -%}{%- set k.w = 0 -%}{%- endif -%}
+              {%- set k.z = (k.z or maintenant) if q.n == 0 else 0 -%}
+              {#- Sans mesure (capteur pas encore revenu après un arrêt de HA) : pas de rappel
+                  avant duree_muet, le niveau grave est peut-être fini. -#}
+              {%- set su = v is not none or (q.u and maintenant - q.u >= duree_muet * 60) -%}
               {%- if q.n >= 2 -%}
                 {%- set k.h = p.get('h') or maintenant -%}
                 {%- if abonne -%}
                   {%- set debut_k = k.r is none or (k.r and maintenant - k.r >= duree_calme * 60) -%}
                   {%- set long = maintenant - k.h >= duree_rappel * 60 -%}
-                  {%- set rappel = not debut_k and long and k.w < k.h and maintenant - k.w >= duree_calme * 60 -%}
+                  {%- set rappel = not debut_k and long and su and k.w < k.h and maintenant - k.w >= duree_calme * 60 -%}
                   {%- if debut_k or rappel -%}
                     {%- set ns.prevenir = ns.prevenir + [{'e': e, 'nom': nom, 't': t, 'v': v, 'c': q.c,
                           'd': k.h if rappel else depuis, 'l': 1 if rappel else 0}] -%}
@@ -397,7 +405,7 @@ script:
                 {%- set k.r = maintenant -%}
               {%- endif -%}
               {%- set ns.l = ns.l + [{'e': e, 'nom': nom, 't': t, 'v': v, 'n': q.n, 'c': q.c, 'd': depuis,
-                    'g': q.g, 'p': q.p, 'pm': q.pm, 'u': q.u, 'h': k.h, 'r': k.r, 'w': k.w, 'i': ic, 'x': x,
+                    'g': q.g, 'p': q.p, 'pm': q.pm, 'u': q.u, 'h': k.h, 'r': k.r, 'w': k.w, 'z': k.z, 'i': ic, 'x': x,
                     'mn': bas24 | min if bas24 else none, 'mx': haut24 | max if haut24 else none,
                     'pts': pts.l, 'bas': s.bas, 'haut': s.haut}] -%}
             {%- endfor -%}

@@ -58,7 +58,8 @@ DEMANDE = {
     "f": {"bas": 0, "haut": 5, "attention": 5, "gel": 0, "grave": 8, "critique": 10, "porte": 2},
     "c": {"bas": None, "haut": -18, "attention": -15, "gel": None, "grave": -12, "critique": -10, "porte": 4},
 }
-DUREES = {"duree_grave": 30, "duree_porte": 20, "duree_muet": 30, "duree_calme": 720, "duree_rappel": 120}
+DUREES = {"duree_grave": 30, "duree_porte": 20, "duree_muet": 30, "duree_calme": 720, "duree_rappel": 120,
+          "duree_normale": 60}
 
 
 def _constante(nom, fichier=PARSE_H):
@@ -467,6 +468,32 @@ def test_telephone_un_rappel_au_plus_par_douze_heures():
     assert envois[:2] == [(0, 0), (120, 1)]
     rappels = [m for m, rappel in envois if rappel]
     assert len(rappels) == 3 and all(b - a >= 720 for a, b in zip(rappels, rappels[1:]))
+
+
+def test_telephone_nouvelle_panne_apres_un_vrai_retour_a_la_normale():
+    """Relecture du 28/12/2026 : rappel envoyé, une heure à la normale, puis une vraie panne ;
+    elle restait muette près de 10 h. Moins d'une heure : c'est encore le même épisode."""
+    for normale, attendu in ((70, [380]), (50, [])):
+        maison = Maison(frigos=(), congelateurs=(CONGEL,))
+        assert _mesurer(maison, 10, -9.0) and _mesurer(maison, 130, -9.0)
+        reprise = 190 + normale
+        for minute in range(190, reprise, 5):
+            assert _mesurer(maison, minute, -19.0) == []
+        envois = [m for m in range(reprise, reprise + 480, 5) if _mesurer(maison, m, 5.0)]
+        assert envois == attendu, normale
+
+
+def test_telephone_pas_de_rappel_sans_mesure_apres_un_arret_de_ha():
+    """HA arrêté 3 h pendant un niveau grave, capteur pas encore revenu : pas de « toujours trop
+    chaud » sans température, et le vrai rappel n'est pas consommé."""
+    maison = Maison(frigos=(), congelateurs=(CONGEL,))
+    assert len(_mesurer(maison, 0, -9.0)) == 1
+    assert _mesurer(maison, 180, None) == []
+    assert _mesurer(maison, 182, -19.0) == []
+    assert maison.appareil(CONGEL)["w"] == 0
+    maison = Maison(frigos=(), congelateurs=(CONGEL,))
+    assert len(_mesurer(maison, 0, -9.0)) == 1 and _mesurer(maison, 180, None) == []
+    assert _mesurer(maison, 185, -9.0) == [(CONGEL, "chaud", -9.0)], "toujours grave : le rappel part"
 
 
 def test_telephone_reabonne_apres_deux_heures_sans_rappel_aussitot():
