@@ -27,7 +27,6 @@
  */
 #include "tab5_interface_priv.h"
 #include "tab5_internal.h"
-#include "tab5_fetes_logique.h"
 #include "tab5_geometrie.h"
 #include "tab5_registry.h"
 #include "tab5_roue.h"
@@ -508,15 +507,14 @@ uint32_t couleur_niveau(int32_t niveau) {
 }
 
 // Sur une bande : du fond de page ou du texte du thème, celui qui s'y lit le mieux.
-// Hors ligne : la luminance (trois puissances) n'est écrite qu'une fois en flash.
-__attribute__((noinline)) float luminance(uint32_t couleur) { return fetes_luminance_srgb(couleur) + 0.05f; }
+// Si aucun des deux ne s'y lit (l'alerte rouge de quatre thèmes de fête, en clair, dont la page
+// est aussi foncée que le texte), celui de la grande carte, que ces thèmes gardent sombre.
 uint32_t encre_sur(uint32_t fond) {
-    const float f = luminance(fond);
-    auto contraste = [f](uint32_t c) {
-        const float l = luminance(c);
-        return l > f ? l / f : f / l;
-    };
-    return contraste(UIColor.BG) >= contraste(UIColor.TEXT_PRIMARY) ? UIColor.BG : UIColor.TEXT_PRIMARY;
+    const uint32_t c = couleur_contraste(UIColor.BG, fond) >= couleur_contraste(UIColor.TEXT_PRIMARY, fond)
+                           ? UIColor.BG
+                           : UIColor.TEXT_PRIMARY;
+    const float lu = couleur_contraste(c, fond);
+    return lu < kContrasteGros && couleur_contraste(UIBandeau.TEXT_PRIMARY, fond) > lu ? UIBandeau.TEXT_PRIMARY : c;
 }
 
 void cacher(const BandeUI& b) {
