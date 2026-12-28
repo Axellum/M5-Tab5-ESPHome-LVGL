@@ -208,6 +208,9 @@ async def glissements(t: Tablette) -> None:
     await t.toucher(ecrans.TUILE_VOLET, 1200)
     roue = ecrans.roue_centres(*ecrans.TUILE_VOLET, ecrans.ROUE_BOUTONS["volet"])
     await commande("« Fermer » de la roue", roue[3], ("t01", "fermer", ""))  # Maison, Ouvrir, Stop, Fermer…
+    await t.toucher(ecrans.TUILE_VOLET, 1200)
+    await t.toucher(roue[ecrans.ROUE_POSITION])  # le second anneau se déplie
+    await commande("« 75 % » de la roue", (await t.trouver("75 %")).centre, ("t01", "position", "75"))
 
 
 async def inactivite(t: Tablette) -> None:

@@ -417,7 +417,7 @@ def test_toucher_deplie_replie_ferme():
     moyeu = actions.split("id: roue_moyeu\n", 1)[1].split("widgets:", 1)[0]
     assert "- lambda: 'roue_replier_ou_fermer();'" in moyeu, "le moyeu"
     assert "lambda: 'if (!appui_parti()) roue_actions_choisir(${n});'" in _yaml("roue_bouton.yaml")
-    assert "lambda: 'roue_choix_toucher(${n});'" in _yaml("roue_choix.yaml")
+    assert "lambda: 'if (!appui_parti()) roue_choix_toucher(${n});'" in _yaml("roue_choix.yaml")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

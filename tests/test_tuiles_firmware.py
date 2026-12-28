@@ -646,7 +646,7 @@ def test_un_glissement_ne_commande_rien():
     # la fenêtre d'un appareil, qui n'ont pas de page à tourner (28/12/2026) : garde du gabarit.
     for gabarit, appel in (("piece_ligne", "${choisir}(${idx})"), ("piece_ligne", "${appui}(${idx}, false)"),
                            ("piece_ligne", "${appui}(${idx}, true)"), ("volet_btn", '${appel}("${commande}")'),
-                           ("roue_bouton", "roue_actions_choisir(${n})"),
+                           ("roue_bouton", "roue_actions_choisir(${n})"), ("roue_choix", "roue_choix_toucher(${n})"),
                            ("appareil_popup", "popup_appareil_appui()")):
         appels = re.findall(r"lambda: '(.*?)" + re.escape(appel) + ";'", _lire("Tab5", "ui_components", f"{gabarit}.yaml"))
         assert appels and set(appels) == {"if (!appui_parti()) "}, (gabarit, appel, appels)
