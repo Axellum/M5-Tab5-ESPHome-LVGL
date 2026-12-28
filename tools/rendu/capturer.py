@@ -331,16 +331,32 @@ class Rendu:
         await asyncio.sleep(ATTENTE_RETOUR)
 
     async def galerie(self, prefixe: str) -> None:
-        """L'accueil et le popup de la climatisation, dans le thème affiché."""
-        await self.capturer(f"{prefixe}-accueil")
-        clim = next(e for e in ECRANS if e.nom == "climatisation")
-        for etape in clim.etapes:
-            await self.jouer(etape)
-        await asyncio.sleep(clim.attente)
-        await self.capturer(f"{prefixe}-clim")
-        for etape in clim.fermer:
-            await self.jouer(etape)
-        await self.accueil()
+        """Essai, jamais fusionné : l'heure dans les trois accueils, avec et sans fond, et la
+        date dans ses quatre couleurs de vigilance."""
+        fond, interface = "Tab5 Fond de l'horloge", "Tab5 Interface"
+        assert fond in self.switches and interface in self.selects
+        await self.capturer(f"{prefixe}-classique")
+        for option, nom in (("Alerts", "alertes"), ("Today", "journee")):
+            self.choisir(interface, option)
+            await asyncio.sleep(0.8)
+            await self.capturer(f"{prefixe}-{nom}")
+        # L'interface choisie, le fond s'allume : rien ne doit changer ici.
+        self.basculer(fond, True)
+        await asyncio.sleep(0.8)
+        await self.capturer(f"{prefixe}-journee-fond")
+        self.choisir(interface, "Classic")
+        await asyncio.sleep(0.8)
+        await self.capturer(f"{prefixe}-classique-fond")
+        self.basculer(fond, False)
+        await asyncio.sleep(0.8)
+        await self.capturer(f"{prefixe}-classique-retour")
+        if prefixe.endswith("-clair"):
+            from scenarios import build_alerte_payload
+            for globale in ("Jaune", "Orange", "Rouge", "unknown", "Vert"):
+                await self.appeler("tab5_maj_alerte_meteo_france", payload=build_alerte_payload(globale=globale))
+                await asyncio.sleep(0.5)
+                if globale != "Vert":
+                    await self.capturer(f"{prefixe}-date-{globale.lower()}")
 
 
 def ecrans_a_capturer(carte: str = "tab5", seulement: set[str] | None = None, sans_jeux: bool = False) -> list:
