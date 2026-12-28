@@ -6,6 +6,8 @@
   « Arrêter » agit aussi après un appui long.
 - **Réveil éteint puis rallumé pendant que l'horloge retarde** : une fois l'heure corrigée, il
   n'est plus sauté sans avoir sonné.
+- **Réveil réglé peu avant minuit** : si l'horloge retardait et se corrige après minuit, ou si la
+  tablette redémarre à ce moment-là, il sonne quand même, comme les autres réveils.
 - **Longue réponse vocale ou musique lancée à la voix** : au bout de trois minutes, le micro ne
   prend plus la place du haut-parleur, même si le son se coupe un moment (changement de titre,
   réseau) ; « Okay Nabu » revient quand le son s'arrête, 35 s après si le lecteur reste bloqué.

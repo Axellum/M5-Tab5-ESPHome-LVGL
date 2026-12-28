@@ -39,13 +39,31 @@ static int parse_shift_end(const std::string& h) {
   return hhmm_minutes(h, 6);
 }
 
+// Hier compris (offset -1), que local_day_from_offset() refuse : passé minuit, le réveil à
+// rattraper est celui de la veille. `t` est à midi : un jour de moins ne change pas de date
+// à une bascule d'heure.
+static bool jour_du_reveil(int offset, struct tm& t) {
+    if (offset >= 0) return local_day_from_offset(offset, t);
+    if (!local_day_from_offset(0, t)) return false;
+    t.tm_mday += offset;
+    t.tm_isdst = -1;
+    return mktime(&t) != static_cast<time_t>(-1);
+}
+
+// Case du calendrier de ce jour, -1 si elle n'est pas reçue : celle d'hier précède aujourd'hui.
+static int case_du_reveil(int offset) {
+    if (offset >= 0) return cal_index_for_offset(offset);
+    const int aujourd_hui = cal_index_for_offset(0);
+    return aujourd_hui > 0 ? aujourd_hui - 1 : -1;
+}
+
 // Epoch local d'une heure murale précise à J+offset. On construit le tm complet
 // puis mktime() : surtout PAS « minuit + n×60 », qui décale d'une heure les deux
 // nuits de bascule heure d'été/hiver. Un réveil se règle sur l'heure de
 // l'horloge murale, pas sur une durée depuis minuit.
 static time_t epoch_at(int day_offset, int minute_of_day) {
   struct tm t;
-  if (!local_day_from_offset(day_offset, t)) return 0;
+  if (!jour_du_reveil(day_offset, t)) return 0;
   t.tm_hour = minute_of_day / 60;
   t.tm_min = minute_of_day % 60;
   t.tm_sec = 0;
@@ -126,7 +144,7 @@ static int ring_minute_for_day(int offset, const struct tm& day) {
   const AlarmCfg& c = g_alarm_cfg;
   // idx = la case de cal_jours_data[] qui correspond à ce jour-là (cf.
   // cal_index_for_offset) : jamais `offset` directement.
-  const int idx = cal_index_for_offset(offset);
+  const int idx = case_du_reveil(offset);
   const bool cal_ok = alarm_calendar_ready() && idx >= 0;
   // Sans données calendrier (boot, HA jamais connecté, ou données trop vieilles
   // pour couvrir ce jour), les deux modes calendrier retombent sur l'heure fixe :
@@ -219,18 +237,20 @@ time_t alarm_next_ring(time_t now) {
   const time_t floor_ts = (not_before > plancher) ? not_before : plancher;
 
   // 8 jours : couvre toutes les combinaisons jour-de-semaine + une semaine de
-  // congés complète en mode calendrier avec repos silencieux.
-  for (int offset = 0; offset <= 8; offset++) {
-    struct tm day;
-    if (!local_day_from_offset(offset, day)) return 0;  // SNTP pas encore prêt
-    const int m = ring_minute_for_day(offset, day);
-    if (m < 0) continue;
-    const time_t ts = epoch_at(offset, m);
-    if (ts == 0 || ts <= floor_ts) continue;
-    s_next_ts = ts;
-    s_next_offset = offset;
-    s_next_min = m;
-    return ts;
+  // congés complète en mode calendrier avec repos silencieux. Dès hier : minuit passé, le
+  // réveil de 23:50 se rattrape comme un autre (28/12/2026). Le plancher, jamais plus vieux
+  // qu'ALARM_REPRISE_S, écarte celui d'hier en temps normal.
+  for (int offset = -1; offset <= 8; offset++) {
+      struct tm day;
+      if (!jour_du_reveil(offset, day)) return 0;  // SNTP pas encore prêt
+      const int m = ring_minute_for_day(offset, day);
+      if (m < 0) continue;
+      const time_t ts = epoch_at(offset, m);
+      if (ts == 0 || ts <= floor_ts) continue;
+      s_next_ts = ts;
+      s_next_offset = offset;
+      s_next_min = m;
+      return ts;
   }
   return 0;
 }
