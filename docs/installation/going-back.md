@@ -39,7 +39,7 @@ You need the `config` folder open on your computer. With Home Assistant OS, that
 1. Copy the `packages`, `custom_templates` and `blueprints` folders of `config` into a new folder of your computer, just in case. Unzip `tab5_home_assistant.zip` into **another, empty folder**.
 2. Copy the **files**, folder by folder, and accept to replace those already there: the archive's `packages` files into `config/packages`, those of `custom_templates` into `config/custom_templates`, and `tab5_emplacements.yaml` into `config/blueprints/automation/tab5`. On a Mac, never drag a whole folder: « Replace » would delete your own files in it.
 3. In `config/packages` and `config/custom_templates`, look for files starting with `tab5_` that are not in the unzipped archive: the newer version added them. Move them out of `config`, unless you created them yourself. From 3.13.0-rc.1 to 3.12.1 there are none.
-4. *Developer tools → YAML → Check configuration*, then *Settings → ⋮ → Restart Home Assistant*.
+4. *Settings → Tools → YAML → Check configuration*, then *Settings → ⋮ → Restart Home Assistant*.
 
 **It worked if** the entity « Tab5 · HA files version » shows the version you wanted. Until the tablet follows, a notification may ask you to update these files: do not follow it, it goes away once the tablet is back on the older version.
 
@@ -76,7 +76,7 @@ You compile your own firmware? Compile the older version again from its tag and 
 - The home screen comes back and fills up. In Home Assistant, the « Firmware » entity shows the older version as installed.
 - **Set the alarm clock again before the night**, then the settings you wrote down.
 - If the faulty version is a stable one, the « Firmware » entity offers it again: **do not press *Install***. With the « Tab5 » integration, do not tick « Install the files of this version again now » either: it would put the newer files back.
-- You left a beta? Also switch beta versions off for Tab5 in HACS, or it will offer you the files of the next one.
+- You left a beta? Also switch beta versions off for Tab5 in HACS (Marketplace: Tab5's menu → *Exclude pre-releases*), or it will offer you the files of the next one.
 - When a newer version comes out, update as usual ([updates](updates.md)), then **check the alarm clock and the settings again**: those you had in the faulty version may come back.
 
 Tell what went wrong in an [issue](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/issues), with both version numbers: that is how it gets fixed.
@@ -124,7 +124,7 @@ Il faut le dossier `config` ouvert sur votre ordinateur. Avec Home Assistant OS,
 1. Copiez les dossiers `packages`, `custom_templates` et `blueprints` de `config` dans un nouveau dossier de votre ordinateur, par précaution. Décompressez `tab5_home_assistant.zip` dans **un autre dossier, vide**.
 2. Copiez les **fichiers**, dossier par dossier, en acceptant de remplacer ceux qui y sont : ceux de `packages` dans `config/packages`, ceux de `custom_templates` dans `config/custom_templates`, et `tab5_emplacements.yaml` dans `config/blueprints/automation/tab5`. Sur un Mac, ne glissez jamais un dossier entier : « Remplacer » effacerait vos propres fichiers.
 3. Dans `config/packages` et `config/custom_templates`, cherchez les fichiers commençant par `tab5_` qui ne sont pas dans l'archive décompressée : la version plus récente les avait ajoutés. Sortez-les de `config`, sauf si vous les avez créés vous-même. De la 3.13.0-rc.1 à la 3.12.1, il n'y en a aucun.
-4. *Outils de développement → YAML → Vérifier la configuration*, puis *Paramètres → ⋮ → Redémarrer Home Assistant*.
+4. *Paramètres → Outils → YAML → Vérifier la configuration*, puis *Paramètres → ⋮ → Redémarrer Home Assistant*.
 
 **C'est bon si** l'entité « Tab5 · HA files version » affiche la version voulue. Tant que la tablette n'a pas suivi, une notification peut demander de mettre ces fichiers à jour : ne la suivez pas, elle disparaît une fois la tablette revenue à l'ancienne version.
 
@@ -161,7 +161,7 @@ Vous compilez votre firmware ? Recompilez l'ancienne version depuis son tag et e
 - L'accueil revient et se remplit. Dans Home Assistant, l'entité « Firmware » donne l'ancienne version comme installée.
 - **Réglez de nouveau le réveil avant la nuit**, puis les réglages notés.
 - Si la version fautive est une stable, l'entité « Firmware » la propose de nouveau : **n'appuyez pas sur *Installer***. Avec l'intégration « Tab5 », ne cochez pas non plus « Réinstaller maintenant les fichiers de cette version » : cela remettrait les fichiers plus récents.
-- Vous quittez une bêta ? Désactivez aussi les versions bêta de Tab5 dans HACS, sinon il vous proposera les fichiers de la suivante.
+- Vous quittez une bêta ? Désactivez aussi les versions bêta de Tab5 dans HACS (Marketplace : menu de Tab5 → *Exclure les versions préliminaires*), sinon il vous proposera les fichiers de la suivante.
 - Quand une version plus récente sort, mettez à jour comme d'habitude ([mises à jour](updates.md#version-française)), puis **vérifiez encore le réveil et les réglages** : ceux que vous aviez dans la version fautive peuvent revenir.
 
 Dites ce qui n'allait pas dans un [ticket](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/issues), avec les deux numéros de version : c'est ainsi que ça se corrige.
