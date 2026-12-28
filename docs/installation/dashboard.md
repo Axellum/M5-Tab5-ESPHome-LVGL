@@ -14,7 +14,7 @@ Every setting of the tablet in one Home Assistant dashboard, written for your ho
 
 1. **Add an empty dashboard.** *Settings → Dashboards → Add dashboard → New dashboard from scratch*, title **Tab5** (its address becomes `/dashboard-tab5`).
 
-2. **Let the macro write it.** *Developer tools → Template*: replace the editor content with this line, then copy the whole *Result*.
+2. **Let the macro write it.** *Settings → Tools → Template*: replace the editor content with this line, then copy the whole *Result*.
 
     ```jinja
     {% from 'tab5_dashboard.jinja' import tab5_dashboard %}{{ tab5_dashboard() }}
@@ -26,7 +26,7 @@ Every setting of the tablet in one Home Assistant dashboard, written for your ho
 
 <div class="animation" markdown>
 
-![The line typed in Developer tools → Template, and its Result: the YAML of the dashboard, starting with views:](../images/installation/ha_modele_en.png)
+![The line typed in Settings → Tools → Template, and its Result: the YAML of the dashboard, starting with views:](../images/installation/ha_modele_en.png)
 
 Step 2: the line, and its Result to copy.
 
@@ -84,9 +84,9 @@ Tous les réglages de la tablette dans un tableau de bord Home Assistant, écrit
 
 <div class="etapes" markdown>
 
-1. **Ajoutez un tableau de bord vide.** *Paramètres → Tableaux de bord → Ajouter un tableau de bord → Nouveau tableau de bord à partir de zéro*, titre **Tab5** (son adresse devient `/dashboard-tab5`).
+1. **Ajoutez un tableau de bord vide.** *Paramètres → Tableaux de bord → Ajouter un tableau de bord → Nouveau tableau de bord vide*, titre **Tab5** (son adresse devient `/dashboard-tab5`).
 
-2. **Laissez la macro l'écrire.** *Outils de développement → Modèle* : remplacez le contenu de l'éditeur par cette ligne, puis copiez tout le *Résultat*.
+2. **Laissez la macro l'écrire.** *Paramètres → Outils → Modèle* : remplacez le contenu de l'éditeur par cette ligne, puis copiez tout le *Résultat*.
 
     ```jinja
     {% from 'tab5_dashboard.jinja' import tab5_dashboard %}{{ tab5_dashboard() }}
@@ -98,7 +98,7 @@ Tous les réglages de la tablette dans un tableau de bord Home Assistant, écrit
 
 <div class="animation" markdown>
 
-![La ligne tapée dans Outils de développement → Modèle, et son Résultat : le YAML du tableau de bord, qui commence par views:](../images/installation/ha_modele_fr.png)
+![La ligne tapée dans Paramètres → Outils → Modèle, et son Résultat : le YAML du tableau de bord, qui commence par views:](../images/installation/ha_modele_fr.png)
 
 Étape 2 : la ligne, et son Résultat à copier.
 
