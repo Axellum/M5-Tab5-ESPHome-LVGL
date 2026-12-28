@@ -352,7 +352,7 @@ def test_tout_eteindre_de_la_piece():
     modele = _lire("Tab5", "socle", "tab5_modele_ha.h")
     assert "c.s[0] = 'p';" in _fonction(modele, "piece_cle") and "c.s[1] = static_cast<char>('0' + r);" in _fonction(
         modele, "piece_cle")
-    assert "void popup_lumiere_tout_eteindre() { tuiles_piece_eteindre(s_pl.piece); }" in cpp
+    assert "tuiles_piece_eteindre(s_pl.piece);" in _fonction(cpp, "popup_lumiere_tout_eteindre")
     assert "popup_lumiere_tout_eteindre();" in _lire("Tab5", "ui_components", "light_popup.yaml")
 
 
@@ -639,6 +639,9 @@ def test_un_glissement_ne_commande_rien():
     assert ligne.index(garde) < ligne.index("tuile_appui_maison(")
     eteindre = _fonction(_lire("Tab5", "ecran", "tab5_maison.cpp"), "maison_eteindre_lumieres")
     assert eteindre.index(garde) < eteindre.index("tuiles_piece_eteindre(")
+    # Une seule pièce : aucune page à tourner, le geste ne rend pas le lever du doigt muet.
+    tout = _fonction(_cpp(), "popup_lumiere_tout_eteindre")
+    assert garde in tout and tout.index(garde) < tout.index("tuiles_piece_eteindre(")
     # Le point de départ est retenu sur l'écran tactile ; la distance se vérifie sur PC
     # (appui_deplace, static_assert de tab5_geometrie.h).
     assert "appui_suivre();" in _lire("Tab5", "paquets", "tab5-roue.yaml")
