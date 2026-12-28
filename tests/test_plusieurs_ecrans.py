@@ -483,6 +483,58 @@ def test_le_blueprint_recalcule_ses_destinataires_apres_l_attente_de_la_connexio
         tablettes=["tab5"], tablette_choisie="tab5_ha_hmi").strip() == "tab5"
 
 
+def _suit(maison, choisie, appareil, env=None, **trigger):
+    """La condition « une automatisation par tablette » du blueprint, rendue pour un appui
+    venu de `appareil` (ou pour `trigger`)."""
+    bp = yaml.load((HA / "blueprints" / "automation" / "tab5" / "tab5_emplacements.yaml").read_text(encoding="utf-8"),
+                   Loader=ChargeurSansBalises)
+    (garde,) = [c["value_template"] for c in bp["conditions"] if "tab5_ecoute" in c["value_template"]]
+    trigger = trigger or {"platform": "event", "event": {
+        "event_type": "esphome.tab5_action", "data": {"device_id": appareil}}}
+    return {"True": True, "False": False}[
+        (env or _env(maison)).from_string(garde).render(trigger=trigger, tablette_choisie=choisie).strip()]
+
+
+@pytest.mark.parametrize("choisie, appareil, prefixe, suit", [
+    ("tab5", "d_tab5", "tab5", True),
+    ("salon_7b", "d_tab5", "tab5", False),          # l'appui d'une autre tablette (la 7B n'a rien publié)
+    ("tab5", "d_7b", "tab5_ha_hmi", False),         # l'autre porte le nom par défaut
+    ("salon_7b", "d_7b", "unavailable", True),      # à la connexion : pas encore publié
+    ("salon", "d_ancien", None, True),              # firmware d'avant la 3.9, sans ce capteur
+    ("Salon-7B", "d_7b", "salon_7b", True),         # tapé comme dans ESPHome
+    ("tab5_ha_hmi", "d_tab5", "tab5", True),        # une automatisation pour toutes
+    ("", "d_tab5", "tab5", True),
+])
+def test_une_automatisation_par_tablette_n_ecoute_que_la_sienne(choisie, appareil, prefixe, suit):
+    """27/12/2026 : chaque automatisation exécutait les appuis de toutes les tablettes."""
+    maison = MAISON if prefixe is None else _avec_prefixe(appareil, prefixe)
+    assert _suit(maison, choisie, appareil) is suit
+    # Une lampe qui change, un rechargement : pour toutes les automatisations.
+    assert _suit(maison, choisie, appareil, platform="state")
+    assert _suit(maison, choisie, appareil, platform="event", event={"event_type": "automation_reloaded", "data": {}})
+    # Blueprint réimporté sans le nouveau tab5_tablette.jinja : tout passe, au lieu de tout arrêter.
+    ancien = _env(maison)
+    ancien.loader = jinja2.DictLoader({"tab5_tablette.jinja": (HA / "custom_templates" / "tab5_tablette.jinja")
+                                       .read_text(encoding="utf-8").replace("macro tab5_ecoute", "macro autre")})
+    assert _suit(maison, choisie, appareil, env=ancien)
+
+
+def test_un_seul_appui_une_seule_automatisation():
+    """Les deux tablettes connectées, une automatisation chacune : chaque appui n'en lance qu'une."""
+    maison = _avec_prefixe("d_7b", "salon_7b")
+    for appareil, sienne in (("d_tab5", "tab5"), ("d_7b", "salon_7b")):
+        assert [a for a in ("tab5", "salon_7b") if _suit(maison, a, appareil)] == [sienne]
+
+
+def test_tablette_renommee_ses_appuis_passent_toujours():
+    """L'automatisation garde l'ancien nom (« bureau ») d'une tablette renommée depuis : ses
+    commandes marchaient, elles marchent encore, seule ou à côté d'une autre tablette."""
+    seule = {"d_tab5": MAISON["d_tab5"], "d_autre": MAISON["d_autre"]}
+    assert _suit(seule, "bureau", "d_tab5")
+    deux = {**seule, "d_7b": _7b_connectee()["d_7b"]}
+    assert _suit(deux, "bureau", "d_tab5") and _suit(deux, "bureau", "d_7b")
+
+
 @pytest.mark.parametrize("paquet", ["tab5_push.yaml", "tab5_reveil.yaml", "tab5_lecteur.yaml", "tab5_suivi.yaml",
                                     "tab5_froid.yaml", "tab5_serveur_ia.yaml", "tab5_musique.yaml"])
 def test_chaque_poussee_de_connexion_attend_son_ecran(paquet):
