@@ -15,8 +15,8 @@ def test_la_rangee_sous_l_horloge():
     """Celle du cadre Ok Nabu, posée sur une carte, garde ses couleurs."""
     rangee = lire("Tab5", "ecran", "tab5_rangee.cpp")
     assert "const bool page = d.z == RANGEE_HORLOGE;" in rangee
-    for champ in ("couleur", "couleur_texte"):
-        assert f"page ? couleur_lisible_page(e[i].{champ}) : e[i].{champ}" in rangee
+    for fonction, champ in (("couleur_icone_page", "couleur"), ("couleur_lisible_page", "couleur_texte")):
+        assert f"page ? {fonction}(e[i].{champ}) : e[i].{champ}" in rangee
 
 
 def test_les_icones_d_etat_et_les_plantes():
@@ -32,12 +32,25 @@ def test_les_icones_d_etat_et_les_plantes():
         assert appels and set(appels) == {"set_icon_page_ui"}, icone
 
 
+def test_previsions_perimees_et_nom_de_la_piece():
+    """Relecture : posés sur la page eux aussi. Le nom de la pièce seulement quand la grande carte
+    de « Journée » est coupée et descend ; sinon il est sur elle."""
+    previsions = _apres(lire("Tab5", "ecran", "tab5_forecast.cpp"), "void previsions_fraicheur_tick(", "\n}")
+    assert "couleur_icone_page(UIColor.WARNING)" in previsions and "couleur_lisible_page(UIColor.TEXT_DIM)" in previsions
+    assert "previsions_fraicheur_tick(" in lire("Tab5", "paquets", "tab5-themes.yaml"), "repeintes avec le thème"
+    journee = lire("Tab5", "ecran", "tab5_interface_journee.cpp")
+    assert "s_piece_page ? couleur_lisible_page(UIColor.INFO, kContrasteGros) : UIColor.INFO" in journee
+    assert "s_piece_page = coupee;" in _apres(journee, "void interface_carte(", "\n}")
+    assert "couleur_piece();" in _apres(journee, "void journee_theme() {", "\n}")
+
+
 def test_l_alerte_de_froid():
     """Repeinte au changement de thème, et quand « Fond de l'horloge » change ce qu'elle a derrière elle."""
     froid = lire("Tab5", "ecran", "tab5_froid.cpp")
     assert "ui_text_color(ui().alerte_icone, couleur_alerte_horloge())" in froid
     assert "couleur_alerte();" in _apres(froid, "void froid_rejouer_theme() {", "\n}")
     theme = lire("Tab5", "ecran", "tab5_theme.cpp")
+    assert "return s_page_foncee ? UIHorloge.ERROR : UIColor.ERROR;" in theme, "avec un fond, celui de la tuile"
     assert "return s_horloge_page != avant || s_page_foncee;" in _apres(theme, "bool theme_horloge_fond(bool fond) {", "\n}")
 
 

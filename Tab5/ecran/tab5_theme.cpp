@@ -79,11 +79,22 @@ uint32_t couleur_lisible_horloge(uint32_t c) {
     return s_horloge_page ? couleur_lisible_sur(c, &UIColor.BG, 1, kContrasteGros) : c;
 }
 
-uint32_t couleur_lisible_page(uint32_t c) {
-    return s_page_foncee && c != UIColor.INACTIVE ? couleur_lisible_sur(c, &UIColor.BG, 1) : c;
+uint32_t couleur_lisible_page(uint32_t c, float cible) {
+    return s_page_foncee ? couleur_lisible_sur(c, &UIColor.BG, 1, cible) : c;
 }
 
-uint32_t couleur_alerte_horloge() { return s_horloge_fond ? UIColor.ERROR : couleur_lisible_page(UIColor.ERROR); }
+// 3,2 et pas 4,5 : sur le rouge de Saint-Nicolas, une plante sèche et une plante humide
+// deviendraient presque blanches toutes les deux.
+uint32_t couleur_icone_page(uint32_t c) {
+    return c == UIColor.INACTIVE ? c : couleur_lisible_page(c, kContrasteGros);
+}
+
+// Avec un fond, la tuile de l'horloge peut rester foncée en clair (Saint-Nicolas) : le rouge de
+// ses chiffres.
+uint32_t couleur_alerte_horloge() {
+    if (!s_horloge_fond) return couleur_icone_page(UIColor.ERROR);
+    return s_page_foncee ? UIHorloge.ERROR : UIColor.ERROR;
+}
 
 bool theme_ui_pret() { return esphome::App.is_setup_complete(); }
 int theme_index_actif() { return s_theme; }
