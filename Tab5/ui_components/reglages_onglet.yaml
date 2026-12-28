@@ -30,6 +30,7 @@ button:
   radius: 14
   pad_all: 0   # positions exactes : le thème ajoutait ~21 px
   styles: style_clim_btn
+  adv_hittest: true  # zone sensible plus grande que le dessin : zones_entete_poser() (tab5_anim.cpp)
   pressed: { bg_opa: 30% }
   on_short_click:
     - lambda: 'if (!appui_parti()) ${prefixe}_afficher_page(${page});'

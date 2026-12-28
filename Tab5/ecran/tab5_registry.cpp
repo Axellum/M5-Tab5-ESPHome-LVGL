@@ -166,6 +166,7 @@ void add(lv_obj_t* obj, const char* name, Kind kind, Ouvreur ouvreur) {
         ESP_LOGW(TAG, "ModalRegistry : '%s' enregistre sans widget", name ? name : "?");
     }
     g_slots[g_nb++] = Slot{obj, name, kind, ouvreur, false};
+    zones_entete_poser(obj);
 }
 
 bool ouvrir(lv_obj_t* obj) {

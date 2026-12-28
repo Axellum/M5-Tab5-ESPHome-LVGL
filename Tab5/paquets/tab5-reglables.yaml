@@ -21,6 +21,10 @@ script:
       - lambda: |-
           ReglablesUI& u = g_reglables_ui;
           u.zone = id(climate_controls_zone);
+          // − et + : sensibles sur toute la hauteur de la tuile, du bord jusqu'à mi-chemin de
+          // la valeur (sans la toucher : 34 px entre les deux sur le Tab5, 29 sur la 7B).
+          zone_tactile(id(btn_clim_minus), {${acc_pas_x}, 10, ${acc_pas_zone}, 10});
+          zone_tactile(id(btn_clim_plus), {${acc_pas_zone}, 10, ${acc_pas_x}, 10});
           u.consigne_clim = id(clim_target);
           u.consigne_icone = id(clim_consigne_icone);
           u.rangee = id(reglable_rangee);

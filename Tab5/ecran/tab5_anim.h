@@ -61,6 +61,20 @@ void animate_popup_close(lv_obj_t* card);
 // déjà du voile, et la coupe y coûte plus qu'elle ne gagne (mesuré, tab5_anim.cpp).
 void popup_voile_carte(lv_obj_t* popup, lv_obj_t* carte);
 
+// Zone sensible plus grande que le dessin (28/12/2026) : ce qu'elle ajoute de chaque côté, en
+// px (0 à 255). LVGL ne cherche un objet que dans son parent : la zone s'y arrête d'elle-même.
+struct ZoneTactile {
+    uint8_t gauche, haut, droite, bas;
+};
+// Donne sa zone à un bouton ou à un curseur ; le dessin ne bouge pas. Rappelable.
+void zone_tactile(lv_obj_t* obj, ZoneTactile z);
+// Les zones de la barre de titre d'une fenêtre : la croix (modal_header.yaml) et les onglets
+// (`adv_hittest: true` dans leur modèle YAML). Appelée par ModalRegistry::add().
+void zones_entete_poser(lv_obj_t* popup);
+// Toucher du voile (modal_scrim.yaml) : au-dessus d'un onglet, dans sa zone, c'est l'onglet
+// qui est touché (vrai) ; ailleurs, faux, et le voile ferme la fenêtre.
+bool voile_onglet_touche();
+
 // Fondu croisé pur (sans glissement) entre deux calques plein cadre —
 // bascule prévisions <-> switches HA (bouton « HA »). Le calque sortant est
 // masqué à la fin. Durée UIAnim::SWIPE_DUR.

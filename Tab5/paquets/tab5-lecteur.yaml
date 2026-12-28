@@ -111,6 +111,10 @@ script:
             id(tab5_lecteur_evenement).execute(std::string(action), std::string(lecteur), std::string(valeur));
           };
           u.image = [](const char* url) { id(tab5_lecteur_image).execute(std::string(url)); };
+          // Curseurs : 7 px aux deux bouts comme avant, l'air libre au-dessus et au-dessous
+          // (sans atteindre les boutons, y 64 et 160 : lecteur_popup.yaml).
+          zone_tactile(u.position, {7, 8, 7, 36});
+          zone_tactile(u.volume, {7, 32, 7, 18});
           // En dernier : le C++ ne peint rien tant que popup est nul.
           u.popup = id(lecteur_popup);
 

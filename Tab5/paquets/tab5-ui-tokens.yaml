@@ -233,6 +233,8 @@ substitutions:
   acc_salon_l: ${ (192 * (carte_ecran_l | int) + 640) // 1280 }
   acc_pas_x: ${ (13 * (carte_ecran_l | int) + 640) // 1280 }
   acc_pas_l: ${ (cadre_bas_h | int) - 20 }
+  # Zone sensible de − et + vers la valeur, au-delà du dessin (tab5-reglables.yaml).
+  acc_pas_zone: ${ (18 * (carte_ecran_l | int) + 640) // 1280 }
   acc_pas_rayon: ${ (12 * (carte_ecran_h | int) + 360) // 720 }
   acc_consigne_l: ${ (200 * (carte_ecran_l | int) + 640) // 1280 }
   # Liste de la tuile − / + (reglables_liste.yaml) : panneau à x 740, 520 de large, sous les
