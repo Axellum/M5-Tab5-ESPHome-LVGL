@@ -33,11 +33,12 @@ script:
   - id: tab5_interface_decors
     then:
       - lambda: |-
-          if (theme_ui_pret())
-            fetes_appliquer(id(page_main)->obj, id(reglables_liste), id(zone_vocal), id(tab5_theme_decors).state);
           // Seul l'accueil classique montre le fond de l'horloge : sans lui, les couleurs de
-          // l'heure se règlent sur la page (tab5_theme.cpp).
-          if (theme_horloge_fond(id(tab5_horloge_fond).state && !interface_grande())) id(tab5_theme_repeindre).execute();
+          // l'heure se règlent sur la page (tab5_theme.cpp). Le repeint refait aussi les décors.
+          if (theme_horloge_fond(id(tab5_horloge_fond).state && !interface_grande()))
+            id(tab5_theme_repeindre).execute();
+          else if (theme_ui_pret())
+            fetes_appliquer(id(page_main)->obj, id(reglables_liste), id(zone_vocal), id(tab5_theme_decors).state);
 
   # Appelé à la fin de tab5_zones_apply (avant la première image, puis à chaque réponse de
   # HA) : pose les widgets une fois, puis met l'écran d'accord avec le choix.
