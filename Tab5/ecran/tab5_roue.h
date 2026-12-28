@@ -71,3 +71,15 @@ void roue_replier_ou_fermer();
 // Inactivité, popup ouvert, écran éteint, page changée : la roue se ferme.
 void roue_actions_fermer();
 bool roue_actions_ouverte();
+
+// Glissement ou toucher, pour tous les boutons. Vrai si l'appui en cours (ou qui vient de
+// finir) est un glissement : plus de 6 mm entre l'endroit touché et le doigt (appui_deplace,
+// tab5_geometrie.h), ou un geste gauche / droite vu par LVGL. Hors appui : faux.
+// ui_appui_glisse() (tab5_internal.h), l'ancienne garde, perd de vrais touchers : plus de
+// 10 px entre deux lectures lui suffisent (0,9 mm sur le Tab5). Un bouton nouveau prend
+// appui_parti().
+bool appui_parti();
+// Retient où chaque appui commence, pour appui_parti() : sans elle, tout toucher passe pour un
+// glissement. Appelée au démarrage par tab5_roue_ui (tab5-roue.yaml), rejouable, et par le
+// doigt virtuel (rendu_doigt.h).
+void appui_suivre();

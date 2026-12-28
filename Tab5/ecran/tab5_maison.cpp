@@ -86,14 +86,14 @@ static_assert(!kMiseEnPageTab5 || kLigneH == kLigneHTab5, "Tab5 : lignes de 104 
 
 // Onglets des pages (pages_onglet.yaml, ADR-0046) : sur la ligne du titre, à la place des
 // onglets des Réglages (x 318 sur le Tab5, ramenée à la carte par onglet_x), jusqu'au
-// bouton « Éteindre les lumières » (320 px à 100 px du bord droit, maison_popup.yaml) moins
+// bouton « Éteindre les lumières » (260 px à 160 px du bord droit, maison_popup.yaml) moins
 // 10 px ; 200 px au plus, 10 px entre deux, le nom à 8 px des bords. Le bouton garde sa
 // largeur sur une carte plus étroite : quand la place manque (Waveshare 7B, rendu du
 // 18/10/2026 : « Pièces 1 à… »), les onglets commencent plus tôt, jusqu'au début de la zone
 // des onglets (kOngletsDebutTab5, après le titre), au lieu de rétrécir.
 constexpr int32_t kOngletsX = onglet_x(318);
 constexpr int32_t kOngletsXMin = kOngletsDebutTab5;
-constexpr int32_t kOngletsFinMaison = kCarteL - 100 - 320 - 10;
+constexpr int32_t kOngletsFinMaison = kCarteL - 160 - 260 - 10;
 constexpr int32_t kOngletEcart = 10;
 constexpr int32_t kOngletMarge = 8;
 static_assert(kMaisonColonnes == 5 && kMaisonLignes == kPlacesTuiles,
@@ -358,11 +358,12 @@ bool maison_titre_appui_valide() {
     if (!g_central_ctx.ha_mode && g_central_ctx.forecast_page < kPagesMeteo) return false;
     // Un tap au bout d'un glissement (swipe des pièces) : rien, comme l'appui long qui
     // ouvre les alertes (alertes_ouvrir).
-    return !ui_appui_glisse();
+    return !appui_parti();
 }
 
 void maison_ligne_appui(int c, int k, bool long_appui) {
     if (c < 0 || c >= kMaisonColonnes || k < 0 || k >= kMaisonLignes) return;
+    if (appui_parti()) return;  // un glissement ne commande rien, un doigt qui roule si
     const Place pl = s_place[c][k];
     if (pl.r < 0) return;
     lv_obj_t* ligne = g_maison_ui.ligne[c][k];
@@ -374,6 +375,7 @@ void maison_page(int onglet) {
 }
 
 void maison_eteindre_lumieres() {
+    if (appui_parti()) return;
     for (int r = 0; r < tuiles_pieces_nombre(); r++)
         if (tuiles_piece_a_lumieres(r)) tuiles_piece_eteindre(r);
 }
