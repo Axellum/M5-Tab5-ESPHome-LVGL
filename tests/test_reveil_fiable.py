@@ -9,6 +9,8 @@ ce que le moteur pur (tools/test_alarm_clock.cpp) ne voit pas, dans les scripts 
 - La sourdine de Home Assistant ne rend pas le réveil muet, et revient après lui.
 - « Arrêter » annule une répétition en attente.
 """
+import re
+
 import pytest
 import yaml
 from tests.commun import BaseChargeur, lire
@@ -231,9 +233,21 @@ def test_les_globales_du_reveil():
     assert globales["alarm_reprise_nvs"]["restore_value"] is True
     # Les réglages (number, select, datetime) lancent tab5_alarm_refresh dès leur setup(), à
     # 800 : la globale doit avoir lu la flash avant, sinon le moteur reçoit 0 et l'efface.
-    for nom in ("alarm_reprise_nvs", "alarm_skip_before"):
+    for nom in ("alarm_reprise_nvs", "alarm_skip_before", "rdv_annonces_nvs"):
         assert globales[nom]["setup_priority"] > 800, nom
     assert globales["alarm_url_muette"]["restore_value"] is False
+
+
+def test_un_rendez_vous_annonce_le_reste_apres_un_redemarrage(alarme):
+    """27/12/2026 : HA repousse sa liste dès la reconnexion, l'annonce faite était redite."""
+    globales = {g["id"]: g for g in yaml.load(lire("Tab5", "paquets", "tab5-globals.yaml"), Loader=_Chargeur)["globals"]}
+    assert globales["rdv_annonces_nvs"]["restore_value"] is True
+    places = re.search(r"ALARM_RDV_MAX = (\d+);", lire("Tab5", "socle", "alarm_clock.h")).group(1)
+    assert globales["rdv_annonces_nvs"]["type"] == f"uint32_t[{places}]"
+    memoire = str(_script(alarme, "tab5_alarm_memoire"))
+    assert 0 <= memoire.find("rdv_restaurer_annonces(") < memoire.find("rdv_copier_annonces("), \
+        "copier d'abord effacerait la flash"
+    assert {"script.execute": "tab5_alarm_memoire"} in _script(alarme, "tab5_rdv_announce")
 
 
 def test_le_volume_du_reveil_ne_devient_pas_celui_de_la_tablette(alarme):

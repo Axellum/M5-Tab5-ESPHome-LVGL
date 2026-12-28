@@ -864,7 +864,7 @@ static void test_rendez_vous() {
     expect(!rdv_due(rdv - 15 * 60, 15, scr, spk), "déjà annoncé : pas deux fois");
 
     rdv_store(payload);  // HA repousse la même liste
-    expect(!rdv_due(rdv - 10 * 60, 15, scr, spk), "nouvelle poussée : l'annonce faite reste faite (appariement par epoch)");
+    expect(!rdv_due(rdv - 10 * 60, 15, scr, spk), "nouvelle poussée : l'annonce faite reste faite (appariement sur l'heure et le titre)");
     expect_str(rdv_next_label(rdv - 60), "14:30 \xC2\xB7 Dentiste", "prochain rendez-vous");
     expect_str(rdv_next_label(rdv + 1), "15:30 \xC2\xB7 Kin\xC3\xA9", "une fois commencé, on passe au suivant");
 
@@ -884,6 +884,98 @@ static void test_rendez_vous() {
     expect_str(rdv_next_label(rdv - 60), "", "entrées illisibles ignorées");
 }
 
+// Deux rendez-vous dus ensemble : le bandeau reste 8 s à l'écran et Home Assistant refuse une
+// annonce parlée tant qu'une autre joue. Chacun doit donc avoir son tour (27/12/2026).
+static void test_rendez_vous_a_la_meme_heure() {
+    const time_t rdv = at(2026, 9, 25, 14, 30);
+    const std::string epoch = std::to_string(static_cast<long long>(rdv));
+    const std::string payload = epoch + "|Dentiste~" + epoch + "|Kin\xC3\xA9";
+    const time_t du = rdv - 15 * 60;
+    std::string scr, spk;
+
+    // Le tick du firmware : une question par seconde.
+    reset();
+    rdv_store(payload);
+    int n = 0;
+    time_t quand[4] = {};
+    std::string textes[4];
+    for (time_t s = du - 5; s < rdv + 120; s++) {
+        if (!rdv_due(s, 15, scr, spk)) continue;
+        if (n < 4) {
+            quand[n] = s;
+            textes[n] = scr;
+        }
+        n++;
+    }
+    expect(n == 2, "deux rendez-vous à la même heure : deux annonces, pas une de plus");
+    expect(quand[0] == du, "… la première à l'heure");
+    expect(quand[1] - quand[0] >= RDV_ECART_S, "… la seconde attend que la première ait été vue et dite");
+    expect(quand[1] - quand[0] <= 30, "… sans traîner");
+    expect_str(textes[0], "14:30 \xC2\xB7 Dentiste (dans 15 min)", "… le premier");
+    expect_str(textes[1], "14:30 \xC2\xB7 Kin\xC3\xA9 (dans 15 min)", "… le second");
+
+    // Home Assistant repousse la liste entre les deux annonces.
+    reset();
+    rdv_store(payload);
+    expect(rdv_due(du, 15, scr, spk), "la première annonce");
+    rdv_store(payload);
+    expect(!rdv_due(du + 1, 15, scr, spk), "une poussée ne raccourcit pas l'attente");
+    expect(!rdv_due(du - 1, 15, scr, spk) && !rdv_due(du, 15, scr, spk), "un recul d'une seconde (SNTP) non plus");
+    expect(rdv_due(du + RDV_ECART_S, 15, scr, spk), "une poussée entre les deux ne fait pas perdre la seconde");
+    expect_str(scr, "14:30 \xC2\xB7 Kin\xC3\xA9 (dans 15 min)", "… et c'est bien l'autre");
+    rdv_store(payload);
+    expect(!rdv_due(du + 300, 15, scr, spk), "les deux faites : plus rien");
+
+    // L'heure recule entre les deux : la seconde n'attend pas la fausse heure.
+    reset();
+    rdv_store(payload);
+    expect(rdv_due(du + 600, 15, scr, spk), "horloge en avance de 10 min : la première annonce");
+    expect(rdv_due(du + 60, 15, scr, spk), "horloge corrigée : la seconde part sans attendre 10 min");
+}
+
+// Un redémarrage perd la liste ; Home Assistant la repousse aussitôt reconnecté. Ce qui a été
+// annoncé est relu en flash (tab5_alarm_memoire).
+static void test_rendez_vous_et_redemarrage() {
+    const time_t rdv = at(2026, 9, 25, 14, 30);
+    const std::string dentiste = std::to_string(static_cast<long long>(rdv)) + "|Dentiste";
+    const std::string kine = std::to_string(static_cast<long long>(rdv + 300)) + "|Kin\xC3\xA9";
+    const time_t du = rdv - 15 * 60;
+    std::string scr, spk;
+    uint32_t flash[ALARM_RDV_MAX] = {};
+
+    reset();
+    rdv_restaurer_annonces(flash);
+    rdv_store(dentiste + "~" + kine);
+    expect(!rdv_copier_annonces(flash), "rien d'annoncé : rien à écrire en flash");
+    expect(rdv_due(du, 15, scr, spk), "annoncé avant le redémarrage");
+    expect(rdv_copier_annonces(flash), "une annonce faite s'écrit");
+    expect(!rdv_copier_annonces(flash), "… une seule fois");
+
+    reset();
+    rdv_restaurer_annonces(flash);
+    rdv_store(dentiste + "~" + kine);
+    expect(!rdv_due(du + 60, 15, scr, spk), "après un redémarrage, un rendez-vous annoncé ne l'est pas de nouveau");
+    expect(rdv_due(du + 300, 15, scr, spk), "… et le suivant s'annonce");
+    expect_str(scr, "14:35 \xC2\xB7 Kin\xC3\xA9 (dans 15 min)", "… le bon");
+
+    // tab5_alarm_memoire repasse chaque minute : une vieille copie n'efface pas une annonce neuve.
+    const uint32_t vide[ALARM_RDV_MAX] = {};
+    rdv_restaurer_annonces(vide);
+    expect(!rdv_due(du + 400, 15, scr, spk), "relire la flash plus tard ne fait rien ré-annoncer");
+
+    // Le même titre un autre jour est un autre rendez-vous.
+    rdv_store(std::to_string(static_cast<long long>(rdv + 86400)) + "|Dentiste");
+    expect(rdv_due(du + 86400, 15, scr, spk), "le même rendez-vous le lendemain s'annonce");
+
+    // Plus d'annonces que de places : seules les plus anciennes s'oublient.
+    reset();
+    time_t t = rdv;
+    for (int i = 0; i < 3 * ALARM_RDV_MAX; i++, t += 3600) {
+        rdv_store(std::to_string(static_cast<long long>(t)) + "|Cours");
+        if (!rdv_due(t - 60, 15, scr, spk)) expect(false, "longue journée : chaque rendez-vous s'annonce");
+        if (rdv_due(t - 30, 15, scr, spk)) expect(false, "longue journée : une seule fois");
+    }
+}
 static void test_prereglages_et_volume() {
     expect(alarm_days_preset_index(0x7F) == 0, "0x7F = « Tous les jours »");
     expect(alarm_days_preset_index(0x1F) == 1, "0x1F = « Lundi-Vendredi »");
@@ -1909,6 +2001,8 @@ int main() {
     test_toute_correction_d_heure(0, 5);
     test_une_sonnerie_par_nuit();
     test_rendez_vous();
+    test_rendez_vous_a_la_meme_heure();
+    test_rendez_vous_et_redemarrage();
     test_prereglages_et_volume();
     test_langue();
     test_nombres_de_ha();

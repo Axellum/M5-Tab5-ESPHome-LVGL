@@ -219,15 +219,32 @@ float alarm_ring_gain(float base, int cycle, bool crescendo);
 // Le firmware garde la liste et déclenche l'annonce LUI-MÊME à la seconde près :
 // une coupure HA entre la poussée et l'échéance ne fait pas rater l'annonce.
 constexpr int ALARM_RDV_MAX = 8;
+// Secondes entre deux annonces. Dus ensemble (deux rendez-vous à la même heure), le second
+// remplaçait le premier au bout d'une seconde, et Home Assistant refusait sa phrase, la première
+// n'étant pas finie. Le bandeau dure 8 s ; le reste laisse finir la voix (durée estimée
+// pour un titre long, pas mesurée). À la minute du rendez-vous (annonce 0 min avant), seuls
+// les quatre premiers ont le temps de passer.
+constexpr int RDV_ECART_S = 20;
 
 // payload = "epoch|titre~epoch|titre~…" (epoch UTC du début, titres nettoyés
 // des séparateurs côté HA). Une entrée déjà annoncée le reste après une nouvelle
-// poussée : l'appariement se fait sur l'epoch, pas sur la position.
+// poussée : l'appariement se fait sur l'heure ET le titre, pas sur la position. Sur
+// l'heure seule, une poussée entre deux annonces de la même heure perdait la seconde ;
+// en contrepartie, un rendez-vous renommé après son annonce s'annonce de nouveau.
 void rdv_store(const std::string& payload);
-void rdv_clear();
+void rdv_clear();  // la liste et la mémoire des annonces
+
+// Ce qui a été annoncé, à travers un redémarrage : HA repousse la même liste dès la
+// reconnexion. La restauration n'agit qu'une fois, au premier appel ; la copie rend true si
+// elle a changé quelque chose (il faut alors écrire en flash). Appelées par
+// tab5_alarm_memoire (tab5-alarm.yaml), la restauration toujours avant la copie.
+// Une annonce faite à une fausse heure (horloge en avance) reste faite.
+void rdv_restaurer_annonces(const uint32_t (&flash)[ALARM_RDV_MAX]);
+bool rdv_copier_annonces(uint32_t (&flash)[ALARM_RDV_MAX]);
 
 // Cherche un rendez-vous dont l'échéance moins `lead_min` est atteinte et qui
-// n'a pas encore été annoncé. Le marque annoncé et remplit les deux textes :
+// n'a pas encore été annoncé, au plus un toutes les RDV_ECART_S secondes. Le marque
+// annoncé et remplit les deux textes :
 //   out_screen = « 14:30 · Dentiste (dans 15 min) »   (bandeau de la carte centrale)
 //   out_speech = « Rappel : Dentiste, à 14 h 30, dans 15 minutes. »  (TTS)
 bool rdv_due(time_t now, int lead_min, std::string& out_screen, std::string& out_speech);
