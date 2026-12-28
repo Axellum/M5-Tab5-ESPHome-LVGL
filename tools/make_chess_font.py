@@ -20,7 +20,7 @@
       Ne pas retirer les name IDs 0/13/14 (copyright et licence) du sous-ensemble.
       Voir Tab5/fonts/ChessPieces.LICENSE.txt.
 
-Usage (depuis 00ProjetTab/) :
+Usage (depuis la racine du dépôt) :
     python tools/make_chess_font.py [chemin/vers/DejaVuSans.ttf]
 """
 
