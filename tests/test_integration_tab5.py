@@ -113,27 +113,48 @@ def test_sept_traductions_memes_cles_et_parametres():
         assert "�" not in brut, langue
 
 
-# Le menu que Home Assistant montre, dans chaque langue (lu dans son interface, 2026.12.3) :
-# « Outils de développement » s'appelle « Outils » depuis la 2026.8, sous Paramètres.
-CHEMIN_VERIFIER = {
-    "fr": "Paramètres → Outils → YAML → Vérifier la configuration",
-    "en": "Settings → Tools → YAML → Check configuration",
-    "de": "Einstellungen → Werkzeuge → YAML → Konfiguration prüfen",
-    "nl": "Instellingen → Hulpmiddelen → YAML → Configuratie controleren",
-    "es": "Ajustes → Herramientas → YAML → Verificar configuración",
-    "it": "Impostazioni → Strumenti → YAML → Controlla la configurazione",
-    "tr": "Ayarlar → Araçlar → YAML → Yapılandırmayı kontrol edin",
+# Les menus et boutons que Home Assistant montre, dans chaque langue : relevés à la main dans
+# son interface (home-assistant-frontend 20261125.7, HA 2026.12.3), « Tab5 » et « YAML » en
+# plus. Le premier nom est celui du menu Paramètres. Un chemin cité ne passe que par ceux-là.
+NOMS_HA = {
+    "fr": ("Paramètres", "Appareils et services", "Entités", "Configurer", "Système", "Journaux",
+           "Corrections", "Mises à jour", "Automatisations et scènes", "Outils", "Vérifier la configuration",
+           "Mettre à jour"),
+    "en": ("Settings", "Devices & services", "Entities", "Configure", "System", "Logs", "Repairs",
+           "Updates", "Automations & scenes", "Tools", "Check configuration", "Update"),
+    "de": ("Einstellungen", "Geräte & Dienste", "Entitäten", "Konfigurieren", "System", "Protokolle",
+           "Reparaturen", "Updates", "Automationen & Szenen", "Werkzeuge", "Konfiguration prüfen",
+           "Aktualisieren"),
+    "nl": ("Instellingen", "Apparaten en diensten", "Entiteiten", "Configureer", "Systeem", "Logboeken",
+           "Reparaties", "Updates", "Automatiseringen en scènes", "Hulpmiddelen", "Configuratie controleren",
+           "Bijwerken"),
+    "es": ("Configuración", "Dispositivos y servicios", "Entidades", "Configurar", "Sistema", "Registros",
+           "Reparaciones", "Actualizaciones", "Automatizaciones y escenas", "Herramientas",
+           "Verificar configuración", "Actualizar"),
+    "it": ("Impostazioni", "Dispositivi e servizi", "Entità", "Configura", "Sistema", "Registri",
+           "Riparazioni", "Aggiornamenti", "Automazioni e scenari", "Strumenti", "Controlla la configurazione",
+           "Aggiorna"),
+    "tr": ("Ayarlar", "Cihazlar ve hizmetler", "Varlıklar", "Yapılandır", "Sistem", "Günlükler",
+           "Onarımlar", "Güncellemeler", "Otomasyonlar ve sahneler", "Araçlar",
+           "Yapılandırmayı kontrol edin", "Güncelle"),
 }
 
 
-def test_le_chemin_pour_verifier_la_configuration():
-    assert set(CHEMIN_VERIFIER) == set(LANGUES_INTEGRATION)
-    for langue, chemin in CHEMIN_VERIFIER.items():
+def test_les_chemins_cites_portent_les_noms_de_home_assistant():
+    assert set(NOMS_HA) == set(LANGUES_INTEGRATION)
+    faux = []
+    for langue, noms in NOMS_HA.items():
+        noms = (*noms, "Tab5", "YAML")
         t = _chaines(json.loads((INTEGRATION / "translations" / f"{langue}.json").read_text(encoding="utf-8")))
-        messages_yaml = {cle: texte for cle, texte in t.items() if "→ YAML" in texte}
-        assert len(messages_yaml) == 2, (langue, sorted(messages_yaml))
-        for cle, texte in messages_yaml.items():
-            assert f"({chemin})" in texte, (langue, cle, texte)
+        t |= {f"messages.{cle}": texte for cle, texte in messages.TEXTES[langue].items()}
+        for cle, texte in t.items():
+            morceaux = texte.split(" → ")
+            for avant, apres in zip(morceaux, morceaux[1:]):
+                # « … (ou l'entité « Firmware » de la tablette) → Mettre à jour » : après une
+                # parenthèse, c'est le bouton de la fenêtre qu'on vient d'ouvrir.
+                if not (apres.startswith(noms) and avant.endswith((*noms, ")"))):
+                    faux.append(f"{langue} {cle} : « {avant[-30:]} → {apres[:30]} »")
+    assert not faux, "\n".join(faux)
 
 
 def test_traductions_completes():

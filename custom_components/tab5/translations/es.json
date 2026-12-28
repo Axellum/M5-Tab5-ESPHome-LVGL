@@ -95,7 +95,7 @@
       },
       "agendas": {
         "title": "Asistente · calendarios y personas",
-        "description": "Las listas «Tab5 · …» (Ajustes → Dispositivos y servicios → Entidades). Una elección ya hecha se mantiene. Una lista que sigue en «Not set» (ninguno) recibe una propuesta cuando una sola entidad encaja (un calendario cuyo nombre dice «trabajo» o «cita», el único sensor de presencia u ocupación, el pipeline preferido). No se ajusta nada antes del resumen; puede volver a poner todo en «Ninguno».",
+        "description": "Las listas «Tab5 · …» (Configuración → Dispositivos y servicios → Entidades). Una elección ya hecha se mantiene. Una lista que sigue en «Not set» (ninguno) recibe una propuesta cuando una sola entidad encaja (un calendario cuyo nombre dice «trabajo» o «cita», el único sensor de presencia u ocupación, el pipeline preferido). No se ajusta nada antes del resumen; puede volver a poner todo en «Ninguno».",
         "data": {
           "agenda_travail": "Calendario de trabajo",
           "agenda_rdv": "Calendario de citas",
@@ -125,7 +125,7 @@
       }
     },
     "abort": {
-      "aucune_piece": "Ninguna área de Home Assistant tiene un dispositivo que la tableta sepa mostrar: el asistente no tiene nada que proponer y no cambia nada. Asigne sus dispositivos a áreas en Home Assistant y vuelva a iniciarlo (Ajustes → Dispositivos y servicios → Tab5 → Configurar, casilla «Iniciar el asistente de configuración»), o rellene a mano la automatización del blueprint."
+      "aucune_piece": "Ninguna área de Home Assistant tiene un dispositivo que la tableta sepa mostrar: el asistente no tiene nada que proponer y no cambia nada. Asigne sus dispositivos a áreas en Home Assistant y vuelva a iniciarlo (Configuración → Dispositivos y servicios → Tab5 → Configurar, casilla «Iniciar el asistente de configuración»), o rellene a mano la automatización del blueprint."
     },
     "error": {
       "aucune_piece_choisie": "Elija al menos una habitación.",
@@ -140,7 +140,7 @@
     },
     "configuration_invalide": {
       "title": "Tab5: los archivos {version} no se han instalado",
-      "description": "Los nuevos archivos del Tab5 no se han podido colocar (la comprobación de la configuración encontró un error con ellos, o su escritura falló): se han restaurado los archivos anteriores, no ha cambiado nada. El motivo está en el registro (Ajustes → Sistema → Registros, «tab5»). Tras un error de configuración, estos archivos no se reintentan en cada reinicio: una vez corregida la causa, vaya a Ajustes → Dispositivos y servicios → Tab5 → Configurar, «Reinstalar ahora los archivos de esta versión». Si la causa no está en sus propios archivos, por favor infórmela: {signaler}"
+      "description": "Los nuevos archivos del Tab5 no se han podido colocar (la comprobación de la configuración encontró un error con ellos, o su escritura falló): se han restaurado los archivos anteriores, no ha cambiado nada. El motivo está en el registro (Configuración → Sistema → Registros, «tab5»). Tras un error de configuración, estos archivos no se reintentan en cada reinicio: una vez corregida la causa, vaya a Configuración → Dispositivos y servicios → Tab5 → Configurar, «Reinstalar ahora los archivos de esta versión». Si la causa no está en sus propios archivos, por favor infórmela: {signaler}"
     },
     "packages_absents": {
       "title": "Tab5: Home Assistant no carga los paquetes",
@@ -156,7 +156,7 @@
           }
         },
         "error": {
-          "configuration_invalide": "La configuración tiene un error: corríjalo primero (Ajustes → Herramientas → YAML → Verificar configuración)."
+          "configuration_invalide": "La configuración tiene un error: corríjalo primero (Configuración → Herramientas → YAML → Verificar configuración)."
         }
       }
     },
@@ -170,7 +170,7 @@
           }
         },
         "error": {
-          "configuration_invalide": "La configuración tiene un error: corríjalo primero (Ajustes → Herramientas → YAML → Verificar configuración)."
+          "configuration_invalide": "La configuración tiene un error: corríjalo primero (Configuración → Herramientas → YAML → Verificar configuración)."
         }
       }
     },
@@ -187,7 +187,7 @@
     },
     "firmware_echec": {
       "title": "Tab5: la tableta no ha pasado a {version}",
-      "description": "Los archivos del Tab5 {version} están instalados, pero la tableta sigue con otra versión tras {essais} intentos de actualización. Instálela a mano: Ajustes → Actualizaciones (o la entidad «Firmware» de la tableta) → Instalar, con la tableta encendida y conectada. El motivo de cada intento está en el registro (Ajustes → Sistema → Registros, «tab5»). Este mensaje desaparece en cuanto la tableta ejecuta {version}."
+      "description": "Los archivos del Tab5 {version} están instalados, pero la tableta sigue con otra versión tras {essais} intentos de actualización. Instálela a mano: Configuración → Actualizaciones (o la entidad «Firmware» de la tableta) → Actualizar, con la tableta encendida y conectada. El motivo de cada intento está en el registro (Configuración → Sistema → Registros, «tab5»). Este mensaje desaparece en cuanto la tableta ejecuta {version}."
     },
     "configurer_pieces": {
       "title": "Tab5: configurar la tableta a partir de sus áreas",
@@ -257,7 +257,7 @@
           },
           "agendas": {
             "title": "Asistente · calendarios y personas",
-            "description": "Las listas «Tab5 · …» (Ajustes → Dispositivos y servicios → Entidades). Una elección ya hecha se mantiene. Una lista que sigue en «Not set» (ninguno) recibe una propuesta cuando una sola entidad encaja (un calendario cuyo nombre dice «trabajo» o «cita», el único sensor de presencia u ocupación, el pipeline preferido). No se ajusta nada antes del resumen; puede volver a poner todo en «Ninguno».",
+            "description": "Las listas «Tab5 · …» (Configuración → Dispositivos y servicios → Entidades). Una elección ya hecha se mantiene. Una lista que sigue en «Not set» (ninguno) recibe una propuesta cuando una sola entidad encaja (un calendario cuyo nombre dice «trabajo» o «cita», el único sensor de presencia u ocupación, el pipeline preferido). No se ajusta nada antes del resumen; puede volver a poner todo en «Ninguno».",
             "data": {
               "agenda_travail": "Calendario de trabajo",
               "agenda_rdv": "Calendario de citas",
@@ -287,7 +287,7 @@
           }
         },
         "abort": {
-          "aucune_piece": "Ninguna área de Home Assistant tiene un dispositivo que la tableta sepa mostrar: el asistente no tiene nada que proponer y no cambia nada. Asigne sus dispositivos a áreas en Home Assistant y vuelva a iniciarlo (Ajustes → Dispositivos y servicios → Tab5 → Configurar, casilla «Iniciar el asistente de configuración»), o rellene a mano la automatización del blueprint."
+          "aucune_piece": "Ninguna área de Home Assistant tiene un dispositivo que la tableta sepa mostrar: el asistente no tiene nada que proponer y no cambia nada. Asigne sus dispositivos a áreas en Home Assistant y vuelva a iniciarlo (Configuración → Dispositivos y servicios → Tab5 → Configurar, casilla «Iniciar el asistente de configuración»), o rellene a mano la automatización del blueprint."
         },
         "error": {
           "aucune_piece_choisie": "Elija al menos una habitación.",
@@ -319,7 +319,7 @@
         "error": {
           "api": "Home Assistant no responde como espera esta integración (el acceso a los paneles ha cambiado). No se ha modificado nada: actualice el panel a mano, pasos 2 y 3 de la guía del panel.",
           "introuvable": "Este panel ya no existe o ya no tiene la marca de Tab5. No se ha modificado nada.",
-          "rendu": "La plantilla no dio nada utilizable (¿está la tableta conectada a Home Assistant?). No se ha modificado nada; el detalle está en el registro (Ajustes → Sistema → Registros, «tab5»).",
+          "rendu": "La plantilla no dio nada utilizable (¿está la tableta conectada a Home Assistant?). No se ha modificado nada; el detalle está en el registro (Configuración → Sistema → Registros, «tab5»).",
           "version": "Los archivos de Tab5 de esta versión aún no están activos: reinicie Home Assistant si otra reparación lo pide. No se ha modificado nada."
         }
       }

@@ -1,3 +1,3 @@
 ### Corrigé
 
-- **Intégration Tab5** : quand le redémarrage est refusé pour une erreur de configuration, le message donne le menu tel que Home Assistant le montre (Paramètres → Outils → YAML, dans les sept langues) au lieu de l'ancien « Outils de développement » ; en espagnol, italien et turc, le bouton à presser porte aussi son vrai nom.
+- **Intégration Tab5** : ses messages donnent les menus et les boutons sous les noms que Home Assistant montre. En français et en anglais : Paramètres → Outils (et non plus « Outils de développement »), et le bouton « Mettre à jour » de la tablette (et non « Installer »). Les cinq autres langues sont corrigées de même, dont « Configuración » au lieu de « Ajustes » en espagnol.

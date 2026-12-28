@@ -187,7 +187,7 @@
     },
     "firmware_echec": {
       "title": "Tab5: il tablet non è passato alla {version}",
-      "description": "I file del Tab5 {version} sono installati, ma il tablet esegue ancora un'altra versione dopo {essais} tentativi di aggiornamento. Installala a mano: Impostazioni → Aggiornamenti (o l'entità «Firmware» del tablet) → Installa, con il tablet acceso e connesso. Il motivo di ogni tentativo è nel registro (Impostazioni → Sistema → Registri, «tab5»). Questo messaggio scompare appena il tablet esegue la {version}."
+      "description": "I file del Tab5 {version} sono installati, ma il tablet esegue ancora un'altra versione dopo {essais} tentativi di aggiornamento. Installala a mano: Impostazioni → Aggiornamenti (o l'entità «Firmware» del tablet) → Aggiorna, con il tablet acceso e connesso. Il motivo di ogni tentativo è nel registro (Impostazioni → Sistema → Registri, «tab5»). Questo messaggio scompare appena il tablet esegue la {version}."
     },
     "configurer_pieces": {
       "title": "Tab5: configurare il tablet a partire dalle tue aree",

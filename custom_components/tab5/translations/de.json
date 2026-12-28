@@ -187,7 +187,7 @@
     },
     "firmware_echec": {
       "title": "Tab5: Das Tablet wurde nicht auf {version} aktualisiert",
-      "description": "Die Tab5-Dateien {version} sind installiert, aber das Tablet läuft nach {essais} Aktualisierungsversuchen noch mit einer anderen Version. Installieren Sie sie von Hand: Einstellungen → Aktualisierungen (oder die Entität „Firmware“ des Tablets) → Installieren, Tablet eingeschaltet und verbunden. Der Grund jedes Versuchs steht im Protokoll (Einstellungen → System → Protokolle, „tab5“). Diese Meldung verschwindet, sobald das Tablet {version} ausführt."
+      "description": "Die Tab5-Dateien {version} sind installiert, aber das Tablet läuft nach {essais} Aktualisierungsversuchen noch mit einer anderen Version. Installieren Sie sie von Hand: Einstellungen → Updates (oder die Entität „Firmware“ des Tablets) → Aktualisieren, Tablet eingeschaltet und verbunden. Der Grund jedes Versuchs steht im Protokoll (Einstellungen → System → Protokolle, „tab5“). Diese Meldung verschwindet, sobald das Tablet {version} ausführt."
     },
     "configurer_pieces": {
       "title": "Tab5: Das Tablet aus Ihren Bereichen einrichten",
