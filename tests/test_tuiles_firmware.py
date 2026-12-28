@@ -929,3 +929,37 @@ def test_popup_d_un_appareil_inscrit_et_branche():
     remplissage = popup.split("id: appareil_remplissage", 1)[1].split("widgets:", 1)[0]
     assert "clickable: false" in remplissage
     assert "popup_appareil_etat(r, t);" in _fonction(_cpp(), "peindre_tuile")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Volet sans retour d'état (27/12/2026) : HA le dit toujours « unknown »
+# ─────────────────────────────────────────────────────────────────────────────
+
+def test_un_volet_sans_etat_n_est_pas_hors_ligne():
+    """Un volet radio (Somfy RTS) reste « unknown » dans HA alors qu'il obéit : la tuile et
+    le popup disent « Prêt », pas « Hors ligne ». « unavailable » reste hors ligne."""
+    cpp = _cpp()
+    modele = _lire("Tab5", "socle", "tab5_modele_ha.h")
+    assert 'inline bool volet_sans_etat(const char* brut) { return est(brut, "unknown"); }' in modele
+    vue = _fonction(cpp, "vue_def")
+    volet = vue.split("case Type::VOL:", 1)[1].split("break;", 1)[0]
+    sans_etat = volet.split("if (modele_ha::volet_sans_etat(s)) {", 1)[1].split("} else if", 1)[0]
+    assert 'tr("Prêt")' in sans_etat and "actif = false;" in sans_etat
+    assert ('est(s, "unavailable") || (est(s, "unknown") && type != Type::ACT && type != Type::VOL)') in vue
+    mots = _fonction(cpp, "vol_etat_mots")
+    assert mots.index("modele_ha::volet_sans_etat(e.brut)") < mots.index('tr("Hors ligne")')
+    assert 'return tr("Prêt");' in mots
+
+
+def test_un_volet_sans_etat_ouvre_et_ferme_tour_a_tour():
+    """Aucun état ne vient retourner le sens de ce volet : la commande envoyée le fait, d'où
+    qu'elle parte (tuile, roue, popup). Sans cela, chaque appui envoyait « ouvrir »."""
+    envoi = _fonction(_cpp(), "envoyer_tuile")
+    garde = "!modele_ha::volet_sans_etat(e.brut)) return;"
+    assert envoi.index("envoyer(tuile_cle(r, t).s, action);") < envoi.index(garde)
+    assert envoi.index(garde) < envoi.index('if (est(action, "ouvrir")) e.sens = SENS_FERMER;')
+    assert 'else if (est(action, "fermer")) e.sens = SENS_OUVRIR;' in envoi
+    # Course vue (opening / closing) puis « unknown » : l'autre sens que la course.
+    recu = _fonction(_cpp(), "tuiles_etat_recu")
+    assert recu.index('ouvrait = est(e.brut, "opening")') < recu.rindex("etat_lire(e, reste, n_reste);")
+    assert "(ouvrait || fermait)) e.sens = ouvrait ? SENS_FERMER : SENS_OUVRIR;" in recu
