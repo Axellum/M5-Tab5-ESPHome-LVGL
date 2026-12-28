@@ -46,8 +46,8 @@ for _dossier in ("demo", "rendu", "comportement"):
     sys.path.insert(0, str(RACINE / "tools" / _dossier))
 
 import ecrans  # noqa: E402
-from scenarios import (PIECES, RANGEE, REGLABLES, SCENES, build_etats_tuiles, build_jours_bulk_payload,  # noqa: E402
-                       build_tuiles_payload, build_zones_absentes)
+from scenarios import (PIECES, RANGEE, REGLABLES, SCENES, Piece, Tuile, build_etats_tuiles,  # noqa: E402
+                       build_jours_bulk_payload, build_tuiles_payload, build_zones_absentes, cle_tuile)
 from tablette import CONFIGURATION, Echec, Tablette, configuration  # noqa: E402
 
 CROIX, PLUS, MOINS = "\U000F0156", "\U000F0415", "\U000F0374"
@@ -488,6 +488,31 @@ async def pastille(t: Tablette, nom: str) -> tuple[int, int]:
     return min(ronds, key=lambda o: (o.centre[0] - x) ** 2 + (o.centre[1] - y) ** 2).centre
 
 
+async def volets_sans_etat(t: Tablette, quoi: str) -> None:
+    """Sept puis vingt volets sans retour d'état : la première carte et la dernière, entières, en moitié, en quart."""
+    for n, entiere in ((7, True), (20, False)):
+        salon = Piece("Salon", {i: Tuile("vol", f"V{i}", "volet") for i in range(n)})
+        await t.appeler("tab5_maj_tuiles", payload=build_tuiles_payload({**PIECES, 0: salon}, RANGEE, REGLABLES))
+        await etat(t, "".join(f"{cle_tuile(0, i)}|unknown|nan|;" for i in range(n)))
+        await t.attendre_vue(lambda vus: [o.texte for o in vus].count("Prêt") == n, 3, f"{quoi} : {n} volets mal affichés")
+        prets = sorted((o.centre for o in t.objets if o.texte == "Prêt"))
+        # Une carte entière commande par son rond, une case par toute sa surface.
+        for point in (await pastille(t, "V0") if entiere else prets[0], prets[-1]):
+            t.oublier()
+            await t.toucher(point)
+            await t.attendre(t.ordres, 3, f"{quoi} : volet sur {n} en {point}, aucun ordre envoyé")
+            await t.toucher(point)
+            await asyncio.sleep(0.4)
+            t.lire()
+            if [action for _, action, _ in t.ordres()] != ["ouvrir"]:
+                raise Echec(f"{quoi} : volet sur {n} touché deux fois en {point}, {t.ordres()}")
+            if (vus := await t.textes()).count("Ouvrir") != 1:
+                raise Echec(f"{quoi} : volet sur {n} en {point}, l'ordre envoyé ne se lit pas : {vus}")
+            await t.attendre_vue(lambda vus: "Ouvrir" not in [o.texte for o in vus], 3, f"{quoi} : l'ordre reste affiché")
+    await maison(t)
+    await t.attendre_vue(lambda vus: "Plafonnier" in [o.texte for o in vus], 3, f"{quoi} : les appareils ne reviennent pas")
+
+
 async def interfaces(t: Tablette) -> None:
     """« Alertes » et « Journée » commandent comme l'accueil classique, qui revient ensuite tel qu'il était."""
     await maison(t)
@@ -544,6 +569,7 @@ async def interfaces(t: Tablette) -> None:
         if t.ordres():
             raise Echec(f"{nom} : glisser commande aussi, {t.ordres()}")
         await asyncio.sleep(0.5)
+        await volets_sans_etat(t, nom)
         await t.toucher(places["maison"])
         # Un thème changé pendant qu'elle est montrée, puis remis.
         avant, autre = t.valeur("Thème"), t.entites["Thème"].options[-1]
