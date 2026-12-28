@@ -350,15 +350,38 @@ class Rendu:
             await self.capturer(f"{prefixe}-{nom}")
         self.choisir(interface, "Classic")
         await asyncio.sleep(0.9)
-        if prefixe.endswith("-clair") and any(n in prefixe for n in ("art-deco", "conte-", "chalet", "nicolas", "ardoise-clair")):
-            grave = ecrans.FROID_CONGELATEUR.split("|")
-            grave[2:5] = ["-8.0", "2", "chaud"]
-            await self.appeler("tab5_maj_froid", payload="|".join(grave))
+        if not (prefixe.endswith("-clair") and any(n in prefixe for n in ("art-deco", "conte-", "chalet", "nicolas", "ardoise-clair"))):
+            return
+        from vers_carte import adapter
+        carte = os.environ.get("CARTE", "tab5")
+
+        async def suite(*etapes) -> None:
+            for etape in adapter(ecrans.Ecran("essai", etapes), carte)[0]:
+                await self.jouer(etape)
+
+        grave = ecrans.FROID_CONGELATEUR.split("|")
+        grave[2:5] = ["-8.0", "2", "chaud"]
+        await self.appeler("tab5_maj_froid", payload="|".join(grave))
+        await self.appeler("rendu_previsions_recues", minutes=300)
+        for fond in ("", "-fond"):
+            self.basculer("Tab5 Fond de l'horloge", bool(fond))
+            await asyncio.sleep(0.8)
             for k in range(3):  # l'icône clignote : l'une des trois la montre
                 await asyncio.sleep(0.17)
-                await self.capturer(f"{prefixe}-froid{k}")
-            await self.appeler("tab5_maj_froid", payload=ecrans.FROID_CONGELATEUR)
-            await asyncio.sleep(0.6)
+                await self.capturer(f"{prefixe}-froid{fond}{k}")
+        self.basculer("Tab5 Fond de l'horloge", False)
+        await self.appeler("tab5_maj_froid", payload=ecrans.FROID_CONGELATEUR)
+        self.choisir(interface, "Today")
+        await asyncio.sleep(0.9)
+        await self.capturer(f"{prefixe}-journee-perimees")
+        await self.appeler("rendu_previsions_recues", minutes=0)
+        for n in (11, 5):  # la grande carte coupée, puis entière : le nom de la pièce
+            await suite(*ecrans.salon_de(n), *((ecrans.Toucher(*ecrans.INTERFACE_JOURNEE_BOUTON_HA),) if n == 11 else ()))
+            await asyncio.sleep(1.2)
+            await self.capturer(f"{prefixe}-journee-{n}-appareils")
+        await suite(ecrans.Toucher(*ecrans.INTERFACE_JOURNEE_BOUTON_HA), *ecrans.SALON_DE_LA_DEMO)
+        self.choisir(interface, "Classic")
+        await asyncio.sleep(0.9)
 
 
 def ecrans_a_capturer(carte: str = "tab5", seulement: set[str] | None = None, sans_jeux: bool = False) -> list:

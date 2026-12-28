@@ -52,6 +52,7 @@ jobs:
         run: |
           prog="$PWD/$(find .esphome/build/tab5-vues -name program -type f | head -n 1)"
           for l in fr de; do
+            rm -f tools/demo/cle_demo.txt  # une tablette neuve, donc une autre clé
             mkdir -p "volets/$l" "$RUNNER_TEMP/prefs-$l"
             export ESPHOME_SNAPSHOT_DIR="$PWD/volets/$l" ESPHOME_PREFDIR="$RUNNER_TEMP/prefs-$l"
             lancer() { faketime -f "$DEPART" "$prog" > "volets/$1.log" 2>&1 & pid=$!; sleep 8; }
@@ -78,6 +79,7 @@ jobs:
         run: |
           set -o pipefail
           prog="$PWD/$(find .esphome/build/tab5-vues -name program -type f | head -n 1)"
+          rm -f tools/demo/cle_demo.txt
           mkdir -p captures
           export ESPHOME_SNAPSHOT_DIR="$PWD/captures"
           python tools/rendu/en_parallele.py --programme "$prog" --dossier captures --journal vues \
