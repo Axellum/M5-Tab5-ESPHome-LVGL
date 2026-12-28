@@ -156,7 +156,7 @@
           }
         },
         "error": {
-          "configuration_invalide": "La configuration a une erreur : corrigez-la d'abord (Outils de développement → YAML → Vérifier la configuration)."
+          "configuration_invalide": "La configuration a une erreur : corrigez-la d'abord (Paramètres → Outils → YAML → Vérifier la configuration)."
         }
       }
     },
@@ -170,7 +170,7 @@
           }
         },
         "error": {
-          "configuration_invalide": "La configuration a une erreur : corrigez-la d'abord (Outils de développement → YAML → Vérifier la configuration)."
+          "configuration_invalide": "La configuration a une erreur : corrigez-la d'abord (Paramètres → Outils → YAML → Vérifier la configuration)."
         }
       }
     },

@@ -156,7 +156,7 @@
           }
         },
         "error": {
-          "configuration_invalide": "La configuración tiene un error: corríjalo primero (Herramientas para desarrolladores → YAML → Comprobar configuración)."
+          "configuration_invalide": "La configuración tiene un error: corríjalo primero (Ajustes → Herramientas → YAML → Verificar configuración)."
         }
       }
     },
@@ -170,7 +170,7 @@
           }
         },
         "error": {
-          "configuration_invalide": "La configuración tiene un error: corríjalo primero (Herramientas para desarrolladores → YAML → Comprobar configuración)."
+          "configuration_invalide": "La configuración tiene un error: corríjalo primero (Ajustes → Herramientas → YAML → Verificar configuración)."
         }
       }
     },

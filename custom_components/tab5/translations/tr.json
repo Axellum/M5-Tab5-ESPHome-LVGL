@@ -156,7 +156,7 @@
           }
         },
         "error": {
-          "configuration_invalide": "Yapılandırmada bir hata var: önce onu düzeltin (Geliştirici araçları → YAML → Yapılandırmayı denetle)."
+          "configuration_invalide": "Yapılandırmada bir hata var: önce onu düzeltin (Ayarlar → Araçlar → YAML → Yapılandırmayı kontrol edin)."
         }
       }
     },
@@ -170,7 +170,7 @@
           }
         },
         "error": {
-          "configuration_invalide": "Yapılandırmada bir hata var: önce onu düzeltin (Geliştirici araçları → YAML → Yapılandırmayı denetle)."
+          "configuration_invalide": "Yapılandırmada bir hata var: önce onu düzeltin (Ayarlar → Araçlar → YAML → Yapılandırmayı kontrol edin)."
         }
       }
     },

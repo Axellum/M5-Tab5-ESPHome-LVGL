@@ -156,7 +156,7 @@
           }
         },
         "error": {
-          "configuration_invalide": "De configuratie bevat een fout: herstel die eerst (Ontwikkelhulpmiddelen → YAML → Configuratie controleren)."
+          "configuration_invalide": "De configuratie bevat een fout: herstel die eerst (Instellingen → Hulpmiddelen → YAML → Configuratie controleren)."
         }
       }
     },
@@ -170,7 +170,7 @@
           }
         },
         "error": {
-          "configuration_invalide": "De configuratie bevat een fout: herstel die eerst (Ontwikkelhulpmiddelen → YAML → Configuratie controleren)."
+          "configuration_invalide": "De configuratie bevat een fout: herstel die eerst (Instellingen → Hulpmiddelen → YAML → Configuratie controleren)."
         }
       }
     },

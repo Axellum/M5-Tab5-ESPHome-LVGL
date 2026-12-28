@@ -113,6 +113,29 @@ def test_sept_traductions_memes_cles_et_parametres():
         assert "�" not in brut, langue
 
 
+# Le menu que Home Assistant montre, dans chaque langue (lu dans son interface, 2026.12.3) :
+# « Outils de développement » s'appelle « Outils » depuis la 2026.8, sous Paramètres.
+CHEMIN_VERIFIER = {
+    "fr": "Paramètres → Outils → YAML → Vérifier la configuration",
+    "en": "Settings → Tools → YAML → Check configuration",
+    "de": "Einstellungen → Werkzeuge → YAML → Konfiguration prüfen",
+    "nl": "Instellingen → Hulpmiddelen → YAML → Configuratie controleren",
+    "es": "Ajustes → Herramientas → YAML → Verificar configuración",
+    "it": "Impostazioni → Strumenti → YAML → Controlla la configurazione",
+    "tr": "Ayarlar → Araçlar → YAML → Yapılandırmayı kontrol edin",
+}
+
+
+def test_le_chemin_pour_verifier_la_configuration():
+    assert set(CHEMIN_VERIFIER) == set(LANGUES_INTEGRATION)
+    for langue, chemin in CHEMIN_VERIFIER.items():
+        t = _chaines(json.loads((INTEGRATION / "translations" / f"{langue}.json").read_text(encoding="utf-8")))
+        messages_yaml = {cle: texte for cle, texte in t.items() if "→ YAML" in texte}
+        assert len(messages_yaml) == 2, (langue, sorted(messages_yaml))
+        for cle, texte in messages_yaml.items():
+            assert f"({chemin})" in texte, (langue, cle, texte)
+
+
 def test_traductions_completes():
     en = json.loads((INTEGRATION / "translations" / "en.json").read_text(encoding="utf-8"))
     fr = json.loads((INTEGRATION / "translations" / "fr.json").read_text(encoding="utf-8"))

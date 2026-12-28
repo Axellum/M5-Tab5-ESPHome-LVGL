@@ -156,7 +156,7 @@
           }
         },
         "error": {
-          "configuration_invalide": "Die Konfiguration hat einen Fehler: Beheben Sie ihn zuerst (Entwicklerwerkzeuge → YAML → Konfiguration prüfen)."
+          "configuration_invalide": "Die Konfiguration hat einen Fehler: Beheben Sie ihn zuerst (Einstellungen → Werkzeuge → YAML → Konfiguration prüfen)."
         }
       }
     },
@@ -170,7 +170,7 @@
           }
         },
         "error": {
-          "configuration_invalide": "Die Konfiguration hat einen Fehler: Beheben Sie ihn zuerst (Entwicklerwerkzeuge → YAML → Konfiguration prüfen)."
+          "configuration_invalide": "Die Konfiguration hat einen Fehler: Beheben Sie ihn zuerst (Einstellungen → Werkzeuge → YAML → Konfiguration prüfen)."
         }
       }
     },
