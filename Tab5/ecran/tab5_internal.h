@@ -658,6 +658,12 @@ uint32_t couleur_pluie_mm(float mm, const Palette& p = UIColor);
 // Couleur `c` de la date, lisible sur la page quand l'heure y a pris l'autre palette du thème
 // (theme_horloge_fond) ; telle quelle sinon. Code dans tab5_theme.cpp.
 uint32_t couleur_lisible_horloge(uint32_t c);
+// Couleur `c` d'un texte ou d'une icône posés sur la page nue (rangée sous l'horloge, icônes
+// d'état en haut à gauche) : éclaircie dans les quatre thèmes dont la page est foncée en clair,
+// telle quelle ailleurs ; le gris d'un élément éteint ou hors ligne (INACTIVE) reste. Et celle
+// de l'alerte de froid, dans le coin de l'horloge. Code dans tab5_theme.cpp.
+uint32_t couleur_lisible_page(uint32_t c);
+uint32_t couleur_alerte_horloge();
 
 // --- Zone à gauche de l'horloge (tab5_zone_gauche.cpp, ADR-0051) ---
 // tab5_zones.cpp : la clé « gauche|défaut|c1|… » de tab5_maj_emplacements (lue par

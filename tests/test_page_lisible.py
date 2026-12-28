@@ -1,0 +1,50 @@
+# -*- coding: utf-8 -*-
+"""Ce qui est posé sur la page nue se lit en clair dans les 32 thèmes (28/12/2026) : la rangée
+sous l'horloge, les icônes d'état, l'alerte de froid. Les couleurs elles-mêmes sont testées sur
+PC avec le vrai C++ : tools/test_tab5_socle.cpp (test_page_lisible)."""
+import re
+
+from tests.commun import REPO, lire
+
+
+def _apres(texte: str, debut: str, fin: str) -> str:
+    return texte.split(debut, 1)[1].split(fin, 1)[0]
+
+
+def test_la_rangee_sous_l_horloge():
+    """Celle du cadre Ok Nabu, posée sur une carte, garde ses couleurs."""
+    rangee = lire("Tab5", "ecran", "tab5_rangee.cpp")
+    assert "const bool page = d.z == RANGEE_HORLOGE;" in rangee
+    for champ in ("couleur", "couleur_texte"):
+        assert f"page ? couleur_lisible_page(e[i].{champ}) : e[i].{champ}" in rangee
+
+
+def test_les_icones_d_etat_et_les_plantes():
+    """Wi-Fi, téléphone, PC, réveil, batterie, soleil, plantes : jamais la couleur brute."""
+    cartes, zones = lire("Tab5", "ecran", "tab5_cards.cpp"), lire("Tab5", "ecran", "tab5_zones.cpp")
+    assert "set_icon_page_ui(slots[s].icon_lbl," in cartes and "set_icon_page_ui(icon_pc," in cartes
+    assert "set_icon_page_ui(icone, batterie_couleur());" in zones
+    assert "set_icon_page_ui(icone, solaire_couleur(s_solaire));" in zones
+    assert "set_icon_page_ui(icon, armed" in lire("Tab5", "ecran", "alarm_render.cpp")
+    paquets = "".join(p.read_text(encoding="utf-8") for p in sorted((REPO / "Tab5" / "paquets").glob("*.yaml")))
+    for icone in ("icon_wifi", "icon_phone"):
+        appels = re.findall(rf"(set_icon_\w+)\(id\({icone}\)", paquets)
+        assert appels and set(appels) == {"set_icon_page_ui"}, icone
+
+
+def test_l_alerte_de_froid():
+    """Repeinte au changement de thème, et quand « Fond de l'horloge » change ce qu'elle a derrière elle."""
+    froid = lire("Tab5", "ecran", "tab5_froid.cpp")
+    assert "ui_text_color(ui().alerte_icone, couleur_alerte_horloge())" in froid
+    assert "couleur_alerte();" in _apres(froid, "void froid_rejouer_theme() {", "\n}")
+    theme = lire("Tab5", "ecran", "tab5_theme.cpp")
+    assert "return s_horloge_page != avant || s_page_foncee;" in _apres(theme, "bool theme_horloge_fond(bool fond) {", "\n}")
+
+
+def test_une_valeur_trop_longue_a_toute_la_largeur_du_quart():
+    """« Journée » sur la 7B : « Schließen » et « Confirmer ? » ne tiennent pas à côté de l'icône."""
+    cases = _apres(lire("Tab5", "ecran", "tab5_tuiles_cases.cpp"), "void peindre(const Case& c", "\n}")
+    assert "const bool seule = m.valeur_dabord && !tient && hv + kInterligne + hi <= h;" in cases
+    assert "if (seule) l_valeur = w - 2 * m.marge;" in cases
+    assert "ui_x(c.valeur, seule ? m.marge : x_texte(m));" in cases, "et elle revient à sa place"
+    assert "ui_texte_coupe(c.valeur, v.ligne, l_valeur);" in cases

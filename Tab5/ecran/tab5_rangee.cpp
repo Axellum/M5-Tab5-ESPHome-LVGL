@@ -189,6 +189,8 @@ void remplir(const Defileur& d, int p, int l) {
         couper = largeur_ligne(u, e, present, *t) > place;
     }
     const int32_t par_element = n > 0 ? place / n : place;
+    // Sous l'horloge, la rangée est posée sur la page ; dans le cadre Ok Nabu, sur une carte.
+    const bool page = d.z == RANGEE_HORLOGE;
     const lv_flex_flow_t flux = t->empile ? LV_FLEX_FLOW_COLUMN : LV_FLEX_FLOW_ROW;
     for (int i = 0; i < kParLigne; i++) {
         lv_obj_t* el = u.element[p][i];
@@ -200,13 +202,13 @@ void remplir(const Defileur& d, int p, int l) {
         if (lv_obj_get_style_flex_flow(el, LV_PART_MAIN) != flux) lv_obj_set_flex_flow(el, flux);
         police_si(ic, u.police_icone[t->icone]);
         ui_text(ic, e[i].icone);
-        ui_text_color(ic, e[i].couleur);
+        ui_text_color(ic, page ? couleur_lisible_page(e[i].couleur) : e[i].couleur);
         ui_hidden(tx, !e[i].mesure);
         if (!e[i].mesure) continue;
         police_si(tx, t->texte == 0 ? nullptr : u.police_texte[t->texte - 1]);
         if (couper) texte_ha_coupe(tx, e[i].texte, par_element);
         else ui_text(tx, e[i].texte);
-        ui_text_color(tx, e[i].couleur_texte);
+        ui_text_color(tx, page ? couleur_lisible_page(e[i].couleur_texte) : e[i].couleur_texte);
     }
 }
 

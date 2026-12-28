@@ -26,6 +26,7 @@
  *       tools/gen_themes.py (`--check` échoue en CI si elles sont périmées).
  */
 #include "tab5_internal.h"
+#include "tab5_fetes_logique.h"  // fetes_contraste_faible()
 #include "tab5_geometrie.h"
 #include "tab5_themes_data.h"  // THEMES[], THEME_COUNT (générés, tools/gen_themes.py)
 #include "esphome/core/application.h"
@@ -37,6 +38,10 @@ static int s_theme = 0;
 static bool s_clair = false;
 static bool s_horloge_fond = false;  // réglage « Fond de l'horloge » (éteint par défaut)
 static bool s_horloge_page = false;  // l'heure a pris l'autre palette, celle qui se lit sur la page
+// En clair, une page foncée sous des cartes claires : Art Déco, Conte victorien, Chalet d'hiver,
+// Saint-Nicolas. Leurs couleurs sont faites pour les cartes. Même test que les capsules
+// (tab5_fetes.cpp).
+static bool s_page_foncee = false;
 
 static void horloge_palette() {
     const Theme& t = THEMES[s_theme];
@@ -56,6 +61,7 @@ bool theme_selectionner(int theme, int mode, bool nuit) {
     UIBandeau = clair && t.bandeau_sombre ? t.sombre : p;
     s_theme = theme;
     s_clair = clair;
+    s_page_foncee = clair && fetes_contraste_faible(p.TEXT_SOFT, p.BG);
     horloge_palette();
     ESP_LOGI("tab5.theme", "Thème %s, %s", t.nom, clair ? "clair" : "sombre");
     return true;
@@ -66,12 +72,18 @@ bool theme_horloge_fond(bool fond) {
     s_horloge_fond = fond;
     const bool avant = s_horloge_page;
     horloge_palette();
-    return s_horloge_page != avant;
+    return s_horloge_page != avant || s_page_foncee;  // l'alerte de froid : couleur_alerte_horloge()
 }
 
 uint32_t couleur_lisible_horloge(uint32_t c) {
     return s_horloge_page ? couleur_lisible_sur(c, &UIColor.BG, 1, kContrasteGros) : c;
 }
+
+uint32_t couleur_lisible_page(uint32_t c) {
+    return s_page_foncee && c != UIColor.INACTIVE ? couleur_lisible_sur(c, &UIColor.BG, 1) : c;
+}
+
+uint32_t couleur_alerte_horloge() { return s_horloge_fond ? UIColor.ERROR : couleur_lisible_page(UIColor.ERROR); }
 
 bool theme_ui_pret() { return esphome::App.is_setup_complete(); }
 int theme_index_actif() { return s_theme; }

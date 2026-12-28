@@ -45,6 +45,7 @@
 #include "tab5_decoupe.h"
 #include "tab5_demarrage.h"
 #include "tab5_disposition.h"
+#include "tab5_fetes_logique.h"
 #include "tab5_flux_mjpeg.h"
 #include "tab5_geometrie.h"
 #include "tab5_modele_ha.h"
@@ -1559,12 +1560,32 @@ static void test_horloge_lisible() {
            "couleurs : un orange foncé pour être lu reste orange");
 }
 
+// La rangée sous l'horloge et les icônes d'état sont posées sur la page. Elle est foncée en
+// clair dans quatre thèmes, dont les couleurs sont faites pour des cartes claires.
+static void test_page_lisible() {
+    int foncees = 0, avant = 0, apres = 0;
+    for (const Theme& t : THEMES) {
+        const Palette& p = t.clair;
+        if (!fetes_contraste_faible(p.TEXT_SOFT, p.BG)) continue;
+        foncees++;
+        for (uint32_t c : {p.TEXT_PRIMARY, p.TEXT_SOFT, p.TEXT_DIM, p.SUCCESS, p.INFO, p.WARNING, p.ERROR, p.TEMP_MIN,
+                           p.TEMP_MAX, p.HUMIDITY_WET, p.HUM_GRAD_14, p.HUM_GRAD_22, p.HUM_GRAD_30}) {
+            if (couleur_contraste(c, p.BG) < kContrasteGros) avant++;
+            if (couleur_contraste(couleur_lisible_sur(c, &p.BG, 1), p.BG) < kContrasteTexte) apres++;
+        }
+    }
+    expect(foncees == 4, "page foncée en clair : quatre thèmes");
+    expect(avant > 40, "page foncée en clair : leurs couleurs ne s'y lisent pas telles quelles");
+    expect(apres == 0, "page foncée en clair : toutes s'y lisent une fois éclaircies");
+}
+
 int main() {
     setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);  // Europe/Paris, comme le firmware
     tzset();
     tab5_time_source = fake_time;
 
     test_horloge_lisible();
+    test_page_lisible();
     test_champ_suivant();
     test_decouper();
     test_nombres();
