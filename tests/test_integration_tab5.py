@@ -115,7 +115,8 @@ def test_sept_traductions_memes_cles_et_parametres():
 
 # Les menus et boutons que Home Assistant montre, dans chaque langue : relevés à la main dans
 # son interface (home-assistant-frontend 20261125.7, HA 2026.12.3), « Tab5 » et « YAML » en
-# plus. Le premier nom est celui du menu Paramètres. Un chemin cité ne passe que par ceux-là.
+# plus. Vérifie chaque nom autour d'une flèche (pas l'ordre des étapes, ni un bouton cité sans
+# flèche) et, pour les messages « YAML », le chemin entier.
 NOMS_HA = {
     "fr": ("Paramètres", "Appareils et services", "Entités", "Configurer", "Système", "Journaux",
            "Corrections", "Mises à jour", "Automatisations et scènes", "Outils", "Vérifier la configuration",
@@ -144,15 +145,20 @@ def test_les_chemins_cites_portent_les_noms_de_home_assistant():
     assert set(NOMS_HA) == set(LANGUES_INTEGRATION)
     faux = []
     for langue, noms in NOMS_HA.items():
+        reglages, outils, verifier = noms[0], noms[9], noms[10]
         noms = (*noms, "Tab5", "YAML")
+        connus = "|".join(map(re.escape, noms))
         t = _chaines(json.loads((INTEGRATION / "translations" / f"{langue}.json").read_text(encoding="utf-8")))
         t |= {f"messages.{cle}": texte for cle, texte in messages.TEXTES[langue].items()}
         for cle, texte in t.items():
+            if "YAML →" in texte and f"({reglages} → {outils} → YAML → {verifier})" not in texte:
+                faux.append(f"{langue} {cle} : chemin de la vérification")
             morceaux = texte.split(" → ")
             for avant, apres in zip(morceaux, morceaux[1:]):
                 # « … (ou l'entité « Firmware » de la tablette) → Mettre à jour » : après une
                 # parenthèse, c'est le bouton de la fenêtre qu'on vient d'ouvrir.
-                if not (apres.startswith(noms) and avant.endswith((*noms, ")"))):
+                # Fin de mot exigée : « Configurazione » n'est pas « Configura ».
+                if not (re.match(rf"(?:{connus})(?!\w)", apres) and avant.endswith((*noms, ")"))):
                     faux.append(f"{langue} {cle} : « {avant[-30:]} → {apres[:30]} »")
     assert not faux, "\n".join(faux)
 
