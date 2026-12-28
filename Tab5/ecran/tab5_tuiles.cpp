@@ -918,15 +918,15 @@ constexpr int32_t kLargeurCarteTexte = kAccCarteTexteL;
 
 // Une tuile façon carte « tile » de HA (06/10/2026, discussion #278) : l'icône en couleur
 // pleine dans une pastille ronde de la même couleur à 20 % (opacité posée par le YAML), le
-// nom, l'état dans sa couleur, textes coupés à `largeur` px. Les cartes du mode HA et les
+// nom, l'état dans sa couleur, coupés à `largeur` et `largeur_etat` px. Les cartes du mode HA et les
 // lignes du popup Maison (ADR-0037, tuile_peindre_ligne) passent par ici : mêmes mots,
 // mêmes couleurs.
-void peindre_vue_sur(const Vue& v, const TuileWidgets& w, int32_t largeur) {
+void peindre_vue_sur(const Vue& v, const TuileWidgets& w, int32_t largeur, int32_t largeur_etat) {
     if (v.icone_carte != nullptr) ui_text(w.icone, v.icone_carte);
     ui_text_color(w.icone, v.couleur_carte);
     ui_fond(w.pastille, v.couleur_carte);
     ui_texte_coupe(w.nom, v.nom, largeur);
-    ui_texte_coupe(w.etat, v.ligne, largeur);
+    ui_texte_coupe(w.etat, v.ligne, largeur_etat);
     ui_text_color(w.etat, v.couleur_ligne);
 }
 
@@ -944,8 +944,8 @@ void peindre_carte(int p, int r, int t) {
     if (p < 0 || p >= kPlacesTuiles || u.carte_icone[p] == nullptr) return;
     Vue v;
     vue(r, t, v);
-    peindre_vue_sur(v, {u.carte_pastille[p], u.carte_icone[p], u.carte_nom[p], u.carte_etat[p]},
-                    interface_carte_texte(p, kLargeurCarteTexte));
+    const int32_t largeur = interface_carte_texte(p, kLargeurCarteTexte);
+    peindre_vue_sur(v, {u.carte_pastille[p], u.carte_icone[p], u.carte_nom[p], u.carte_etat[p]}, largeur, largeur);
     // Un capteur ne commande rien : sa pastille ne s'enfonce pas (switch_card.yaml).
     if (u.carte_pastille[p] != nullptr) lv_obj_set_clickable(u.carte_pastille[p], v.agit);
 }
@@ -1877,12 +1877,12 @@ bool tuile_gestes(int r, int t, bool& agit, bool& appui_long) {
     return true;
 }
 
-bool tuile_peindre_ligne(int r, int t, const TuileWidgets& w, int32_t largeur) {
+bool tuile_peindre_ligne(int r, int t, const TuileWidgets& w, int32_t largeur, int32_t largeur_etat) {
     charger();
     if (!tuile_presente(r, t)) return false;
     Vue v;
     vue(r, t, v);
-    peindre_vue_sur(v, w, largeur);
+    peindre_vue_sur(v, w, largeur, largeur_etat);
     return true;
 }
 

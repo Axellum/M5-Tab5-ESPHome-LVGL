@@ -279,7 +279,7 @@ async def volets(t: Tablette) -> None:
         raise Echec(f"volet sans état, second appui rapide : {t.ordres()}")
     await t.ouvrir("House")
     await asyncio.sleep(2)
-    await bouton(t, "Volet du…", ("t01", "fermer", ""))  # « Volet du salon », coupé faute de place
+    await bouton(t, "Volet du salon", ("t01", "fermer", ""))  # le nom, sur toute la largeur de la ligne
     if "Fermer" not in await t.textes():
         raise Echec("volet sans état : l'ordre envoyé ne se lit pas")
     await t.attendre_vue(lambda vus: "Fermer" not in [o.texte for o in vus], 3, "l'ordre envoyé reste affiché")
@@ -320,7 +320,7 @@ async def appareils(t: Tablette) -> None:
     await tuile(t, je_pars, ("t13", "lancer", ""), "« Je pars » confirmé")
     await etat(t, "t42|paused|nan|;")
     await t.attendre_vue(lambda vus: "Pause" in [o.texte for o in vus], 3, "enceinte en pause mal affichée")
-    if (vus := (await t.textes())).count(hors := "Hors lig…") != 1:  # la prise du portail, coupée faute de place
+    if (vus := (await t.textes())).count(hors := "Hors ligne") != 1:  # la prise du portail, écrite en entier
         raise Echec(f"un seul appareil est hors ligne, « {hors} » est écrit {vus.count(hors)} fois")
     await t.ouvrir("TV remote")
     for texte, touche in (("OK", "ENTER"), (HAUT, "UP"), (BAS, "DOWN"), (GAUCHE, "LEFT"), (DROITE, "RIGHT"),

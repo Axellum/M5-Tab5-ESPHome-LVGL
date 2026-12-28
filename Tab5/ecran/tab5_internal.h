@@ -488,8 +488,8 @@ void tuiles_piece_eteindre(int r);
 // elle a un appui long (bouton « ⋯ » de sa ligne).
 bool tuile_gestes(int r, int t, bool& agit, bool& appui_long);
 // La tuile tRT sur les widgets `w` (mots et couleurs de sa carte du mode HA), textes coupés
-// à `largeur` px. Faux si elle est vide.
-bool tuile_peindre_ligne(int r, int t, const TuileWidgets& w, int32_t largeur);
+// à `largeur` px (le nom) et `largeur_etat` px (l'état). Faux si elle est vide.
+bool tuile_peindre_ligne(int r, int t, const TuileWidgets& w, int32_t largeur, int32_t largeur_etat);
 // Geste d'une ligne : celui de la tuile (toucher, ou appui long : la roue d'actions rapides
 // autour de `ancre`, la pastille de la ligne, sinon le popup de la tuile).
 void tuile_appui_maison(int r, int t, bool long_appui, lv_obj_t* ancre);

@@ -165,7 +165,7 @@ void ligne_peindre(lv_obj_t* b, int r, int t, bool choisie) {
     lv_obj_t* pastille = lv_obj_get_child(b, 0);
     const TuileWidgets w{pastille, pastille != nullptr ? lv_obj_get_child(pastille, 0) : nullptr,
                          lv_obj_get_child(b, 1), lv_obj_get_child(b, 2)};
-    tuile_peindre_ligne(r, t, w, kLigneTexte);
+    tuile_peindre_ligne(r, t, w, kLigneTexte, kLigneTexte);
     highlight_button_border(b, choisie, UIColor.ACCENT, 3);
 }
 
