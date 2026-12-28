@@ -307,11 +307,14 @@ const char* glyphe_lien(bool lie) {
 
 // ─── Événements ───
 
-void envoyer(const char* action, int piece, const char* valeur = "") {
-    if (ui().envoyer == nullptr) return;
+// Faux, rien d'envoyé, sans Home Assistant : la commande serait perdue, l'appelant ne montre
+// donc pas son effet (demander() garde sa phrase d'erreur après kAttenteMs).
+bool envoyer(const char* action, int piece, const char* valeur = "") {
+    if (ui().envoyer == nullptr || ha_injoignable()) return false;
     char p[12];  // un int entier : aucune troncature possible (-Wformat-truncation)
     std::snprintf(p, sizeof(p), "%d", piece);
     ui().envoyer(action, p, valeur);
+    return true;
 }
 
 // ─── Pages ───
@@ -914,15 +917,15 @@ void choisir_piece(int i) {
             afficher(Page::BIBLIOTHEQUE);
             return;
         case Geste::MUET:
+            if (!envoyer("muet", index)) return;
             p.lu.muet = p.lu.muet == 1 ? 0 : 1;
-            envoyer("muet", index);
             break;
         case Geste::TRANSFERT:
-            envoyer("transferer", index);
+            if (!envoyer("transferer", index)) return;
             s_p.montre = index;  // HA en fait le lecteur montré ; sa poussée le confirme
             break;
         case Geste::SEPARER:
-            envoyer("separer", index);
+            if (!envoyer("separer", index)) return;
             p.lu.groupe = -1;
             break;
         default: return;
@@ -1009,8 +1012,7 @@ void jouer(int k, char mode) {
     if (k < 0 || k >= s_l.n) return;
     char v[kMusiqueRefMax + 4];
     std::snprintf(v, sizeof(v), "%c|%s", mode, s_l.e[k].ref);
-    envoyer("jouer", -1, v);
-    lancer_retour(k, Page::LECTURE);
+    if (envoyer("jouer", -1, v)) lancer_retour(k, Page::LECTURE);
 }
 
 void ouvrir(int k) {
@@ -1332,7 +1334,7 @@ void musique_piece_appui(int i) {
     if (ui_appui_glisse() || i < 0 || i >= s_p.n) return;
     const int index = s_p.p[i].lu.index;
     if (index != s_p.montre) {
-        envoyer("montrer", index);
+        if (!envoyer("montrer", index)) return;
         s_p.montre = index;  // tout de suite ; la poussée de HA confirme
     }
     afficher(Page::LECTURE);
@@ -1353,11 +1355,11 @@ void musique_piece_bouton(int i, int bouton) {
             Piece* const m = montre();
             if (m == nullptr || index == s_p.montre) return;
             if (meme_groupe(index, s_p.montre)) {
-                envoyer("separer", index);
+                if (!envoyer("separer", index)) return;
                 p.lu.groupe = -1;
                 if (membres(m->lu.index) == 0 && m->lu.groupe == m->lu.index) m->lu.groupe = -1;
             } else {
-                envoyer("grouper", index);
+                if (!envoyer("grouper", index)) return;
                 const int meneur = m->lu.groupe >= 0 ? m->lu.groupe : m->lu.index;
                 m->lu.groupe = meneur;
                 p.lu.groupe = meneur;
@@ -1366,12 +1368,12 @@ void musique_piece_bouton(int i, int bouton) {
         }
         case MUSIQUE_PIECE_TRANSFERT:
             if (index == s_p.montre) return;
-            envoyer("transferer", index);
+            if (!envoyer("transferer", index)) return;
             s_p.montre = index;
             break;
         case MUSIQUE_PIECE_MARCHE:
             if (p.lu.etat == MusiqueEtat::INDISPONIBLE) return;
-            envoyer("marche", index);
+            if (!envoyer("marche", index)) return;
             p.lu.etat = allumee(p) ? MusiqueEtat::ETEINT : MusiqueEtat::ALLUME;
             break;
         default: return;
@@ -1397,9 +1399,10 @@ void musique_piece_volume(int i, bool relache) {
     if (relache && a(p, MUSIQUE_F_VOLUME)) {
         char t[8];
         std::snprintf(t, sizeof(t), "%d", v);
-        envoyer("volume", p.lu.index, t);
-        p.lu.volume = v;
-        if (v > 0 && p.lu.muet == 1) p.lu.muet = 0;  // HA rétablit le son en réglant le volume
+        if (envoyer("volume", p.lu.index, t)) {
+            p.lu.volume = v;
+            if (v > 0 && p.lu.muet == 1) p.lu.muet = 0;  // HA rétablit le son en réglant le volume
+        }
     }
     peindre_piece(i);
 }
@@ -1413,7 +1416,7 @@ void musique_bouton(int bouton) {
             break;
         case MUSIQUE_BTN_TOUT_SEPARER:
             if (!s_p.ma) return;
-            envoyer("tout_separer", -1);
+            if (!envoyer("tout_separer", -1)) return;
             for (int k = 0; k < s_p.n; k++) s_p.p[k].lu.groupe = -1;
             peindre_pieces();
             repeindre_lecteur();
@@ -1468,7 +1471,7 @@ void musique_element_appui(int i) {
     if (s_page == Page::PLAYLISTS) {
         if (s_grille_ma) {
             jouer(i, 'm');
-        } else {
+        } else if (!ha_injoignable()) {
             lecteur_playlist(i);
             lancer_retour(i, Page::LECTURE);
         }
@@ -1476,8 +1479,7 @@ void musique_element_appui(int i) {
         return;
     }
     if (e.genre == MusiqueElementGenre::SOURCE) {
-        envoyer("source", s_src_piece, e.ref);
-        lancer_retour(i, Page::PIECES);
+        if (envoyer("source", s_src_piece, e.ref)) lancer_retour(i, Page::PIECES);
         return;
     }
     MusiqueElementLu lu;

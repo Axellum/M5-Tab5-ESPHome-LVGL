@@ -3,7 +3,7 @@
 # icon, label_text. Toggle : si le preset de ce bouton est actif, on repasse à "none"
 # (clic à bascule), ne pas simplifier. Actif = clim_preset_actif() (ecran/tab5_clim.cpp) : Éco
 # ("away") l'est aussi sur "eco", Boost sur "boost" seulement (ADR-0026). Bascule sur la
-# clim affichée (clim_popup_preset, ADR-0027), icône recolorée par clim_recolorer().
+# clim affichée (clim_popup_preset, ADR-0027), icône (premier enfant), mot (second) et contour peints par clim_recolorer().
 button:
   id: popup_btn_clim_${suffix}
   width: ${ (386 * (corps_w | int) // 1202 - 58) // 2 }

@@ -14,7 +14,7 @@
  *       pastille d'une carte (vue_def) ; la valeur prend la couleur de la ligne d'état.
  *       Appui court et appui long : ceux d'une tuile entière du même type (tuile_appui_piece :
  *       kGestes, options, confirmation, roue ancrée sur l'icône de la case) ; un appui au
- *       bout d'un glissement n'ouvre rien (ui_appui_glisse), le glissement reste celui des
+ *       bout d'un glissement n'ouvre rien (appui_parti), le glissement reste celui des
  *       pièces.
  * @architecture_constraint Objets créés ici, en C++ (pas de lv_* dans un YAML), sur le calque
  *       du mode HA (g_tuiles_ui.calque_ha), à la première coupe de leur place seulement : une
@@ -95,7 +95,7 @@ void case_appui(int p, int k, bool long_appui);
 
 // Toucher d'une case : appui court ou long, jamais au bout d'un glissement.
 void rappel(lv_event_t* ev) {
-    if (ui_appui_glisse()) return;
+    if (appui_parti()) return;
     const int id = static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(ev)));
     case_appui(id / disposition::kCasesMax, id % disposition::kCasesMax, lv_event_get_code(ev) == LV_EVENT_LONG_PRESSED);
 }

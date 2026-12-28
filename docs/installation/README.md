@@ -103,8 +103,8 @@ Sept étapes, dans cet ordre : rien à compiler, le firmware s'installe depuis l
 
 ### Où trouver le dossier config
 
-- **Home Assistant OS** (Home Assistant Green, Raspberry Pi, machine virtuelle…) : installez une de ses applications (*Apps*), appelées « modules complémentaires » dans les versions plus anciennes.
-    - *Samba share* montre le dossier sur votre ordinateur, le plus simple pour y décompresser une archive. *Paramètres → Apps → Samba share → Install* (installer) ; donnez-lui un nom d'utilisateur et un mot de passe dans son onglet *Configuration*, puis *Start* (démarrer). Sous Windows, tapez `\\` et le nom de votre Home Assistant (*Paramètres → Système → Réseau*) dans la barre d'adresse de l'explorateur de fichiers ; sur un Mac, *Finder → Se connecter au serveur*, `smb://` et ce nom. Ouvrez le dossier `config`.
+- **Home Assistant OS** (Home Assistant Green, Raspberry Pi, machine virtuelle…) : installez une de ses applications, appelées « modules complémentaires » dans les versions plus anciennes.
+    - *Samba share* montre le dossier sur votre ordinateur, le plus simple pour y décompresser une archive. *Paramètres → Applications → Samba share → Installer* ; donnez-lui un nom d'utilisateur et un mot de passe dans son onglet *Configuration*, puis *Démarrer*. Sous Windows, tapez `\\` et le nom de votre Home Assistant (*Paramètres → Système → Réseau*) dans la barre d'adresse de l'explorateur de fichiers ; sur un Mac, *Finder → Se connecter au serveur*, `smb://` et ce nom. Ouvrez le dossier `config`.
     - *File editor* ou *Studio Code Server* ouvrent les fichiers dans le navigateur : assez pour ajouter une ligne à `configuration.yaml`.
 - **Home Assistant Container** n'a pas d'applications : `config` est le dossier de votre ordinateur que vous avez donné au conteneur.
 - Un doute ? *Paramètres → Système → Corrections → ⋮ → Informations système*, « Configuration directory » (dossier de configuration) ([la page de Home Assistant](https://www.home-assistant.io/docs/configuration/), en anglais).
