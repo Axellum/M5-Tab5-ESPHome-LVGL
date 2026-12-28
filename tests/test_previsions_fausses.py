@@ -8,6 +8,7 @@ qui était juste."""
 import datetime as dt
 
 import jinja2
+import pytest
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 import tests.test_meteo_sans_meteo_france as meteo
@@ -29,11 +30,11 @@ def _jour(d, maxi):
             "temperature": maxi, "templow": maxi - 10}
 
 
-def _jours(maintenant, previsions):
+def _jours(maintenant, previsions, type_jours="daily"):
     """Les quinze cases reçues par la tablette : (condition, mini, maxi, passé)."""
     etats, env = _maison(maintenant=maintenant)[:2]
     auto, contexte = _poussee(etats, env)
-    contexte = dict(contexte, type_jours="daily")
+    contexte = dict(contexte, type_jours=type_jours)
     contexte["daily_var"] = {contexte["meteo"]: {"forecast": previsions}}
     entrees = _entrees(_rendre(env, _action(auto["actions"], ACTION_JOURS)["data"]["payload"], contexte))
     assert [e[0] for e in entrees] == [str(i) for i in range(15)]
@@ -94,6 +95,29 @@ def test_releve_dans_la_minute_de_minuit_utc(monkeypatch):
 def test_un_jour_sans_date_n_arrete_pas_l_envoi():
     vu = _jours(dt.datetime(2026, 10, 2, 12, tzinfo=ISTANBUL), [{"condition": "sunny", "temperature": 9}] + LISTE)
     assert vu[:3] == [_case(22), _case(23), _case(24)]
+
+
+def _demi_journees(*jours):
+    """Une source « twice_daily » (NWS) : un jour (sa maximale), puis une nuit (sa minimale)."""
+    return [{"datetime": dt.datetime(2026, 10, d, h, tzinfo=ISTANBUL).isoformat(), "condition": "sunny",
+             "temperature": t, "is_daytime": h == 6}
+            for d, maxi in jours for h, t in ((6, float(maxi)), (18, float(maxi - 10)))]
+
+
+@pytest.mark.parametrize("type_jours", ["twice_daily", "hourly"])
+def test_source_sans_jours_liste_qui_commence_demain(type_jours):
+    """Jours calculés d'après les demi-journées ou les heures : le premier jour vide arrêtait tout."""
+    midi = dt.datetime(2026, 10, 2, 12, tzinfo=ISTANBUL)
+    vu = _jours(midi, _demi_journees((3, 23), (4, 24)), type_jours)
+    assert vu == [TROU, _case(23), _case(24)] + [FIN_DE_LISTE] * 12
+    vu = _jours(midi, _demi_journees((2, 22), (4, 24)), type_jours)
+    assert vu == [_case(22), TROU, _case(24)] + [FIN_DE_LISTE] * 12
+
+
+@pytest.mark.parametrize("type_jours", ["twice_daily", "hourly"])
+def test_temoin_source_sans_jours(type_jours):
+    vu = _jours(dt.datetime(2026, 10, 2, 12, tzinfo=ISTANBUL), _demi_journees((2, 22), (3, 23)), type_jours)
+    assert vu == [_case(22), _case(23)] + [FIN_DE_LISTE] * 13
 
 
 def _pluie(etat):

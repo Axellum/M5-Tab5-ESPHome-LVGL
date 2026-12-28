@@ -401,8 +401,8 @@ automation:
                            minimales (ou des températures, la nuit NWS n'a que `temperature`),
                            condition de la période de jour (is_daytime, NWS), sinon d'un créneau de 12 h à 18 h,
                            sinon du premier du jour.
-                           On s'arrête au premier jour sans données : la suite reste « passée ». #}
-                        {% set agg = namespace(l=[], fini=false) %}
+                           Un jour sans données reste vide ; la liste s'arrête à son dernier jour connu. #}
+                        {% set agg = namespace(l=[], n=0) %}
                         {% for j in range(15) %}
                           {% set d = (now() + timedelta(days=j)).strftime('%Y-%m-%d') %}
                           {% set jn = namespace(tmax=none, tmin=none, cond=none, cond_pm=none, cond_jour=none) %}
@@ -418,12 +418,10 @@ automation:
                               {% if jn.cond_jour is none and e.get('is_daytime') == true %}{% set jn.cond_jour = e.get('condition') %}{% endif %}
                             {% endif %}
                           {% endfor %}
-                          {% if jn.tmax is none %}{% set agg.fini = true %}{% endif %}
-                          {% if not agg.fini %}
-                            {% set agg.l = agg.l + [{'condition': jn.cond_jour or jn.cond_pm or jn.cond, 'temperature': jn.tmax, 'templow': jn.tmin}] %}
-                          {% endif %}
+                          {% if jn.tmax is not none %}{% set agg.n = j + 1 %}{% endif %}
+                          {% set agg.l = agg.l + [{'condition': jn.cond_jour or jn.cond_pm or jn.cond, 'temperature': jn.tmax, 'templow': jn.tmin} if jn.tmax is not none else {}] %}
                         {% endfor %}
-                        {% set fcasts = agg.l %}
+                        {% set fcasts = agg.l[:agg.n] %}
                       {% else %}
                         {# Rangées par date locale, comme ci-dessus, et non par position : après
                            minuit, la liste du fournisseur commence encore à hier ; une autre
