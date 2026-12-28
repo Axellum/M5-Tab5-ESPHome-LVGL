@@ -234,36 +234,11 @@ lv_obj_t* libelle(lv_obj_t* parent, const lv_font_t* f, lv_text_align_t align = 
     return l;
 }
 
-// Un verre : la carte de verre des autres popups, faite ici en C++ avec leur style (style_glass_card,
-// posé par tab5_voitures_lier) : rayon, bord, fond et dégradé viennent du thème, aucune valeur ici.
-lv_obj_t* verre_creer(lv_obj_t* parent) {
-    lv_obj_t* o = lv_obj_create(parent);
-    lv_obj_remove_style_all(o);
-    if (g_voitures_ui.style_carte != nullptr) lv_obj_add_style(o, g_voitures_ui.style_carte, LV_PART_MAIN);
-    lv_obj_set_clickable(o, false);
-    lv_obj_set_scrollable(o, false);
-    lv_obj_set_hidden(o, true);
-    return o;
-}
-
 // Bordure d'un rectangle, écrite si elle change.
 void contour(lv_obj_t* o, uint32_t couleur, int32_t largeur, lv_opa_t opa) {
     ui_style_couleur(o, LV_STYLE_BORDER_COLOR, couleur);
     ui_style_num(o, LV_STYLE_BORDER_WIDTH, largeur);
     ui_style_num(o, LV_STYLE_BORDER_OPA, opa);
-}
-
-// Un label posé à (x, y) sur `l` px de large (texte coupé par « … » au-delà).
-void poser_texte(lv_obj_t* lbl, const char* txt, int32_t x, int32_t y, int32_t l) {
-    texte_ha_coupe(lbl, txt, l);
-    ui_poser(lbl, x, y, l, LV_SIZE_CONTENT);
-}
-
-// « 1 h 35 » ou « 42 min » : la durée d'une charge quand l'horloge n'est pas réglée.
-void duree(char* out, size_t n, float minutes) {
-    const long m = std::lround(minutes);
-    if (m >= 60) std::snprintf(out, n, "%ld h %02ld", m / 60, m % 60);
-    else std::snprintf(out, n, "%ld min", m);
 }
 
 // Le soleil du conseil (weather-sunny, mdi_font_45) : MDI_CODE_TARGETS (voitures_etat_icone_*, la même
@@ -294,7 +269,7 @@ void creer() {
     s_p.racine = r;
 
     for (Carte& k : s_p.carte) {
-        k.fond = verre_creer(r);
+        k.fond = voitures_verre(r);
         k.nom = libelle(k.fond, s_p.f32);
         k.etat = libelle(k.fond, s_p.f22, LV_TEXT_ALIGN_RIGHT);
         k.pct = libelle(k.fond, s_p.f55);
@@ -306,7 +281,7 @@ void creer() {
         k.limite = libelle(k.fond, s_p.f22);
     }
 
-    lv_obj_t* f = verre_creer(r);
+    lv_obj_t* f = voitures_verre(r);
     s_p.frise = f;
     s_p.titre = libelle(f, s_p.f22);
     static const lv_opa_t kLegendeOpa[kLegendes] = {LV_OPA_COVER, LV_OPA_40, LV_OPA_20};
@@ -360,12 +335,12 @@ void peindre_carte(int c, const Ligne& li, int32_t x, int32_t w) {
     ui_text_color(k.nom, li.rang == 1 ? UIColor.ACCENT : UIColor.ACCENT_ALT);
     const int32_t wn = std::min(ui_largeur_texte(k.nom, nom) + 2, col * 55 / 100);
     const int32_t y1 = 10;
-    poser_texte(k.nom, nom, kPad, y1, wn);
+    voitures_poser_texte(k.nom, nom, kPad, y1, wn);
     char etat[64];
     voiture_texte_etat(etat, sizeof(etat), v);
     ui_text_color(k.etat, c_etat);
     const int32_t we = col - wn - 16;
-    poser_texte(k.etat, etat, kPad + col - we, y1 + (h32 - h22) / 2, we);
+    voitures_poser_texte(k.etat, etat, kPad + col - we, y1 + (h32 - h22) / 2, we);
 
     // Ligne 2 : la batterie en grand, à gauche ; à droite, la fin de la charge (l'heure d'arrivée, d'après
     // les minutes que la voiture annonce) ou « Pas de charge en cours ».
@@ -386,7 +361,7 @@ void peindre_carte(int c, const Ligne& li, int32_t x, int32_t w) {
             std::snprintf(det, sizeof(det), tr("Prête à %d h %02d"), arrivee / 60, arrivee % 60);
         } else {
             char d[24];
-            duree(d, sizeof(d), reste);
+            voitures_duree(d, sizeof(d), reste);
             std::snprintf(det, sizeof(det), tr("Prête dans %s"), d);
         }
     } else if (v.etat == VoitureEtat::BRANCHEE) {
@@ -397,7 +372,7 @@ void peindre_carte(int c, const Ligne& li, int32_t x, int32_t w) {
     ui_hidden(k.detail, !a_det);
     if (a_det) {
         const int32_t wd = col - ui_largeur_texte(k.pct, pct) - 16;
-        poser_texte(k.detail, det, kPad + col - wd, y2 + (h55 - h22) / 2, wd);
+        voitures_poser_texte(k.detail, det, kPad + col - wd, y2 + (h55 - h22) / 2, wd);
     }
 
     // La barre de la batterie, le trait de la limite et ce qu'il reste à charger jusqu'à elle.
@@ -431,7 +406,7 @@ void peindre_carte(int c, const Ligne& li, int32_t x, int32_t w) {
         const int32_t wt = ui_largeur_texte(k.limite, lim);
         const int32_t xt = std::min(std::max(kPad + xl - wt / 2, kPad), kPad + col - wt);
         ui_text_color(k.limite, UIColor.TEXT_DIM);
-        poser_texte(k.limite, lim, xt, yb + kBarreH + 8, wt + 4);
+        voitures_poser_texte(k.limite, lim, xt, yb + kBarreH + 8, wt + 4);
     }
 }
 
@@ -467,7 +442,7 @@ void peindre_frise(const Ligne* l, int n, int maint, const CreneauSolaire& cr) {
         if (v.nom[0] != '\0') std::snprintf(nom, sizeof(nom), "%s", v.nom);
         else std::snprintf(nom, sizeof(nom), tr("Voiture %d"), l[c].rang);
         ui_text_color(p.rangee_nom[c], l[c].rang == 1 ? UIColor.ACCENT : UIColor.ACCENT_ALT);
-        poser_texte(p.rangee_nom[c], nom, kPad, ry + (kRangeeH - h22) / 2, kNomL - 10);
+        voitures_poser_texte(p.rangee_nom[c], nom, kPad, ry + (kRangeeH - h22) / 2, kNomL - 10);
         ui_style_couleur(p.rangee_piste[c], LV_STYLE_BG_COLOR, UIColor.ARC_TRACK);
         ui_poser(p.rangee_piste[c], kTraceX, ry, kTraceL, kRangeeH);
 
@@ -517,7 +492,7 @@ void peindre_frise(const Ligne* l, int n, int maint, const CreneauSolaire& cr) {
         const int32_t wt = ui_largeur_texte(p.leg_texte[i], mots[i]) + 4;
         const int32_t y = kTitreY + 2;
         ui_text_color(p.leg_texte[i], UIColor.TEXT_SOFT);
-        poser_texte(p.leg_texte[i], mots[i], xd - wt, y, wt);
+        voitures_poser_texte(p.leg_texte[i], mots[i], xd - wt, y, wt);
         ui_style_couleur(p.leg_marque[i], LV_STYLE_BG_COLOR, i == 2 ? UIColor.GOLD : UIColor.SUCCESS);
         if (i == 2) contour(p.leg_marque[i], UIColor.GOLD, 2, LV_OPA_COVER);
         ui_poser(p.leg_marque[i], xd - wt - 8 - 16, y + (h22 - 16) / 2, 16, 16);
@@ -557,7 +532,7 @@ void peindre_frise(const Ligne* l, int n, int maint, const CreneauSolaire& cr) {
         ui_text_color(p.soleil_nom, UIColor.GOLD);
         // « Prévision », jamais « Soleil » seul : ces barres sont ce que la prévision promet, y compris
         // pour les heures déjà passées, pas une production mesurée.
-        poser_texte(p.soleil_nom, tr("Prévision"), kPad, kSolBase - h22 - 4, kNomL - 10);
+        voitures_poser_texte(p.soleil_nom, tr("Prévision"), kPad, kSolBase - h22 - 4, kNomL - 10);
     }
 
     // Le créneau conseillé : un cadre doré sur les heures, du haut du soleil au bas des lignes.
@@ -618,15 +593,15 @@ void peindre_conseil(const CreneauSolaire& cr, bool prevision) {
     const int32_t xt = kPad + ui_largeur_texte(p.conseil_icone, glyphe_conseil()) + 16;
     ui_text_color(p.conseil_texte, c);
     const int32_t wt = ui_largeur_texte(p.conseil_texte, txt) + 4;
-    poser_texte(p.conseil_texte, txt, xt, (kConseilH - haut(p.f32)) / 2 - 2, wt);
+    voitures_poser_texte(p.conseil_texte, txt, xt, (kConseilH - haut(p.f32)) / 2 - 2, wt);
 
     const bool a_note = note[0] != '\0';
     ui_hidden(p.conseil_note, !a_note);
     if (a_note) {
         const int32_t reste = kCorpsW - kPad - (xt + wt + 24);
         ui_text_color(p.conseil_note, UIColor.TEXT_DIM);
-        poser_texte(p.conseil_note, note, kCorpsW - kPad - std::max<int32_t>(reste, 0), (kConseilH - haut(p.f22)) / 2 - 2,
-                    std::max<int32_t>(reste, 0));
+        voitures_poser_texte(p.conseil_note, note, kCorpsW - kPad - std::max<int32_t>(reste, 0),
+                             (kConseilH - haut(p.f22)) / 2 - 2, std::max<int32_t>(reste, 0));
     }
 }
 

@@ -914,6 +914,30 @@ uint32_t clim_carte_valeur(char* buf, size_t n, uint32_t& couleur_valeur) {
     return couleur_icone_carte(mode);
 }
 
+// Un bouton du popup : son icône à la couleur de l'état et, actif, un contour et un mot à la
+// couleur d'accent, comme l'option choisie des Réglages (choix_peindre). Jusqu'au 27/12/2026,
+// l'icône seule disait l'état : contraste de 1,3 à 1,8 en général. Contour
+// rentré dans le bouton, pas une bordure plus large : elle décalerait l'icône et le mot.
+// Éteint : les propriétés locales sont retirées, le style du thème revient.
+constexpr int32_t kContourActif = 4;
+static void bouton_peindre(lv_obj_t* icone, bool actif, uint32_t couleur_active, uint32_t couleur_inactive) {
+    if (icone == nullptr) return;
+    ui_text_color(icone, actif ? couleur_active : couleur_inactive);
+    lv_obj_t* const bouton = lv_obj_get_parent(icone);
+    lv_obj_t* const mot = lv_obj_get_child(bouton, 1);  // l'icône, puis le mot
+    if (actif) {
+        ui_style_couleur(bouton, LV_STYLE_OUTLINE_COLOR, UIColor.ACCENT);
+        ui_style_num(bouton, LV_STYLE_OUTLINE_OPA, LV_OPA_COVER);
+        ui_style_num(bouton, LV_STYLE_OUTLINE_PAD, -kContourActif);
+        ui_style_num(bouton, LV_STYLE_OUTLINE_WIDTH, kContourActif);
+        ui_text_color(mot, UIColor.ACCENT);
+        return;
+    }
+    for (lv_style_prop_t p : {LV_STYLE_OUTLINE_COLOR, LV_STYLE_OUTLINE_OPA, LV_STYLE_OUTLINE_PAD, LV_STYLE_OUTLINE_WIDTH})
+        lv_obj_remove_local_style_prop(bouton, p, LV_PART_MAIN);
+    if (mot != nullptr) lv_obj_remove_local_style_prop(mot, LV_STYLE_TEXT_COLOR, LV_PART_MAIN);
+}
+
 void clim_recolorer() {
     const ClimUI& u = g_clim_ui;
     if (u.icone_froid == nullptr) return;
@@ -937,22 +961,21 @@ void clim_recolorer() {
     // Mode (Cool/Heat/Dry/Fan/Off). Autre mode (heat_cool, auto… : pas de bouton,
     // ADR-0026) : aucun ne s'allume, plutôt que « Éteint » sur une clim qui tourne.
     const bool eteint = mode == "off" || mode == "unavailable" || mode == "unknown";
-    ui_text_color(u.icone_froid, mode == "cool" ? UIColor.CLIM_COOL_ACTIVE : UIColor.CLIM_COOL_INACTIVE);
-    ui_text_color(u.icone_chaud, mode == "heat" ? UIColor.CLIM_HEAT_ACTIVE : UIColor.CLIM_HEAT_INACTIVE);
-    ui_text_color(u.icone_sec, mode == "dry" ? UIColor.CLIM_COOL_ACTIVE : UIColor.CLIM_COOL_INACTIVE);
-    ui_text_color(u.icone_ventilation, mode == "fan_only" ? UIColor.CLIM_ECO : UIColor.CLIM_TRACK_INACTIVE);
-    ui_text_color(u.icone_eteint, eteint ? UIColor.CLIM_OFF_ACTIVE : UIColor.CLIM_OFF_INACTIVE);
+    bouton_peindre(u.icone_froid, mode == "cool", UIColor.CLIM_COOL_ACTIVE, UIColor.CLIM_COOL_INACTIVE);
+    bouton_peindre(u.icone_chaud, mode == "heat", UIColor.CLIM_HEAT_ACTIVE, UIColor.CLIM_HEAT_INACTIVE);
+    bouton_peindre(u.icone_sec, mode == "dry", UIColor.CLIM_COOL_ACTIVE, UIColor.CLIM_COOL_INACTIVE);
+    bouton_peindre(u.icone_ventilation, mode == "fan_only", UIColor.CLIM_ECO, UIColor.CLIM_TRACK_INACTIVE);
+    bouton_peindre(u.icone_eteint, eteint, UIColor.CLIM_OFF_ACTIVE, UIColor.CLIM_OFF_INACTIVE);
 
     // Actif ou non : clim_*_actif(), les mêmes que les bascules du popup et que les
     // listes du blueprint (ADR-0026, tests/test_clim.py). Éco : eco ou away ; Boost :
     // boost ; Silence : quiet, silence, Silence, low ; Oscillation : swing, on, both,
     // vertical, 3d, horizontal (windnice exclu : bouton « Brise » séparé, Daikin Onecta).
-    ui_text_color(u.icone_eco, clim_eco_actif(preset) ? UIColor.CLIM_ECO : UIColor.CLIM_TRACK_INACTIVE);
-    ui_text_color(u.icone_boost, preset == "boost" ? UIColor.CLIM_HEAT_ACTIVE : UIColor.CLIM_TRACK_INACTIVE);
-    ui_text_color(u.icone_silence, clim_silence_actif(fan) ? UIColor.CLIM_COOL_ACTIVE : UIColor.CLIM_TRACK_INACTIVE);
-    ui_text_color(u.icone_oscillation,
-                  clim_oscillation_actif(swing) ? UIColor.CLIM_COOL_ACTIVE : UIColor.CLIM_TRACK_INACTIVE);
-    ui_text_color(u.icone_brise, swing == "windnice" ? UIColor.CLIM_COOL_ACTIVE : UIColor.CLIM_TRACK_INACTIVE);
+    bouton_peindre(u.icone_eco, clim_eco_actif(preset), UIColor.CLIM_ECO, UIColor.CLIM_TRACK_INACTIVE);
+    bouton_peindre(u.icone_boost, preset == "boost", UIColor.CLIM_HEAT_ACTIVE, UIColor.CLIM_TRACK_INACTIVE);
+    bouton_peindre(u.icone_silence, clim_silence_actif(fan), UIColor.CLIM_COOL_ACTIVE, UIColor.CLIM_TRACK_INACTIVE);
+    bouton_peindre(u.icone_oscillation, clim_oscillation_actif(swing), UIColor.CLIM_COOL_ACTIVE, UIColor.CLIM_TRACK_INACTIVE);
+    bouton_peindre(u.icone_brise, swing == "windnice", UIColor.CLIM_COOL_ACTIVE, UIColor.CLIM_TRACK_INACTIVE);
 }
 
 // Roue d'actions rapides (ADR-0036, tab5_tuiles_roue.cpp) : les modes qu'elle offre sont ceux que

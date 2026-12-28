@@ -249,7 +249,7 @@ def test_zone_meme_emprise_que_le_graphique():
     for cle in ("align", "x", "y", "width", "height", "pad_all", "hidden", "styles"):
         v = re.search(rf"^\s+{cle}: (.+)$", graphique, re.M).group(1)
         assert re.search(rf"^  {cle}: {re.escape(v)}$", zone, re.M), cle
-    assert "id(tab5_ecran_ouvrir).execute((int) Ecran::SUIVI);" in _lire(ZONE) and "ui_appui_glisse()" in _lire(ZONE)
+    assert "id(tab5_ecran_ouvrir).execute((int) Ecran::SUIVI);" in _lire(ZONE) and "appui_parti()" in _lire(ZONE)
     assert lvgl.index("lecteur_zone.yaml") < lvgl.index("suivi_zone.yaml")
 
 

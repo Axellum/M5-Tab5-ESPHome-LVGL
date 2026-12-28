@@ -32,7 +32,7 @@ button:
   styles: style_clim_btn
   pressed: { bg_opa: 30% }
   on_short_click:
-    - lambda: 'if (!ui_appui_glisse()) ${prefixe}_afficher_page(${page});'
+    - lambda: 'if (!appui_parti()) ${prefixe}_afficher_page(${page});'
   widgets:
     # 5 px d'air de chaque côté du nom : largeur fixe, w - 10 (190 sur 200 dans les
     # Réglages et la Météo). Pas de `width: 100%` : la bordure de 3 px du nom actif réduit
