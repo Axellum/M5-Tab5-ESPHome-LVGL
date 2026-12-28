@@ -561,8 +561,7 @@ async def pastille(t: Tablette, nom: str) -> tuple[int, int]:
     return min(ronds, key=lambda o: (o.centre[0] - x) ** 2 + (o.centre[1] - y) ** 2).centre
 
 
-async def volet_a_confirmer(t: Tablette) -> None:
-    """Le volet du salon, ouvert, demande une confirmation."""
+async def volet_a_confirmer(t: Tablette) -> None:  # le volet du salon, ouvert, avec l'option « confirmer »
     store = Tuile("vol", "Store", "volet", "k", etat="open", valeur="100")
     pieces = {**PIECES, 0: Piece("Salon", {**PIECES[0].tuiles, 1: store})}
     await t.appeler("tab5_maj_tuiles", payload=build_tuiles_payload(pieces, RANGEE, REGLABLES))
