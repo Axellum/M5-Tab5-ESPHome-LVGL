@@ -161,6 +161,14 @@ async def glissements(t: Tablette) -> None:
     await t.toucher((await t.trouver("Redémarrer HA")).centre)
     await t.toucher((await t.trouver("Confirmer")).centre)
     await t.evenement("esphome.tab5_redemarrage_ha_confirme")
+    # Changer de langue redémarre la tablette : ici, seulement glissé.
+    await t.toucher((await t.trouver("Apparence")).centre)
+    await t.toucher((await t.trouver("English")).centre)
+    x, y = (await t.trouver("Confirmer")).centre
+    await t.glisser((x + 60, y), (x - 60, y))
+    if "Changer de langue ?" not in await t.textes():
+        raise Echec("changement de langue confirmé par un glissement")
+    await t.toucher((await t.trouver("Annuler")).centre)
 
     async def commande(quoi: str, point: tuple[int, int], attendu: tuple[str, str, str]) -> None:
         """Glisser depuis ce point n'envoie rien ; le toucher envoie cet ordre."""

@@ -264,7 +264,7 @@ obj:
                                 styles: [style_clim_btn, style_border_accent]
                                 border_opa: 60%
                                 on_short_click:
-                                  - script.execute: tab5_reglages_langue_confirmer
+                                  - lambda: 'if (!appui_parti()) id(tab5_reglages_langue_confirmer).execute();'
                                 widgets:
                                   - label: { text: "Confirmer", align: CENTER, text_font: roboto_32_b, styles: style_text_accent }
 

@@ -20,4 +20,4 @@
   une seule pièce, d'un niveau, d'un blanc ou d'une couleur de la fenêtre Lumières, d'un bouton
   de la roue (les deux anneaux) ou du grand bouton de la fenêtre d'un appareil n'envoie plus
   l'ordre au lever du doigt. De même « Confirmer » le redémarrage de Home Assistant ou de la
-  tablette ; « Annuler » agit toujours. Un toucher, même un peu tremblé, passe comme avant.
+  tablette, ou un changement de langue ; « Annuler » agit toujours. Un toucher, même un peu tremblé, passe comme avant.

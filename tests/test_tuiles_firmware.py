@@ -659,6 +659,8 @@ def test_un_glissement_ne_commande_rien():
     for suite in ("event: esphome.tab5_redemarrage_ha_confirme", "button.press: btn_restart"):
         toucher = console.split(suite, 1)[0].rsplit("on_short_click:", 1)[1].strip()
         assert toucher.startswith("- if:\n") and "condition: { lambda: 'return !appui_parti();' }" in toucher, suite
+    assert "- lambda: 'if (!appui_parti()) id(tab5_reglages_langue_confirmer).execute();'" in \
+        _lire("Tab5", "ui_components", "reglages_popup.yaml")
     # Le point de départ est retenu sur l'écran tactile ; la distance se vérifie sur PC
     # (appui_deplace, static_assert de tab5_geometrie.h).
     assert "appui_suivre();" in _lire("Tab5", "paquets", "tab5-roue.yaml")
