@@ -504,11 +504,14 @@ async def volets_sans_etat(t: Tablette, quoi: str) -> None:
             await t.toucher(point)
             await asyncio.sleep(0.4)
             t.lire()
-            if [action for _, action, _ in t.ordres()] != ["ouvrir"]:
+            # Le premier volet, déjà ouvert parmi les sept, se ferme parmi les vingt.
+            [(_, action, _), *reste] = t.ordres()
+            mot = {"ouvrir": "Ouvrir", "fermer": "Fermer"}.get(action)
+            if reste or mot is None:
                 raise Echec(f"{quoi} : volet sur {n} touché deux fois en {point}, {t.ordres()}")
-            if (vus := await t.textes()).count("Ouvrir") != 1:
-                raise Echec(f"{quoi} : volet sur {n} en {point}, l'ordre envoyé ne se lit pas : {vus}")
-            await t.attendre_vue(lambda vus: "Ouvrir" not in [o.texte for o in vus], 3, f"{quoi} : l'ordre reste affiché")
+            if (vus := await t.textes()).count(mot) != 1:
+                raise Echec(f"{quoi} : volet sur {n} en {point}, « {mot} » envoyé ne se lit pas : {vus}")
+            await t.attendre_vue(lambda vus: [o.texte for o in vus].count("Prêt") == n, 3, f"{quoi} : l'ordre reste affiché")
     await maison(t)
     await t.attendre_vue(lambda vus: "Plafonnier" in [o.texte for o in vus], 3, f"{quoi} : les appareils ne reviennent pas")
 
