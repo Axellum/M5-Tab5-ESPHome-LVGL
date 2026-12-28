@@ -26,7 +26,9 @@
 #       - exécute les commandes de l'écran (événement esphome.tab5_action) : clés 3.x vers
 #         l'entité choisie, tuiles (tRT) et pièces (pR) selon le DOMAINE de l'entité de la
 #         tuile, jamais sur une entité qu'aucune tuile ne porte ; les commandes du popup
-#         clim (« clim » ou « tRT » d'une clim de tuile) par les mêmes branches « Clim : … » ;
+#         clim (« clim » ou « tRT » d'une clim de tuile) par les mêmes branches « Clim : … ».
+#         Chaque branche remplit `ordres`, confiés aux files de packages/tab5_commandes.yaml
+#         (sans ce package : envoyés ici, l'un après l'autre) ;
 #       - répond à la demande des zones (esphome.tab5_zones → tab5_maj_zones) : un
 #         emplacement vide, ou dont l'entité n'existe pas, disparaît de l'écran (ADR-0018) ;
 #       - section « Météo » (discussion #278, 03/10/2026), facultative : la météo des

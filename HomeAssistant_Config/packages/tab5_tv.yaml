@@ -124,9 +124,10 @@ rest_command:
     timeout: 10
 
 script:
-  # Ce que le blueprint appelle. Application sur une TV éteinte : il rend la main tout de
-  # suite. Le blueprint traite les commandes de la tablette une par une et attend la fin de
-  # ce script ; une TV qui ne s'allume pas retenait donc toutes les suivantes (27/12/2026 :
+  # Ce que le blueprint appelle quand packages/tab5_commandes.yaml n'est pas installé (avec
+  # lui, c'est script.tab5_tv_lancement, dans la file de la TV). Application sur une TV
+  # éteinte : il rend la main tout de suite. Le blueprint traite alors les commandes de la
+  # tablette une par une et attend la fin de ce script ; une TV qui ne s'allume pas retenait donc toutes les suivantes (27/12/2026 :
   # une lampe touchée juste après « Netflix » s'allumait 18 s plus tard).
   # [AI-WARNING] Entrée physique (pc, freebox, tnt) ou TV allumée : on attend la fin,
   # exprès. Une touche de la télécommande appuyée juste après « PC » se glisserait sinon au
@@ -135,7 +136,8 @@ script:
   tab5_tv_app:
     alias: "Tab5 — launch an app on the TV"
     description: >-
-      Appelé par le popup télécommande du Tab5, avec un nom court. Confie le
+      Appelé par le popup télécommande du Tab5, avec un nom court (sans les files
+      de packages/tab5_commandes.yaml). Confie le
       lancement à script.tab5_tv_lancement, sans attendre sa fin pour une
       application sur une TV éteinte.
     mode: restart
@@ -175,7 +177,8 @@ script:
   tab5_tv_lancement:
     alias: "Tab5 — start the TV and launch an app"
     description: >-
-      Appelé par script.tab5_tv_app. Prend un nom court, le traduit en app_id
+      Appelé par la file de la TV (packages/tab5_commandes.yaml) ou par
+      script.tab5_tv_app. Prend un nom court, le traduit en app_id
       Tizen et déclenche le POST REST. Allume la TV d'abord si elle est éteinte,
       sinon le POST part dans le vide.
       mode queued : deux applications touchées de suite partent dans l'ordre. Pas

@@ -46,7 +46,7 @@ def _choisir(ordres, occupees=None, etats=(), appareils=None, courant=None):
     # Le capteur garde aussi le souvenir de files finies : elles ne comptent plus.
     memoire = {**{str(n): ["light.ancienne"] for n in range(1, 7)}, **occupees}
     env = _env([*maison, Etat("sensor.tab5_files", "1", files=memoire), *etats], appareils)
-    variables, neuf, evenement, attente, lancer = _paquet()["script"]["tab5_commande"]["sequence"]
+    variables, neuf, pleine, evenement, attente, lancer = _paquet()["script"]["tab5_commande"]["sequence"]
     ctx = {"ordres": ordres, "context": SimpleNamespace(id="appui_7", parent_id="evt_7")}
     for cle, modele in variables["variables"].items():
         ctx[cle] = _rendre(env, modele, ctx)
@@ -57,6 +57,7 @@ def _choisir(ordres, occupees=None, etats=(), appareils=None, courant=None):
         apres = _env([Etat("sensor.tab5_files", "1", jeton=jeton)])
         assert _rendre(apres, attente["wait_template"], ctx) is retenu
     assert lancer["action"] == "script.turn_on", "script.turn_on rend la main sans attendre la file"
+    assert _rendre(env, pleine["value_template"], ctx) is True
     cible = _rendre(env, lancer["target"], ctx)["entity_id"]
     v = _rendre(env, lancer["data"]["variables"], ctx)
     assert v["ordres"] == ordres and v["appareils"] == ctx["appareils"]
@@ -191,7 +192,7 @@ def test_plusieurs_files_la_plus_haute_attend_les_autres():
 ])
 def test_deux_automatisations_un_seul_ordre_par_appui(parent, entite, vus, part):
     """L'un après l'autre, deux « basculer » du même appui s'annuleraient."""
-    variables, neuf, evenement, *_ = _paquet()["script"]["tab5_commande"]["sequence"]
+    variables, neuf, _pleine, evenement, *_ = _paquet()["script"]["tab5_commande"]["sequence"]
     env = _env([Etat("sensor.tab5_files", "1", files={}, **({} if vus is None else {"appuis": vus * 20}))])
     ctx = {"ordres": [_ordre(entite)], "context": SimpleNamespace(id="x", parent_id=parent)}
     for cle, modele in variables["variables"].items():
@@ -215,7 +216,7 @@ def test_deux_relais_d_un_module_sont_deux_ordres():
 
 def test_capteur_des_files():
     (bloc,) = _paquet()["template"]
-    evenement = _paquet()["script"]["tab5_commande"]["sequence"][2]
+    evenement = _paquet()["script"]["tab5_commande"]["sequence"][3]
     assert [t["event_type"] for t in bloc["triggers"]] == [evenement["event"]]
     (capteur,) = bloc["sensor"]
     assert capteur["default_entity_id"] == "sensor.tab5_files"
@@ -272,6 +273,14 @@ def test_stop_ne_double_pas_un_ordre_du_meme_volet_qui_attend():
     assert _choisir(_stop("cover.v"), {"1": ["cover.v"]}, courant={"1": 2})[:2] == ("1", [])
     # Un ordre de groupe (file 2) attend peut-être le volet w, occupé dans la file 1.
     assert _choisir(_stop("cover.v"), {"1": ["cover.w"], "2": ["cover.v", "cover.w"]})[:2] == ("2", [])
+
+
+def test_une_file_pleine_n_arrete_pas_les_autres():
+    """script.turn_on attendrait sa place : tab5_commande, une par une, garderait tous les appuis."""
+    garde = _paquet()["script"]["tab5_commande"]["sequence"][2]["value_template"]
+    env = _env([Etat(FILES[0], "on", current=50), Etat(FILES[1], "on", current=49)])
+    assert [_rendre(env, garde, {"file": f, "directe": d})
+            for f, d in ((1, False), (2, False), (3, False), (1, True))] == [False, True, True, True]
 
 
 def test_stop_sans_le_capteur_reste_dans_la_file():

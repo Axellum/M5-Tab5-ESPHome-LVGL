@@ -28,9 +28,11 @@
 # @limites L'ordre n'est pas gardé entre une lampe et une scène qui ne dit pas ses membres
 #       (Philips Hue), ni avec un groupe de groupes : un seul niveau de membres est lu.
 #       Un ordre qui touche plusieurs files attend les autres 30 s au plus. Un appareil dont
-#       l'action ne finit jamais garde sa file : lui seul est perdu, puis tout s'arrête
-#       quand cette file est pleine (50 appuis). La consigne de clim est bornée à l'appui,
-#       avec les limites du mode d'avant.
+#       l'action ne finit jamais garde sa file, avec ce qui a été rangé derrière lui : après
+#       « Tout éteindre », les autres lampes de la pièce aussi, jusqu'à l'arrêt du script. Une
+#       file pleine (50 appuis) ignore les suivants. La consigne de clim est bornée à l'appui,
+#       avec les limites du mode d'avant. Un « Stop » direct n'est inscrit dans aucune file :
+#       « Fermer » touché aussitôt après part à sa suite, sans attendre qu'il soit fini.
 # @contract Un ordre : action, target, data comme dans une automatisation, et au besoin
 #       - si / sauf (entite, etats) : l'ordre part seulement si l'entité est (n'est pas) dans
 #         un de ces états, lus quand la file y arrive, donc après l'appui d'avant ;
@@ -40,7 +42,8 @@
 #         même les six files prises ou l'ouverture encore en cours : la commande d'un volet
 #         fait maison dure souvent toute sa course. [AI-WARNING] Sauf si un ordre d'avant
 #         attend peut-être encore pour le même volet : « Stop » passerait devant lui, et le
-#         volet partirait après.
+#         volet partirait après. On ne sait pas pour qui est l'ordre qui attend : il suffit
+#         qu'il y en ait un dans la file du volet (deux volets d'un même module).
 #       Un ordre sans entité visée (entity_id vide) est ignoré.
 # @ai_warning Appelé par le blueprint seulement, qui est la liste blanche : rien ici ne
 #       vérifie l'action demandée. Aucun événement de la tablette ne doit y mener.
@@ -151,6 +154,9 @@ script:
           appuis: "{{ state_attr('sensor.tab5_files', 'appuis') or [] }}"
       - condition: template
         value_template: "{{ not (context.parent_id and visees and appui in appuis) }}"
+      # Une file pleine garderait ici cet appui, et tous les suivants derrière lui.
+      - condition: template
+        value_template: "{{ directe or state_attr('script.tab5_file_' ~ file, 'current') | int(0) < 50 }}"
       - event: tab5_files
         event_data:
           jeton: "{{ jeton }}"
@@ -176,6 +182,9 @@ script:
     description: Une file de commandes ; script.tab5_commande choisit laquelle.
     mode: queued
     max: 50
+    # L'erreur d'une commande se lit ici (menu Traces du script), plus dans le blueprint.
+    trace:
+      stored_traces: 20
     fields:
       ordres:
         description: Liste d'ordres, confiée par script.tab5_commande.
