@@ -206,6 +206,12 @@ obj:
                     min_value: 0
                     max_value: 100
                     value: 100
+                    # Mêmes styles que les autres réglettes : couleurs du thème.
+                    styles: style_bg_arc_track
+                    indicator:
+                      styles: style_bg_accent
+                    knob:
+                      styles: style_bg_soft
                     on_value:
                       # Point d'entrée unique (tab5-scripts.yaml) : même chemin
                       # que le slider de la console système et que le number

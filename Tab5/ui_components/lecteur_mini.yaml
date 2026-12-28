@@ -23,7 +23,7 @@ button:
   scrollable: false
   styles: style_clim_btn_page
   on_short_click:
-    - lambda: 'if (!ui_appui_glisse()) id(tab5_ecran_ouvrir).execute((int) Ecran::MUSIQUE);'
+    - lambda: 'if (!appui_parti()) id(tab5_ecran_ouvrir).execute((int) Ecran::MUSIQUE);'
   widgets:
     # Vignette 56 × 56 : la pochette du popup en petit, sinon une note de musique.
     - obj:

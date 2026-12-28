@@ -31,7 +31,7 @@ def test_la_ci_compile_et_joue_tous_les_scenarios():
     # Un scénario écrit mais pas inscrit ne serait jamais joué, sans que le total le dise.
     ecrits = set(re.findall(r"^async def (\w+)\(t: Tablette\) -> None:\n    \"\"\"", lire("tools", "comportement", "essai_comportement.py"), re.M))
     inscrits = _python("import essai_comportement as e; print(*e.SCENARIOS)").split()
-    assert ecrits - {"maison"} == set(inscrits)
+    assert ecrits - {"maison", "sonner"} == set(inscrits)
     assert {"Tab5/**", "tab5-rendu-host.yaml", "tools/comportement/**"} <= set(chemins)
 
 

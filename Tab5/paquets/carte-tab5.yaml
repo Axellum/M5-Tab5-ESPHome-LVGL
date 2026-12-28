@@ -6,7 +6,8 @@
 # @architecture_constraint Ne fait que REGROUPER les fichiers d'avant, dans le même ordre :
 #       la configuration résolue du Tab5 est celle d'avant l'arrivée des cartes (seul le
 #       bloc `substitutions:` gagne les clés carte_*, et l'interval de l'horloge RX8130
-#       un `id:`). Écran et tactile selon la révision du Tab5 (docs/hardware.md,
+#       un `id:`), plus, depuis le 27/12/2026, l'heure de HA écrite dans la RX8130, que
+#       la Waveshare 7B n'a pas. Écran et tactile selon la révision du Tab5 (docs/hardware.md,
 #       « Hardware revisions ») : `tab5_ecran:` dans Tab5/user_entities.yaml = st7123
 #       (défaut, testée), st7121 (tourne chez un utilisateur depuis octobre 2026) ou
 #       ili9881c (compilée par la CI, jamais testée). Le défaut Jinja évite d'imposer la
@@ -29,3 +30,15 @@ packages:
   geometrie: !include geometrie-tab5.yaml
   tab5_hardware: !include tab5-hardware.yaml
   tab5_ecran: !include ecran-${ tab5_ecran | default('st7123') | lower }.yaml
+
+time:
+  # Horloge RX8130 (rtc_time, tab5-sensors-diagnostics.yaml) : réglée aussi sur l'heure de
+  # Home Assistant, à chaque connexion puis toutes les 6 h. Seul Internet la réglait : sans
+  # lui, une coupure de courant avec HA absent laissait la tablette sans heure, donc sans
+  # réveil. write_time() écrit l'heure du système, que ha_time vient de mettre à jour ; avec
+  # Internet, chaque synchro NTP la réécrit ensuite.
+  - id: !extend ha_time
+    on_time_sync:
+      then:
+        - rx8130.write_time:
+            id: rtc_time

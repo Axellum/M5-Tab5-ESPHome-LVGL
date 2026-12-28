@@ -107,36 +107,6 @@ uint32_t couleur_niveau(const FroidLu& a) {
     }
 }
 
-int32_t largeur_texte(lv_obj_t* l, const char* t) {
-    if (l == nullptr || t == nullptr || t[0] == '\0') return 0;
-    lv_point_t sz;
-    lv_text_get_size(&sz, t, lv_obj_get_style_text_font(l, LV_PART_MAIN), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-    return sz.x;
-}
-
-int32_t hauteur_ligne(lv_obj_t* l) {
-    const lv_font_t* f = l != nullptr ? lv_obj_get_style_text_font(l, LV_PART_MAIN) : nullptr;
-    return f != nullptr ? lv_font_get_line_height(f) : 26;
-}
-
-void poser(lv_obj_t* o, int32_t x, int32_t y) {
-    ui_x(o, x);
-    ui_y(o, y);
-    ui_hidden(o, false);
-}
-
-// Taille utile d'une carte : sa largeur ou sa hauteur moins bordure et padding (LVGL 9
-// place les enfants dans la bordure et le padding).
-int32_t utile(lv_obj_t* c, bool largeur) {
-    const int32_t b = lv_obj_get_style_border_width(c, LV_PART_MAIN);
-    if (largeur) {
-        return lv_obj_get_style_width(c, LV_PART_MAIN) - 2 * b - lv_obj_get_style_pad_left(c, LV_PART_MAIN) -
-               lv_obj_get_style_pad_right(c, LV_PART_MAIN);
-    }
-    return lv_obj_get_style_height(c, LV_PART_MAIN) - 2 * b - lv_obj_get_style_pad_top(c, LV_PART_MAIN) -
-           lv_obj_get_style_pad_bottom(c, LV_PART_MAIN);
-}
-
 // « 14 h 32 » aujourd'hui, « hier 14 h 32 », « Lun 5 14 h 32 » un autre jour (heure
 // locale de la tablette ; avant que l'heure soit réglée, l'heure seule).
 void quand_txt(char* out, size_t n, uint32_t epoch) {
@@ -327,24 +297,24 @@ void peindre_carte(int i, int32_t x, int32_t y, int32_t w, int32_t h) {
     if (carte == nullptr) return;
     ui_poser(carte, x, y, w, h);
     const FroidLu& a = s_lu[i];
-    const int32_t cw = utile(carte, true), ch = utile(carte, false);
+    const int32_t cw = ui_taille_utile(carte, true), ch = ui_taille_utile(carte, false);
     const uint32_t couleur = couleur_niveau(a);
     // En haut : l'icône, le nom, la température à droite (police de la date).
     ui_text(u.icone[i], glyphe_appareil(a.type));
     ui_text_color(u.icone[i], couleur);
-    poser(u.icone[i], kMarge - 4, kHautY);
+    ui_placer(u.icone[i], kMarge - 4, kHautY);
     char t[24], valeur[32];
     froid_temperature_texte(a.valeur, t, sizeof(t));
     snprintf(valeur, sizeof(valeur), std::isfinite(a.valeur) ? "%s °C" : "%s", t);
     ui_text(u.valeur[i], valeur);
     ui_text_color(u.valeur[i], couleur);
-    const int32_t lh_v = hauteur_ligne(u.valeur[i]);
-    const int32_t x_valeur = cw - kMarge - largeur_texte(u.valeur[i], valeur);
-    poser(u.valeur[i], x_valeur, kHautY);
-    const int32_t lh_icone = hauteur_ligne(u.icone[i]);
+    const int32_t lh_v = ui_hauteur_ligne(u.valeur[i]);
+    const int32_t x_valeur = cw - kMarge - ui_largeur_texte(u.valeur[i], valeur);
+    ui_placer(u.valeur[i], x_valeur, kHautY);
+    const int32_t lh_icone = ui_hauteur_ligne(u.icone[i]);
     const int32_t haut_rangee = lh_v > lh_icone ? lh_v : lh_icone;
     const int32_t x_nom = kMarge - 4 + kIconeL;
-    poser(u.nom[i], x_nom, kHautY + (haut_rangee - hauteur_ligne(u.nom[i])) / 2);
+    ui_placer(u.nom[i], x_nom, kHautY + (haut_rangee - ui_hauteur_ligne(u.nom[i])) / 2);
     texte_ha_coupe(u.nom[i], s_nom[i][0] != '\0' ? s_nom[i] : (a.type == FroidType::CONGELATEUR ? tr("Congélateur") : tr("Réfrigérateur")),
                    x_valeur - 16 - x_nom);
     // Statut coloré, puis extrêmes et norme.
@@ -352,24 +322,24 @@ void peindre_carte(int i, int32_t x, int32_t y, int32_t w, int32_t h) {
     statut_txt(a, texte, sizeof(texte));
     ui_text_color(u.statut[i], couleur);
     const int32_t y_statut = kHautY + haut_rangee + kEcart;
-    poser(u.statut[i], kMarge, y_statut);
+    ui_placer(u.statut[i], kMarge, y_statut);
     texte_ha_coupe(u.statut[i], texte, cw - 2 * kMarge);
     extremes_txt(a, texte, sizeof(texte));
-    const int32_t y_extremes = y_statut + hauteur_ligne(u.statut[i]) + kEcart;
+    const int32_t y_extremes = y_statut + ui_hauteur_ligne(u.statut[i]) + kEcart;
     ui_hidden(u.extremes[i], texte[0] == '\0');
     if (texte[0] != '\0') {
-        poser(u.extremes[i], kMarge, y_extremes);
+        ui_placer(u.extremes[i], kMarge, y_extremes);
         texte_ha_coupe(u.extremes[i], texte, cw - 2 * kMarge);
     }
     // En bas : le dernier incident.
     incident_txt(a.dernier, texte, sizeof(texte));
-    const int32_t lh_i = hauteur_ligne(u.incident[i]);
+    const int32_t lh_i = ui_hauteur_ligne(u.incident[i]);
     const int32_t y_incident = ch - kMarge / 2 - lh_i;
-    poser(u.incident[i], kMarge, y_incident);
+    ui_placer(u.incident[i], kMarge, y_incident);
     texte_ha_coupe(u.incident[i], texte, cw - 2 * kMarge);
     // La courbe entre les deux.
     creer_trace(s_trace[i], carte);
-    const int32_t y_haut = y_extremes + hauteur_ligne(u.extremes[i]) + kCourbeEcart;
+    const int32_t y_haut = y_extremes + ui_hauteur_ligne(u.extremes[i]) + kCourbeEcart;
     const int32_t y_bas = y_incident - kCourbeEcart;
     if (y_bas - y_haut < 24) {
         cacher_trace(s_trace[i]);
