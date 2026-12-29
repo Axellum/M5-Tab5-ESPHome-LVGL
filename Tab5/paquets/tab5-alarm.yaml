@@ -885,9 +885,10 @@ script:
                   # ferme : la reconfiguration de l'I2S s'entend, un petit clac à chaque passage
                   # (essai du 29/12/2026). Sauf si quelqu'un d'autre parle ; une annonce qui
                   # arrive ensuite le rallume elle-même (`on_announcement`, tab5-hardware.yaml).
-                  - globals.set:
-                      id: alarm_voix_passage
-                      value: 'false'
+                  # Vrai si une voix parle déjà : la mélodie attendra qu'elle finisse.
+                  - lambda: |-
+                      id(alarm_voix_passage) =
+                          id(speaker_player)->state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING;
                   - if:
                       condition:
                         not:

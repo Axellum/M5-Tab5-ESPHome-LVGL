@@ -276,7 +276,9 @@ def test_l_ampli_est_eteint_quand_la_sortie_son_s_ouvre_et_se_ferme(alarme):
     L'éteindre après la fermeture (premier essai) laissait le clac."""
     melodie = next(s["then"] for s in _si(_cycle(alarme)) if "alarm_rtttl).play(" in str(s["then"]))
     eteint = next(i for i, a in enumerate(melodie) if "tab5_alarm_ampli_eteindre" in str(a))
-    assert "alarm_voix_passage" in str(melodie[eteint - 1]) and "'false'" in str(melodie[eteint - 1])
+    # Une voix déjà en cours compte : la mélodie l'attend, sa dernière note vient plus tard.
+    assert "id(alarm_voix_passage) =" in melodie[eteint - 1]["lambda"]
+    assert "MEDIA_PLAYER_STATE_ANNOUNCING" in melodie[eteint - 1]["lambda"]
     assert melodie[eteint]["if"]["condition"] == {"not": {"speaker.is_playing": "tab5_speaker"}}
     joue, ouverte, marge, allume, si_ouverte, fin = melodie[eteint + 1:eteint + 7]
     assert "alarm_melody_passage(" in joue["lambda"]
