@@ -112,6 +112,15 @@ inline int hhmm_minutes(const std::string& s, size_t pos = 0) {
 // divergent d'un jour deux fois par an.
 bool local_day_from_offset(int jour_offset, struct tm& out);
 
+// Epoch d'une heure murale locale. `mur` : date et heure valides (année - 1900, mois 0-11) ;
+// ses autres champs sont ignorés. Heure sautée au passage à l'heure d'été : une heure plus
+// tard ; heure doublée à l'automne : la première.
+// [AI-WARNING] Jamais mktime() pour cela : ESPHome donne le fuseau à localtime() seulement,
+// pas à la bibliothèque C. Sur la tablette, mktime() calcule en UTC : tous les réveils
+// sonnaient une heure trop tard, deux en été (trouvé le 29/12/2026). Il ne sert ici qu'à
+// ranger une date (jour, mois, jour de la semaine), jamais à obtenir une heure.
+time_t epoch_local(const struct tm& mur);
+
 // Numéro du jour civil local d'aujourd'hui (jours depuis le 01/01/1970 dans le
 // calendrier local, pas une division d'epoch : insensible aux jours de 23 h/25 h).
 // -1 si l'heure SNTP n'est pas encore synchronisée. Deux valeurs se soustraient
