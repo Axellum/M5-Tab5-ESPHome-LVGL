@@ -4,6 +4,7 @@
 # une pastille de couleur (blanc, couleur d'une lampe).
 # Var : n (0 à 7, rang de gauche à droite, nombre NON quoté : c'est l'argument int de
 # roue_choix_toucher()).
+# Un tap au bout d'un glissement ne fait rien (appui_parti).
 # Position, icône (mdi_font_36 : MDI_CODE_TARGETS, motif roue_choix_*_icone, fonction
 # glyphe_roue de tab5_roue.cpp), texte, aspect : posés par tab5_roue.cpp à chaque dépliage.
 # Son mot (« Chaud », « Éco ») est un label à part (roue_legende.yaml), hors du bouton.
@@ -20,7 +21,7 @@ button:
   radius: 36
   pad_all: 0
   on_short_click:
-    - lambda: 'roue_choix_toucher(${n});'
+    - lambda: 'if (!appui_parti()) roue_choix_toucher(${n});'
   widgets:
     - label: { id: "roue_choix_${n}_icone", text: "", align: CENTER, text_font: mdi_font_36, styles: style_text_soft }
     - label: { id: "roue_choix_${n}_texte", text: "", hidden: true, align: CENTER, text_font: roboto_22, styles: style_text_soft }

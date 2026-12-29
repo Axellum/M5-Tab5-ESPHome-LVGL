@@ -25,3 +25,11 @@ def test_une_seule_ecriture_de_la_palette_de_l_horloge():
 
 def test_la_date_suit_l_heure():
     assert "lv_color_hex(couleur_lisible_horloge(col_date))" in lire("Tab5", "ecran", "tab5_services.cpp")
+
+
+def test_les_interfaces_sans_tuile_d_horloge():
+    """« Alertes » et « Journée » posent l'heure sur la page, même avec le fond allumé."""
+    reglage = _apres(lire("Tab5", "paquets", "tab5-ha-controls.yaml"), "id: tab5_horloge_fond", "- platform:")
+    assert "theme_horloge_fond(x && !interface_grande())" in reglage
+    decors = _apres(lire("Tab5", "paquets", "tab5-interface.yaml"), "- id: tab5_interface_decors", "- id: tab5_interface_ui")
+    assert "theme_horloge_fond(id(tab5_horloge_fond).state && !interface_grande())" in decors

@@ -52,7 +52,12 @@ static time_t fake_time(time_t* out) {
     return g_now;
 }
 
-// Epoch local (Europe/Paris) d'une heure murale.
+// [AI-WARNING] Comme sur la tablette : ESPHome donne le fuseau à localtime(), jamais à la
+// bibliothèque C, donc son mktime() calcule en UTC. Avec le mktime() du PC, ces tests
+// passaient alors que chaque réveil sonnait une heure trop tard (29/12/2026).
+extern "C" time_t mktime(struct tm* t) noexcept { return timegm(t); }
+
+// Epoch local (Europe/Paris) d'une heure murale, cherché par localtime_r().
 static time_t at(int y, int mo, int d, int h, int mi, int s = 0) {
     struct tm t;
     std::memset(&t, 0, sizeof(t));
@@ -62,8 +67,13 @@ static time_t at(int y, int mo, int d, int h, int mi, int s = 0) {
     t.tm_hour = h;
     t.tm_min = mi;
     t.tm_sec = s;
-    t.tm_isdst = -1;
-    return mktime(&t);
+    const time_t utc = timegm(&t);
+    for (int avance = 2; avance >= 1; avance--) {  // heure d'été d'abord, puis d'hiver
+        const time_t essai = utc - avance * 3600;
+        struct tm lu;
+        if (localtime_r(&essai, &lu) != nullptr && lu.tm_hour == h && lu.tm_min == mi) return essai;
+    }
+    return utc - 3600;  // heure qui n'existe pas (nuit de mars)
 }
 
 // Fixe « maintenant » pour le moteur ET pour les fonctions de dates.
@@ -482,6 +492,53 @@ static void test_changements_d_heure() {
     expect(r - now == 10 * 3600, "nuit d'octobre : 10 h réelles entre 22:00 et 07:00");
 }
 
+// Heures absolues, calculées à la main : aucun détour par le fuseau du PC.
+static void test_heure_locale_en_epoch() {
+    auto mur = [](int a, int mo, int j, int h, int mi) {
+        struct tm t;
+        std::memset(&t, 0, sizeof(t));
+        t.tm_year = a - 1900;
+        t.tm_mon = mo - 1;
+        t.tm_mday = j;
+        t.tm_hour = h;
+        t.tm_min = mi;
+        return epoch_local(t);
+    };
+    expect(mur(2026, 12, 29, 19, 55) == 1798570500, "hiver : 19:55 à Paris = 18:55 UTC");
+    expect(mur(2026, 7, 14, 7, 30) == 1784007000, "été : 07:30 à Paris = 05:30 UTC");
+    expect(mur(2027, 1, 1, 0, 5) == 1798758300, "premier de l'an : 00:05 = la veille 23:05 UTC");
+    expect(mur(2027, 3, 28, 2, 30) == 1806197400, "02:30 n'existe pas la nuit de mars : 03:30, heure d'été");
+    expect(mur(2026, 10, 25, 2, 30) == 1792888200, "02:30 existe deux fois en octobre : la première");
+    expect(mur(2026, 10, 25, 7, 0) == 1792908000, "matin du retour à l'heure d'hiver");
+
+    // Autres fuseaux : l'écart n'est ni toujours positif, ni toujours d'heures entières.
+    struct {
+        const char* tz;
+        time_t attendu;
+    } cas[] = {
+        {"EST5EDT,M3.2.0,M11.1.0", 1798615800}, {"IST-5:30", 1798578000}, {"UTC0", 1798597800}, {"AEST-10AEDT,M10.1.0,M4.1.0/3", 1798558200}, {"<+1030>-10:30<+11>-11,M10.1.0,M4.1.0", 1798558200}};
+    for (const auto& c : cas) {
+        setenv("TZ", c.tz, 1);
+        tzset();
+        expect(mur(2026, 12, 30, 2, 30) == c.attendu, c.tz);
+    }
+    setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+    tzset();
+}
+
+// L'essai manqué du 29/12/2026 : réglé à 19:51 pour 19:55, il visait 20:55.
+static void test_sonne_a_l_heure_affichee() {
+    reset();
+    cfg_fixe(19 * 60 + 55, 0x1F);
+    now_is(1798570290);  // mardi 29/12/2026, 19:51:30 à Paris
+    expect(alarm_next_ring(g_now) == 1798570500, "réveil de 19:55 : 210 s plus tard");
+    time_t sonne = 0;
+    for (; g_now < 1798570560 && sonne == 0; g_now++) {
+        if (alarm_due(g_now)) sonne = g_now;
+    }
+    expect(sonne == 1798570500, "sonne à 19:55:00 pile");
+}
+
 // ── L'horloge se corrige (SNTP) : fausse d'abord, juste ensuite ─────────────
 // Une nuit et une matinée vécues seconde par seconde comme le fait le tick du firmware :
 // alarm_due() n'est pas appelée pendant une sonnerie, arrêtée ici au bout d'une minute.
@@ -669,6 +726,108 @@ static void test_horloge_en_retard_puis_corrigee() {
     vivre(at(2026, 9, 25, 10, 0), at(2026, 9, 25, 14, 0), -8 * kHeure);
     vivre(at(2026, 9, 25, 14, 0), fin, 0);
     expect_sonneries({s7}, "8 h de retard corrigées à 14:00 : le réveil de 07:00 ne sonne pas en plein après-midi");
+
+    // Éteint puis rallumé à 06:50 (tab5_alarm_enabled appelle alarm_dismiss) : rien n'a sonné.
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 6, 0), at(2026, 9, 25, 6, 50), -40 * 60);
+    alarm_dismiss(now_is(at(2026, 9, 25, 6, 50) - 40 * 60));
+    vivre(at(2026, 9, 25, 6, 50), at(2026, 9, 25, 7, 5), -40 * 60);
+    vivre(at(2026, 9, 25, 7, 5), fin, 0);
+    expect_sonneries({at(2026, 9, 25, 7, 5), s7}, "40 min de retard, éteint puis rallumé à 06:50 : 07:00 sonne à 07:05");
+
+    // Un jour de retard : il a vraiment sonné, longtemps, puis l'heure se corrige.
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 6, 0), at(2026, 9, 25, 7, 0), -kJour);
+    expect(alarm_due(now_is(at(2026, 9, 25, 7, 0) - kJour)), "un jour de retard : sonne à 07:00");
+    alarm_dismiss(now_is(at(2026, 9, 25, 7, 15) - kJour));
+    vivre(at(2026, 9, 25, 7, 15), at(2026, 9, 25, 7, 40), -kJour);
+    vivre(at(2026, 9, 25, 7, 40), fin, 0);
+    expect_sonneries({s7}, "arrêté à 07:15, heure corrigée à 07:40 : pas une seconde fois");
+
+    // De même « Arrêter » pendant l'attente d'une répétition (tab5_alarm_stop) : il l'annule, et
+    // la sonnerie qui l'a précédée compte.
+    nuit_simulee();
+    vivre(at(2026, 9, 25, 6, 0), at(2026, 9, 25, 7, 0), -kJour);
+    expect(alarm_due(now_is(at(2026, 9, 25, 7, 0) - kJour)), "un jour de retard : sonne à 07:00");
+    alarm_snooze(now_is(at(2026, 9, 25, 7, 1) - kJour), 9);
+    alarm_sonnerie_finie();
+    alarm_dismiss(now_is(at(2026, 9, 25, 7, 5) - kJour));
+    vivre(at(2026, 9, 25, 7, 5), at(2026, 9, 25, 7, 20), -kJour);
+    vivre(at(2026, 9, 25, 7, 20), fin, 0);
+    expect_sonneries({s7}, "répétition annulée à 07:05, heure corrigée à 07:20 : silence jusqu'à demain");
+}
+
+// Le réveil d'hier soir, minuit passé : rattrapé comme un autre, jamais deux fois.
+static void test_reveil_du_soir_corrige_apres_minuit() {
+    const time_t soir = at(2026, 9, 25, 23, 50), minuit5 = at(2026, 9, 26, 0, 5);
+    const time_t demain = at(2026, 9, 26, 23, 50), fin = at(2026, 9, 27, 12, 0);
+    const auto nuit = [](uint8_t mask) {
+        nuit_simulee();
+        cfg_fixe(23 * 60 + 50, mask);
+    };
+
+    nuit(0x7F);
+    vivre(at(2026, 9, 25, 22, 0), minuit5, -20 * 60);
+    vivre(minuit5, fin, 0);
+    expect_sonneries({minuit5, demain}, "23:50, 20 min de retard corrigées à 00:05 : sonne aussitôt, une fois");
+
+    nuit(0x7F);
+    vivre(at(2026, 9, 25, 22, 0), at(2026, 9, 26, 0, 25), -kHeure);
+    vivre(at(2026, 9, 26, 0, 25), fin, 0);
+    expect_sonneries({demain}, "23:50, corrigé à 00:25 : trop tard, plus de 30 min");
+
+    // Il a sonné et a été arrêté à la fausse heure, minuit passé en vrai.
+    nuit(0x7F);
+    vivre(at(2026, 9, 25, 22, 0), at(2026, 9, 26, 0, 12), -20 * 60);
+    vivre(at(2026, 9, 26, 0, 12), fin, 0);
+    expect_sonneries({at(2026, 9, 26, 0, 10), demain}, "23:50 sonné et arrêté, puis corrigé : pas deux fois");
+
+    // Le jour coché est celui de la sonnerie : vendredi 25 seulement, puis samedi 26 seulement.
+    nuit(0x10);
+    vivre(at(2026, 9, 25, 22, 0), minuit5, -20 * 60);
+    vivre(minuit5, fin, 0);
+    expect_sonneries({minuit5}, "23:50 du vendredi, corrigé le samedi : sonne");
+    nuit(0x20);
+    vivre(at(2026, 9, 25, 22, 0), minuit5, -20 * 60);
+    vivre(minuit5, fin, 0);
+    expect_sonneries({demain}, "23:50 du samedi seulement : rien pour le vendredi");
+
+    // Le calendrier d'hier (case 0) dit s'il fallait sonner.
+    for (const bool repos : {false, true}) {
+        nuit(0x7F);
+        g_alarm_cfg.mode = AlarmMode::TRAVAIL;
+        now_is(at(2026, 9, 25, 12, 0));
+        cal_day(0, "06:45-15:30", repos);
+        cal_day(1, "", true);
+        cal_day(2, "", true);
+        cal_anchor_today();
+        vivre(at(2026, 9, 25, 22, 0), minuit5, -20 * 60);
+        vivre(minuit5, fin, 0);
+        if (repos) expect_sonneries({}, "23:50, repos hier : silence");
+        else expect_sonneries({minuit5}, "23:50, travail hier, repos aujourd'hui : sonne");
+    }
+
+    // Redémarrage autour de minuit : la fenêtre de grâce, sauf s'il a déjà sonné.
+    nuit(0x7F);
+    cfg_fixe(23 * 60 + 59, 0x7F);
+    expect(alarm_due(now_is(at(2026, 9, 26, 0, 0, 30))), "redémarrage à 00:00:30 : le réveil de 23:59 est rattrapé");
+    alarm_dismiss(now_is(at(2026, 9, 26, 0, 0, 40)));
+    const uint32_t plancher = alarm_skip_floor();
+    redemarre(plancher, 0);
+    cfg_fixe(23 * 60 + 59, 0x7F);
+    expect(!alarm_due(now_is(at(2026, 9, 26, 0, 0, 50))), "redémarrage après l'arrêt : silence");
+    redemarre(static_cast<uint32_t>(soir), 0);
+    cfg_fixe(23 * 60 + 50, 0x7F);
+    vivre(at(2026, 9, 25, 23, 51), fin, 0);
+    expect(g_nb_sonneries == 1 && g_sonneries[0] == demain, "sonné, redémarrage, minuit : silence jusqu'à demain soir");
+
+    // Heure réglée sur hier soir, minuit passé : rien ne sonne sur-le-champ.
+    nuit(0x7F);
+    cfg_fixe(7 * 60, 0x7F);
+    alarm_due(now_is(at(2026, 9, 26, 0, 0, 30)));
+    cfg_fixe(23 * 60 + 59, 0x7F);
+    expect(!alarm_due(now_is(at(2026, 9, 26, 0, 0, 31))), "réglé sur 23:59 à 00:00:30 : attend ce soir");
+    expect_ts(alarm_next_ring(g_now), at(2026, 9, 26, 23, 59), "… et l'annonce");
 }
 
 static void test_repetition_et_horloge_corrigee() {
@@ -690,9 +849,10 @@ static void test_repetition_et_horloge_corrigee() {
 }
 
 // Toutes les avances et tous les retards, corrigés à des moments différents : une fois
-// l'heure juste, chaque matin sonne une fois, à 07:00, et rien d'autre ne sonne.
-static void test_toute_correction_d_heure() {
-    const time_t v7 = at(2026, 9, 25, 7, 0), s7 = at(2026, 9, 26, 7, 0);
+// l'heure juste, chaque jour sonne une fois, à l'heure, et rien d'autre ne sonne. De même
+// pour un réveil juste avant ou juste après minuit (« 07:00 » se lit alors 23:50 ou 00:05).
+static void test_toute_correction_d_heure(int h, int m) {
+    const time_t v7 = at(2026, 9, 25, h, m), s7 = at(2026, 9, 26, h, m);
     const long ecarts[] = {1, 59, 61, 600, 1790, 1830, kHeure, 2 * kHeure, 9 * kHeure, kJour, 3 * kJour, 40 * kJour};
     const long avant[] = {1, 30, 90, 1200, 2 * kHeure, -1, -300, -1700, -3 * kHeure};  // avant 07:00, négatif = après
     int mauvais = 0;
@@ -701,6 +861,7 @@ static void test_toute_correction_d_heure() {
             for (const long a : avant) {
                 const time_t correction = v7 - a;
                 nuit_simulee();
+                cfg_fixe(h * 60 + m, 0x7F);
                 vivre(v7 - 4 * kHeure, correction, e);
                 bool fait = false;  // une sonnerie fausse, mais juste avant 07:00, compte pour celle de 07:00
                 for (int i = 0; i < g_nb_sonneries; i++) fait = fait || (g_sonneries[i] >= v7 - ALARM_REPRISE_S);
@@ -717,12 +878,12 @@ static void test_toute_correction_d_heure() {
                 const bool rattrape = !fait && a < 0 && e < 0 && -a <= ALARM_REPRISE_S;
                 const bool ok = le26 == 1 && ailleurs == 0 && le25 == ((attendu25 || rattrape) ? 1 : 0);
                 if (!ok && mauvais++ < 8)
-                    std::printf("       écart %ld s, corrigé %ld s avant 07:00 : %d le 25, %d le 26, %d ailleurs\n", e, a,
-                                le25, le26, ailleurs);
+                    std::printf("       réveil %02d:%02d, écart %ld s, corrigé %ld s avant : %d le 25, %d le 26, %d ailleurs\n",
+                                h, m, e, a, le25, le26, ailleurs);
             }
         }
     }
-    expect(mauvais == 0, "toute correction d'heure : chaque matin sonne une fois, rien d'autre");
+    expect(mauvais == 0, "toute correction d'heure : chaque jour sonne une fois, rien d'autre");
 }
 
 // Nuits de changement d'heure et nouvel an : chaque heure de réveil sonne une fois par
@@ -787,8 +948,9 @@ static void test_prereglages_et_volume() {
     expect(alarm_days_preset_mask(ALARM_DAYS_PRESET_COUNT - 1) == -1, "« Personnalisé » ne change rien");
 
     expect(alarm_ring_gain(0.8f, 0, false) == 0.8f, "sans crescendo : plein volume d'emblée");
-    expect(std::fabs(alarm_ring_gain(0.8f, 0, true) - 0.28f) < 1e-5f, "crescendo : 35 % au premier cycle");
+    expect(std::fabs(alarm_ring_gain(0.8f, 0, true) - 0.48f) < 1e-5f, "crescendo : 60 % au premier cycle");
     expect(alarm_ring_gain(0.8f, 3, true) < 0.8f, "crescendo : pas encore plein au 4e cycle");
+    expect(std::fabs(alarm_ring_gain(0.8f, 4, true) - 0.8f) < 1e-5f, "crescendo : plein volume au 5e cycle");
     expect(alarm_ring_gain(0.8f, 10, true) == 0.8f, "crescendo : plafonné au volume cible");
     expect(alarm_ring_gain(1.5f, 0, false) == 1.0f, "volume borné à 1");
 }
@@ -1795,11 +1957,16 @@ int main() {
     test_repos_selon_reglage();
     test_calendrier_absent();
     test_changements_d_heure();
+    test_heure_locale_en_epoch();
+    test_sonne_a_l_heure_affichee();
     test_horloge_en_avance_puis_corrigee();
     test_petite_correction_ne_fait_pas_sonner_deux_fois();
     test_horloge_en_retard_puis_corrigee();
+    test_reveil_du_soir_corrige_apres_minuit();
     test_repetition_et_horloge_corrigee();
-    test_toute_correction_d_heure();
+    test_toute_correction_d_heure(7, 0);
+    test_toute_correction_d_heure(23, 50);
+    test_toute_correction_d_heure(0, 5);
     test_une_sonnerie_par_nuit();
     test_rendez_vous();
     test_prereglages_et_volume();

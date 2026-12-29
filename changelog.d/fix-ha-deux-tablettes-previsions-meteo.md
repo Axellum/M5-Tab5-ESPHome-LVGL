@@ -1,3 +1,0 @@
-### Corrigé
-
-- **Prévisions : chaque jour à sa place** : juste après minuit, « Auj » pouvait montrer la prévision de la veille, et toute la semaine se décalait d'un jour ; pareil avec une source dont la liste commence à demain. Chaque prévision est maintenant rangée d'après sa date, et un jour que la source ne donne pas s'affiche « -- ». La pluie dans l'heure n'est plus annoncée « Temps sec » quand Météo-France ne répond pas : l'écran dit « Pas de données ». À faire : copier `packages/tab5_push.yaml` et `packages/tab5_meteo_sources.yaml`, puis redémarrer Home Assistant ; aucun firmware à installer.

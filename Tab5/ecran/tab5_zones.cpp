@@ -259,9 +259,20 @@ bool bandeau_masquee(BandeauIcone i) {
     }
 }
 
-// Bandeau d'état (haut gauche) : les icônes visibles se suivent au pas de 35 px.
+// Bandeau d'état (haut gauche) : les icônes visibles se suivent au pas de 35 px. Dans
+// l'interface « Alertes » (ADR-0090), à droite de la rangée, sous la colonne des boutons, le
+// bord droit de la dernière sur le leur ; dans « Journée », au-dessus de l'horloge.
 void bandeau_apply_ui() {
-    int32_t x = 10;
+    int32_t x = 10, y = acc_y(10);
+    if (interface_journee()) {
+        x = acc_x(161);
+        y = acc_y(5);
+    } else if (interface_grande()) {
+        int visibles = 0;
+        for (int i = 0; i < BANDEAU_NB; i++) visibles += bandeau_masquee(static_cast<BandeauIcone>(i)) ? 0 : 1;
+        x = kEcranL - kAccMarge - 35 * visibles + 9;
+        y = acc_y(364);
+    }
     for (int i = 0; i < BANDEAU_NB; i++) {
         lv_obj_t* const icone = g_zones_ui.bandeau[i];
         if (icone == nullptr) continue;  // avant tab5_zones_apply (setup)
@@ -269,6 +280,7 @@ void bandeau_apply_ui() {
         ui_hidden(icone, masquee);
         if (masquee) continue;
         ui_x(icone, x);
+        ui_y(icone, y);
         x += 35;
     }
 }
@@ -573,6 +585,9 @@ void sauver() {
 }
 
 }  // namespace
+
+// Interface de l'accueil changée (tab5_interface.cpp, ADR-0090).
+void zones_bandeau_placer() { bandeau_apply_ui(); }
 
 bool zone_absente(Zone z) {
     charger();
