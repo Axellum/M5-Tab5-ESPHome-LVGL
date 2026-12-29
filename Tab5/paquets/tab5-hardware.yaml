@@ -282,9 +282,13 @@ touchscreen:
     on_release:
       then:
         - if:
+            # La lumière demandée, pas la vraie : un appui bref tient dans le fondu (250 ms), où
+            # light.is_off est encore faux. LVGL, pas encore en pause, lit le levé juste après
+            # cet événement : ui_doigt_ignorer(), sinon il commandait ce qu'il y a dessous.
             condition:
-              light.is_off: backlight
+              lambda: 'return !id(backlight).remote_values.is_on();'
             then:
+              - lambda: 'ui_doigt_ignorer();'
               - light.turn_on: backlight
 
 output:

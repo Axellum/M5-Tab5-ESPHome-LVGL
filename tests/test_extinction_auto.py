@@ -148,7 +148,8 @@ def test_un_toucher_rallume_toujours():
     for fichier in ("tab5-hardware.yaml", "carte-waveshare-7b.yaml"):
         dalle = next(t for t in _yaml(fichier)["touchscreen"] if t["id"] == "touch")
         assert dalle["on_release"]["then"] == [
-            {"if": {"condition": {"light.is_off": "backlight"}, "then": [{"light.turn_on": "backlight"}]}}], fichier
+            {"if": {"condition": {"lambda": "return !id(backlight).remote_values.is_on();"},
+                    "then": [{"lambda": "ui_doigt_ignorer();"}, {"light.turn_on": "backlight"}]}}], fichier
 
 
 def test_globals_declares():
@@ -168,7 +169,8 @@ def test_okay_nabu_rallume_l_ecran_seulement_au_demarrage_du_pipeline():
     branches = {b["if"]["condition"]["lambda"]: b["if"]["then"] for b in script["then"] if "if" in b}
     demarre = next(v for k, v in branches.items() if "WakeWord::START_PIPELINE" in k)
     allume = demarre[0]["if"]
-    assert allume["condition"] == {"and": [{"switch.is_on": "tab5_ecran_okay_nabu"}, {"light.is_off": "backlight"}]}
+    assert allume["condition"] == {"and": [{"switch.is_on": "tab5_ecran_okay_nabu"},
+                                           {"lambda": "return !id(backlight).remote_values.is_on();"}]}
     assert allume["then"] == [{"light.turn_on": "backlight"}]
     assert "voice_assistant.start" in demarre[1], "l'écran se rallume avant que l'écoute démarre"
     for cle, actions in branches.items():

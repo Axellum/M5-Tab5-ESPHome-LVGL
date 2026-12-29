@@ -924,6 +924,17 @@ async def eteindre_bouton(t: Tablette) -> None:
     await asyncio.sleep(0.5)
     if t.ordres():
         raise Echec(f"un doigt posé pendant que l'écran s'éteint commande en le rallumant : {t.ordres()}")
+    # Posé ET levé pendant le fondu : pareil, y compris sur le bouton lui-même (double appui).
+    for point, quoi in ((ecrans.TUILES["chambre"], "une lampe"), (ecrans.BOUTON_SYS, "le bouton")):
+        await asyncio.sleep(0.5)
+        t.oublier()
+        await t.appeler("essai_toucher", x=ecrans.BOUTON_SYS[0], y=ecrans.BOUTON_SYS[1], duree=100)
+        await t.attendre(lambda: t.etat["ecran"] == "0", 1, "le tap n'éteint pas l'écran")
+        await t.toucher(point, 60)
+        await rallume(f"un second appui bref ({quoi}) pendant que l'écran s'éteint ne le rallume pas")
+        await reste_allume(t, 1.5, f"un second appui bref ({quoi}) rallume l'écran, qui s'éteint encore")
+        if t.ordres():
+            raise Echec(f"un appui bref pendant que l'écran s'éteint commande en le rallumant : {t.ordres()}")
     # Le même bouton, écran éteint : il rallume, il n'éteint pas à nouveau ; l'appui suivant éteint.
     await eteint(ecrans.BOUTON_SYS, 100, "le tap n'éteint pas l'écran")
     await t.toucher(ecrans.BOUTON_SYS)

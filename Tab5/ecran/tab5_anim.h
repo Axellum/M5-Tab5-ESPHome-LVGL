@@ -32,9 +32,10 @@ void ui_mark_activity();
 // écran éteint : tab5_ecran_eteindre (tab5-ha-controls.yaml) l'attend.
 bool ui_doigt_pose();
 
-// Un doigt posé en ce moment ne fera rien en se levant. Avant `lvgl.pause` (on_turn_off de
-// `backlight`) : sans ça, un doigt posé pendant le fondu et levé écran éteint restait « pressé »
-// pour LVGL, et cliquait ce qu'il y a dessous quand l'écran se rallume.
+// Un doigt posé en ce moment ne fera rien en se levant. Deux appels : avant `lvgl.pause`
+// (on_turn_off de `backlight`), sans quoi un doigt posé pendant le fondu et levé écran éteint
+// restait « pressé » pour LVGL et cliquait ce qu'il y a dessous au rallumage ; et dans
+// l'`on_release` de la dalle, pour un doigt posé et levé pendant le fondu.
 void ui_doigt_ignorer();
 
 // Retour automatique à l'accueil, un tick (interval 1 s de tab5-scripts.yaml ;

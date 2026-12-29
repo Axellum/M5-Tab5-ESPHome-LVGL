@@ -231,8 +231,9 @@ touchscreen:
       then:
         - if:
             condition:
-              light.is_off: backlight
+              lambda: 'return !id(backlight).remote_values.is_on();'
             then:
+              - lambda: 'ui_doigt_ignorer();'
               - light.turn_on: backlight
 
 # Sens de l'écran (ADR-0069) : « Upside down » (« Retourné » avant le 24/10/2026) = carte
