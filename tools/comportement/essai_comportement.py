@@ -946,6 +946,12 @@ async def sans_ha(t: Tablette) -> None:
     await jamais("20.0 °", "la clim jamais reçue", duree=0.3)
     await t.relayer("Home Assistant (essai)")
     await t.evenement("esphome.tab5_connected", 13)
+    # Revenu, mais il n'a encore rien dit de la clim : pareil, et aucun ordre ne part.
+    t.oublier()
+    await t.toucher((await t.trouver(PLUS)).centre)
+    await jamais("20.5 °", "la clim pas encore reçue")
+    if t.ordres():
+        raise Echec(f"− / + commande une clim dont la consigne est inconnue : {t.ordres()}")
 
     await maison(t)
     clim = {**SCENES[0].clim, "target": "21.0"}

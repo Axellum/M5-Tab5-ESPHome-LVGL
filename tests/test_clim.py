@@ -236,7 +236,7 @@ def test_plus_de_pas_ni_de_bornes_en_dur_dans_les_boutons():
     # affichée (clim_popup_pas compte sur ses réglages, ADR-0027).
     carte = _sans_commentaires("Tab5", "ui_components", "climate_card.yaml")
     assert carte.count("clim_carte_pas(-1)") == 1 and carte.count("clim_carte_pas(+1)") == 1
-    assert "consigne_suivante(s_clim, *u.consigne_bp, sens)" in \
+    assert "consigne_suivante(s_clim, s_clim_consigne, sens)" in \
         _corps_fonction(_lire("Tab5", "ecran", "tab5_clim.cpp"), "clim_carte_pas")
     popup = _sans_commentaires("Tab5", "ui_components", "climate_popup.yaml")
     assert popup.count("clim_popup_pas(-1)") == 1 and popup.count("clim_popup_pas(+1)") == 1

@@ -354,16 +354,9 @@ void ordre_vue(ChampClim c, const std::string& v) {
     clim_recolorer();
 }
 
-// Consigne affichée sur le popup : NaN (« -- ») tant que HA n'a rien dit, là où
-// clim_target_temp vaut 20 (vue_consigne_base).
+// Consigne affichée sur le popup, sur laquelle ses boutons − / + comptent : NaN (« -- ») tant
+// que HA n'a rien dit, là où clim_target_temp vaut 20.
 float vue_consigne() { return vue_tuile() ? s_ct[s_vue]->etat.consigne : s_clim_consigne; }
-
-// Consigne sur laquelle les boutons − / + du popup comptent : clim_target_temp pour la
-// clim du blueprint (comme sa carte), la consigne reçue (ou choisie) pour une tuile.
-float vue_consigne_base() {
-    if (vue_tuile()) return s_ct[s_vue]->etat.consigne;
-    return g_clim_ui.consigne_bp != nullptr ? *g_clim_ui.consigne_bp : NAN;
-}
 
 // Titre du popup : de x = 52 (modal_header.yaml) à la croix (80 px à 10 px du bord de la
 // carte, 1250 sur le Tab5), avec de l'air : 1080 sur le Tab5.
@@ -828,7 +821,7 @@ void clim_popup_relacher() {
 }
 
 void clim_popup_pas(int sens) {
-    const float base = vue_consigne_base();
+    const float base = vue_consigne();
     if (std::isnan(base)) return;  // consigne inconnue : l'arc la choisit
     consigne_geste(consigne_suivante(vue_reglages(), base, sens));
 }
@@ -1053,8 +1046,9 @@ bool clim_temperature_ouvrir(lv_obj_t* ancre) {
 
 void clim_carte_pas(int sens) {
     const ClimUI& u = g_clim_ui;
-    if (u.consigne_bp == nullptr || ha_injoignable()) return;  // l'ordre serait perdu
-    const float t = consigne_suivante(s_clim, *u.consigne_bp, sens);
+    if (ha_injoignable()) return;  // l'ordre serait perdu
+    // s_clim_consigne, pas clim_target_temp : il vaut 20 tant que HA n'a rien dit.
+    const float t = consigne_suivante(s_clim, s_clim_consigne, sens);
     if (!std::isfinite(t)) return;  // consigne inconnue (« -- ») : rien à compter
     blueprint_consigne_ordre(t);
     carte_consigne_ui(t);
@@ -1202,8 +1196,7 @@ void clim_tete(int r, int t, ClimTete& out) {
     const ClimReglages& g = c != nullptr ? c->reglages : s_clim;
     const char* mode = clim_mode_connu(r, t);
     const float piece = r < 0 ? s_clim_piece : (c != nullptr ? c->etat.piece : NAN);
-    const float consigne = r < 0 ? (g_clim_ui.consigne_bp != nullptr ? *g_clim_ui.consigne_bp : NAN)
-                                 : (c != nullptr ? c->etat.consigne : NAN);
+    const float consigne = r < 0 ? s_clim_consigne : (c != nullptr ? c->etat.consigne : NAN);
     // Nom : comme le titre du popup (popup_reglages_ui).
     if (g.nom[0] != '\0') snprintf(out.nom, sizeof(out.nom), "%s", g.nom);
     else if (r < 0 || !tuiles_piece_titre(r, out.nom, sizeof(out.nom)))
@@ -1247,7 +1240,7 @@ bool clim_roue(int r, int t, ClimRoue& c) {
         if (!s_clim.recu) return false;
         const ClimUI& u = g_clim_ui;
         c.reglages = &s_clim;
-        c.consigne = u.consigne_bp != nullptr ? *u.consigne_bp : NAN;
+        c.consigne = s_clim_consigne;
         c.preset = u.preset_bp != nullptr ? u.preset_bp : &kVide;
         c.ventilation = u.ventilation_bp != nullptr ? u.ventilation_bp : &kVide;
         c.oscillation = u.oscillation_bp != nullptr ? u.oscillation_bp : &kVide;
