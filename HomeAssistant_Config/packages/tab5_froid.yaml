@@ -39,7 +39,7 @@
 #       `duree_figee` (24 h) sans aucun signe. Un signe = la valeur a changé, ou une entité
 #       sensor / binary_sensor du même appareil et de la même intégration vient d'être écrite
 #       (last_reported : HA le note même pour une valeur identique). Avant de raccourcir :
-#         - par MQTT (Zigbee2MQTT) et ESPHome, une valeur identique n'écrit RIEN dans HA : une
+#         - par MQTT (Zigbee2MQTT), ZHA et ESPHome, une valeur identique n'écrit RIEN dans HA : une
 #           sonde vivante dont rien ne bouge est silencieuse. En 24 h, un congélateur a fait
 #           tous ses cycles (moteur, dégivrage, porte) : une sonde au dixième a presque toujours bougé ;
 #         - un redémarrage de HA ou de la passerelle réécrit la vieille valeur : une écriture
@@ -52,7 +52,8 @@
 #       Limites, jamais vues : une intégration qui réécrit d'elle-même la dernière valeur
 #       connue (service en ligne relu sans cesse) ; une sonde dont l'appareil a d'autres
 #       mesures vivantes (carte ESPHome, plusieurs sondes sous un même appareil) ; une sonde déjà
-#       arrêtée sur un nombre rond à l'installation de ce fichier.
+#       arrêtée sur un nombre rond à l'installation de ce fichier. Une sonde figée dont on renomme
+#       l'entité ou l'appareil dans HA (il réécrit son état) redevient « Conforme » 24 h au plus.
 # @telephone Niveau 2 (25/12/2026) : un message part aussi au téléphone, tablette allumée
 #       ou non (script.tab5_froid_prevenir). Un seul par épisode : il faut `duree_calme`
 #       (12 h) sans niveau 2 pour en renvoyer un, sinon un appareil qui oscille autour d'un
