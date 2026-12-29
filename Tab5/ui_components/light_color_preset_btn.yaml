@@ -3,6 +3,7 @@
 # Vars: color_name (payload HA color_name:) ; la teinte de la pastille : lampe_teinte()
 # (tab5_tuiles_roue.cpp, la même liste que la roue, UI-8 — peut différer du CSS exact pour
 # rester lisible sur fond sombre, ex. purple → 0xA855F7).
+# Un tap au bout d'un glissement ne fait rien (appui_parti).
 # Cible id(current_light_slot) (global partagé, pas une entité en dur).
 button:
   width: ${ [78 * (corps_w | int) // 1202, 78 * (corps_h | int) // 598] | min }
@@ -18,4 +19,7 @@ button:
     styles: style_border_soft
     border_opa: 100%
   on_short_click:
-    - script.execute: { id: tab5_action, emplacement: !lambda 'return id(current_light_slot);', commande: couleur, valeur: "${color_name}" }
+    - if:
+        condition: { lambda: 'return !appui_parti();' }
+        then:
+          - script.execute: { id: tab5_action, emplacement: !lambda 'return id(current_light_slot);', commande: couleur, valeur: "${color_name}" }

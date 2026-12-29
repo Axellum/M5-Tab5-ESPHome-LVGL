@@ -165,7 +165,7 @@ void ligne_peindre(lv_obj_t* b, int r, int t, bool choisie) {
     lv_obj_t* pastille = lv_obj_get_child(b, 0);
     const TuileWidgets w{pastille, pastille != nullptr ? lv_obj_get_child(pastille, 0) : nullptr,
                          lv_obj_get_child(b, 1), lv_obj_get_child(b, 2)};
-    tuile_peindre_ligne(r, t, w, kLigneTexte);
+    tuile_peindre_ligne(r, t, w, kLigneTexte, kLigneTexte);
     highlight_button_border(b, choisie, UIColor.ACCENT, 3);
 }
 
@@ -898,4 +898,9 @@ void tuiles_brancher_popup_volet() {
     pages_brancher(&s_pages_lumieres);
 }
 
-void popup_lumiere_tout_eteindre() { tuiles_piece_eteindre(s_pl.piece); }
+void popup_lumiere_tout_eteindre() {
+    // Au bout d'un glissement : rien. Avec une seule pièce, le popup n'a pas de page à
+    // tourner et le bouton gardait son appui (28/12/2026).
+    if (appui_parti()) return;
+    tuiles_piece_eteindre(s_pl.piece);
+}

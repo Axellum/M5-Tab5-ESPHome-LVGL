@@ -510,6 +510,7 @@ void roue_tuile_choisir(int i) {
             envoyer_tuile(rt.r, rt.t, "fermer");
             return;
         case RoueAction::CLIM_ARRET:
+            clim_ordres_oublier(rt.clim);
             if (u.envoyer != nullptr) u.envoyer(clim.s, "eteindre", "");
             return;
         default:
@@ -549,6 +550,7 @@ void roue_tuile_choisir_choix(int i, int j) {
     const ClimEmplacement clim = clim_emplacement(rt.clim);
     const CleTuile cle = tuile_cle(rt.r, rt.t);
     const bool est_clim = vise_une_clim(rt);
+    if (est_clim) clim_ordres_oublier(rt.clim);
     u.envoyer(est_clim ? clim.s : cle.s, env[j].commande, env[j].valeur);
 }
 

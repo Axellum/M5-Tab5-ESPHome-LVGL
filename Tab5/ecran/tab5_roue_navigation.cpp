@@ -278,7 +278,9 @@ void rejouer();
 // Compose le premier anneau (les familles vides en moins) et ouvre la roue sur la carte
 // centrale. `garder` : un repeint (thème) garde la famille dépliée.
 bool peindre(bool garder) {
-    lv_obj_t* ancre = g_roue_ui.carte_centrale;
+    // La grande carte de l'interface « Alertes » (ADR-0090), sinon la carte centrale.
+    lv_obj_t* ancre = interface_ancre();
+    if (ancre == nullptr) ancre = g_roue_ui.carte_centrale;
     if (ancre == nullptr) return false;
     RoueBouton b[kRoueBoutons];
     s_nav.n = 0;

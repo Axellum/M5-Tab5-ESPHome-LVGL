@@ -138,6 +138,16 @@ def test_une_sonnette_allume_l_ecran_eteint():
                                               "par_nuit": "return id(ecran_eteint_par_nuit);"}}]
 
 
+def test_une_seconde_sonnette_rallume_l_ecran():
+    """28/12/2026 : écran éteint par-dessus « Cameras » encore ouverte (la nuit, HA), une autre
+    sonnette sortait sans rien faire. Même chemin que la première, la nuit lue avant l'allumage."""
+    brut = yaml.load(source("tab5-navigation.yaml").read_text(encoding="utf-8"), Loader=ChargeurBalisesBrutes)
+    ouvrir = str(next(s for s in brut["script"] if s["id"] == "tab5_ecran_ouvrir"))
+    deja = ouvrir.split("if (target != nullptr && !lv_obj_is_hidden(target)) {", 1)[1].split("return;", 1)[0]
+    assert "if (e == Ecran::CAMERAS && !id(backlight).remote_values.is_on())" in deja
+    assert "id(tab5_cameras_rendormir).execute(id(ecran_eteint_par_nuit));" in deja
+
+
 def test_l_ecran_se_rendort_apres_la_sonnette():
     """« Jamais » (extinction auto par défaut) laisserait allumé un écran que HA avait éteint."""
     script = _scripts()["tab5_cameras_rendormir"]
