@@ -36,6 +36,7 @@ namespace {
 void heures(const std::string& p) {
     previsions_premier_creneau(p.c_str());
     previsions_heures_lire(p.c_str(), cal_heures_data);
+    previsions_heures_meme_base(p.c_str(), p.c_str() + p.size() / 2);
 }
 
 void jours(const std::string& p) { previsions_jours_lire(p.c_str(), cal_jours_data, cal_jours_anchor_day); }

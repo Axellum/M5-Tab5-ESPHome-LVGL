@@ -62,6 +62,29 @@ int previsions_premier_creneau(const char* payload) {
     return idx > 14 ? 15 : static_cast<int>(idx);
 }
 
+bool previsions_heures_meme_base(const char* a, const char* b) {
+    for (;;) {
+        // Un enregistrement : ses cinq premiers champs, octet par octet…
+        int champ = 0;
+        while (champ < 5) {
+            const bool fin_a = *a == '\0' || *a == ';' || (*a == '|' && champ == 4);
+            const bool fin_b = *b == '\0' || *b == ';' || (*b == '|' && champ == 4);
+            if (fin_a && fin_b) break;
+            if (*a != *b) return false;
+            if (*a == '|') champ++;
+            a++;
+            b++;
+        }
+        // … puis le reste sauté, jusqu'au suivant.
+        while (*a != '\0' && *a != ';') a++;
+        while (*b != '\0' && *b != ';') b++;
+        if (*a != *b) return false;  // pas le même nombre d'enregistrements
+        if (*a == '\0') return true;
+        a++;
+        b++;
+    }
+}
+
 int previsions_heures_lire(const char* payload, HourForecastData heures[15]) {
     char buf[kPrevisionsMax + 1];
     strncpy(buf, payload, sizeof(buf) - 1);

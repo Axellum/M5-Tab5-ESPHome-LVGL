@@ -62,6 +62,11 @@ int previsions_premier_creneau(const char* payload);
 // hors bornes = NAN (inconnu), sans refuser le créneau.
 int previsions_heures_lire(const char* payload, HourForecastData heures[15]);
 
+// Deux blocs horaires disent-ils la même chose dans leurs cinq premiers champs (index, heure,
+// condition, température, pluie) ? Les champs facultatifs ne comptent pas : seuls, ils ne
+// valent pas une écriture en mémoire permanente (garder_heures, tab5_forecast.cpp).
+bool previsions_heures_meme_base(const char* a, const char* b);
+
 // Jours : enregistrement d'au moins 9 champs et de jour 0 à 14 → jours[jour] ; les trois
 // drapeaux valent vrai si le champ commence par « 1 ». Le jour 0 date le lot :
 // `ancre` = local_day_number_today() au moment de la lecture (-1 si l'heure n'est pas

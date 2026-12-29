@@ -174,7 +174,7 @@ uint32_t get_temperature_color(float t, const Palette& p) {
 // « prévisions périmées » dit leur âge dès que l'horloge est réglée.
 // ESPHome n'écrit une préférence que si son contenu a changé (is_changed, à chaque
 // flash_write_interval) : les jours changent quelques fois par jour, les heures chaque
-// heure, l'heure de réception à chaque poussée (16 octets, toutes les 10 min).
+// heure (le vent et les nuages seuls ne comptent pas, garder_heures), l'heure de réception à chaque poussée (16 octets, toutes les 10 min).
 // =============================================================================
 namespace {
 constexpr uint32_t kMagicJours = 0x50524A31;     // « PRJ1 »
@@ -241,6 +241,9 @@ void garder_heures(int bloc, const std::string& payload) {
     // Les autres blocs gardent leur dernière valeur, relue ou reçue.
     if (s_heures_nvs.magic != kMagicHeures) s_heures_nvs = HeuresSauvees{};
     s_heures_nvs.magic = kMagicHeures;
+    // Usure de la mémoire : vent, nuages et lumière seuls ne déclenchent pas d'écriture, quel que
+    // soit le style (ADR-0088). Ils sont gardés avec la prochaine heure ou température qui change.
+    if (s_heures_nvs.n[bloc] > 0 && previsions_heures_meme_base(s_heures_nvs.p[bloc], payload.c_str())) return;
     copier_payload(s_heures_nvs.p[bloc], sizeof(s_heures_nvs.p[bloc]), s_heures_nvs.n[bloc], payload);
     if (s_heures_nvs.n[bloc] == 0 && !payload.empty())
         ESP_LOGW("tab5.forecast", "heures : bloc %d de %u octets, trop long pour la NVS (%u) : pas gardé",

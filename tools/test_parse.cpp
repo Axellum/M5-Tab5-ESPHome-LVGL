@@ -118,6 +118,18 @@ static void test_previsions_heures() {
     previsions_heures_lire("0|10:00|rainy|15|1.2", h);
     expect(std::isnan(h[0].vent) && std::isnan(h[0].lumiere), "heures : champs absents = oubliés");
 
+    // Écriture en mémoire : seuls les cinq premiers champs comptent.
+    expect(previsions_heures_meme_base("0|10:00|rainy|15|1.2|22|41;1|11:00|sunny|16|0|3;",
+                                       "0|10:00|rainy|15|1.2|25|50|9;1|11:00|sunny|16|0;"),
+           "heures : vent et nuages seuls = même base");
+    expect(!previsions_heures_meme_base("0|10:00|rainy|15|1.2|22;", "0|10:00|rainy|15|1.3|22;") &&
+               !previsions_heures_meme_base("0|10:00|rainy|15|1;", "0|10:00|rainy|15|12;") &&
+               !previsions_heures_meme_base("0|10:00|rainy|15|1.2;", "0|11:00|rainy|15|1.2;"),
+           "heures : pluie, heure ou température = autre base");
+    expect(!previsions_heures_meme_base("0|a|b|1|2;1|a|b|1|2;", "0|a|b|1|2;") && !previsions_heures_meme_base("", "0|a|b|1|2;") &&
+               !previsions_heures_meme_base("0|a|b|1", "0|a|b|1|") && previsions_heures_meme_base("", ""),
+           "heures : créneau de plus, vide ou tronqué = autre base");
+
     vider(h);
     previsions_heures_lire("15|a|b|1|2;-1|a|b|1|2;99999999999|a|b|1|2", h);
     bool rien = true;
