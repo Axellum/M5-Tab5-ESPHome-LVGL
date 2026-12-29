@@ -20,7 +20,7 @@ Every setting of the tablet in one Home Assistant dashboard, written for your ho
     {% from 'tab5_dashboard.jinja' import tab5_dashboard %}{{ tab5_dashboard() }}
     ```
 
-3. **Paste it.** Open the Tab5 dashboard → pencil → ⋮ → *Raw configuration editor*: replace everything with the result, *Save*.
+3. **Paste it.** Open the Tab5 dashboard → pencil → ⋮ → *Raw configuration editor*: replace everything with the result, *Save*. The browser then warns that comments will not be saved: answer **OK**. *Cancel* saves nothing, and does not say so.
 
 </div>
 
@@ -36,7 +36,7 @@ Step 2: the line, and its Result to copy.
 
 <div class="reussi" markdown>
 
-**It worked if** the Tab5 dashboard opens with three views: **Tab5**, **Settings** and **Health**.
+**It worked if** the Tab5 dashboard opens on its **Tab5** view, with two shortcuts, **Settings** and **Health**, that open the two others (in the language of the tablet's screen).
 
 </div>
 
@@ -44,6 +44,8 @@ Step 2: the line, and its Result to copy.
 <summary>It does not work?</summary>
 
 - **« TemplateNotFound: tab5_dashboard.jinja »**: the macro is loaded when Home Assistant starts. Restart it, or run the action `homeassistant.reload_custom_templates`.
+- **The result only says « Tablet not found… »** (perhaps in French): the tablet is not in Home Assistant yet: [step 4](add-to-home-assistant.md).
+- **The dashboard is still empty after *Save***: *Cancel* was chosen in the message about comments. Paste the result again, *Save*, **OK**.
 
 </details>
 
@@ -92,7 +94,7 @@ Tous les réglages de la tablette dans un tableau de bord Home Assistant, écrit
     {% from 'tab5_dashboard.jinja' import tab5_dashboard %}{{ tab5_dashboard() }}
     ```
 
-3. **Collez-le.** Ouvrez le tableau de bord Tab5 → crayon → ⋮ → *Éditeur de configuration brute* : remplacez tout par le résultat, *Enregistrer*.
+3. **Collez-le.** Ouvrez le tableau de bord Tab5 → crayon → ⋮ → *Éditeur de configuration brute* : remplacez tout par le résultat, *Enregistrer*. Le navigateur prévient alors que les commentaires ne seront pas enregistrés : répondez **OK**. *Annuler* n'enregistre rien, et ne le dit pas.
 
 </div>
 
@@ -108,7 +110,7 @@ Tous les réglages de la tablette dans un tableau de bord Home Assistant, écrit
 
 <div class="reussi" markdown>
 
-**C'est bon si** le tableau de bord Tab5 s'ouvre avec trois vues : **Tab5**, **Réglages** et **Santé**.
+**C'est bon si** le tableau de bord Tab5 s'ouvre sur sa vue **Tab5**, avec deux raccourcis, **Réglages** et **Santé**, qui ouvrent les deux autres (dans la langue de l'écran de la tablette).
 
 </div>
 
@@ -116,6 +118,8 @@ Tous les réglages de la tablette dans un tableau de bord Home Assistant, écrit
 <summary>Ça ne marche pas ?</summary>
 
 - **« TemplateNotFound: tab5_dashboard.jinja »** : la macro est chargée au démarrage de Home Assistant. Redémarrez-le, ou lancez l'action `homeassistant.reload_custom_templates`.
+- **Le résultat dit seulement « Tablette introuvable… »** : la tablette n'est pas encore dans Home Assistant : [étape 4](add-to-home-assistant.md#version-française).
+- **Le tableau de bord reste vide après *Enregistrer*** : *Annuler* a été choisi dans le message sur les commentaires. Recollez le résultat, *Enregistrer*, **OK**.
 
 </details>
 
