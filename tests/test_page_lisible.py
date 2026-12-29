@@ -30,7 +30,8 @@ def test_les_icones_d_etat_et_les_plantes():
     assert "set_icon_page_ui(slots[s].icon_lbl," in cartes and "set_icon_page_ui(icon_pc," in cartes
     assert "set_icon_page_ui(icone, batterie_couleur());" in zones
     assert "set_icon_page_ui(icone, solaire_couleur(s_solaire));" in zones
-    assert "set_icon_page_ui(icon, armed" in lire("Tab5", "ecran", "alarm_render.cpp")
+    reveil = _apres(lire("Tab5", "ecran", "alarm_render.cpp"), "void alarm_render_status_icon(", "\n}")
+    assert reveil.count("set_icon_page_ui(icon, ") == 2 and "ui_text_color(" not in reveil
     paquets = "".join(p.read_text(encoding="utf-8") for p in sorted((REPO / "Tab5" / "paquets").glob("*.yaml")))
     for icone in ("icon_wifi", "icon_phone"):
         appels = re.findall(rf"(set_icon_\w+)\(id\({icone}\)", paquets)
