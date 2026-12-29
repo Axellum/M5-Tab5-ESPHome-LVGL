@@ -227,7 +227,7 @@ def test_reglages_chaque_texte_tient_dans_son_bouton(carte):
     assert len(langues) >= 7
     coupes = []
     for ident, w, libelle in boutons:
-        place = int(resoudre(largeur, dict(jetons, w=w))) - 2  # la bordure
+        place = int(resoudre(largeur, dict(jetons, w=w))) - 6  # la bordure du bouton choisi, 3 px de chaque côté (choix_peindre)
         for langue, textes in langues.items():
             mot = textes.get(libelle, libelle)
             if _largeur_roboto_22(mot) > place:
