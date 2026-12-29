@@ -948,8 +948,9 @@ static void test_prereglages_et_volume() {
     expect(alarm_days_preset_mask(ALARM_DAYS_PRESET_COUNT - 1) == -1, "« Personnalisé » ne change rien");
 
     expect(alarm_ring_gain(0.8f, 0, false) == 0.8f, "sans crescendo : plein volume d'emblée");
-    expect(std::fabs(alarm_ring_gain(0.8f, 0, true) - 0.28f) < 1e-5f, "crescendo : 35 % au premier cycle");
+    expect(std::fabs(alarm_ring_gain(0.8f, 0, true) - 0.48f) < 1e-5f, "crescendo : 60 % au premier cycle");
     expect(alarm_ring_gain(0.8f, 3, true) < 0.8f, "crescendo : pas encore plein au 4e cycle");
+    expect(std::fabs(alarm_ring_gain(0.8f, 4, true) - 0.8f) < 1e-5f, "crescendo : plein volume au 5e cycle");
     expect(alarm_ring_gain(0.8f, 10, true) == 0.8f, "crescendo : plafonné au volume cible");
     expect(alarm_ring_gain(1.5f, 0, false) == 1.0f, "volume borné à 1");
 }

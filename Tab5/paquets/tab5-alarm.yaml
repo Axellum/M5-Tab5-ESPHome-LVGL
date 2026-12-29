@@ -706,6 +706,7 @@ script:
       - lambda: |-
           if (alarm_snooze_count() == 0) id(alarm_ring_cycle) = 0;
           id(alarm_url_muette) = false;
+          id(alarm_annonce_due) = false;
           id(tab5_alarm_is_ringing).publish_state(true);
           auto t = id(sntp_time).now();
           id(alarm_ring_sub) = t.is_valid() ? alarm_next_detail(t.timestamp) : std::string("");
@@ -903,6 +904,31 @@ script:
                   not:
                     speaker.is_playing: tab5_speaker
                 timeout: 3s
+            # [AI-WARNING][I2S-BUS] L'annonce parlée se demande ICI, entre deux passages, et le
+            # micro attend qu'elle soit finie. Demandée pendant la mélodie (jusqu'au 29/12/2026),
+            # elle trouvait le bus repris par le micro à la fin du passage : « Parent bus is
+            # busy », un clac, puis 3 s de silence, la durée de la fenêtre d'écoute.
+            - if:
+                condition:
+                  lambda: 'return id(alarm_annonce_due);'
+                then:
+                  - globals.set:
+                      id: alarm_annonce_due
+                      value: 'false'
+                  - homeassistant.event:
+                      event: esphome.tab5_reveil_annonce
+                  # HA muet : la sonnerie reprend sans l'annonce.
+                  - wait_until:
+                      condition:
+                        media_player.is_announcing:
+                          id: speaker_player
+                      timeout: 5s
+            - wait_until: &attendre_annonce
+                condition:
+                  not:
+                    media_player.is_announcing:
+                      id: speaker_player
+                timeout: 30s
             - micro_wake_word.start:
             # Fenêtre d'écoute : silence volontaire, ne pas raccourcir sans
             # revoir l'arrêt à la voix (le micro n'entend rien pendant la mélodie
@@ -910,6 +936,8 @@ script:
             # 2,5 : le moteur de mots de réveil doit maintenant (re)démarrer sa
             # tâche micro à l'intérieur de cette fenêtre.
             - delay: 3000ms
+            # Une annonce arrivée pendant l'écoute se finit avant le passage suivant.
+            - wait_until: *attendre_annonce
 
   # Garde-fou de durée : sans lui, un réveil déclenché pendant une absence sonnerait jusqu'à
   # la coupure de courant. Un chrono à part, qui coupe au milieu d'un passage : regardée entre
@@ -1115,8 +1143,8 @@ script:
               # aux répétitions qu'on veut le moins de bruit.
               - lambda: 'return alarm_snooze_count() == 0;'
           then:
-            # Laisse le premier passage de sonnerie finir avant de parler : une
-            # annonce par-dessus la mélodie serait inintelligible.
+            # Laisse sonner un peu avant de parler. tab5_alarm_ring_loop envoie la demande
+            # à la fin du passage en cours : jamais de voix par-dessus la mélodie.
             - delay: 12s
             # Re-testé APRÈS le délai : sans ça, un réveil arrêté au bout de
             # 3 secondes se mettrait quand même à réciter la météo 9 secondes
@@ -1125,8 +1153,9 @@ script:
                 condition:
                   lambda: 'return id(alarm_ringing);'
                 then:
-                  - homeassistant.event:
-                      event: esphome.tab5_reveil_annonce
+                  - globals.set:
+                      id: alarm_annonce_due
+                      value: 'true'
 
   # ─── Annonce d'un rendez-vous ─────────────────────────────────────────────
   - id: tab5_rdv_announce

@@ -8,6 +8,7 @@ ce que le moteur pur (tools/test_alarm_clock.cpp) ne voit pas, dans les scripts 
 - Le volume du réveil ne devient pas celui de la tablette.
 - La sourdine de Home Assistant ne rend pas le réveil muet, et revient après lui.
 - « Arrêter » annule une répétition en attente.
+- L'annonce parlée ne coupe pas la mélodie (29/12/2026).
 """
 import pytest
 import yaml
@@ -224,6 +225,24 @@ def test_une_coupure_du_son_ne_rend_pas_le_bus_au_micro(silences, annonce_jusqua
     """28/12/2026 : 2 s sans son arrêtent le haut-parleur au milieu d'un morceau (changement de
     titre, flux coupé). Le micro prenait alors le bus I2S, et la suite restait muette."""
     assert _micro_reprend_a(lambda t: not any(a <= t < b for a, b in silences), lambda t: t < annonce_jusqua) == attendu, cas
+
+
+def test_l_annonce_parlee_attend_la_fin_du_passage(alarme):
+    """Demandée pendant la mélodie, elle trouvait le bus I2S repris par le micro : 3 s de silence
+    (journal du 29/12/2026, « Parent bus is busy »). Ordre : mélodie, annonce, puis micro."""
+    parle = str(_script(alarme, "tab5_alarm_speak"))
+    assert "alarm_annonce_due" in parle and "tab5_reveil_annonce" not in parle
+    cycle = _cycle(alarme)
+    demande = _rang(cycle, "esphome.tab5_reveil_annonce")
+    micro = next(i for i, a in enumerate(cycle) if "micro_wake_word.start" in a)
+    fini = [i for i, a in enumerate(cycle)
+            if "is_announcing" in str(a.get("wait_until", {}).get("condition", {}).get("not", ""))]
+    assert _rang(cycle, "alarm_rtttl).play") < demande < fini[0] < micro < fini[1] == len(cycle) - 1
+    # La sonnerie ne reste jamais muette longtemps si HA ou le lecteur ne finit pas.
+    assert all(cycle[i]["wait_until"]["timeout"] == "30s" for i in fini)
+    etapes = cycle[demande]["if"]["then"]
+    assert _rang(etapes, "alarm_annonce_due") < _rang(etapes, "tab5_reveil_annonce") < _rang(etapes, "is_announcing")
+    assert "id(alarm_annonce_due) = false" in str(_script(alarme, "tab5_alarm_ring_start"))
 
 
 def test_les_globales_du_reveil():
