@@ -40,6 +40,9 @@ From 3.13, its betas included, the tablet needs **Home Assistant 2026.9.0 or new
 
 A beta is the next version, offered before everyone else gets it. It can have faults: **do not put it on a tablet your home depends on**, for instance your only alarm clock. Changing your mind means [going back](going-back.md), about half an hour.
 
+> [!NOTE]
+> These steps were checked in the code of the project, HACS and Home Assistant. They are **still to be tried on a real tablet**.
+
 **Is there a beta right now?** Only if the version at the very top of the [releases page](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases) is marked « Pre-release ». Otherwise, there is nothing to try.
 
 > [!WARNING]
@@ -94,7 +97,7 @@ They do not update themselves. Copy those of the new `tab5_home_assistant.zip` o
 
 You imported the blueprint from its address? Also copy `tab5_emplacements.yaml` from the archive over the one in `config/blueprints/automation/Axellum/`.
 
-You forgot them? When the tablet has a newer version, Home Assistant says so: notification « Tab5 : fichiers Home Assistant à mettre à jour ». Three exceptions: a difference in the last number only (3.12.0 and 3.12.1), two betas of the same version, and files copied from the repository, which have no version.
+You forgot them? When the tablet has a newer version, Home Assistant says so: notification « Tab5 : fichiers Home Assistant à mettre à jour ». Three exceptions: a difference in the last number only (3.12.0 and 3.12.1), two betas of the same version or a beta and its stable version, and files copied from the repository, which have no version.
 
 ### Putting older files back by hand
 
@@ -192,6 +195,9 @@ Lisez d'abord le bloc « À faire » de la nouvelle version, sur la [page des re
 
 Une bêta est la prochaine version, proposée avant tout le monde. Elle peut avoir des défauts : **ne la mettez pas sur une tablette dont la maison dépend**, par exemple votre seul réveil. Changer d'avis, c'est [revenir en arrière](going-back.md#version-française), une demi-heure environ.
 
+> [!NOTE]
+> Ces étapes ont été vérifiées dans le code du projet, de HACS et de Home Assistant. Elles restent **à essayer sur une vraie tablette**.
+
 **Y a-t-il une bêta en ce moment ?** Seulement si la version tout en haut de la [page des releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases) est marquée « Pre-release ». Sinon, il n'y a rien à essayer.
 
 > [!WARNING]
@@ -246,7 +252,7 @@ Ils ne se mettent pas à jour seuls. Copiez ceux du nouveau `tab5_home_assistant
 
 Vous avez importé le blueprint par son adresse ? Copiez aussi `tab5_emplacements.yaml` de l'archive par-dessus celui de `config/blueprints/automation/Axellum/`.
 
-Vous les avez oubliés ? Quand la tablette a une version plus récente, Home Assistant le dit : notification « Tab5 : fichiers Home Assistant à mettre à jour ». Trois exceptions : un écart sur le dernier chiffre seulement (3.12.0 et 3.12.1), deux bêtas de la même version, et les fichiers copiés depuis le dépôt, qui n'ont pas de version.
+Vous les avez oubliés ? Quand la tablette a une version plus récente, Home Assistant le dit : notification « Tab5 : fichiers Home Assistant à mettre à jour ». Trois exceptions : un écart sur le dernier chiffre seulement (3.12.0 et 3.12.1), deux bêtas de la même version ou une bêta et sa version stable, et les fichiers copiés depuis le dépôt, qui n'ont pas de version.
 
 ### Remettre à la main des fichiers plus anciens
 
