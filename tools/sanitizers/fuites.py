@@ -220,6 +220,21 @@ async def themes(t: Tablette, k: int) -> None:
             await t.attendre(lambda: t.etat(nom) == option, 5, f"{nom} « {option} » n'est pas pris")
 
 
+async def interfaces(t: Tablette, k: int) -> None:
+    """Les interfaces d'accueil (ADR-0090) l'une après l'autre, trois fois : quittée, chacune rend ses objets."""
+    if k == 0:
+        await _pousser_tout(t)
+    nom = "Tab5 Interface"
+    classique, *autres = t.options(nom)
+    repos = (await t.au_repos())[0]
+    for _ in range(3):
+        for option in autres:
+            await t.choisir(nom, option)
+            await t.attendre(lambda: t.etat(nom) == option and t.compte()[0] > repos + 20, 5, f"« {option} » ne se montre pas")
+        await t.choisir(nom, classique)
+        await t.attendre(lambda: t.etat(nom) == classique, 5, "l'accueil classique ne revient pas")
+
+
 async def cameras(t: Tablette, k: int) -> None:
     """La mosaïque puis une caméra en grand ; les images sont rendues à la fermeture."""
     if k == 0:   # la fenêtre crée ses objets, sans image
@@ -247,7 +262,7 @@ async def connexions(t: Tablette, k: int) -> None:
         await client.disconnect()
 
 
-PARCOURS = {f.__name__: f for f in (donnees, calendrier, ecrans, themes, cameras, connexions)}
+PARCOURS = {f.__name__: f for f in (donnees, calendrier, ecrans, themes, interfaces, cameras, connexions)}
 
 
 async def jouer(nom: str, programme: Path, dossier: Path, temoin: bool) -> dict:

@@ -114,7 +114,7 @@ Still black after that, or right after an update: look at the [known incidents](
 
 Four settings can do it, and two of them may be on without you having touched anything:
 
-- **« Tab5 · night screen off »**: from midnight to 6 a.m. unless you changed it, the screen goes off after one minute without a touch.
+- **« Tab5 · night screen off »**: from midnight to 6 a.m. unless you changed it or picked a presence sensor, the screen goes off after one minute without a touch.
 - **« Tab5 · phone »**: chosen by itself when Home Assistant knows a single phone with its app. The screen goes off when that phone leaves home and comes back on when it returns.
 - **« Tab5 · presence sensor »**: if you chose one, the screen goes off after 15 minutes with nobody in front of it.
 - **« Screen auto-off »** (named « Extinction auto de l'écran » on a new tablet), on the tablet's page: « Never » unless you changed it.
@@ -156,7 +156,11 @@ Press the gear button, top right, for a long time, then tap « Refresh screen »
 
 ### The alarm clock did not ring: why?
 
-It is off on a new tablet. Look at the bell at the top left of the home screen: green, it will ring; amber, it is on but no day fits; struck through, it is off. A long press on the time opens its window, which says when it will ring next, or why it will not. It has its own volume, apart from the tablet's ([alarm clock](notice/alarm.md)).
+**Up to 3.12.1, and in the 3.13.0-rc.1 beta, it rings off by your time zone**: in France, one hour late in winter, two in summer, while its window shows the right time. West of Greenwich, it rings too early. Until you update, shift the time you set by as much, then put the real time back.
+
+In those same versions, muting the tablet's media player in Home Assistant also silences the alarm.
+
+Otherwise, know that it is off on a new tablet. Look at the bell at the top left of the home screen: green, it will ring; amber, it is on but no day fits; struck through, it is off. A long press on the time opens its window, which says when it will ring next, or why it will not. It has its own volume, apart from the tablet's ([alarm clock](notice/alarm.md)).
 
 ### The time is wrong: what do I do?
 
@@ -282,7 +286,7 @@ Toujours noir après cela, ou juste après une mise à jour : regardez les [inci
 
 Quatre réglages peuvent le faire, et deux d'entre eux peuvent être actifs sans que vous ayez touché à rien :
 
-- **« Tab5 · night screen off »** (la nuit) : de minuit à 6 h si vous ne l'avez pas changé, l'écran s'éteint après une minute sans toucher.
+- **« Tab5 · night screen off »** (la nuit) : de minuit à 6 h, sauf si vous l'avez changé ou avez choisi un capteur de présence, l'écran s'éteint après une minute sans toucher.
 - **« Tab5 · phone »** (le téléphone) : choisi tout seul quand Home Assistant ne connaît qu'un téléphone avec son application. L'écran s'éteint quand ce téléphone quitte la maison et se rallume à son retour.
 - **« Tab5 · presence sensor »** (le capteur de présence) : si vous en avez choisi un, l'écran s'éteint après 15 minutes sans personne devant.
 - **« Extinction auto de l'écran »** (ou « Screen auto-off »), sur la page de la tablette : « Never » (jamais) si vous ne l'avez pas changé.
@@ -324,7 +328,11 @@ Appuyez longtemps sur le bouton engrenage, en haut à droite, puis touchez « MA
 
 ### Le réveil n'a pas sonné : pourquoi ?
 
-Il est éteint sur une tablette neuve. Regardez la cloche en haut à gauche de l'accueil : verte, il sonnera ; ambre, il est activé mais aucun jour ne convient ; barrée, il est éteint. Un appui long sur l'heure ouvre sa fenêtre, qui dit quand il sonnera, ou pourquoi il ne sonnera pas. Il a son propre volume, à part de celui de la tablette ([réveil](notice/alarm.md#version-française)).
+**Jusqu'à la 3.12.1, et dans la bêta 3.13.0-rc.1, il sonne décalé de votre fuseau horaire** : en France, une heure trop tard en hiver, deux en été, alors que sa fenêtre affiche la bonne heure. À l'ouest de Greenwich, il sonne trop tôt. En attendant la mise à jour, décalez d'autant l'heure réglée, puis remettez la vraie heure.
+
+Dans ces mêmes versions, couper le son du lecteur multimédia de la tablette dans Home Assistant rend aussi le réveil muet.
+
+Sinon, sachez qu'il est éteint sur une tablette neuve. Regardez la cloche en haut à gauche de l'accueil : verte, il sonnera ; ambre, il est activé mais aucun jour ne convient ; barrée, il est éteint. Un appui long sur l'heure ouvre sa fenêtre, qui dit quand il sonnera, ou pourquoi il ne sonnera pas. Il a son propre volume, à part de celui de la tablette ([réveil](notice/alarm.md#version-française)).
 
 ### L'heure est fausse : que faire ?
 

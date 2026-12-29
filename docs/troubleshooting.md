@@ -350,7 +350,7 @@ To go back to older files by hand: [putting older files back](installation/updat
 2. Home Assistant gives the tablet back the key it kept, the same one, and reconnects with it, in a few seconds (under 7 s in the test). Entities, automations and history do not change; the repair goes away.
 3. Put the screen settings back from the tablet's device page ([settings](installation/settings.md)): their former values are in the history of each entity.
 
-More than 30 minutes since the tablet's start: restart it first (a short press on its power button, or unplug it), then *Reconfigure*.
+More than 30 minutes since the tablet's start: restart it first (on a Tab5, a short press on its power button; or unplug it), then *Reconfigure*.
 
 *Reload* (*Settings → Devices & services → ESPHome* → the tablet → ⋮ → *Reload*) drops the waiting re-authentication, and Home Assistant opens a new one, at the same step, while the window is open (checked by the test). It is the way out if the box asks for an encryption key instead, which happens, from Home Assistant's code (not tried), when Home Assistant opened the re-authentication while the tablet's window was closed: restart the tablet, then *Reload*, then *Reconfigure*.
 
@@ -715,7 +715,7 @@ Pour revenir à la main à des fichiers plus anciens : [remettre des fichiers pl
 2. Home Assistant redonne à la tablette la clé qu'il gardait, la même, et se reconnecte avec, en quelques secondes (moins de 7 s dans le test). Entités, automatisations et historique ne changent pas ; la correction disparaît.
 3. Remettez les réglages de l'écran depuis la page de l'appareil de la tablette ([réglages](installation/settings.md#version-française)) : leurs anciennes valeurs sont dans l'historique de chaque entité.
 
-Plus de 30 minutes depuis le démarrage de la tablette : redémarrez-la d'abord (un appui court sur son bouton d'alimentation, ou débranchez-la), puis *Reconfigurer*.
+Plus de 30 minutes depuis le démarrage de la tablette : redémarrez-la d'abord (sur un Tab5, un appui court sur son bouton d'alimentation ; ou débranchez-la), puis *Reconfigurer*.
 
 *Recharger* (*Paramètres → Appareils et services → ESPHome* → la tablette → ⋮ → *Recharger*) abandonne la réauthentification qui attend, et Home Assistant en ouvre une nouvelle, à la même étape, tant que la fenêtre est ouverte (vérifié par le test). C'est le recours si la boîte demande une clé de chiffrement à la place, ce qui arrive, d'après le code de Home Assistant (pas essayé), quand il a ouvert la réauthentification pendant que la fenêtre de la tablette était fermée : redémarrez la tablette, puis *Recharger*, puis *Reconfigurer*.
 

@@ -428,6 +428,7 @@ font:
     size: ${ (56 * (carte_police_echelle | float)) | round | int }
     bpp: 1
     glyphs:
+      - "\U000F012C"  # check (interface « Alertes », ADR-0090 : le rond qui marque une alerte lue)
       - "\U000F0374"  # minus
       - "\U000F0415"  # plus
 

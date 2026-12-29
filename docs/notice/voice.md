@@ -83,7 +83,7 @@ Two ways out:
 ### No answer, or an answer without sound
 
 - **Tap the microphone and speak.** It turns green, then orange? The tablet hears you: check the assistant's own parts in Home Assistant (*Settings → Voice assistants*: speech-to-text, conversation agent, text-to-speech). They can be tried there without the tablet.
-- **« Okay Nabu » works only up close**: if « Wake word strictness » (« Exigence du mot de réveil » on a new tablet) is on Strict or Very strict, go back to **Normal**.
+- **« Okay Nabu » works only up close**: if « Wake word strictness » (« Exigence du mot de réveil » on a new tablet; after 3.13.0-rc.1) is on Strict or Very strict, go back to **Normal**.
 - **The answer shows but stays silent**: the speaker button and the slider of the window above, then the tablet's media player in Home Assistant (a mute set there stays until you remove it there).
 
 The incident [« STT/TTS broken, dozens of "entity already exists" log lines »](../troubleshooting.md#stttts-broken-dozens-of-entity-already-exists--ignoring-log-lines) concerns a voice pipeline whose speech-to-text seems missing; it only happens with two Home Assistant instances mirrored into each other.
@@ -173,7 +173,7 @@ Deux solutions :
 ### Pas de réponse, ou une réponse sans son
 
 - **Touchez le micro et parlez.** Il passe au vert, puis à l'orange ? La tablette vous entend : vérifiez les éléments de l'assistant dans Home Assistant (*Paramètres → Assistants vocaux* : reconnaissance de la parole, agent de conversation, synthèse vocale). Ils s'essaient là, sans la tablette.
-- **« Okay Nabu » ne marche que de tout près** : si « Exigence du mot de réveil » (ou « Wake word strictness ») est sur Strict ou Very strict, revenez à **Normal**.
+- **« Okay Nabu » ne marche que de tout près** : si « Exigence du mot de réveil » (ou « Wake word strictness », après la 3.13.0-rc.1) est sur Strict ou Very strict, revenez à **Normal**.
 - **La réponse s'affiche mais reste muette** : le bouton du haut-parleur et le curseur de la fenêtre ci-dessus, puis le lecteur multimédia de la tablette dans Home Assistant (un son coupé là le reste tant que vous ne le remettez pas là).
 
 L'incident [« STT/TTS cassé, dizaines de logs "entity already exists — ignoring" »](../troubleshooting.md#stttts-cassé-dizaines-de-logs-entity-already-exists--ignoring) concerne un pipeline vocal dont la reconnaissance de la parole semble manquer ; il n'arrive qu'avec deux instances de Home Assistant qui se reflètent l'une dans l'autre.

@@ -646,10 +646,18 @@ static void set_clock_digit_immediate(ClockDigitRoller& r, int box_h, char digit
 // Fond de la tuile de l'horloge (10/10/2026) : l'opacité posée sur l'objet passe devant
 // celle du style partagé style_horloge_page, qu'un thème redessine (formes) sans la
 // toucher ; la bordure, l'ombre et le dégradé du thème reviennent avec le fond.
+// Dans l'interface « Alertes » (ADR-0090), l'horloge est posée sur la page : jamais de fond.
+static lv_obj_t* s_horloge_tuile = nullptr;
+static bool s_horloge_fond = false;
+
 void horloge_fond_ui(lv_obj_t* tuile, bool fond) {
     if (tuile == nullptr) return;
-    lv_obj_set_style_bg_opa(tuile, fond ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
+    s_horloge_tuile = tuile;
+    s_horloge_fond = fond;
+    lv_obj_set_style_bg_opa(tuile, fond && !interface_grande() ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
 }
+
+void horloge_fond_rejouer() { horloge_fond_ui(s_horloge_tuile, s_horloge_fond); }
 
 // Horloge + date (appelée par time: on_time de tab5-sensors-diagnostics.yaml).
 
@@ -729,9 +737,10 @@ static void ensure_btn_styles_inited() {
 static void setup_button_press_animation(lv_obj_t* btn) {
     if (!btn) return;
     ensure_btn_styles_inited();
-    // Pivot au centre pour un scale symetrique (pas depuis le coin haut-gauche).
-    lv_obj_set_style_transform_pivot_x(btn, lv_obj_get_width(btn) / 2, LV_PART_MAIN);
-    lv_obj_set_style_transform_pivot_y(btn, lv_obj_get_height(btn) / 2, LV_PART_MAIN);
+    // Pivot au centre pour un scale symetrique (pas depuis le coin haut-gauche) ; en % : une
+    // interface de l'accueil (ADR-0090) change la taille d'un bouton sans repasser ici.
+    lv_obj_set_style_transform_pivot_x(btn, lv_pct(50), LV_PART_MAIN);
+    lv_obj_set_style_transform_pivot_y(btn, lv_pct(50), LV_PART_MAIN);
     // Surface opaque (verre pré-mélangé du tableau de bord, ou verre plein des popups
     // depuis le 01/10/2026) : opacité d'appui recalée à 52 %.
     const bool opaque = lv_obj_get_style_bg_opa(btn, LV_PART_MAIN) == LV_OPA_COVER;
