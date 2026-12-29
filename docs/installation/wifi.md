@@ -23,7 +23,7 @@ The firmware holds no Wi-Fi password ([ADR-0020](../decisions/0020-no-secret-fir
 
 3. **Type its password.**
 
-4. **Connect.** The tablet joins your network, usually within half a minute. Then press *Skip* and close the window: Home Assistant finds the tablet by itself at step 4.
+4. **Connect.** The tablet joins your network, usually within half a minute. Once the window says « Device connected to the network! », and not before, press *Skip* and close it: Home Assistant finds the tablet by itself at step 4.
 
 </div>
 
@@ -69,7 +69,7 @@ The network is open on purpose, without a password: a password written in a publ
 <summary>It does not work?</summary>
 
 - **« Unable to connect » or « Timeout » in the window**: most often the password. Type it again, then *Connect*.
-- **Your network is not in the list**: it may be a 5 GHz one, which the tablet does not see; bring the tablet closer to the router if not. A hidden network: *Join other…*, at the end of the list, and type its name.
+- **Your network is not in the list**: it may be a 5 GHz one, which the tablet does not see; otherwise, bring the tablet closer to the router. A hidden network: over USB, *Join other…* at the end of the list; on the phone, type its name in the *SSID* box.
 - **No « Tab5 Fallback AP » on the phone**: the tablet may have been started more than 30 minutes ago without a Home Assistant key, or it is already on a network. Restart it, and look again.
 - **Black screen and no network after an update, an ordinary reboot does not help**: [Black screen + device off the network after an OTA](../troubleshooting.md#black-screen--device-off-the-network-after-an-ota--the-wi-fi-co-processor-never-came-up) — the Wi-Fi co-processor did not come back; unplugging the tablet is the fix that worked.
 - **Waveshare 7B restarting every ~17 seconds after a reboot, never reaching Wi-Fi**: [Waveshare 7B: boot loop after a software reboot](../troubleshooting.md#waveshare-7b-boot-loop-after-a-software-reboot-wi-fi-link-down-2026-10-16).
@@ -115,7 +115,7 @@ Le firmware ne contient aucun mot de passe Wi-Fi ([ADR-0020](../decisions/0020-n
 
 3. **Tapez son mot de passe.**
 
-4. **Appuyez sur *Connect*.** La tablette rejoint votre réseau, en général en moins d'une demi-minute. Appuyez ensuite sur *Skip* (passer) et fermez la fenêtre : Home Assistant trouve la tablette tout seul à l'étape 4.
+4. **Appuyez sur *Connect*.** La tablette rejoint votre réseau, en général en moins d'une demi-minute. Quand la fenêtre dit « Device connected to the network! » (connectée au réseau), et pas avant, appuyez sur *Skip* (passer) et fermez-la : Home Assistant trouve la tablette tout seul à l'étape 4.
 
 </div>
 
@@ -161,7 +161,7 @@ Le réseau est ouvert exprès, sans mot de passe : un mot de passe écrit dans u
 <summary>Ça ne marche pas ?</summary>
 
 - **« Unable to connect » ou « Timeout » dans la fenêtre** (connexion impossible, délai dépassé) : le plus souvent le mot de passe. Retapez-le, puis *Connect*.
-- **Votre réseau n'est pas dans la liste** : c'est peut-être un réseau en 5 GHz, que la tablette ne voit pas ; sinon, rapprochez-la de la box. Un réseau caché : *Join other…* (en rejoindre un autre), à la fin de la liste, et tapez son nom.
+- **Votre réseau n'est pas dans la liste** : c'est peut-être un réseau en 5 GHz, que la tablette ne voit pas ; sinon, rapprochez-la de la box. Un réseau caché : par l'USB, *Join other…* (en rejoindre un autre) à la fin de la liste ; sur le téléphone, tapez son nom dans la case *SSID*.
 - **Pas de « Tab5 Fallback AP » sur le téléphone** : la tablette a peut-être démarré il y a plus de 30 minutes sans clé Home Assistant, ou elle est déjà sur un réseau. Redémarrez-la, et regardez de nouveau.
 - **Écran noir et pas de réseau après une mise à jour, un redémarrage ordinaire n'y change rien** : [Écran noir + appareil absent du réseau après une OTA](../troubleshooting.md#écran-noir--appareil-absent-du-réseau-après-une-ota--le-co-processeur-wifi-nest-pas-remonté) — le co-processeur Wi-Fi n'est pas remonté ; débrancher la tablette est le remède qui a marché.
 - **Waveshare 7B qui redémarre toutes les ~17 secondes après un redémarrage, sans jamais atteindre le Wi-Fi** : [Waveshare 7B : boucle de redémarrages après un redémarrage logiciel](../troubleshooting.md#waveshare-7b--boucle-de-redémarrages-après-un-redémarrage-logiciel-lien-wi-fi-absent-16102026).
