@@ -403,6 +403,16 @@ media_player:
       sample_rate: 24000
       num_channels: 1
     on_announcement:
+      # La sonnerie du réveil éteint l'ampli entre deux passages (tab5_alarm_ampli_eteindre) :
+      # une voix le rallume, et le passage en cours ne l'éteindra plus.
+      - if:
+          condition:
+            lambda: 'return id(alarm_ringing);'
+          then:
+            - globals.set:
+                id: alarm_voix_passage
+                value: 'true'
+            - switch.turn_on: speaker_enable
       - if:
           condition:
             - microphone.is_capturing: tab5_microphone

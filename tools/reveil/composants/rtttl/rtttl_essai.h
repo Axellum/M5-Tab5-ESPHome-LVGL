@@ -4,6 +4,7 @@
 
 #include <string>
 
+#include "esphome/components/son_essai/son_essai.h"
 #include "esphome/core/automation.h"
 #include "esphome/core/component.h"
 #include "esphome/core/hal.h"
@@ -27,18 +28,22 @@ public:
             ESP_LOGI("essai", "MELODIE illisible");
             return;
         }
-        this->joue_ = true;
+        this->jouer_(true);
         this->debut_ = millis();
         ESP_LOGI("essai", "MELODIE gain=%.3f", this->gain_);
     }
-    void stop() { this->joue_ = false; }
+    void stop() { this->jouer_(false); }
     bool is_playing() const { return this->joue_; }
     void loop() override {
         if (this->joue_ && millis() - this->debut_ >= DUREE_MS)
-            this->joue_ = false;
+            this->jouer_(false);
     }
 
 protected:
+    void jouer_(bool joue) {
+        this->joue_ = joue;
+        son_essai::HautParleur::en_marche = joue;
+    }
     // Plus long que ce que se_tait() laisse à « Arrêter » pour la couper.
     static constexpr uint32_t DUREE_MS = 3000;
     float gain_{0};

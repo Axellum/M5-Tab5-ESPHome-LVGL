@@ -271,6 +271,48 @@ def test_une_voix_qui_n_arrive_pas_ne_fait_pas_taire_le_reveil(alarme):
     assert all("timeout" in a for a in attentes(_cycle(alarme)))
 
 
+def test_l_ampli_est_eteint_quand_la_sortie_son_s_ouvre_et_se_ferme(alarme):
+    """29/12/2026 : ouvrir et fermer la sortie son s'entend, un petit clac à chaque passage.
+    L'éteindre après la fermeture (premier essai) laissait le clac."""
+    melodie = next(s["then"] for s in _si(_cycle(alarme)) if "alarm_rtttl).play(" in str(s["then"]))
+    eteint = next(i for i, a in enumerate(melodie) if "tab5_alarm_ampli_eteindre" in str(a))
+    # Une voix déjà en cours compte : la mélodie l'attend, sa dernière note vient plus tard.
+    assert "id(alarm_voix_passage) =" in melodie[eteint - 1]["lambda"]
+    assert "MEDIA_PLAYER_STATE_ANNOUNCING" in melodie[eteint - 1]["lambda"]
+    assert melodie[eteint]["if"]["condition"] == {"not": {"speaker.is_playing": "tab5_speaker"}}
+    joue, ouverte, marge, allume, si_ouverte, fin = melodie[eteint + 1:eteint + 7]
+    assert "alarm_melody_passage(" in joue["lambda"]
+    assert ouverte["wait_until"]["condition"] == {"speaker.is_playing": "tab5_speaker"}
+    assert marge == {"delay": "100ms"} and allume == {"switch.turn_on": "speaker_enable"}
+    # Sortie pas ouverte, ou voix au milieu : l'heure de la dernière note est inconnue, on n'éteint pas.
+    assert si_ouverte["if"]["condition"] == {"speaker.is_playing": "tab5_speaker"}
+    notes, eteindre = si_ouverte["if"]["then"]
+    assert "alarm_melody_passage_notes_ms(" in notes["delay"]
+    assert eteindre["if"] == {"condition": {"lambda": "return !id(alarm_voix_passage);"},
+                              "then": [{"script.execute": "tab5_alarm_ampli_eteindre"}]}
+    assert "rtttl.is_playing" in str(fin["wait_until"]), "éteint AVANT la fin du passage"
+
+
+def test_l_ampli_est_toujours_rallume(alarme):
+    """Éteint pour de bon, la tablette serait muette jusqu'au redémarrage."""
+    attente, _, allume = _script(alarme, "tab5_alarm_ampli_rendre")
+    assert allume == {"switch.turn_on": "speaker_enable"} and attente["wait_until"]["timeout"] == "3s"
+    assert "tab5_alarm_ampli_rendre" in str(_script(alarme, "tab5_alarm_ring_cleanup"))
+    limite = _script(alarme, "tab5_alarm_limite")[1]["if"]["then"]
+    for actions in (_script(alarme, "tab5_alarm_stop"), _script(alarme, "tab5_alarm_snooze_now"), limite):
+        assert _rang(actions, "tab5_alarm_ampli_eteindre") < _rang(actions, "rtttl.stop")
+        assert actions[-1] == {"script.execute": "tab5_alarm_ring_cleanup"}
+    # Une voix pendant la sonnerie s'entend, et rien ne l'éteint.
+    for carte in ("tab5-hardware.yaml", "carte-waveshare-7b.yaml"):
+        lecteur = lire("Tab5", "paquets", carte).split("on_announcement:")[1].split("on_idle:")[0]
+        assert "alarm_ringing" in lecteur and "alarm_voix_passage" in lecteur, carte
+        assert "switch.turn_on: speaker_enable" in lecteur, carte
+    # Mélodie, puis Home Assistant revient : l'adresse joue ampli allumé.
+    url = next(s["then"] for s in _si(_cycle(alarme)) if "media_player.play_media" in str(s["then"]))
+    assert _rang(url, "'switch.turn_on': 'speaker_enable'") < _rang(url, "media_player.play_media")
+    assert "media_player.is_announcing" in str(_script(alarme, "tab5_alarm_ampli_eteindre")[0]["if"]["condition"])
+
+
 def test_les_globales_du_reveil():
     globales = {g["id"]: g for g in yaml.load(lire("Tab5", "paquets", "tab5-globals.yaml"), Loader=_Chargeur)["globals"]}
     assert globales["alarm_reprise_nvs"]["restore_value"] is True
