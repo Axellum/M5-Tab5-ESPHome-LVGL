@@ -148,9 +148,10 @@ api:
             if (zones_demande_a_envoyer()) id(tab5_zones_demande).execute();
             // Prévisions périmées (08/10/2026) : toute poussée compte, identique comprise.
             previsions_recues(id(previsions_perimees), id(lbl_previsions_perimees));
-            // Quinze jours identiques au push précédent : ni analyse ni rendu (audit
-            // 25/09, lot 3). Sûr pour le réveil : un lot qui n'est pas daté d'aujourd'hui
-            // ne compte pas comme identique, il est relu et redaté (tab5_services.cpp).
+            // Quinze jours identiques au push précédent ET déjà datés d'aujourd'hui : ni
+            // analyse ni rendu. Mal datés (horloge en retard à minuit, ou pas encore
+            // réglée), ils sont relus : le réveil calé sur le travail en dépend
+            // ([AI-WARNING] de push_unchanged, tab5_services.cpp ; 27/12/2026).
             if (push_unchanged(PushChannel::JOURS, payload.c_str(), payload.size())) return;
             parse_and_update_jours_bulk(payload);
             int fp = g_central_ctx.forecast_page;

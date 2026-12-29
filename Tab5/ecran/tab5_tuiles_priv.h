@@ -209,7 +209,7 @@ void popups_rejouer_theme();
 // Mode HA : les cases de la place `p` (calque du mode HA, x = `x`), coupée comme `pl`, aux
 // éléments de la pièce `r` ; créées à la première coupe de cette place. Les autres places
 // (entières, vides) : cases_masquer.
-void cases_peindre_place(int p, const disposition::Place& pl, int32_t x, int r);
+void cases_peindre_place(int p, const disposition::Place& pl, const CartePlace& q, int r);
 void cases_masquer(int p);
 // Une case `k` de la place `p` montre l'élément tRT : repeinte (un état a changé).
 void case_peindre(int p, int k, int r, int t);

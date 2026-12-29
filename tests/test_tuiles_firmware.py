@@ -352,7 +352,7 @@ def test_tout_eteindre_de_la_piece():
     modele = _lire("Tab5", "socle", "tab5_modele_ha.h")
     assert "c.s[0] = 'p';" in _fonction(modele, "piece_cle") and "c.s[1] = static_cast<char>('0' + r);" in _fonction(
         modele, "piece_cle")
-    assert "void popup_lumiere_tout_eteindre() { tuiles_piece_eteindre(s_pl.piece); }" in cpp
+    assert "tuiles_piece_eteindre(s_pl.piece);" in _fonction(cpp, "popup_lumiere_tout_eteindre")
     assert "popup_lumiere_tout_eteindre();" in _lire("Tab5", "ui_components", "light_popup.yaml")
 
 
@@ -639,14 +639,48 @@ def test_un_glissement_ne_commande_rien():
     assert ligne.index(garde) < ligne.index("tuile_appui_maison(")
     eteindre = _fonction(_lire("Tab5", "ecran", "tab5_maison.cpp"), "maison_eteindre_lumieres")
     assert eteindre.index(garde) < eteindre.index("tuiles_piece_eteindre(")
+    # Une seule pièce : aucune page à tourner, le geste ne rend pas le lever du doigt muet.
+    tout = _fonction(_cpp(), "popup_lumiere_tout_eteindre")
+    assert garde in tout and tout.index(garde) < tout.index("tuiles_piece_eteindre(")
+    # De même les lignes des Lumières et des Volets, « Tout ouvrir » / « Tout fermer », la roue et
+    # la fenêtre d'un appareil, qui n'ont pas de page à tourner (28/12/2026) : garde du gabarit.
+    for gabarit, appel in (("piece_ligne", "${choisir}(${idx})"), ("piece_ligne", "${appui}(${idx}, false)"),
+                           ("piece_ligne", "${appui}(${idx}, true)"), ("volet_btn", '${appel}("${commande}")'),
+                           ("roue_bouton", "roue_actions_choisir(${n})"), ("roue_choix", "roue_choix_toucher(${n})"),
+                           ("appareil_popup", "popup_appareil_appui()")):
+        appels = re.findall(r"lambda: '(.*?)" + re.escape(appel) + ";'", _lire("Tab5", "ui_components", f"{gabarit}.yaml"))
+        assert appels and set(appels) == {"if (!appui_parti()) "}, (gabarit, appel, appels)
+    for gabarit in ("light_level_btn", "light_white_btn", "light_color_preset_btn"):
+        toucher = _lire("Tab5", "ui_components", f"{gabarit}.yaml").split("on_short_click:\n", 1)[1]
+        assert toucher.startswith("    - if:\n        condition: { lambda: 'return !appui_parti();' }\n        then:\n"), gabarit
+        assert "\n    - " not in toucher.split("widgets:", 1)[0], f"{gabarit} : une action hors de la garde"
+    # « Confirmer » un redémarrage aussi ; « Annuler » agit même en glissant.
+    console = _lire("Tab5", "ui_components", "console_sys.yaml")
+    for suite in ("event: esphome.tab5_redemarrage_ha_confirme", "button.press: btn_restart"):
+        toucher = console.split(suite, 1)[0].rsplit("on_short_click:", 1)[1].strip()
+        assert toucher.startswith("- if:\n") and "condition: { lambda: 'return !appui_parti();' }" in toucher, suite
+    assert "- lambda: 'if (!appui_parti()) id(tab5_reglages_langue_confirmer).execute();'" in \
+        _lire("Tab5", "ui_components", "reglages_popup.yaml")
     # Le point de départ est retenu sur l'écran tactile ; la distance se vérifie sur PC
     # (appui_deplace, static_assert de tab5_geometrie.h).
     assert "appui_suivre();" in _lire("Tab5", "paquets", "tab5-roue.yaml")
     roue = _lire("Tab5", "ecran", "tab5_roue.cpp")
     assert "appui_deplace(" in _fonction(roue, "appui_parti")
-    # Un curseur glissé dans une fenêtre qui laisse passer le geste (volume de l'Assistant) :
-    # son réglage, pas une page. Rendu muet, il se figerait sous le doigt.
-    assert swipe.index("&lv_slider_class") < muet
+
+
+def test_un_glissement_dans_une_fenetre_n_est_pas_a_l_accueil():
+    """LVGL remonte jusqu'à l'accueil le geste d'une fenêtre qui ne l'arrête pas : « Arrêter »
+    du réveil touché en glissant restait sans effet, et la page changeait derrière. De même
+    pour un bouton ou un curseur de l'Assistant (28/12/2026)."""
+    swipe = _fonction(_lire("Tab5", "ecran", "tab5_central.cpp"), "handle_swipe_gesture")
+    garde = "if (ModalRegistry::est_fenetre(o)) return;"
+    assert "o = lv_indev_get_active_obj(); o != nullptr; o = lv_obj_get_parent(o)" in swipe
+    assert swipe.index(garde) < swipe.index("lv_indev_wait_release(")
+    # La sonnerie est inscrite, comme toute fenêtre (tools/check_tab5_registry.py).
+    assert "ModalRegistry::add(id(alarm_ring_layer)," in _lire("Tab5", "paquets", "tab5-navigation.yaml")
+    # « Arrêter » agit même après un appui long, que on_short_click ignore.
+    arreter = _lire("Tab5", "ui_components", "alarm_ring_overlay.yaml").split("id: btn_alarm_ring_stop", 1)[1]
+    assert "on_click:\n          - script.execute: tab5_alarm_stop" in arreter.split("- button:", 1)[0]
 
 
 def test_rouleau_des_pieces_en_mode_ha():
@@ -959,7 +993,41 @@ def test_un_volet_sans_etat_ouvre_et_ferme_tour_a_tour():
     assert envoi.index("envoyer(tuile_cle(r, t).s, action);") < envoi.index(garde)
     assert envoi.index(garde) < envoi.index('if (est(action, "ouvrir")) e.sens = SENS_FERMER;')
     assert 'else if (est(action, "fermer")) e.sens = SENS_OUVRIR;' in envoi
+    assert envoi.index("e.sens = SENS_OUVRIR;") < envoi.index("minuterie_armer(s_ordre, r, t, kSensMs);")
     # Course vue (opening / closing) puis « unknown » : l'autre sens que la course.
     recu = _fonction(_cpp(), "tuiles_etat_recu")
     assert recu.index('ouvrait = est(e.brut, "opening")') < recu.rindex("etat_lire(e, reste, n_reste);")
     assert "(ouvrait || fermait)) e.sens = ouvrait ? SENS_FERMER : SENS_OUVRIR;" in recu
+
+
+def test_confirmer_envoie_l_ordre_arme():
+    """28/12/2026 : un volet à confirmer, armé par « ⋯ » (appui long) puis confirmé d'un appui
+    court, partait dans l'autre sens : la commande était recalculée au second appui."""
+    appui = _fonction(_cpp(), "tuile_appui_piece")
+    armer = appui.index("s_action_armee = action;")
+    envoyer = appui.index("action = s_action_armee;")
+    assert armer < appui.index("minuterie_armer(s_confirmation") < envoyer < appui.index("envoyer_tuile(r, t, action);")
+    assert appui.count("envoyer_tuile(") == 1
+    # Le titre choisit un sens : l'ordre armé avant ne vaut plus.
+    assert "minuterie_arreter(s_confirmation)" in _fonction(_cpp(), "tuile_titre_appui")
+
+
+def test_un_second_appui_rapide_sur_un_volet_sans_etat_ne_l_inverse_pas():
+    """Le sens change à l'envoi : un doigt qui tapait deux fois envoyait « ouvrir » puis
+    « fermer ». La tuile dit 2 s l'ordre envoyé et ignore un autre appui (28/12/2026)."""
+    cpp = _cpp()
+    assert "constexpr uint32_t kSensMs = 2000;" in cpp
+    # L'ordre envoyé : l'inverse du sens, déjà retourné pour l'appui suivant.
+    assert 'vol_sens(e) == SENS_FERMER ? tr("Ouvrir") : tr("Fermer")' in _fonction(cpp, "vue_def")
+    appui = _fonction(cpp, "tuile_appui_piece")
+    garde = "if (vol_ordre_affiche(r, t)) return;"
+    assert appui.index("ouvrir_fenetre(g.fenetre, d, r, t);") < appui.index(garde)
+    assert appui.index(garde) < appui.index("minuterie_armer(s_confirmation") < appui.index("envoyer_tuile(")
+    # Un état arrivé entre-temps (il bouge) rend la main : on peut l'arrêter tout de suite.
+    affiche = _fonction(cpp, "vol_ordre_affiche")
+    assert "minuterie_sur(s_ordre, r, t)" in affiche and "volet_sans_etat(s_etats[r][t].brut)" in affiche
+    # Le titre choisit un sens exprès : l'appui qui suit part. Stop aussi rend la main.
+    titre = _fonction(cpp, "tuile_titre_appui")
+    assert titre.index("minuterie_arreter(s_ordre)") < titre.index("minuterie_armer(s_sens")
+    # Les boutons Ouvrir / Stop / Fermer (popup, roue) passent toujours.
+    assert "vol_ordre_affiche" not in _fonction(cpp, "envoyer_tuile")

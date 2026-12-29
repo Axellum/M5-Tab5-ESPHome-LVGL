@@ -144,6 +144,10 @@ lv_obj_t* find(const char* name);
 // close_popup_if_open). Les LAYER sont laissés tels quels.
 void close_all();
 
+// true si `obj` est une fenêtre inscrite, sous-fenêtres et sonnerie comprises : un geste
+// parti d'elle ou d'un de ses enfants n'est pas pour ce qu'elle recouvre.
+bool est_fenetre(const lv_obj_t* obj);
+
 // Remet tout de suite à sa place une fenêtre garée (voir GARAGE plus haut) ;
 // rien si elle n'est pas inscrite ou pas garée. Appelée par animate_popup_open().
 void degarer(lv_obj_t* obj);
