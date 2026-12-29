@@ -106,7 +106,7 @@ It is a cheaper and bigger 7-inch screen (1024×600) built around the same ESP32
 
 1. Touch it: a screen that is only off comes back on.
 2. Nothing? In Home Assistant, on the tablet's page, turn « Display Backlight » on.
-3. The tablet is unavailable there too? Unplug it for 15 seconds, then plug it back in. With a battery fitted, unplugging is not enough: also switch the tablet off with a long press on its power button.
+3. The tablet is unavailable there too? Unplug it for 15 seconds, then plug it back in. With a battery fitted, unplugging is not enough: also switch the tablet off with a double click on its button, then on again with a single click (M5Stack's instructions).
 
 Still black after that, or right after an update: look at the [known incidents](troubleshooting.md#find-your-symptom).
 
@@ -117,7 +117,7 @@ Four settings can do it, and two of them may be on without you having touched an
 - **« Tab5 · night screen off »**: from midnight to 6 a.m. unless you changed it, the screen goes off after one minute without a touch.
 - **« Tab5 · phone »**: chosen by itself when Home Assistant knows a single phone with its app. The screen goes off when that phone leaves home and comes back on when it returns.
 - **« Tab5 · presence sensor »**: if you chose one, the screen goes off after 15 minutes with nobody in front of it.
-- **« Screen auto-off »**, on the tablet's page: « Never » unless you changed it.
+- **« Screen auto-off »** (named « Extinction auto de l'écran » on a new tablet), on the tablet's page: « Never » unless you changed it.
 
 Pick « Not set » in the first three to stop them ([your sources](installation/sources.md#what-each-list-drives)).
 
@@ -125,8 +125,10 @@ Pick « Not set » in the first three to stop them ([your sources](installation/
 
 Most often it has lost its Wi-Fi or Home Assistant, and restarts to try again:
 
-- **Without Wi-Fi**: every 15 minutes from version 3.13 (the 3.13.0-rc.1 beta included), not in 3.12.1. It stops doing so while a phone is connected to « Tab5 Fallback AP »: [give it its network again](installation/wifi.md#when-the-network-changes).
+- **Without Wi-Fi**: every 15 minutes from version 3.13 (the 3.13.0-rc.1 beta included), every hour in 3.12.1. [Give it its network again](installation/wifi.md#when-the-network-changes).
 - **With Wi-Fi but without Home Assistant**: every hour.
+
+A new tablet that Home Assistant has not met yet does not do this. After 30 minutes it stops accepting connections and « Tab5 Fallback AP » disappears: restart it yourself to try again.
 
 If it restarts while both work, look at the [known incidents](troubleshooting.md#find-your-symptom), then tell us what you see.
 
@@ -134,8 +136,8 @@ If it restarts while both work, look at the [known incidents](troubleshooting.md
 
 Tap the microphone on the home screen and speak.
 
-- **The tap works, not « Okay Nabu »**: the wake word is off. The button must say « Ok Nabu: ON ». If it goes back to OFF by itself, Home Assistant believes nobody is home: [what to do](notice/voice.md#okay-nabu-turns-itself-off).
-- **The tap does not work either**: the assistant of Home Assistant is missing something. In *Settings → Voice assistants*, it needs speech-to-text, a conversation agent and text-to-speech ([voice](notice/voice.md)).
+- **The tap works, not « Okay Nabu »**: look at the button of the home screen. « Ok Nabu: OFF »? Tap it. « ON »? Come closer and try again without noise. If it goes back to OFF by itself, Home Assistant believes nobody is home: [what to do](notice/voice.md#okay-nabu-turns-itself-off).
+- **The tap does not work either**: most often, the assistant of Home Assistant is missing something. Check that Home Assistant is running, then in *Settings → Voice assistants*, that the assistant has speech-to-text, a conversation agent and text-to-speech ([voice](notice/voice.md)).
 
 ### The answer shows but I hear nothing: why?
 
@@ -150,7 +152,7 @@ Press the microphone for a long time: the window that opens has a speaker button
 
 ### The screen shows old data: what do I do?
 
-Press the gear button, top right, for a long time, then tap « Refresh screen ». If nothing changes, check in Home Assistant that the automation « Tab5 — full screen push » is on: it sends everything again every 10 minutes.
+Press the gear button, top right, for a long time, then tap « Refresh screen ». If nothing changes, check in Home Assistant that two automations are on: « Tab5 — full screen push » for the forecast, the schedule and the alerts, and the one made from the blueprint « Tab5 — emplacements » for your devices. If they are on, restart the tablet: at each connection, Home Assistant sends it everything.
 
 ### The alarm clock did not ring: why?
 
@@ -158,7 +160,7 @@ It is off on a new tablet. Look at the bell at the top left of the home screen: 
 
 ### The time is wrong: what do I do?
 
-The tablet takes its time zone from Home Assistant: check it in *Settings → System → General*. Before its first contact with Home Assistant, a new tablet does not know your time zone, so its time can be off by an hour or more. A Waveshare 7B has no clock of its own: it needs the network to know the time.
+The tablet takes its time zone from Home Assistant: check « Time zone » in *Settings → System*, page « Home information ». Before its first contact with Home Assistant, a new tablet does not know your time zone, so its time can be off by an hour or more. A Waveshare 7B has no clock of its own: it needs the network to know the time.
 
 ### How do I ask for help?
 
@@ -272,7 +274,7 @@ C'est un écran de 7 pouces (1024×600) moins cher et plus grand, construit auto
 
 1. Touchez-le : un écran seulement éteint se rallume.
 2. Rien ? Dans Home Assistant, sur la page de la tablette, allumez « Display Backlight » (le rétroéclairage).
-3. La tablette y est indisponible aussi ? Débranchez-la 15 secondes, puis rebranchez-la. Avec une batterie montée, débrancher ne suffit pas : éteignez aussi la tablette par un appui long sur son bouton d'alimentation.
+3. La tablette y est indisponible aussi ? Débranchez-la 15 secondes, puis rebranchez-la. Avec une batterie montée, débrancher ne suffit pas : éteignez aussi la tablette par un double clic sur son bouton, puis rallumez-la d'un seul clic (consignes de M5Stack).
 
 Toujours noir après cela, ou juste après une mise à jour : regardez les [incidents connus](troubleshooting.md#retrouver-votre-symptôme).
 
@@ -283,7 +285,7 @@ Quatre réglages peuvent le faire, et deux d'entre eux peuvent être actifs sans
 - **« Tab5 · night screen off »** (la nuit) : de minuit à 6 h si vous ne l'avez pas changé, l'écran s'éteint après une minute sans toucher.
 - **« Tab5 · phone »** (le téléphone) : choisi tout seul quand Home Assistant ne connaît qu'un téléphone avec son application. L'écran s'éteint quand ce téléphone quitte la maison et se rallume à son retour.
 - **« Tab5 · presence sensor »** (le capteur de présence) : si vous en avez choisi un, l'écran s'éteint après 15 minutes sans personne devant.
-- **« Screen auto-off »** (l'extinction automatique), sur la page de la tablette : « Never » (jamais) si vous ne l'avez pas changé.
+- **« Extinction auto de l'écran »** (ou « Screen auto-off »), sur la page de la tablette : « Never » (jamais) si vous ne l'avez pas changé.
 
 Choisissez « Not set » dans les trois premiers pour les arrêter ([vos sources](installation/sources.md#ce-que-règle-chaque-liste)).
 
@@ -291,8 +293,10 @@ Choisissez « Not set » dans les trois premiers pour les arrêter ([vos sources
 
 Le plus souvent, elle a perdu son Wi-Fi ou Home Assistant, et redémarre pour réessayer :
 
-- **Sans Wi-Fi** : toutes les 15 minutes à partir de la version 3.13 (bêta 3.13.0-rc.1 comprise), pas en 3.12.1. Elle s'en abstient tant qu'un téléphone est relié à « Tab5 Fallback AP » : [redonnez-lui son réseau](installation/wifi.md#quand-le-réseau-change).
+- **Sans Wi-Fi** : toutes les 15 minutes à partir de la version 3.13 (bêta 3.13.0-rc.1 comprise), toutes les heures en 3.12.1. [Redonnez-lui son réseau](installation/wifi.md#quand-le-réseau-change).
 - **Avec le Wi-Fi mais sans Home Assistant** : toutes les heures.
+
+Une tablette neuve, que Home Assistant n'a pas encore rencontrée, ne le fait pas. Après 30 minutes, elle n'accepte plus de connexion et « Tab5 Fallback AP » disparaît : redémarrez-la vous-même pour réessayer.
 
 Si elle redémarre alors que les deux marchent, regardez les [incidents connus](troubleshooting.md#retrouver-votre-symptôme), puis dites-nous ce que vous voyez.
 
@@ -300,8 +304,8 @@ Si elle redémarre alors que les deux marchent, regardez les [incidents connus](
 
 Touchez le micro de l'écran d'accueil et parlez.
 
-- **Le toucher marche, pas « Okay Nabu »** : le mot de réveil est coupé. Le bouton doit dire « Ok Nabu : ON ». S'il repasse à OFF tout seul, Home Assistant croit que personne n'est à la maison : [que faire](notice/voice.md#okay-nabu-se-coupe-tout-seul).
-- **Le toucher ne marche pas non plus** : il manque quelque chose à l'assistant de Home Assistant. Dans *Paramètres → Assistants vocaux*, il lui faut la reconnaissance de la parole, un agent de conversation et la synthèse vocale ([voix](notice/voice.md#version-française)).
+- **Le toucher marche, pas « Okay Nabu »** : regardez le bouton de l'accueil. « Ok Nabu : OFF » ? Touchez-le. « ON » ? Rapprochez-vous et réessayez sans bruit. S'il repasse à OFF tout seul, Home Assistant croit que personne n'est à la maison : [que faire](notice/voice.md#okay-nabu-se-coupe-tout-seul).
+- **Le toucher ne marche pas non plus** : le plus souvent, il manque quelque chose à l'assistant de Home Assistant. Vérifiez que Home Assistant marche, puis, dans *Paramètres → Assistants vocaux*, que l'assistant a la reconnaissance de la parole, un agent de conversation et la synthèse vocale ([voix](notice/voice.md#version-française)).
 
 ### La réponse s'affiche mais je n'entends rien : pourquoi ?
 
@@ -316,7 +320,7 @@ Appuyez longtemps sur le micro : la fenêtre qui s'ouvre a un bouton de haut-par
 
 ### L'écran montre d'anciennes données : que faire ?
 
-Appuyez longtemps sur le bouton engrenage, en haut à droite, puis touchez « MAJ Écran ». Si rien ne change, vérifiez dans Home Assistant que l'automatisation « Tab5 — full screen push » est activée : elle renvoie tout toutes les 10 minutes.
+Appuyez longtemps sur le bouton engrenage, en haut à droite, puis touchez « MAJ Écran ». Si rien ne change, vérifiez dans Home Assistant que deux automatisations sont activées : « Tab5 — full screen push » pour les prévisions, le planning et les alertes, et celle créée depuis le blueprint « Tab5 — emplacements » pour vos appareils. Si elles le sont, redémarrez la tablette : à chaque connexion, Home Assistant lui envoie tout.
 
 ### Le réveil n'a pas sonné : pourquoi ?
 
@@ -324,7 +328,7 @@ Il est éteint sur une tablette neuve. Regardez la cloche en haut à gauche de l
 
 ### L'heure est fausse : que faire ?
 
-La tablette prend son fuseau horaire dans Home Assistant : vérifiez-le dans *Paramètres → Système → Général*. Avant son premier contact avec Home Assistant, une tablette neuve ne connaît pas votre fuseau : son heure peut être décalée d'une heure ou plus. Une Waveshare 7B n'a pas d'horloge à elle : il lui faut le réseau pour avoir l'heure.
+La tablette prend son fuseau horaire dans Home Assistant : vérifiez « Fuseau horaire » dans *Paramètres → Système*, page « Informations sur la maison ». Avant son premier contact avec Home Assistant, une tablette neuve ne connaît pas votre fuseau : son heure peut être décalée d'une heure ou plus. Une Waveshare 7B n'a pas d'horloge à elle : il lui faut le réseau pour avoir l'heure.
 
 ### Comment demander de l'aide ?
 

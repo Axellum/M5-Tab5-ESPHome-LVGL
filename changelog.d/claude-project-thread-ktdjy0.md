@@ -13,5 +13,5 @@
   recoupe le mot de réveil à chaque démarrage. La page [voix](docs/notice/voice.md) dit
   comment l'éviter.
 - **Pages d'accord avec le code** : redémarrages sans Wi-Fi, délai du réseau « Tab5 Fallback
-  AP » (une minute et demie), pas de bouton « reset » sur le Tab5. Les pages anglaises Météo,
+  AP » (une minute et demie), le seul bouton du Tab5 (pas de « reset », un double clic pour éteindre). Les pages anglaises Météo,
   Musique, Maison, Lumières, Volets et Suivi citent les mots de l'écran anglais.
