@@ -516,7 +516,7 @@ static void test_heure_locale_en_epoch() {
         const char* tz;
         time_t attendu;
     } cas[] = {
-        {"EST5EDT,M3.2.0,M11.1.0", 1798615800}, {"IST-5:30", 1798578000}, {"UTC0", 1798597800}};
+        {"EST5EDT,M3.2.0,M11.1.0", 1798615800}, {"IST-5:30", 1798578000}, {"UTC0", 1798597800}, {"AEST-10AEDT,M10.1.0,M4.1.0/3", 1798558200}, {"<+1030>-10:30<+11>-11,M10.1.0,M4.1.0", 1798558200}};
     for (const auto& c : cas) {
         setenv("TZ", c.tz, 1);
         tzset();
