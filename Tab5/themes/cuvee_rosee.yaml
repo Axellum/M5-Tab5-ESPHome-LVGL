@@ -1,11 +1,10 @@
 # Thème « Cuvée rosée » (Nouvel An 5) : champagne rosé lumineux, cartes nacrées
-# et bandeau prune le jour ; velours améthyste riche et liserés or rose la nuit.
+# le jour ; velours améthyste riche et liserés or rose la nuit.
 # Polices Fraunces 700 + Figtree 700. Décors animés : confettis or rose.
 nom: Cuvée rosée
 nom_ha: Rose vintage   # option lue par Home Assistant (ADR-0070)
 ordre: 31
 herite: ardoise
-zones_sombres: [bandeau]
 polices:
   horloge: "Fraunces@700"
   date: "Fraunces@700"
@@ -17,8 +16,6 @@ formes:
     border_width: 2
     sombre: {border_opa: 230, shadow_width: 12, shadow_ofs_y: 4, shadow_opa: 130, shadow_color: 0x0A0212}
     clair: {border_opa: 255, border_color: 0xFFFFFF, shadow_width: 10, shadow_ofs_y: 4, shadow_opa: 65, shadow_color: 0x4A1230}
-  style_bandeau_page:
-    clair: {bg_color: 0x421036, bg_grad_color: 0x290821, border_color: 0xFDBA74, border_opa: 255}
   style_onglet_jour_page:
     radius: 22
     bg_grad_dir: NONE

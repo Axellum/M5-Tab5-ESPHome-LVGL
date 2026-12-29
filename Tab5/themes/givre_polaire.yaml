@@ -5,7 +5,6 @@ nom: Givre
 nom_ha: Frost   # option lue par Home Assistant (ADR-0070)
 ordre: 25
 herite: ardoise
-zones_sombres: [bandeau]
 polices:
   horloge: "Quicksand@700"
   date: "Quicksand@700"
@@ -17,8 +16,6 @@ formes:
     border_width: 2
     sombre: {bg_grad_dir: HOR, border_opa: 230, shadow_width: 14, shadow_opa: 70, shadow_color: 0x5EEAD4}
     clair: {border_opa: 255, border_color: 0xFFFFFF, shadow_width: 10, shadow_ofs_y: 5, shadow_opa: 75, shadow_color: 0x0A305C}
-  style_bandeau_page:
-    clair: {bg_color: 0x0A2E54, bg_grad_color: 0x061D38, border_color: 0xBAE6FD, border_opa: 255}
   style_onglet_jour_page:
     radius: 20
     bg_grad_dir: NONE

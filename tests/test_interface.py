@@ -270,21 +270,20 @@ def test_les_capsules_suivent_les_places(interface, carte):
 
 
 def test_le_texte_des_alertes_se_lit_dans_tous_les_themes():
-    """encre_sur() : page, texte ou, si aucun ne se lit, texte de la grande carte (28/12/2026 :
+    """encre_sur() : page, texte ou, si aucun ne se lit, ton clair des cartes (28/12/2026 :
     l'alerte rouge de Saint-Nicolas en clair, foncée sur rouge)."""
     corps = _fonction(CPP, "uint32_t encre_sur(uint32_t fond) {")
-    assert "lu < kContrasteGros && couleur_contraste(UIBandeau.TEXT_PRIMARY, fond) > lu" in corps
+    assert "lu < kContrasteGros && couleur_contraste(UIColor.GLASS_HI_PAGE, fond) > lu" in corps
     gros = float(re.search(r"kContrasteGros = ([\d.]+)f;", lire(TAB5 / "socle" / "tab5_core.h")).group(1))
     secours = set()
     for theme in gen_themes.charger():
         for mode, p in theme.modes.items():
-            carte = theme.modes["sombre"] if "bandeau" in theme.zones else p
             jaune = sum(((p["ALERT_YELLOW"] >> d & 255) + (p["ALERT_ORANGE"] >> d & 255)) // 2 << d for d in (0, 8, 16))
             for fond in (p["ERROR"], p["ALERT_ORANGE"], jaune):
                 lu = max(_contraste(p["BG"], fond), _contraste(p["TEXT_PRIMARY"], fond))
                 if lu < gros:
                     secours.add((theme.fichier, mode))
-                    lu = max(lu, _contraste(carte["TEXT_PRIMARY"], fond))
+                    lu = max(lu, _contraste(p["GLASS_HI_PAGE"], fond))
                 assert lu >= gros, (theme.fichier, mode, f"{fond:06X}", round(lu, 1))
     assert secours, "plus aucun thème n'en a besoin : retirer ce cas de encre_sur()"
 

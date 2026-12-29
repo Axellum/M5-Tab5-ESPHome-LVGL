@@ -125,6 +125,16 @@ def test_styles_de_role_une_seule_couleur_et_le_bon_champ():
         assert m and m.group(1) == _champ_du_role(role), f"{sid} doit lire UIColor.{_champ_du_role(role)}"
 
 
+def test_le_bandeau_suit_les_tuiles_meteo():
+    """Choix de l'auteur (29/12/2026) : le fond de la carte centrale est celui des tuiles météo,
+    dans tous les thèmes et les deux modes. Les alertes gardent leurs couleurs."""
+    compiles = gen_themes.styles_compiles()
+    for theme in gen_themes.charger():
+        assert "bandeau" not in theme.zones, theme.fichier
+        for mode, formes in gen_themes.formes_resolues(theme, compiles).items():
+            assert formes.get("style_bandeau_page", {}) == formes.get("style_meteo_card_page", {}), (theme.fichier, mode)
+
+
 def test_styles_de_zone_lisent_la_palette_de_leur_zone():
     """style_bandeau_<prop>_<rôle> lit UIBandeau, style_horloge_<prop>_<rôle> UIHorloge ;
     les cartes du bandeau et de l'horloge aussi. Une couleur d'UIColor dans le bandeau

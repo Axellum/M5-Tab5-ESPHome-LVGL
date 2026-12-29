@@ -9,7 +9,7 @@ nom: Béton brut
 nom_ha: Raw concrete   # option lue par Home Assistant (ADR-0070)
 ordre: 10
 herite: ardoise
-zones_sombres: [bandeau, horloge]
+zones_sombres: [horloge]
 polices:
   horloge: "Barlow Condensed@800"
   date: "Barlow Semi Condensed@700"
@@ -28,9 +28,6 @@ formes:
     sombre: {shadow_color: 0x46453F}
     clair: {shadow_color: 0x0A0A0A}
   style_horloge_page:
-    sombre: {bg_color: 0x000000, shadow_width: 0, border_color: 0xFFCC00}
-    clair: {bg_color: 0x0A0A0A, border_color: 0x0A0A0A, shadow_color: 0xFFCC00}
-  style_bandeau_page:
     sombre: {bg_color: 0x000000, shadow_width: 0, border_color: 0xFFCC00}
     clair: {bg_color: 0x0A0A0A, border_color: 0x0A0A0A, shadow_color: 0xFFCC00}
   style_onglet_jour_page:

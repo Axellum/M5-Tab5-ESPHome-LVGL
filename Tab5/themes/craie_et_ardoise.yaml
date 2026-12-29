@@ -10,13 +10,10 @@ nom: Craie et ardoise
 nom_ha: Chalk and slate   # option lue par Home Assistant (ADR-0070)
 ordre: 8
 herite: ardoise
-zones_sombres: [bandeau]
 
 formes:
   style_meteo_card_page:
     sombre: {border_opa: 76}
-  style_bandeau_page:
-    clair: {bg_color: 0x242E3E, bg_grad_color: 0x1A2230, border_opa: 63}
   style_clim_btn:
     sombre: {border_opa: 76}
   style_modal_card:
