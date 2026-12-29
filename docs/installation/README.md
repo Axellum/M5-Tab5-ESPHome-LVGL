@@ -45,7 +45,7 @@ This site follows the project day by day: it may describe a function that is in 
 | [1. Home Assistant files](home-assistant-files.md) | Home Assistant | let the Marketplace or HACS install the files (or unzip one archive), add one line to `configuration.yaml` |
 | [2. Install the firmware](flash.md) | the install page, over USB | pick your display chip, *Connect and install*; choose the [screen language](flash.md#the-screen-is-in-french) |
 | [3. Wi-Fi](wifi.md) | the same window, or a phone | give the tablet your network |
-| [4. Add the tablet to Home Assistant](add-to-home-assistant.md) | Home Assistant | *Configure* the discovered device, within 30 minutes |
+| [4. Add the tablet to Home Assistant](add-to-home-assistant.md) | Home Assistant | *Add* the discovered device, within 30 minutes |
 | [5. Your sources](sources.md) | Home Assistant | weather, calendars, phone, music players… in the « Tab5 · » lists |
 | [6. Your devices](devices.md) | Home Assistant | one automation made from the blueprint (a ready-made automation with a form to fill in): rooms and tiles |
 | [7. A dashboard](dashboard.md) (optional) | Home Assistant | every setting of the tablet in one dashboard |
@@ -124,7 +124,7 @@ Ce site suit le projet au jour le jour : il peut décrire une fonction qui est d
 | [1. Fichiers Home Assistant](home-assistant-files.md#version-française) | Home Assistant | laisser le Marketplace ou HACS poser les fichiers (ou décompresser une archive), ajouter une ligne à `configuration.yaml` |
 | [2. Installer le firmware](flash.md#version-française) | la page d'installation, par l'USB | choisir sa puce d'écran, *Connecter et installer* ; choisir la [langue de l'écran](flash.md#lécran-est-en-français) |
 | [3. Wi-Fi](wifi.md#version-française) | la même fenêtre, ou un téléphone | donner son réseau à la tablette |
-| [4. Ajouter la tablette à Home Assistant](add-to-home-assistant.md#version-française) | Home Assistant | *Configurer* l'appareil découvert, dans les 30 minutes |
+| [4. Ajouter la tablette à Home Assistant](add-to-home-assistant.md#version-française) | Home Assistant | *Ajouter* l'appareil découvert, dans les 30 minutes |
 | [5. Vos sources](sources.md#version-française) | Home Assistant | météo, agendas, téléphone, lecteurs de musique… dans les listes « Tab5 · » |
 | [6. Vos appareils](devices.md#version-française) | Home Assistant | une automatisation créée depuis le blueprint (une automatisation toute prête, avec un formulaire à remplir) : pièces et tuiles |
 | [7. Un tableau de bord](dashboard.md#version-française) (facultatif) | Home Assistant | tous les réglages de la tablette dans un tableau de bord |
