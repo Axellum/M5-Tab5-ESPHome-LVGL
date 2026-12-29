@@ -152,11 +152,11 @@ bool tient(lv_obj_t* l, const char* t, int32_t largeur) {
 
 // Couleur d'une pluie horaire (mm) : les rôles de la pluie dans l'heure. Partagée avec la
 // zone à gauche de l'horloge (ADR-0051, tab5_internal.h).
-uint32_t couleur_pluie_mm(float mm) {
-    if (mm < 1.0f) return UIColor.RAIN_LIGHT;
-    if (mm < 4.0f) return UIColor.RAIN_MODERATE;
-    if (mm < 8.0f) return UIColor.RAIN_HEAVY;
-    return UIColor.RAIN_EXTREME;
+uint32_t couleur_pluie_mm(float mm, const Palette& p) {
+    if (mm < 1.0f) return p.RAIN_LIGHT;
+    if (mm < 4.0f) return p.RAIN_MODERATE;
+    if (mm < 8.0f) return p.RAIN_HEAVY;
+    return p.RAIN_EXTREME;
 }
 
 namespace {

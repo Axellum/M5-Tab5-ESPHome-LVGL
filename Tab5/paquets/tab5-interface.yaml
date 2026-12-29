@@ -1,0 +1,111 @@
+# ============================================================================
+# [AI-CONTEXT]
+# @file Tab5/paquets/tab5-interface.yaml
+# @role Interfaces de l'accueil au choix (ADR-0090) : le select « Tab5 Interface »
+#       (Home Assistant et popup Réglages) et le script tab5_interface_ui, qui pose dans
+#       g_interface_ui les widgets que déplace tab5_interface.cpp.
+# @ai_instruction Les options sont lues par Home Assistant : en anglais (ADR-0070), jamais
+#       traduites. La tablette garde l'INDEX choisi (restore_value) : une interface de plus
+#       s'ajoute à la fin, comme dans InterfaceAccueil (tab5_interface.h).
+# @tests tests/test_interface.py, tests/test_reglages.py
+# ============================================================================
+select:
+  - platform: template
+    id: tab5_interface
+    name: "Tab5 Interface"
+    icon: mdi:view-dashboard-outline
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Classic"
+      - "Alerts"
+      - "Today"
+    initial_option: "Classic"
+    on_value:
+      - lambda: |-
+          if (interface_choisir((int) i)) id(tab5_interface_decors).execute();
+      # Popup Réglages (tab5-reglages.yaml) : repeint s'il a déjà été ouvert.
+      - script.execute: tab5_reglages_sync_ui
+
+script:
+  # Décors et capsules du thème, qui dépendent de la place de l'horloge et des boutons.
+  - id: tab5_interface_decors
+    then:
+      - lambda: |-
+          // Seul l'accueil classique montre le fond de l'horloge : sans lui, les couleurs de
+          // l'heure se règlent sur la page (tab5_theme.cpp). Le repeint refait aussi les décors.
+          if (theme_horloge_fond(id(tab5_horloge_fond).state && !interface_grande()))
+            id(tab5_theme_repeindre).execute();
+          else if (theme_ui_pret())
+            fetes_appliquer(id(page_main)->obj, id(reglables_liste), id(zone_vocal), id(tab5_theme_decors).state);
+
+  # Appelé à la fin de tab5_zones_apply (avant la première image, puis à chaque réponse de
+  # HA) : pose les widgets une fois, puis met l'écran d'accord avec le choix.
+  - id: tab5_interface_ui
+    then:
+      - lambda: |-
+          InterfaceUI& u = g_interface_ui;
+          if (u.panneau == nullptr) {
+            u.widget[IW_HORLOGE] = id(clock_tile);
+            u.widget[IW_HEURES] = id(btn_horloge_heures);
+            u.widget[IW_MINUTES] = id(btn_horloge_minutes);
+            u.widget[IW_DATE] = id(btn_horloge_date);
+            u.widget[IW_FROID] = id(btn_froid_alerte);
+            u.widget[IW_CLIMAT] = id(climate_card);
+            u.widget[IW_RANGEE_SALON] = id(rangee_temp_salon);
+            u.widget[IW_RANGEE_SERRE] = id(rangee_temp_serre);
+            u.widget[IW_TEMP_GAUCHE] = id(btn_reglables_liste);
+            u.widget[IW_TEMP_DROITE] = id(btn_serre_games);
+            u.widget[IW_MOINS] = id(btn_clim_minus);
+            u.widget[IW_PLUS] = id(btn_clim_plus);
+            u.widget[IW_BOUTON_MAISON] = id(btn_control_ha);
+            u.widget[IW_BOUTON_REGLAGES] = id(btn_control_console);
+            u.widget[IW_BOUTON_MANETTE] = id(btn_control_tv);
+            u.widget[IW_VOCAL] = id(zone_vocal);
+            u.widget[IW_MICRO] = id(icon_mic_status);
+            u.widget[IW_MICRO_APPUI] = id(btn_assist_trigger);
+            u.widget[IW_DOMO] = id(btn_mode_domo);
+            u.widget[IW_DISCU] = id(btn_mode_discu);
+            u.widget[IW_NABU] = id(btn_ok_nabu);
+            u.widget[IW_NABU_ECOUTE] = id(nabu_ecoute);
+            u.widget[IW_NABU_A] = id(nabu_a);
+            u.widget[IW_NABU_B] = id(nabu_b);
+            u.widget[IW_NABU_PASTILLES] = id(nabu_pastilles);
+            u.widget[IW_LECTEUR_MINI] = id(lecteur_mini);
+            u.widget[IW_RANGEE] = id(rangee_capteurs);
+            u.widget[IW_RANGEE_APPUI] = id(btn_rangee);
+            u.widget[IW_RANGEE_PASTILLES] = id(rangee_pastilles);
+            u.widget[IW_COURBE] = id(zone_graphique);
+            u.widget[IW_REGLABLES] = id(reglables_panneau);
+            u.widget[IW_CLIM_TUILE] = id(climate_controls_zone);
+            u.widget[IW_PAGINATION] = id(pagination_container);
+            u.widget[IW_PERIMEES] = id(previsions_perimees);
+            u.centrale = id(central_card);
+            u.lbl_nabu = id(lbl_ok_nabu);
+            u.planning = id(lbl_planning_text);
+            u.vocal = id(lbl_vocal_text);
+            u.titre = id(lbl_page_title);
+            u.titre_cadre = id(page_title_wrapper);
+            u.icone_pluie = id(icon_rain_predict);
+            u.vigilance_id = &id(info_meteo_dismiss_id);
+            u.style_date = id(style_police_date);
+            u.style_titre = id(style_police_titre);
+            u.petite = id(roboto_22);
+            u.icone_70 = id(mdi_font_70);
+            u.icone_56 = id(mdi_font_pas);
+            u.icone_alerte = id(mdi_font_alert);
+            u.texte_45 = id(roboto_45_b);
+            u.chiffres_55 = id(roboto_55_b);
+            // Mêmes gestes que les bandeaux de la carte centrale (tab5-scripts.yaml).
+            u.lue = [](int alerte) {
+              if (alerte < 0) id(tab5_dismiss_info_tap).execute();
+              else id(tab5_dismiss_ha_alert).execute(alerte);
+            };
+            u.alertes = []() { id(tab5_ecran_ouvrir).execute((int) Ecran::ALERTES); };
+            u.maison = []() { id(tab5_maison_ouvrir).execute(); };
+            u.relancer = []() { id(tab5_central_rotator_auto).execute(); };
+            // En dernier : interface_appliquer() ne fait rien tant que panneau est nul.
+            u.panneau = id(interface_panneau);
+          }
+          if (interface_appliquer()) id(tab5_interface_decors).execute();

@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <initializer_list>
 
 time_t (*tab5_time_source)(time_t*) = time;
 
@@ -71,6 +72,29 @@ bool local_day_from_offset(int jour_offset, struct tm& out) {
     out.tm_sec = 0;
     out.tm_isdst = -1;
     return mktime(&out) != static_cast<time_t>(-1);
+}
+
+// Heure murale lue comme si c'était de l'UTC.
+static int64_t secondes_murales(const struct tm& t) {
+    return static_cast<int64_t>(jour_civil(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday)) * 86400 +
+           t.tm_hour * 3600 + t.tm_min * 60 + t.tm_sec;
+}
+
+time_t epoch_local(const struct tm& mur) {
+    const int64_t vise = secondes_murales(mur);
+    // Décalage du fuseau la veille, puis le lendemain : ils ne diffèrent qu'autour d'une
+    // bascule d'heure, et le bon est celui dont l'heure relue est l'heure demandée.
+    int64_t premier = 0;
+    for (const int64_t repere : {vise - 86400, vise + 86400}) {
+        const time_t r = static_cast<time_t>(repere);
+        struct tm lu;
+        if (localtime_r(&r, &lu) == nullptr) return 0;
+        const int64_t candidat = vise - (secondes_murales(lu) - repere);
+        const time_t c = static_cast<time_t>(candidat);
+        if (localtime_r(&c, &lu) != nullptr && secondes_murales(lu) == vise) return c;
+        if (repere < vise) premier = candidat;
+    }
+    return static_cast<time_t>(premier);  // heure sautée : l'ancien décalage la pousse d'une heure
 }
 
 // Numéro du jour civil (jour_civil) de la date LOCALE : aucune dépendance aux jours de
