@@ -783,13 +783,13 @@ script:
                           .set_volume(alarm_ring_gain(g_alarm_cfg.volume, id(alarm_ring_cycle) - 1,
                                                       id(tab5_alarm_crescendo).state))
                           .perform();
+                  # Un passage de mélodie a pu éteindre l'ampli juste avant.
+                  - switch.turn_on: speaker_enable
                   # Haut-parleur au repos d'abord : c'est lui qui dira si l'adresse joue.
                   - wait_until:
                       condition:
                         speaker.is_stopped: tab5_speaker
                       timeout: 3s
-                  # Un passage de mélodie a pu l'éteindre juste avant.
-                  - switch.turn_on: speaker_enable
                   - media_player.play_media:
                       id: speaker_player
                       media_url: !lambda 'return id(tab5_alarm_media_url).state;'
