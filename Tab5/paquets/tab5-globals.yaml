@@ -211,6 +211,12 @@ globals:
     type: bool
     initial_value: 'false'
     restore_value: false
+  # Une voix a parlé pendant ce passage de la sonnerie : l'heure de sa dernière note n'est plus
+  # connue, l'ampli reste allumé (tab5-alarm.yaml).
+  - id: alarm_voix_passage
+    type: bool
+    initial_value: 'false'
+    restore_value: false
   # Annonce parlée du réveil à demander à la fin du passage en cours (tab5_alarm_ring_loop).
   - id: alarm_annonce_due
     type: bool

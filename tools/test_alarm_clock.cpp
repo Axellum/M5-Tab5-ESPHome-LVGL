@@ -2062,6 +2062,18 @@ static void test_rouleaux() {
     expect(rouleau_nombre(0, 10, 0, -1) == 11, "pas nul compté comme 1");
 }
 
+// L'ampli s'allume et s'éteint pendant ces silences : 250 ms avant, 700 ms après la dernière note.
+static void test_passage_entre_deux_silences() {
+    expect(alarm_melody_passage(0) == "Douce:d=8,o=6,b=92:8p,c,e,g,c7,p,g,e,c,2p", "Gentle : son silence de fin suffit");
+    expect(alarm_melody_passage(1) == "Reveil:d=16,o=6,b=140:4p,c7,c7,p,c7,c7,4p,c7,c7,p,c7,c7,4p,4p", "Classic : silence de fin allongé");
+    expect(alarm_melody_passage(2) == "Urgence:d=32,o=7,b=180:4p,c,c,c,c,8p,c,c,c,c,8p,c,c,c,c,4p,2p", "Insistent");
+    expect(alarm_melody_passage(3) == "Carillon:d=4,o=5,b=90:8p,e,c,d,1g4,2p,g4,d,e,1c,2p", "Chime : finissait sur une note");
+    // Classic : ronde 1714 ms ; 428 (4p) + 5 x 107 + 428 + 5 x 107.
+    expect(alarm_melody_passage_notes_ms(1) == 428 + 5 * 107 + 428 + 5 * 107, "Classic : fin de la dernière note");
+    // Chime : ronde 2666 ms ; 333 (8p) + 3 x 666 + 2666 + 1333 + 3 x 666 + 2666.
+    expect(alarm_melody_passage_notes_ms(3) == 333 + 6 * 666 + 2 * 2666 + 1333, "Chime : fin de la dernière note");
+}
+
 int main() {
     setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);  // Europe/Paris, comme le firmware
     tzset();
@@ -2094,6 +2106,7 @@ int main() {
     test_rendez_vous_a_la_meme_heure();
     test_rendez_vous_et_redemarrage();
     test_prereglages_et_volume();
+    test_passage_entre_deux_silences();
     test_langue();
     test_nombres_de_ha();
     test_chargeur();
