@@ -206,6 +206,11 @@ constexpr int ALARM_MELODY_COUNT = 4;
 // Index borné en interne. Modifier une mélodie = éditer cette table, rien d'autre (ni
 // police, ni flash, ni réglage HA).
 const char* alarm_melody_rtttl(int idx);
+// Un passage de la sonnerie : la mélodie entre deux silences, le temps d'allumer puis d'éteindre
+// l'ampli pendant que la sortie son est ouverte (l'ouvrir et la fermer s'entend : un clac).
+std::string alarm_melody_passage(int idx);
+// Fin de la dernière note de ce passage, en ms depuis son début.
+uint32_t alarm_melody_passage_notes_ms(int idx);
 
 // Volume d'un cycle de sonnerie (0..1) : montée progressive jusqu'à `base` si le
 // crescendo est actif, sinon `base` d'emblée. Le crescendo part de 60 % de `base`.
