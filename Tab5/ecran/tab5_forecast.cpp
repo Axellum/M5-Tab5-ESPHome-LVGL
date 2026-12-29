@@ -506,6 +506,10 @@ void refresh_daily_forecast(WeatherDaySlot slots[], int page_index,
     // tuiles_peindre_meteo() au changement de page — rien à faire ici.
 }
 
+// Peintes au moins une fois, même sans prévisions (condition vide, « 0° ») : le cache des icônes
+// seul ne le dit pas.
+static bool s_heures_peintes = false;
+
 void refresh_hourly_forecast(WeatherHourSlot slots[], int page_index,
     esphome::font::Font* f_card, esphome::font::Font* f_card_s) {
     
@@ -554,19 +558,16 @@ void refresh_hourly_forecast(WeatherHourSlot slots[], int page_index,
             update_meteo_icon(slot.icon_l1, slot.icon_l2, data.condition, f_card, f_card_s, nuages ? 40 : 100);
         if (ic == IconCond::CHANGED) animate_icon_roll_in(slot.icon_l1, slot.icon_l2, i * UIAnim::ROLL_STAGGER);
     }
+    s_heures_peintes = true;
     if (nuages) style_accueil_peindre(page_index * 5);
 }
 
 // Changement de style météo : icônes à repeindre (autre taille), puis les tuiles affichées si
 // elles ont déjà été peintes ; les autres pages se peignent en y allant.
 void forecast_rejouer_style(esphome::font::Font* f_card, esphome::font::Font* f_card_s) {
-    bool heures = false;
-    for (auto& c : s_hour_icon_cond) {
-        heures |= c[0] != '\0';
-        c[0] = '\0';
-    }
+    for (auto& c : s_hour_icon_cond) c[0] = '\0';
     const int fp = g_central_ctx.forecast_page;
-    if (fp < 2 && heures) refresh_hourly_forecast(g_hour_slots, 1 - fp, f_card, f_card_s);
+    if (fp < 2 && s_heures_peintes) refresh_hourly_forecast(g_hour_slots, 1 - fp, f_card, f_card_s);
 }
 
 // Thèmes (ADR-0029) : caches d'icônes vidés (la prochaine peinture de chaque tuile les

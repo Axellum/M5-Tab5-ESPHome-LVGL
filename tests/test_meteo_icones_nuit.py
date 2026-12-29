@@ -16,6 +16,7 @@ par jour (qui dérivent de quelques minutes par jour, comme en octobre) et regar
 le début du créneau tombe entre un lever et un coucher. Les heures de la table sont
 fictives, proches de celles d'Istanbul début octobre."""
 import datetime as dt
+from pathlib import Path
 
 import pytest
 
@@ -240,3 +241,10 @@ def test_unite_de_vent_inconnue_vent_inconnu():
 def test_sans_ces_donnees_le_creneau_d_avant():
     assert all(len(e) == 5 for e in _suite("km/h"))
     assert all(len(e) == 5 for e in _suite("km/h", wind_speed=None, cloud_coverage="unknown"))
+
+
+def test_retour_a_classique_sans_previsions():
+    """Aucune heure peinte (ni Home Assistant, ni mémoire) : les cartes et leurs icônes changent quand même."""
+    source = (Path(__file__).resolve().parents[1] / "Tab5/ecran/tab5_forecast.cpp").read_text(encoding="utf-8")
+    debut = source.index("void forecast_rejouer_style(")
+    assert "if (fp < 2 && s_heures_peintes) refresh_hourly_forecast(" in source[debut:source.index("\n}\n", debut)]
