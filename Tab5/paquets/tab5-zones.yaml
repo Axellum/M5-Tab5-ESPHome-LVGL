@@ -107,7 +107,7 @@ script:
   # Demande à HA quelles zones sont absentes. Depuis le lot 6a (ADR-0019), la tablette
   # ne connaît plus les entités : elle envoie seulement les clés de ses emplacements
   # (ordre de l'enum Zone), et le blueprint « Tab5 — emplacements », qui sait lesquels
-  # sont choisis, répond, en y ajoutant clim, volet, planning et discussion (il répond
+  # sont choisis, répond, en y ajoutant clim, volet, planning, discussion et meteo (il répond
   # aussi seul quand le pipeline de discussion change). Lancé par la première
   # poussée des prévisions après chaque connexion (tab5-api-logic.yaml) : elle prouve
   # que les automatisations de HA tournent, ce qui n'est pas le cas pendant son
