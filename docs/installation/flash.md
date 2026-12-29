@@ -40,7 +40,7 @@ The firmware installs from the [install page](https://axellum.github.io/M5-Tab5-
     - **A new tablet** (it comes with M5Stack's demo): *Install*, tick « Erase device », *Next*, then *Install* again.
     - **A tablet already installed**: *Update*, without erasing: it keeps its Wi-Fi, its Home Assistant key and its settings. If the page offers *Install* instead (it does not recognise the firmware on the tablet), leave « Erase device » unticked in the box that follows: an erase also takes the Home Assistant key and the screen settings, and Home Assistant then waits for a confirmation ([reinstalled with an erase](../troubleshooting.md#home-assistant-no-longer-connects-after-a-reinstall-with-erase-2026-10-19)).
 
-    It takes a few minutes: keep the page in front and the cable plugged in until « Installation complete! ». Press *Next*: the same window goes on to the Wi-Fi, that is [step 3](wifi.md).
+    It takes a few minutes: keep the page in front and the cable plugged in until « Installation complete! ». Press *Next*: the same window goes on to the Wi-Fi, that is [step 3](wifi.md). An updated tablet keeps its Wi-Fi: close the window, step 3 is not needed.
 
 </div>
 
@@ -223,7 +223,7 @@ Le firmware s'installe depuis la [page d'installation](https://axellum.github.io
     - **Une tablette neuve** (elle porte la démo de M5Stack) : *Install*, cochez « Erase device » (effacer l'appareil), *Next* (suivant), puis encore *Install*.
     - **Une tablette déjà installée** : *Update*, sans effacer : elle garde son Wi-Fi, sa clé de Home Assistant et ses réglages. Si la page propose *Install* à la place (elle ne reconnaît pas le firmware de la tablette), laissez « Erase device » décoché dans la boîte qui suit : un effacement emporte aussi la clé de Home Assistant et les réglages de l'écran, et Home Assistant attend ensuite une confirmation ([réinstallée avec effacement](../troubleshooting.md#home-assistant-ne-se-reconnecte-plus-après-une-réinstallation-avec-effacement-19102026)).
 
-    Comptez quelques minutes : gardez la page au premier plan et le câble branché jusqu'à « Installation complete! » (installation terminée). Appuyez sur *Next* : la même fenêtre passe au Wi-Fi, c'est l'[étape 3](wifi.md#version-française).
+    Comptez quelques minutes : gardez la page au premier plan et le câble branché jusqu'à « Installation complete! » (installation terminée). Appuyez sur *Next* : la même fenêtre passe au Wi-Fi, c'est l'[étape 3](wifi.md#version-française). Une tablette mise à jour garde son Wi-Fi : fermez la fenêtre, l'étape 3 est inutile.
 
 </div>
 

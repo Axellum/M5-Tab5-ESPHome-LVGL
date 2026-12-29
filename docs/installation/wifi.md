@@ -17,13 +17,13 @@ The firmware holds no Wi-Fi password ([ADR-0020](../decisions/0020-no-secret-fir
 
 <div class="etapes" markdown>
 
-1. **Go to the Wi-Fi.** On a tablet you have just erased, *Next* after « Installation complete! » leads straight to the list of networks. Otherwise, press *Connect to Wi-Fi* in the same window. It goes over the USB cable (Improv). The install page works in Chrome or Edge, so this is the same browser as [step 2](flash.md).
+1. **Go to the Wi-Fi.** On a tablet you have just erased, *Next* after « Installation complete! » leads straight to the list of networks. Otherwise, press *Connect to Wi-Fi* in the same window (*Change Wi-Fi* if the tablet already has a network). It goes over the USB cable (Improv). The install page works in Chrome or Edge, so this is the same browser as [step 2](flash.md).
 
 2. **Pick your network.** A **2.4 GHz** one.
 
 3. **Type its password.**
 
-4. **Connect.** The tablet joins your network, usually within half a minute. Once the window says « Device connected to the network! », and not before, press *Skip* and close it: Home Assistant finds the tablet by itself at step 4.
+4. **Connect.** The tablet joins your network, usually within half a minute. Once the window says « Device connected to the network! », and not before, press *Skip* (or *Continue*) and close it: Home Assistant finds the tablet by itself at step 4.
 
 </div>
 
@@ -109,13 +109,13 @@ Le firmware ne contient aucun mot de passe Wi-Fi ([ADR-0020](../decisions/0020-n
 
 <div class="etapes" markdown>
 
-1. **Passez au Wi-Fi.** Sur une tablette que vous venez d'effacer, *Next* (suivant) après « Installation complete! » mène droit à la liste des réseaux. Sinon, appuyez sur *Connect to Wi-Fi* (se connecter au Wi-Fi) dans la même fenêtre. Tout passe par le câble USB (Improv). La page d'installation marche dans Chrome ou Edge : c'est donc le même navigateur qu'à l'[étape 2](flash.md#version-française).
+1. **Passez au Wi-Fi.** Sur une tablette que vous venez d'effacer, *Next* (suivant) après « Installation complete! » mène droit à la liste des réseaux. Sinon, appuyez sur *Connect to Wi-Fi* (se connecter au Wi-Fi) dans la même fenêtre, ou sur *Change Wi-Fi* (changer de Wi-Fi) si la tablette a déjà un réseau. Tout passe par le câble USB (Improv). La page d'installation marche dans Chrome ou Edge : c'est donc le même navigateur qu'à l'[étape 2](flash.md#version-française).
 
 2. **Choisissez votre réseau.** Un réseau en **2,4 GHz**.
 
 3. **Tapez son mot de passe.**
 
-4. **Appuyez sur *Connect*.** La tablette rejoint votre réseau, en général en moins d'une demi-minute. Quand la fenêtre dit « Device connected to the network! » (connectée au réseau), et pas avant, appuyez sur *Skip* (passer) et fermez-la : Home Assistant trouve la tablette tout seul à l'étape 4.
+4. **Appuyez sur *Connect*.** La tablette rejoint votre réseau, en général en moins d'une demi-minute. Quand la fenêtre dit « Device connected to the network! » (connectée au réseau), et pas avant, appuyez sur *Skip* (passer) ou *Continue* (continuer) et fermez-la : Home Assistant trouve la tablette tout seul à l'étape 4.
 
 </div>
 
