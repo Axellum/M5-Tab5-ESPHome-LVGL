@@ -59,8 +59,8 @@ enum ReglageId : int {
     REGLAGE_WIFI_ECO = 11,        // select « Tab5 Wi-Fi éco » (index)
     REGLAGE_ANIMATIONS = 12,      // select « Tab5 Animations » (index)
     REGLAGE_HORLOGE_FOND = 13,    // interrupteur « Tab5 Fond de l'horloge » (10/10/2026)
-    REGLAGE_STYLE_METEO = 17,     // select « Tab5 Style météo » (ADR-0088) ; 14 à 16 : pris par la caméra (#710)
-    // 14 à 18 : réservés à des réglages en cours d'écriture sur d'autres branches.
+    REGLAGE_STYLE_METEO = 17,     // select « Tab5 Style météo » (ADR-0088)
+    // 14 à 16 (caméra, #710) et 18 : réservés à des réglages en cours d'écriture sur d'autres branches.
     REGLAGE_INTERFACE = 19,       // select « Tab5 Interface » (index, ADR-0090)
 };
 
