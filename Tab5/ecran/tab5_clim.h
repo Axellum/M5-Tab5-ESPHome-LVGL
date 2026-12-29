@@ -15,11 +15,6 @@
 #include "esphome.h"
 #include <string>
 
-// Affichage optimiste de la cible de la carte clim de l'accueil (boutons − / +) avant
-// le retour de HA (tab5_maj_clim). La carte montre toujours la clim du blueprint ; le
-// popup a ses propres gestes (clim_popup_*, plus bas).
-void update_clim_target_ui(lv_obj_t* lbl_target, lv_obj_t* arc, float target);
-
 // =============================================================================
 // Réglages de la clim venus de l'appareil (tab5_clim.cpp, ADR-0026) : clé « climr »
 // de tab5_maj_emplacements, « climr|min|max|pas|unité|capacités|nom », que le
@@ -98,9 +93,10 @@ struct ClimUI {
 };
 extern ClimUI g_clim_ui;
 
-// Boutons − / + de la carte de l'accueil (clim du blueprint) : un pas de plus (sens > 0)
-// ou de moins, borné aux limites de l'appareil. NaN reste NaN (consigne inconnue).
-float clim_consigne_suivante(float t, int sens);
+// Boutons − / + de la carte de l'accueil, qui montre toujours la clim du blueprint : un pas de
+// plus (sens > 0) ou de moins, borné aux limites de l'appareil, montré tout de suite et envoyé
+// une fois le doigt immobile (debounce_blueprint). Rien sans Home Assistant.
+void clim_carte_pas(int sens);
 // Consigne envoyée à HA (scripts tab5_debounce_clim_temp et _tuile) : deux décimales au
 // plus, sans zéro final (« 21.5 », « 72 », « 21.25 ») ; le blueprint la relit en nombre.
 std::string clim_consigne_texte(float t);

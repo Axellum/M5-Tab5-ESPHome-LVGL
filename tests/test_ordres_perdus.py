@@ -85,7 +85,11 @@ def test_clim_et_tuile_moins_plus_ne_bougent_pas():
         assert corps.index("if (vue_sans_ordre()) return;") < corps.index("ordre_donner(")
     corps = _corps(clim, "void clim_ref_pas(const ClimRef& ref, int sens)")
     assert corps.index("if (ha_injoignable()) return;") < corps.index("ordre_donner(")
-    assert "return ha_injoignable() ? t : consigne_suivante(" in _corps(clim, "float clim_consigne_suivante(float t, int sens)")
+    # Rien du tout, débounce compris : rendre la même consigne en faisait encore un ordre, et
+    # démarré sans Home Assistant l'écran affichait les 20 ° par défaut (29/12/2026).
+    corps = _corps(clim, "void clim_carte_pas(int sens)")
+    assert corps.index("ha_injoignable()) return;") < corps.index("blueprint_consigne_ordre(t);") < corps.index("debounce_blueprint();")
+    assert "popup_consigne_ui(vue_consigne(), false);" in _corps(clim, "void clim_popup_relacher()")
     popup = (COMPOSANTS / "climate_popup.yaml").read_text(encoding="utf-8")
     assert popup.index("clim_popup_consigne(x);") < popup.index("on_release:") < popup.index("clim_popup_relacher();")
     # Le volume de la tablette, lui, se règle sans Home Assistant.
@@ -98,3 +102,7 @@ def test_la_demo_se_presente_comme_home_assistant():
     """Sinon, sur une vraie tablette, un appui pendant la démo ne ferait plus rien."""
     demo = (REPO / "tools" / "demo" / "demo_pusher.py").read_text(encoding="utf-8")
     assert 'noise_psk=key, client_info="Home Assistant (demo Tab5)")' in demo
+    # Mais l'adresse des pochettes et des caméras reste celle du vrai Home Assistant.
+    api = (REPO / "Tab5" / "paquets" / "tab5-api-logic.yaml").read_text(encoding="utf-8")
+    garde = api.index('client_info.find("demo Tab5") == std::string::npos')
+    assert garde < api.index("lecteur_hote_ha(client_address)") < api.index("cameras_hote_ha(client_address)")

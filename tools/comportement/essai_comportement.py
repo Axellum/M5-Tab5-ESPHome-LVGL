@@ -939,20 +939,35 @@ async def sans_ha(t: Tablette) -> None:
                 raise Echec(f"sans Home Assistant, {quoi} montre « {texte} »")
             await asyncio.sleep(0.1)
 
+    # Démarrée sans lui : la consigne est inconnue, pas les 20 ° par défaut.
+    await t.relayer("Doigt (essai)")
+    await t.toucher((await t.trouver(PLUS)).centre)
+    await jamais("20.5 °", "la clim jamais reçue")
+    await jamais("20.0 °", "la clim jamais reçue", duree=0.3)
+    await t.relayer("Home Assistant (essai)")
+    await t.evenement("esphome.tab5_connected", 13)
+
     await maison(t)
     clim = {**SCENES[0].clim, "target": "21.0"}
     await t.appeler("tab5_maj_clim", **clim)
     await etat(t, "t01|open|50|;t02|on|102|;r3|playing|35;")
-    # Home Assistant là : la scène dit « OK », la consigne monte.
-    await tuile(t, ecrans.TUILE_SCENE, ("t04", "lancer", ""), "tuile de la scène")
-    await t.attendre_vue(lambda vus: "OK" in [o.texte for o in vus], 2, "la scène ne dit pas « OK »")
+    # Home Assistant là : la consigne monte, la scène dit « OK ».
     await bouton(t, PLUS, ("clim", "consigne", "21.5"))
     await t.appeler("tab5_maj_clim", **clim)
-    await t.attendre_vue(lambda vus: not {"OK", "21.5 °"} & {o.texte for o in vus}, 5, "« OK » ou 21,5 ° reste affiché")
+    await t.attendre_vue(lambda vus: "21.0 °" in [o.texte for o in vus], 12, "la consigne de HA ne revient pas")
+    await t.ouvrir("House")
+    scene = (await t.trouver("Soirée cinéma")).centre
+    await tuile(t, scene, ("t04", "lancer", ""), "la scène")
+    await t.attendre_vue(lambda vus: "OK" in [o.texte for o in vus], 1, "la scène ne dit pas « OK »")
+    await t.attendre_vue(lambda vus: "OK" not in [o.texte for o in vus], 3, "« OK » reste affiché")
 
     await t.relayer("Doigt (essai)")
-    await t.toucher(ecrans.TUILE_SCENE)
+    await t.toucher(scene)
     await jamais("OK", "la scène")
+    await t.toucher((await t.trouver("Je pars")).centre)
+    await jamais("Confirmer ?", "le script")
+    await t.toucher((await t.trouver(CROIX)).centre)
+    await t.attendre_fenetre("Home", "la fenêtre Maison ne se ferme pas")
     await t.toucher((await t.trouver(PLUS)).centre)
     await jamais("21.5 °", "la clim de l'accueil")
     await t.toucher(ecrans.CONSIGNE_CLIM, 1200)
@@ -962,9 +977,6 @@ async def sans_ha(t: Tablette) -> None:
     await t.toucher((await t.trouver(PLUS)).centre)
     await jamais("40 %", "la tuile − / +")
 
-    await t.ouvrir("House")
-    await t.toucher((await t.trouver("Je pars")).centre)
-    await jamais("Confirmer ?", "le script")
     await t.ouvrir("Air conditioning")
     await t.toucher((await t.trouver(PLUS)).centre)
     await jamais("21.5", "la fenêtre de la clim")
@@ -973,9 +985,7 @@ async def sans_ha(t: Tablette) -> None:
     await t.attendre_vue(lambda vus: "40 %" in sous(vus, "LUMINOSITÉ"), 3, "la réglette ne dit pas 40 %")
     await t.toucher((await t.trouver("100 %")).centre)
     await jamais("100 %", "la réglette (bouton 100 %)", "LUMINOSITÉ", permis=1)
-    centre = (await t.trouver("40 %")).centre
-    for o in [o for o in t.objets if o.texte == "40 %"]:  # la lampe de la liste l'écrit aussi
-        centre = max(centre, o.centre)
+    centre = max(o.centre for o in await t.voir() if o.texte == "40 %")  # la lampe de la liste l'écrit aussi
     await t.toucher((centre[0], centre[1] - 149), 400)  # le haut de l'arc : 50 %
     await t.attendre_vue(lambda vus: "40 %" in sous(vus, "LUMINOSITÉ"), 1, "la réglette garde la luminosité demandée")
 
