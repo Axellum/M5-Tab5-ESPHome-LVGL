@@ -211,6 +211,11 @@ globals:
     type: bool
     initial_value: 'false'
     restore_value: false
+  # Annonce parlée du réveil à demander à la fin du passage en cours (tab5_alarm_ring_loop).
+  - id: alarm_annonce_due
+    type: bool
+    initial_value: 'false'
+    restore_value: false
   # Tampons de passage vers les services HA (même motif que temp_dismiss_alert_id) :
   # une lambda remplit, l'événement homeassistant.event qui suit relit (ADR-0025).
   - id: alarm_rdv_speech

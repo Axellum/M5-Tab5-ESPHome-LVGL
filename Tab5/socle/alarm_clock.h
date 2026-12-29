@@ -207,9 +207,8 @@ constexpr int ALARM_MELODY_COUNT = 4;
 // police, ni flash, ni réglage HA).
 const char* alarm_melody_rtttl(int idx);
 
-// Volume d'un cycle de sonnerie (0..1) : `base` au premier cycle puis montée
-// progressive jusqu'à `base` si le crescendo est actif, sinon `base` d'emblée.
-// Le crescendo démarre à ALARM_CRESC_FLOOR × base pour être audible tout de suite.
+// Volume d'un cycle de sonnerie (0..1) : montée progressive jusqu'à `base` si le
+// crescendo est actif, sinon `base` d'emblée. Le crescendo part de 60 % de `base`.
 float alarm_ring_gain(float base, int cycle, bool crescendo);
 
 // ═══════════════════════════════════════════════════════════════════════════

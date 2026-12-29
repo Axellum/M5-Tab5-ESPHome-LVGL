@@ -58,8 +58,8 @@ static int case_du_reveil(int offset) {
 }
 
 // Epoch local d'une heure murale précise à J+offset. On construit le tm complet
-// puis mktime() : surtout PAS « minuit + n×60 », qui décale d'une heure les deux
-// nuits de bascule heure d'été/hiver. Un réveil se règle sur l'heure de
+// puis epoch_local() (jamais mktime(), qui ignore le fuseau sur la tablette) : surtout PAS
+// « minuit + n×60 », qui décale d'une heure les deux nuits de bascule heure d'été/hiver. Un réveil se règle sur l'heure de
 // l'horloge murale, pas sur une durée depuis minuit.
 static time_t epoch_at(int day_offset, int minute_of_day) {
   struct tm t;
@@ -67,9 +67,7 @@ static time_t epoch_at(int day_offset, int minute_of_day) {
   t.tm_hour = minute_of_day / 60;
   t.tm_min = minute_of_day % 60;
   t.tm_sec = 0;
-  t.tm_isdst = -1;
-  const time_t r = mktime(&t);
-  return (r == static_cast<time_t>(-1)) ? 0 : r;
+  return epoch_local(t);
 }
 
 // bit 0 = lundi … bit 6 = dimanche (tm_wday : 0 = dimanche).
@@ -535,15 +533,15 @@ const char* alarm_melody_rtttl(int idx) {
   return kMelodies[clamp_i(idx, 0, ALARM_MELODY_COUNT - 1)].score;
 }
 
-// Crescendo : 35 % du volume cible au premier cycle, puis +13 points par cycle
-// jusqu'au plein volume au 6e. Le plancher n'est pas 0 : un réveil qu'on
+// Crescendo : 60 % du volume cible au premier cycle, puis +10 points par cycle
+// jusqu'au plein volume au 5e (35 % et 6e jusqu'au 29/12/2026 : trop doux à l'oreille). Le plancher n'est pas 0 : un réveil qu'on
 // n'entend pas les 20 premières secondes ne réveille personne.
 float alarm_ring_gain(float base, int cycle, bool crescendo) {
   if (base < 0.0f) base = 0.0f;
   if (base > 1.0f) base = 1.0f;
   if (!crescendo) return base;
-  constexpr float FLOOR = 0.35f;
-  constexpr float STEP = 0.13f;
+  constexpr float FLOOR = 0.60f;
+  constexpr float STEP = 0.10f;
   float f = FLOOR + STEP * static_cast<float>(cycle < 0 ? 0 : cycle);
   if (f > 1.0f) f = 1.0f;
   return base * f;

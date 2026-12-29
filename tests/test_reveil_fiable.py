@@ -8,12 +8,13 @@ ce que le moteur pur (tools/test_alarm_clock.cpp) ne voit pas, dans les scripts 
 - Le volume du réveil ne devient pas celui de la tablette.
 - La sourdine de Home Assistant ne rend pas le réveil muet, et revient après lui.
 - « Arrêter » annule une répétition en attente.
+- L'annonce parlée ne coupe pas la mélodie (29/12/2026).
 """
 import re
 
 import pytest
 import yaml
-from tests.commun import BaseChargeur, lire
+from tests.commun import REPO, BaseChargeur, lire
 
 
 class _Chargeur(BaseChargeur):
@@ -228,6 +229,50 @@ def test_une_coupure_du_son_ne_rend_pas_le_bus_au_micro(silences, annonce_jusqua
     assert _micro_reprend_a(lambda t: not any(a <= t < b for a, b in silences), lambda t: t < annonce_jusqua) == attendu, cas
 
 
+def test_l_annonce_parlee_attend_la_fin_du_passage(alarme):
+    """Demandée pendant la mélodie, elle trouvait le bus I2S repris par le micro : 3 s de silence
+    (journal du 29/12/2026, « Parent bus is busy »). Ordre : mélodie, annonce, puis micro."""
+    parle = str(_script(alarme, "tab5_alarm_speak"))
+    assert "alarm_annonce_due" in parle and "tab5_reveil_annonce" not in parle
+    cycle = _cycle(alarme)
+    demande = _rang(cycle, "esphome.tab5_reveil_annonce")
+    micro = next(i for i, a in enumerate(cycle) if "micro_wake_word.start" in a)
+    voix = [i for i, a in enumerate(cycle) if "if" in a and "is_announcing" in str(a["if"]["condition"])]
+    ecoute = next(i for i, a in enumerate(cycle) if a.get("wait_until", {}).get("timeout") == "3000ms")
+    assert _rang(cycle, "alarm_rtttl).play") < demande < voix[0] < micro < ecoute < voix[1] == len(cycle) - 1
+    # Une annonce qui arrive pendant l'écoute y met fin.
+    assert "media_player.is_announcing" in cycle[ecoute]["wait_until"]["condition"]
+    etapes = cycle[demande]["if"]["then"]
+    assert _rang(etapes, "alarm_annonce_due") < _rang(etapes, "tab5_reveil_annonce") < _rang(etapes, "is_announcing")
+    assert etapes[-1]["wait_until"]["timeout"] == "5s", "HA muet : la sonnerie reprend"
+    assert "id(alarm_annonce_due) = false" in str(_script(alarme, "tab5_alarm_ring_start"))
+
+
+def test_une_voix_qui_n_arrive_pas_ne_fait_pas_taire_le_reveil(alarme):
+    """« En annonce » dès l'adresse reçue, même sans un son (35 s, Internet coupé) : au plus 8 s de
+    silence, puis l'annonce est arrêtée. Le micro rend le bus avant, même en train de démarrer."""
+    for bloc in [a["if"]["then"] for a in _cycle(alarme) if "if" in a and "is_announcing" in str(a["if"]["condition"])]:
+        assert "micro_wake_word.stop" in bloc[0]
+        fin, silence = bloc[1]["wait_until"]["condition"]["or"]
+        assert "is_announcing" in str(fin["not"])
+        assert silence["for"]["time"] == "8s"
+        annonce, muet = silence["for"]["condition"]["and"]
+        assert "media_player.is_announcing" in annonce and "speaker.is_playing" in muet["not"]
+        abandon = bloc[2]["if"]
+        assert "speaker.is_playing" in str(abandon["condition"]["and"][1]["not"])
+        assert abandon["then"][1]["media_player.stop"]["announcement"] in (True, "true")
+    # Aucune attente de la boucle sans délai de garde.
+    def attentes(noeud):
+        if isinstance(noeud, dict):
+            yield from ([noeud["wait_until"]] if "wait_until" in noeud else [])
+            for v in noeud.values():
+                yield from attentes(v)
+        elif isinstance(noeud, list):
+            for v in noeud:
+                yield from attentes(v)
+    assert all("timeout" in a for a in attentes(_cycle(alarme)))
+
+
 def test_les_globales_du_reveil():
     globales = {g["id"]: g for g in yaml.load(lire("Tab5", "paquets", "tab5-globals.yaml"), Loader=_Chargeur)["globals"]}
     assert globales["alarm_reprise_nvs"]["restore_value"] is True
@@ -301,3 +346,20 @@ def test_arreter_annule_une_repetition_en_attente(alarme):
         assert garde in arret[0]["lambda"]
     assert arret[1] == {"script.stop": "tab5_alarm_preview"}, "après l'avoir regardé"
     assert "alarm_ring_scheduled" in str(_si(arret)[0]["condition"]) and "alarm_dismiss" in str(_si(arret)[0]["then"])
+
+
+def test_aucune_heure_ne_vient_de_mktime():
+    """29/12/2026 : sur la tablette, mktime() ignore le fuseau, et chaque réveil sonnait une
+    heure trop tard. Il ne sert qu'à ranger une date ; une heure passe par epoch_local()."""
+    trouves = {}
+    for f in sorted((REPO / "Tab5").rglob("*")):
+        if f.suffix not in (".cpp", ".h", ".yaml") or "tts_library" in str(f):
+            continue
+        lignes = [li for li in f.read_text(encoding="utf-8").splitlines()
+                  if "mktime(" in li and not li.strip().startswith(("//", "#", "*"))]
+        if lignes:
+            trouves[f.name] = [li.strip() for li in lignes]
+    assert trouves == {
+        "alarm_clock.cpp": ["return mktime(&t) != static_cast<time_t>(-1);"],
+        "tab5_core.cpp": ["return mktime(&out) != static_cast<time_t>(-1);"],
+    }

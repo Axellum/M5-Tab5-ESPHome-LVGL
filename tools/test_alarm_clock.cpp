@@ -52,7 +52,12 @@ static time_t fake_time(time_t* out) {
     return g_now;
 }
 
-// Epoch local (Europe/Paris) d'une heure murale.
+// [AI-WARNING] Comme sur la tablette : ESPHome donne le fuseau à localtime(), jamais à la
+// bibliothèque C, donc son mktime() calcule en UTC. Avec le mktime() du PC, ces tests
+// passaient alors que chaque réveil sonnait une heure trop tard (29/12/2026).
+extern "C" time_t mktime(struct tm* t) noexcept { return timegm(t); }
+
+// Epoch local (Europe/Paris) d'une heure murale, cherché par localtime_r().
 static time_t at(int y, int mo, int d, int h, int mi, int s = 0) {
     struct tm t;
     std::memset(&t, 0, sizeof(t));
@@ -62,8 +67,13 @@ static time_t at(int y, int mo, int d, int h, int mi, int s = 0) {
     t.tm_hour = h;
     t.tm_min = mi;
     t.tm_sec = s;
-    t.tm_isdst = -1;
-    return mktime(&t);
+    const time_t utc = timegm(&t);
+    for (int avance = 2; avance >= 1; avance--) {  // heure d'été d'abord, puis d'hiver
+        const time_t essai = utc - avance * 3600;
+        struct tm lu;
+        if (localtime_r(&essai, &lu) != nullptr && lu.tm_hour == h && lu.tm_min == mi) return essai;
+    }
+    return utc - 3600;  // heure qui n'existe pas (nuit de mars)
 }
 
 // Fixe « maintenant » pour le moteur ET pour les fonctions de dates.
@@ -480,6 +490,53 @@ static void test_changements_d_heure() {
     r = alarm_next_ring(now);
     expect_ts(r, at(2026, 10, 25, 7, 0), "nuit d'octobre : 07:00 à l'horloge murale");
     expect(r - now == 10 * 3600, "nuit d'octobre : 10 h réelles entre 22:00 et 07:00");
+}
+
+// Heures absolues, calculées à la main : aucun détour par le fuseau du PC.
+static void test_heure_locale_en_epoch() {
+    auto mur = [](int a, int mo, int j, int h, int mi) {
+        struct tm t;
+        std::memset(&t, 0, sizeof(t));
+        t.tm_year = a - 1900;
+        t.tm_mon = mo - 1;
+        t.tm_mday = j;
+        t.tm_hour = h;
+        t.tm_min = mi;
+        return epoch_local(t);
+    };
+    expect(mur(2026, 12, 29, 19, 55) == 1798570500, "hiver : 19:55 à Paris = 18:55 UTC");
+    expect(mur(2026, 7, 14, 7, 30) == 1784007000, "été : 07:30 à Paris = 05:30 UTC");
+    expect(mur(2027, 1, 1, 0, 5) == 1798758300, "premier de l'an : 00:05 = la veille 23:05 UTC");
+    expect(mur(2027, 3, 28, 2, 30) == 1806197400, "02:30 n'existe pas la nuit de mars : 03:30, heure d'été");
+    expect(mur(2026, 10, 25, 2, 30) == 1792888200, "02:30 existe deux fois en octobre : la première");
+    expect(mur(2026, 10, 25, 7, 0) == 1792908000, "matin du retour à l'heure d'hiver");
+
+    // Autres fuseaux : l'écart n'est ni toujours positif, ni toujours d'heures entières.
+    struct {
+        const char* tz;
+        time_t attendu;
+    } cas[] = {
+        {"EST5EDT,M3.2.0,M11.1.0", 1798615800}, {"IST-5:30", 1798578000}, {"UTC0", 1798597800}, {"AEST-10AEDT,M10.1.0,M4.1.0/3", 1798558200}, {"<+1030>-10:30<+11>-11,M10.1.0,M4.1.0", 1798558200}};
+    for (const auto& c : cas) {
+        setenv("TZ", c.tz, 1);
+        tzset();
+        expect(mur(2026, 12, 30, 2, 30) == c.attendu, c.tz);
+    }
+    setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+    tzset();
+}
+
+// L'essai manqué du 29/12/2026 : réglé à 19:51 pour 19:55, il visait 20:55.
+static void test_sonne_a_l_heure_affichee() {
+    reset();
+    cfg_fixe(19 * 60 + 55, 0x1F);
+    now_is(1798570290);  // mardi 29/12/2026, 19:51:30 à Paris
+    expect(alarm_next_ring(g_now) == 1798570500, "réveil de 19:55 : 210 s plus tard");
+    time_t sonne = 0;
+    for (; g_now < 1798570560 && sonne == 0; g_now++) {
+        if (alarm_due(g_now)) sonne = g_now;
+    }
+    expect(sonne == 1798570500, "sonne à 19:55:00 pile");
 }
 
 // ── L'horloge se corrige (SNTP) : fausse d'abord, juste ensuite ─────────────
@@ -1013,8 +1070,9 @@ static void test_prereglages_et_volume() {
     expect(alarm_days_preset_mask(ALARM_DAYS_PRESET_COUNT - 1) == -1, "« Personnalisé » ne change rien");
 
     expect(alarm_ring_gain(0.8f, 0, false) == 0.8f, "sans crescendo : plein volume d'emblée");
-    expect(std::fabs(alarm_ring_gain(0.8f, 0, true) - 0.28f) < 1e-5f, "crescendo : 35 % au premier cycle");
+    expect(std::fabs(alarm_ring_gain(0.8f, 0, true) - 0.48f) < 1e-5f, "crescendo : 60 % au premier cycle");
     expect(alarm_ring_gain(0.8f, 3, true) < 0.8f, "crescendo : pas encore plein au 4e cycle");
+    expect(std::fabs(alarm_ring_gain(0.8f, 4, true) - 0.8f) < 1e-5f, "crescendo : plein volume au 5e cycle");
     expect(alarm_ring_gain(0.8f, 10, true) == 0.8f, "crescendo : plafonné au volume cible");
     expect(alarm_ring_gain(1.5f, 0, false) == 1.0f, "volume borné à 1");
 }
@@ -2021,6 +2079,8 @@ int main() {
     test_repos_selon_reglage();
     test_calendrier_absent();
     test_changements_d_heure();
+    test_heure_locale_en_epoch();
+    test_sonne_a_l_heure_affichee();
     test_horloge_en_avance_puis_corrigee();
     test_petite_correction_ne_fait_pas_sonner_deux_fois();
     test_horloge_en_retard_puis_corrigee();
