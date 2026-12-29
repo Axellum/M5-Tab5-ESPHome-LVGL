@@ -235,7 +235,7 @@ rst:0xc (SW_CPU_RESET),boot:0xf (SPI_FAST_FLASH_BOOT)
 
 **Versions:** the 7B firmware of 3.13.0-rc.1 has this setting; 3.12.1 does not. The Tab5 firmware of 3.13.0-rc.1 does not either. Seen on the author's 7B with a later test build: 5 crashes in 269 starts. Another build with the same setting had none in 244: that does not make it safe.
 
-**Fix:** the setting is put back to its starting value, as Espressif advises. The firmware with this fix is not released yet, and has not run on a board yet. A very short moment at startup, before the fix applies, stays exposed.
+**Fix:** the setting is put back to its starting value, as Espressif advises. The firmware with this fix is not released yet. On the author's 7B, it started 203 times without a crash, 29 of them right after an update. A very short moment at startup, before the fix applies, stays exposed.
 
 **Until then:** if the update did not hold, stay on 3.12.1 on the 7B.
 
@@ -599,7 +599,7 @@ rst:0xc (SW_CPU_RESET),boot:0xf (SPI_FAST_FLASH_BOOT)
 
 **Versions :** le firmware 7B de la 3.13.0-rc.1 a ce réglage ; celui de la 3.12.1 ne l'a pas. Le firmware Tab5 de la 3.13.0-rc.1 non plus. Vu sur la 7B de l'auteur avec une version d'essai plus récente : 5 plantages sur 269 démarrages. Une autre version, avec le même réglage, n'en a eu aucun sur 244 : elle n'est pas sûre pour autant.
 
-**Correctif :** le réglage est remis à sa valeur de départ, comme Espressif le conseille. Le firmware corrigé n'est pas encore publié, et n'a pas encore tourné sur une carte. Un très court moment du démarrage, avant le correctif, reste exposé.
+**Correctif :** le réglage est remis à sa valeur de départ, comme Espressif le conseille. Le firmware corrigé n'est pas encore publié. Sur la 7B de l'auteur, il a démarré 203 fois sans plantage, dont 29 juste après une mise à jour. Un très court moment du démarrage, avant le correctif, reste exposé.
 
 **En attendant :** si la mise à jour n'a pas tenu, restez en 3.12.1 sur la 7B.
 
