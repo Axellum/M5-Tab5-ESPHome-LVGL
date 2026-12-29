@@ -540,23 +540,31 @@ script:
   # tablette (packages/tab5_evenements.yaml), seulement si elle existe — un pipeline
   # « Discussion LLM » absent ne fait plus d'erreur dans le journal de HA. Aussi émis
   # à chaque démarrage (on_boot) : l'événement part seulement si HA est connecté.
+  # HA parti (ha_injoignable, tab5_journal.h), le mode ne change pas : HA ne le saurait
+  # jamais, et l'écran montrerait un autre assistant que celui qui répond. Le même mode
+  # (démarrage) repeint seulement les bordures. Discussion disparue (tab5_zones_apply) :
+  # retour à Domotique quand même, plus aucun bouton ne permettrait d'en sortir.
   - id: tab5_set_assist_mode
     mode: restart
     parameters:
       discussion: bool
     then:
-      - globals.set:
-          id: conversation_mode
-          value: !lambda 'return discussion;'
-      - homeassistant.event:
-          event: esphome.tab5_mode_assistant
-          data:
-            option: !lambda 'return discussion ? std::string("Discussion LLM") : std::string("preferred");'
-      - lambda: |-
-          highlight_button_border(id(btn_mode_domo), !discussion, UIColor.INFO);
-          highlight_button_border(id(btn_mode_discu), discussion, UIColor.SUCCESS);
-          highlight_button_border(id(btn_assist_pipe_domo), !discussion, UIColor.INFO);
-          highlight_button_border(id(btn_assist_pipe_discu), discussion, UIColor.SUCCESS);
+      - if:
+          condition:
+            lambda: 'return discussion == id(conversation_mode) || !ha_injoignable() || zone_absente(Zone::DISCUSSION);'
+          then:
+            - globals.set:
+                id: conversation_mode
+                value: !lambda 'return discussion;'
+            - homeassistant.event:
+                event: esphome.tab5_mode_assistant
+                data:
+                  option: !lambda 'return discussion ? std::string("Discussion LLM") : std::string("preferred");'
+            - lambda: |-
+                highlight_button_border(id(btn_mode_domo), !discussion, UIColor.INFO);
+                highlight_button_border(id(btn_mode_discu), discussion, UIColor.SUCCESS);
+                highlight_button_border(id(btn_assist_pipe_domo), !discussion, UIColor.INFO);
+                highlight_button_border(id(btn_assist_pipe_discu), discussion, UIColor.SUCCESS);
 
   # Taille de la police de réponse : 0=S 2=L (persisté, confort de lecture ; le 1 de
   # l'ancien M, retiré par l'essai D8 du 26/09/2026, est lu comme S).

@@ -148,6 +148,7 @@ const char* clim_affichee_cle();
 // dans le YAML, avec clim_affichee_cle() et la valeur ci-dessous). La consigne part par
 // l'un des deux débounces de ClimUI.
 void clim_popup_consigne(float t);            // arc
+void clim_popup_relacher();                   // arc relâché sans que l'ordre ait pu partir : la vraie consigne
 void clim_popup_pas(int sens);                // − / + (consigne inconnue : rien)
 void clim_popup_mode(const char* mode);       // Froid, Chaud, Sec, Ventilation, Éteint (off)
 void clim_popup_preset(const char* bouton);   // Éco (away), Boost : le bouton ou none

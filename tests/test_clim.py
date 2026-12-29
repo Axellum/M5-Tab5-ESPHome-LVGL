@@ -179,7 +179,7 @@ def test_un_ordre_sans_confirmation_ne_reste_pas_a_l_ecran():
         assert "ordres_recevoir(" in _corps_fonction(cpp, retour), retour
     # Hors ligne : ni « Éteint » allumé, ni ordre montré.
     assert 'const bool eteint = mode == "off";' in _corps_fonction(cpp, "clim_recolorer")
-    assert "if (vue_hors_ligne()) return;" in _corps_fonction(cpp, "ordre_vue")
+    assert "if (vue_sans_ordre()) return;" in _corps_fonction(cpp, "ordre_vue")
     for geste in ("ordre_vue", "clim_ref_pas", "consigne_geste", "blueprint_consigne_ordre"):
         assert "ordre_donner(" in _corps_fonction(cpp, geste), geste
     reglables = _lire("Tab5", "ecran", "tab5_reglables.cpp")

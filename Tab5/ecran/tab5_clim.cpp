@@ -336,12 +336,13 @@ void blueprint_consigne_ordre(float t) {
     s_clim_consigne = t;
 }
 
-// La clim affichée ne répond plus : HA jetterait l'ordre, l'écran ne le montre pas.
-bool vue_hors_ligne() { return champ_vue(ChampClim::MODE) == "unavailable"; }
+// La clim affichée ne répond plus, ou Home Assistant n'est pas là : l'ordre serait perdu,
+// l'écran ne le montre pas.
+bool vue_sans_ordre() { return champ_vue(ChampClim::MODE) == "unavailable" || ha_injoignable(); }
 
 // Un bouton du popup : son ordre sur la clim affichée, montré tout de suite.
 void ordre_vue(ChampClim c, const std::string& v) {
-    if (vue_hors_ligne()) return;
+    if (vue_sans_ordre()) return;
     OrdresClim& o = vue_tuile() ? s_ct[s_vue]->ordres : s_ordres;
     std::string& affiche = champ_vue(c);
     switch (c) {
@@ -572,7 +573,7 @@ void carte_consigne_ui(float t) {
 // avant la fin du débounce envoie quand même à la bonne clim.
 void consigne_geste(float t) {
     const ClimUI& u = g_clim_ui;
-    if (vue_hors_ligne()) return;
+    if (vue_sans_ordre()) return;
     if (vue_tuile()) {
         ordre_donner(s_ct[s_vue]->ordres.consigne, s_ct[s_vue]->etat.consigne, t);
         std::memcpy(s_attente.cle, s_vue_cle, sizeof(s_attente.cle));
@@ -747,6 +748,7 @@ bool clim_afficher_piece(int r) {
 
 void clim_ref_pas(const ClimRef& ref, int sens) {
     if (ref.r < 0) return;  // la clim du blueprint : clim_target (climate_card.yaml)
+    if (ha_injoignable()) return;  // l'ordre serait perdu
     ClimTuile* c = ref_clim(ref.r, ref.t);
     if (c == nullptr || !c->reglages.recu || std::isnan(c->etat.consigne)) return;  // inconnue : rien
     const float v = consigne_suivante(c->reglages, c->etat.consigne, sens);
@@ -816,6 +818,10 @@ const char* clim_affichee_cle() {
 }
 
 void clim_popup_consigne(float t) { consigne_geste(t); }
+
+void clim_popup_relacher() {
+    if (vue_sans_ordre()) popup_consigne_ui(vue_consigne_base(), false);
+}
 
 void clim_popup_pas(int sens) {
     const float base = vue_consigne_base();
@@ -1041,7 +1047,9 @@ bool clim_temperature_ouvrir(lv_obj_t* ancre) {
     return clim_carrousel_ouvrir_sur(c);
 }
 
-float clim_consigne_suivante(float t, int sens) { return consigne_suivante(s_clim, t, sens); }
+float clim_consigne_suivante(float t, int sens) {
+    return ha_injoignable() ? t : consigne_suivante(s_clim, t, sens);  // l'ordre serait perdu
+}
 
 std::string clim_consigne_texte(float t) {
     char buf[16];

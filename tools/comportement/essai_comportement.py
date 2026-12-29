@@ -264,6 +264,14 @@ async def lampes(t: Tablette) -> None:
         raise Echec(f"« Éteindre les lumières » : {t.ordres()}")
 
 
+async def tablier(t: Tablette) -> tuple[int, int]:
+    """Le milieu du volet dessiné, dans la fenêtre Volets."""
+    titre, ouvrir = await t.trouver("POSITION"), await t.trouver("Ouvrir")
+    dessin = max((o for o in t.objets if o.x1 > titre.x1 and o.y1 > titre.y2 and o.x2 < ouvrir.x1),
+                 key=lambda o: (o.x2 - o.x1) * (o.y2 - o.y1))
+    return dessin.centre
+
+
 async def volets(t: Tablette) -> None:
     """Un volet : ouvrir, fermer, arrêter, selon ce qu'il fait ; sa position s'affiche."""
     await maison(t)
@@ -291,10 +299,7 @@ async def volets(t: Tablette) -> None:
         await etat(t, payload)
         await t.attendre_vue(lambda vus: {position, mot} <= set(sous(vus, "POSITION")), 3, f"{payload} mal affiché")
     # Le tablier dessiné suit le doigt : vers le haut le volet s'ouvre, vers le bas il se ferme.
-    titre, ouvrir = await t.trouver("POSITION"), await t.trouver("Ouvrir")
-    dessin = max((o for o in t.objets if o.x1 > titre.x1 and o.y1 > titre.y2 and o.x2 < ouvrir.x1),
-                 key=lambda o: (o.x2 - o.x1) * (o.y2 - o.y1))
-    x, milieu = dessin.centre
+    x, milieu = await tablier(t)
     for sens, course, mini, maxi in (("haut", -120, 65, 85), ("bas", 120, 15, 35)):
         await etat(t, "t01|open|50|;")
         t.oublier()
@@ -924,10 +929,78 @@ async def connexion(t: Tablette) -> None:
             raise Echec(f"{fois} connexion : {e}") from e
 
 
+async def sans_ha(t: Tablette) -> None:
+    """Home Assistant coupé : ni « OK », ni « Confirmer ? », ni valeur demandée ; à son retour, rien n'est rejoué."""
+    async def jamais(texte: str, quoi: str, carte: str | None = None, permis: int = 0, duree: float = 1.5) -> None:
+        fin = time.monotonic() + duree
+        while time.monotonic() < fin:
+            vus = await t.voir()
+            if (sous(vus, carte) if carte else [o.texte for o in vus]).count(texte) > permis:
+                raise Echec(f"sans Home Assistant, {quoi} montre « {texte} »")
+            await asyncio.sleep(0.1)
+
+    await maison(t)
+    clim = {**SCENES[0].clim, "target": "21.0"}
+    await t.appeler("tab5_maj_clim", **clim)
+    await etat(t, "t01|open|50|;t02|on|102|;r3|playing|35;")
+    # Home Assistant là : la scène dit « OK », la consigne monte.
+    await tuile(t, ecrans.TUILE_SCENE, ("t04", "lancer", ""), "tuile de la scène")
+    await t.attendre_vue(lambda vus: "OK" in [o.texte for o in vus], 2, "la scène ne dit pas « OK »")
+    await bouton(t, PLUS, ("clim", "consigne", "21.5"))
+    await t.appeler("tab5_maj_clim", **clim)
+    await t.attendre_vue(lambda vus: not {"OK", "21.5 °"} & {o.texte for o in vus}, 5, "« OK » ou 21,5 ° reste affiché")
+
+    await t.relayer("Doigt (essai)")
+    await t.toucher(ecrans.TUILE_SCENE)
+    await jamais("OK", "la scène")
+    await t.toucher((await t.trouver(PLUS)).centre)
+    await jamais("21.5 °", "la clim de l'accueil")
+    await t.toucher(ecrans.CONSIGNE_CLIM, 1200)
+    await asyncio.sleep(0.5)
+    await t.toucher(ecrans.LIGNES_REGLABLES[4])
+    await t.attendre_vue(lambda vus: "35 %" in [o.texte for o in vus], 3, "l'enceinte n'est pas sur la tuile − / +")
+    await t.toucher((await t.trouver(PLUS)).centre)
+    await jamais("40 %", "la tuile − / +")
+
+    await t.ouvrir("House")
+    await t.toucher((await t.trouver("Je pars")).centre)
+    await jamais("Confirmer ?", "le script")
+    await t.ouvrir("Air conditioning")
+    await t.toucher((await t.trouver(PLUS)).centre)
+    await jamais("21.5", "la fenêtre de la clim")
+
+    await t.ouvrir("Lights")
+    await t.attendre_vue(lambda vus: "40 %" in sous(vus, "LUMINOSITÉ"), 3, "la réglette ne dit pas 40 %")
+    await t.toucher((await t.trouver("100 %")).centre)
+    await jamais("100 %", "la réglette (bouton 100 %)", "LUMINOSITÉ", permis=1)
+    centre = (await t.trouver("40 %")).centre
+    for o in [o for o in t.objets if o.texte == "40 %"]:  # la lampe de la liste l'écrit aussi
+        centre = max(centre, o.centre)
+    await t.toucher((centre[0], centre[1] - 149), 400)  # le haut de l'arc : 50 %
+    await t.attendre_vue(lambda vus: "40 %" in sous(vus, "LUMINOSITÉ"), 1, "la réglette garde la luminosité demandée")
+
+    await t.ouvrir("Shutter")
+    await t.attendre_vue(lambda vus: "50" in sous(vus, "POSITION"), 3, "le volet n'est pas à 50 %")
+    x, milieu = await tablier(t)
+    await t.glisser((x, milieu), (x, milieu - 120))
+    await t.attendre_vue(lambda vus: "50" in sous(vus, "POSITION"), 1, "le volet garde la position demandée")
+    await t.toucher((await t.trouver(CROIX)).centre)
+    await t.attendre_fenetre("Home", "la fenêtre des volets ne se ferme pas")
+
+    t.oublier()
+    await t.relayer("Home Assistant (essai)")
+    await t.evenement("esphome.tab5_connected", 13)
+    t.lire()
+    if t.ordres():
+        raise Echec(f"Home Assistant revenu, un ordre perdu est rejoué : {t.ordres()}")
+    await tuile(t, ecrans.TUILE_SCENE, ("t04", "lancer", ""), "la scène, Home Assistant revenu")
+
+
 SCENARIOS = {f.__name__: f for f in (
     fenetres, gestes, glissements, inactivite, lampes, volets, appareils, climatisation, musique, meteo, calendrier, alertes,
     interfaces, historique, froid,
-    volume, veille, secteur, nuit, sonnette, sonnette_deux, sonnette_rappel, sonnette_reveil, eteindre, economie, connexion)}
+    volume, veille, secteur, nuit, sonnette, sonnette_deux, sonnette_rappel, sonnette_reveil, eteindre, economie, connexion,
+    sans_ha)}
 
 
 # ─── Lancement ──────────────────────────────────────────────────────────────

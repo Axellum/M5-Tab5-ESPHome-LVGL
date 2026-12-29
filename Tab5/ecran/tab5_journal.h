@@ -50,9 +50,9 @@ void ha_client_synchro(bool synchro);
 // ou abonné aux actions (réessai espacé de 200 ms au plus pour éviter le spam de logs).
 bool ha_evenement_envoyer(const char* evenement);
 
-// Home Assistant s'est connecté depuis le démarrage et n'est plus là : une commande envoyée
-// maintenant serait perdue, son effet ne doit pas se montrer (lecteur et pièces de musique).
-// Faux tant qu'il n'est jamais venu : la démo web et le rendu hors tablette n'ont pas de client
-// « Home Assistant » et montrent l'effet des appuis. Une coupure du réseau n'est vue que
-// lorsqu'ESPHome ferme la connexion.
+// Home Assistant n'est pas là (parti, ou pas encore venu : la tablette redémarre seule pendant
+// une longue coupure) : une commande envoyée maintenant serait perdue, son effet ne doit pas se
+// montrer (ni être rejoué plus tard). Hors tablette, faux tant qu'il n'est jamais venu : la démo
+// web et le rendu n'ont pas de client « Home Assistant » et montrent l'effet des appuis. Une
+// coupure du réseau n'est vue que lorsqu'ESPHome ferme la connexion.
 bool ha_injoignable();
