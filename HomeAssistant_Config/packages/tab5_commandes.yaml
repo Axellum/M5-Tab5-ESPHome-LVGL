@@ -32,18 +32,22 @@
 #       « Tout éteindre », les autres lampes de la pièce aussi, jusqu'à l'arrêt du script. Une
 #       file pleine (50 appuis) ignore les suivants. La consigne de clim est bornée à l'appui,
 #       avec les limites du mode d'avant. Un « Stop » direct n'est inscrit dans aucune file :
-#       « Fermer » touché aussitôt après part à sa suite, sans attendre qu'il soit fini.
+#       « Fermer » touché aussitôt après part à sa suite, sans attendre qu'il soit fini ; un
+#       volet qui met plus de 3 s à partir peut encore manquer un « Stop » donné avant son départ.
 # @contract Un ordre : action, target, data comme dans une automatisation, et au besoin
 #       - si / sauf (entite, etats) : l'ordre part seulement si l'entité est (n'est pas) dans
 #         un de ces états, lus quand la file y arrive, donc après l'appui d'avant ;
 #       - une donnée « @etat » : remplacée au même moment par l'état de l'entité visée ;
 #       - cles : d'autres entités de la même file (l'action d'un script n'a pas de cible) ;
-#       - urgent : « Stop » d'un volet. Il part tout de suite (script.tab5_commande_directe),
-#         même les six files prises ou l'ouverture encore en cours : la commande d'un volet
-#         fait maison dure souvent toute sa course. [AI-WARNING] Sauf si un ordre d'avant
-#         attend peut-être encore pour le même volet : « Stop » passerait devant lui, et le
-#         volet partirait après. On ne sait pas pour qui est l'ordre qui attend : il suffit
-#         qu'il y en ait un dans la file du volet (deux volets d'un même module).
+#       - urgent : « Stop » d'un volet. Il part sans file (script.tab5_commande_directe),
+#         même les six prises ou l'ouverture encore en cours : la commande d'un volet
+#         fait maison dure souvent toute sa course. [AI-WARNING] Deux exceptions, sinon
+#         « Stop » passerait devant un départ et le volet roulerait quand même :
+#         - « Ouvrir » ou « Fermer » appuyé depuis moins de 3 s et pas fini (volet lent à
+#           partir) : « Stop » attend sa fin, ou la fin de ces 3 s ;
+#         - un ordre d'avant attend peut-être encore pour le même volet : « Stop » reste dans
+#           la file. On ne sait pas pour qui est l'ordre qui attend : il suffit qu'il y en ait
+#           un dans la file du volet (deux volets d'un même module).
 #       Un ordre sans entité visée (entity_id vide) est ignoré.
 # @ai_warning Appelé par le blueprint seulement, qui est la liste blanche : rien ici ne
 #       vérifie l'action demandée. Aucun événement de la tablette ne doit y mener.
@@ -140,6 +144,14 @@ script:
               {%- endfor -%}
             {%- endfor -%}
             {{ ns.oui }}
+          # Secondes qu'un ordre urgent laisse encore à l'ordre en cours : 3 depuis son appui.
+          sursis: >-
+            {%- set ns = namespace(s=0) -%}
+            {%- for n in partagees -%}
+              {%- set depuis = as_timestamp(state_attr('script.tab5_file_' ~ n, 'last_triggered'), 0) -%}
+              {%- set ns.s = [ns.s, 3 - (as_timestamp(now()) - depuis)] | max -%}
+            {%- endfor -%}
+            {{ [ns.s, 3] | min | round(1) }}
           jeton: "{{ context.id }}"
           # L'appui (l'événement de la tablette, d'où vient l'automatisation) et ses entités.
           visees: >-
@@ -174,18 +186,19 @@ script:
         data:
           variables:
             ordres: "{{ ordres }}"
-            attendre: "{{ [] if directe else partagees | reject('eq', file | string) | list }}"
+            attendre: "{{ partagees if directe else partagees | reject('eq', file | string) | list }}"
+            delai: "{{ sursis if directe else '' }}"
             appareils: "{{ appareils }}"
 
-  tab5_file_1: &file
+  tab5_file_1:
     alias: "Tab5 — device queue 1"
     description: Une file de commandes ; script.tab5_commande choisit laquelle.
     mode: queued
     max: 50
     # L'erreur d'une commande se lit ici (menu Traces du script), plus dans le blueprint.
-    trace:
+    trace: &trace
       stored_traces: 20
-    fields:
+    fields: &champs
       ordres:
         description: Liste d'ordres, confiée par script.tab5_commande.
         required: true
@@ -196,25 +209,35 @@ script:
         required: false
         selector:
           object:
+      delai:
+        description: Ordre sans file seulement, les secondes à les attendre au plus.
+        required: false
+        selector:
+          number:
+            min: 0
+            max: 30
       appareils:
         description: Les appareils de ces ordres.
         required: false
         selector:
           object:
-    sequence:
+    sequence: &suite
       - if: "{{ attendre | default([]) | count > 0 }}"
         then:
           # Finie, ou reprise depuis par un autre appareil, qui ne nous regarde pas. Le
           # capteur disparaît un instant quand on recharge les modèles : on attend encore.
+          # Sans file (delai) : un ordre donné après « Stop » arrive derrière celui qui court.
+          # On n'attend plus, « Stop » arrêterait ce nouveau départ.
           - wait_template: >-
               {%- set files = state_attr('sensor.tab5_files', 'files') -%}
               {%- set ns = namespace(n=0) -%}
               {%- for n in attendre if is_state('script.tab5_file_' ~ n, 'on')
-                    and (files is not mapping or files.get(n | string, []) | select('in', appareils) | list | count > 0) -%}
+                    and (files is not mapping or files.get(n | string, []) | select('in', appareils) | list | count > 0)
+                    and not (delai is number and state_attr('script.tab5_file_' ~ n, 'current') | int(0) > 1) -%}
                 {%- set ns.n = ns.n + 1 -%}
               {%- endfor -%}
               {{ ns.n == 0 }}
-            timeout: "00:00:30"
+            timeout: "{{ delai if delai is number else 30 }}"
             continue_on_timeout: true
       - repeat:
           # Triés une fois, avant le premier : un ordre ne change pas le choix des suivants.
@@ -242,22 +265,50 @@ script:
               data: "{{ donnees }}"
               continue_on_error: true
   tab5_file_2:
-    <<: *file
     alias: "Tab5 — device queue 2"
+    description: Une file de commandes ; script.tab5_commande choisit laquelle.
+    mode: queued
+    max: 50
+    trace: *trace
+    fields: *champs
+    sequence: *suite
   tab5_file_3:
-    <<: *file
     alias: "Tab5 — device queue 3"
+    description: Une file de commandes ; script.tab5_commande choisit laquelle.
+    mode: queued
+    max: 50
+    trace: *trace
+    fields: *champs
+    sequence: *suite
   tab5_file_4:
-    <<: *file
     alias: "Tab5 — device queue 4"
+    description: Une file de commandes ; script.tab5_commande choisit laquelle.
+    mode: queued
+    max: 50
+    trace: *trace
+    fields: *champs
+    sequence: *suite
   tab5_file_5:
-    <<: *file
     alias: "Tab5 — device queue 5"
+    description: Une file de commandes ; script.tab5_commande choisit laquelle.
+    mode: queued
+    max: 50
+    trace: *trace
+    fields: *champs
+    sequence: *suite
   tab5_file_6:
-    <<: *file
     alias: "Tab5 — device queue 6"
+    description: Une file de commandes ; script.tab5_commande choisit laquelle.
+    mode: queued
+    max: 50
+    trace: *trace
+    fields: *champs
+    sequence: *suite
   tab5_commande_directe:
-    <<: *file
     alias: "Tab5 — command sent at once"
     description: « Stop » d'un volet, sans file ; script.tab5_commande choisit quand.
     mode: parallel
+    max: 50
+    trace: *trace
+    fields: *champs
+    sequence: *suite

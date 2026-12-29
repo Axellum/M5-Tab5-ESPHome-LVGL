@@ -13,7 +13,7 @@ import re
 from types import SimpleNamespace
 
 import pytest
-from tests.commun import charger
+from tests.commun import charger, lire
 from tests.test_tuiles_blueprint import Etat, Etats, _blueprint, _chercher, _environnement, _rendre
 
 FILES = [f"script.tab5_file_{n}" for n in range(1, 7)]
@@ -39,13 +39,16 @@ def _ordre(*entites, **autres):
     return {"action": "light.toggle", "target": {"entity_id": list(entites)}, **autres}
 
 
-def _choisir(ordres, occupees=None, etats=(), appareils=None, courant=None):
-    """(file choisie, files à laisser finir, contenu des files après cet appui)."""
+def _choisir(ordres, occupees=None, etats=(), appareils=None, courant=None, depuis=60, delai=""):
+    """(file choisie, files à laisser finir, contenu des files après cet appui). `depuis` : secondes
+    depuis le dernier appui rangé dans une file ; `delai` : ce que la commande sans file doit attendre."""
     occupees = occupees or {}
-    maison = [Etat(f, "on" if f[-1] in occupees else "off", current=(courant or {}).get(f[-1], 1)) for f in FILES]
+    maison = [Etat(f, "on" if f[-1] in occupees else "off", current=(courant or {}).get(f[-1], 1),
+                   last_triggered=1000 - depuis) for f in FILES]
     # Le capteur garde aussi le souvenir de files finies : elles ne comptent plus.
     memoire = {**{str(n): ["light.ancienne"] for n in range(1, 7)}, **occupees}
     env = _env([*maison, Etat("sensor.tab5_files", "1", files=memoire), *etats], appareils)
+    env.globals.update(now=lambda: 1000, as_timestamp=lambda v, d=None: d if v is None else v)
     variables, neuf, pleine, evenement, attente, lancer = _paquet()["script"]["tab5_commande"]["sequence"]
     ctx = {"ordres": ordres, "context": SimpleNamespace(id="appui_7", parent_id="evt_7")}
     for cle, modele in variables["variables"].items():
@@ -60,7 +63,7 @@ def _choisir(ordres, occupees=None, etats=(), appareils=None, courant=None):
     assert _rendre(env, pleine["value_template"], ctx) is True
     cible = _rendre(env, lancer["target"], ctx)["entity_id"]
     v = _rendre(env, lancer["data"]["variables"], ctx)
-    assert v["ordres"] == ordres and v["appareils"] == ctx["appareils"]
+    assert v["ordres"] == ordres and v["appareils"] == ctx["appareils"] and v["delai"] == delai
     if cible == DIRECTE:
         assert donnees["files"] == occupees, "hors des files : rien à y retenir"
         return DIRECTE, v["attendre"], donnees["files"]
@@ -127,6 +130,8 @@ def test_une_application_garde_sa_place_dans_la_file_de_la_tv(files, attendu):
 def test_pc_et_tv_dans_la_file_de_la_tv():
     eteindre, pc, tele = _ordres_de("PC : ")
     assert pc["cles"] == eteindre["target"]["entity_id"] == "{{ tv }}"
+    # TV allumée : elle s'éteint, et rien ne la rallume.
+    assert eteindre["si"] == pc["sauf"] == tele["sauf"] == {"entite": "{{ tv }}", "etats": "{{ allumee }}"}
 
 
 def _sans_ordres(noeud):
@@ -256,15 +261,34 @@ def test_seul_stop_est_urgent():
 
 def test_stop_part_meme_les_six_files_prises():
     prises = {str(n): [f"light.l{n}"] for n in range(1, 7)}
-    assert _choisir(_stop("cover.v"), prises) == (DIRECTE, [], prises)
-    assert _choisir(_stop("cover.v")) == (DIRECTE, [], {})
+    assert _choisir(_stop("cover.v"), prises, delai=0) == (DIRECTE, [], prises)
+    assert _choisir(_stop("cover.v"), delai=0) == (DIRECTE, [], {})
 
 
 def test_stop_part_pendant_l_ouverture_du_meme_volet():
     """La commande d'un volet fait maison dure souvent toute sa course."""
-    assert _choisir(_stop("cover.v"), {"1": ["cover.v"], "2": ["light.a"]})[:2] == (DIRECTE, [])
+    assert _choisir(_stop("cover.v"), {"1": ["cover.v"], "2": ["light.a"]}, delai=0)[:2] == (DIRECTE, ["1"])
     # Un ordre ordinaire, lui, attend son tour derrière l'ouverture.
     assert _choisir([_ordre("cover.v")], {"1": ["cover.v"], "2": ["light.a"]})[:2] == ("1", [])
+
+
+@pytest.mark.parametrize("depuis, delai", [(0, 3), (1, 2), (2.5, 0.5), (3, 0), (-5, 3)])
+def test_stop_laisse_partir_un_volet_lent(depuis, delai):
+    """29/12/2026 : « Ouvrir » qui met 2 s à lancer le moteur, « Stop » 1 s après : arrivé avant le
+    départ, il ne faisait rien et le volet roulait. Il laisse 3 s à l'ordre en cours pour finir."""
+    assert _choisir(_stop("cover.v"), {"1": ["cover.v"]}, depuis=depuis, delai=delai)[:2] == (DIRECTE, ["1"])
+
+
+def test_stop_sans_file_n_attend_que_l_ordre_en_cours():
+    (attendre,) = _paquet()["script"]["tab5_commande_directe"]["sequence"][0]["then"]
+    for delai, timeout in ((0.5, 0.5), (0, 0), ("", 30)):
+        assert _rendre(_env(), attendre["timeout"], {"delai": delai}) == timeout
+    assert _rendre(_env(), attendre["timeout"], {}) == 30
+    # Un « Fermer » donné après « Stop » attend dans la file : « Stop » part avant lui.
+    for delai, courant, fini in ((2, 1, False), (2, 2, True), ("", 2, False)):
+        env = _env([Etat(FILES[0], "on", current=courant), Etat("sensor.tab5_files", "1", files={"1": ["cover.v"]})])
+        ctx = {"attendre": ["1"], "appareils": ["cover.v"], "delai": delai}
+        assert _rendre(env, attendre["wait_template"], ctx) is fini
 
 
 def test_stop_ne_double_pas_un_ordre_du_meme_volet_qui_attend():
@@ -300,12 +324,14 @@ def test_les_files_gardent_l_ordre_et_survivent_a_une_erreur():
     assert {n for n, s in scripts.items() if s["mode"] != "queued"} == {DIRECTE.split(".")[1]}
     directe = scripts["tab5_commande_directe"]
     assert (directe["mode"], directe["sequence"]) == ("parallel", scripts["tab5_file_1"]["sequence"])
+    # Home Assistant écrit un avertissement par clé redéfinie après `<<:` (huit à chaque lecture).
+    assert "<<:" not in lire("HomeAssistant_Config", "packages", "tab5_commandes.yaml")
     for n in range(1, 7):
         file = scripts[f"tab5_file_{n}"]
         assert file["sequence"] == scripts["tab5_file_1"]["sequence"]
         assert file["sequence"][1]["repeat"]["sequence"][-1]["continue_on_error"] is True
     (attendre,) = scripts["tab5_file_1"]["sequence"][0]["then"]
-    assert (attendre["timeout"], attendre["continue_on_timeout"]) == ("00:00:30", True)
+    assert attendre["continue_on_timeout"] is True
     # Finie, ou reprise depuis par un autre appareil : « tout éteindre » ne l'attend plus.
     # Capteur absent un instant (modèles rechargés) : elle attend encore.
     a, z = {"2": ["light.a"]}, {"2": ["light.z"]}
