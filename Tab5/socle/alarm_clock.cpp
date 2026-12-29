@@ -567,10 +567,12 @@ uint32_t s_rdv_annonces[ALARM_RDV_MAX] = {};
 bool s_rdv_restaures = false;
 time_t s_rdv_derniere = 0;  // heure de la dernière annonce
 
-// FNV-1a de « epoch|titre ». Jamais 0, qui veut dire « place libre ».
+// FNV-1a de « epoch|titre », sans les zéros de tête. Jamais 0, qui veut dire « place libre ».
 uint32_t rdv_empreinte(const std::string& entree) {
     uint32_t h = 2166136261u;
-    for (const char c : entree) h = (h ^ static_cast<uint8_t>(c)) * 16777619u;
+    for (size_t i = entree.find_first_not_of('0'); i < entree.size(); i++) {
+        h = (h ^ static_cast<uint8_t>(entree[i])) * 16777619u;
+    }
     return h == 0 ? 1 : h;
 }
 
@@ -581,8 +583,20 @@ bool rdv_annonce(const Rdv& r) {
     return false;
 }
 
+bool rdv_dans_la_liste(uint32_t empreinte) {
+    for (int i = 0; i < s_rdv_n; i++) {
+        if (s_rdv[i].empreinte == empreinte) return true;
+    }
+    return false;
+}
+
+// [AI-WARNING] La place reprise est celle d'un rendez-vous sorti de la liste, pas la plus
+// ancienne : huit annoncés puis un renommé, oublier le plus ancien le faisait annoncer de
+// nouveau, ce qui en faisait oublier un autre, et ainsi de suite jusqu'au huitième.
 void rdv_marquer_annonce(const Rdv& r) {
-    for (int i = ALARM_RDV_MAX - 1; i > 0; i--) s_rdv_annonces[i] = s_rdv_annonces[i - 1];
+    int place = ALARM_RDV_MAX - 1;
+    while (place > 0 && rdv_dans_la_liste(s_rdv_annonces[place])) place--;
+    for (int i = place; i > 0; i--) s_rdv_annonces[i] = s_rdv_annonces[i - 1];
     s_rdv_annonces[0] = r.empreinte;
 }
 

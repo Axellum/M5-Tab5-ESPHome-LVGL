@@ -975,6 +975,36 @@ static void test_rendez_vous_et_redemarrage() {
         if (!rdv_due(t - 60, 15, scr, spk)) expect(false, "longue journée : chaque rendez-vous s'annonce");
         if (rdv_due(t - 30, 15, scr, spk)) expect(false, "longue journée : une seule fois");
     }
+
+    // Huit annoncés d'avance, puis chacun renommé tour à tour : lui seul est annoncé de nouveau.
+    reset();
+    const auto liste = [rdv](int renomme) {
+        std::string p;
+        for (int i = 0; i < ALARM_RDV_MAX; i++) {
+            p += std::to_string(static_cast<long long>(rdv + i * 60)) + "|Cours " + std::to_string(i) +
+                 (i == renomme ? " (salle 2)~" : "~");
+        }
+        return p;
+    };
+    const auto annonces = [&scr, &spk](time_t debut) {
+        int n = 0;
+        for (time_t s = debut; s < debut + 300; s++) n += rdv_due(s, 60, scr, spk) ? 1 : 0;
+        return n;
+    };
+    rdv_store(liste(-1));
+    expect(annonces(rdv - 50 * 60) == ALARM_RDV_MAX, "huit rendez-vous, huit annonces");
+    for (int i = 0; i < ALARM_RDV_MAX; i++) {
+        rdv_store(liste(i));
+        // Le précédent reprend son titre d'origine : oublié depuis, il est neuf lui aussi.
+        expect(annonces(rdv - 40 * 60 + i * 300) == (i == 0 ? 1 : 2), "un renommé ne fait pas redire les autres");
+    }
+
+    // Des zéros devant l'heure ne font pas un autre rendez-vous.
+    reset();
+    rdv_store(std::to_string(static_cast<long long>(rdv)) + "|Dentiste");
+    expect(rdv_due(du, 15, scr, spk), "annoncé");
+    rdv_store("00" + std::to_string(static_cast<long long>(rdv)) + "|Dentiste");
+    expect(!rdv_due(du + 60, 15, scr, spk), "la même heure, écrite avec des zéros");
 }
 static void test_prereglages_et_volume() {
     expect(alarm_days_preset_index(0x7F) == 0, "0x7F = « Tous les jours »");
