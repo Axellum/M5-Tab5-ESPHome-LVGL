@@ -60,6 +60,8 @@ enum ReglageId : int {
     REGLAGE_ANIMATIONS = 12,      // select « Tab5 Animations » (index)
     REGLAGE_HORLOGE_FOND = 13,    // interrupteur « Tab5 Fond de l'horloge » (10/10/2026)
     REGLAGE_STYLE_METEO = 17,     // select « Tab5 Style météo » (ADR-0088) ; 14 à 16 : pris par la caméra (#710)
+    // 14 à 18 : réservés à des réglages en cours d'écriture sur d'autres branches.
+    REGLAGE_INTERFACE = 19,       // select « Tab5 Interface » (index, ADR-0090)
 };
 
 // Boutons à choix : autant que d'options (Oui/Non : 0 = Oui, 1 = Non). Langues : une
@@ -72,6 +74,7 @@ constexpr int REGLAGES_NB_ECONOMIE = 3;  // « Jamais », « Sur batterie », «
 constexpr int REGLAGES_NB_MODES_CHARGE = 2;  // « Classique », « Rapide » (ModeCharge, tab5_batterie.h)
 constexpr int REGLAGES_NB_WIFI_ECO = 3;      // « Jamais », « Sur batterie », « Toujours »
 constexpr int REGLAGES_NB_STYLES_METEO = 2;  // « Classique », « Nuages »
+constexpr int REGLAGES_NB_INTERFACES = 3;    // « Classique », « Alertes », « Journée » (InterfaceAccueil, tab5_interface.h)
 constexpr int REGLAGES_NB_ANIMATIONS = 3;    // « Complètes », « Essentielles », « Aucune »
 
 // Widgets posés par le script tab5_reglages_ouvrir (tab5-reglages.yaml) à la première
@@ -83,6 +86,7 @@ struct ReglagesUI {
     lv_obj_t* extinction[REGLAGES_NB_EXTINCTION] = {};
     lv_obj_t* okay_nabu[2] = {};
     lv_obj_t* tape[2] = {};
+    lv_obj_t* interface[REGLAGES_NB_INTERFACES] = {};
     lv_obj_t* theme_nom = nullptr;                    // reglages_theme_nom
     lv_obj_t* mode[REGLAGES_NB_MODES] = {};
     lv_obj_t* nuit[2] = {};
@@ -134,6 +138,7 @@ struct ReglagesEtat {
     int style_meteo = 0;
     int animations = 0;
     bool horloge_fond = false;
+    int interface = 0;
 };
 
 // Noms natifs des langues sur leurs pastilles (une fois, à la première ouverture).

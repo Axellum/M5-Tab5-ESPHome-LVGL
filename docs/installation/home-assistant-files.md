@@ -4,22 +4,27 @@
 
 ---
 
-Everything the screen shows comes from these files: automations, « Tab5 · » lists and a blueprint, all in one archive, **`tab5_home_assistant.zip`**, attached to each [release](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases). **Nothing to fill in**: every value of your home is picked afterwards in Home Assistant, with the mouse ([ADR-0024](../decisions/0024-packages-without-placeholders.md)). Pick how to put them in place:
+Everything the screen shows comes from these files: automations, « Tab5 · » lists and a blueprint, all in one archive, **`tab5_home_assistant.zip`**, attached to each [release](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases). **Nothing to fill in**: every value of your home is picked afterwards in Home Assistant, with the mouse ([ADR-0024](../decisions/0024-packages-without-placeholders.md)). These automations and lists are *packages*: files that Home Assistant reads on top of `configuration.yaml`. The *blueprint* is a ready-made automation with a form to fill in, at step 6. Pick how to put them in place:
 
 <div class="deux-chemins">
-<p><a class="chemin recommande" href="#with-hacs"><strong>With HACS</strong> <em>recommended</em><br>Four steps, then updated in one click at each release.</a></p>
+<p><a class="chemin recommande" href="#with-hacs"><strong>With the Marketplace or HACS</strong> <em>recommended</em><br>Four steps, then updated in one click at each release.</a></p>
 <p><a class="chemin" href="#by-hand"><strong>By hand</strong><br>Unzip one archive into <code>config/</code>, again at each release.</a></p>
 </div>
 
 ## With HACS
 
-A small integration, « Tab5 », installed by [HACS](https://hacs.xyz), puts the files in place and keeps them up to date (from 3.7.0, [ADR-0035](../decisions/0035-hacs-integration-ha-files.md)). HACS must already be installed; on Home Assistant 2026.11 and later it is built in, as the *Marketplace*: steps 2 and 3 change there, and need no restart (tried by the CI on a new Home Assistant 2026.11.3 with 3.10.0, [`marketplace-ha.yml`](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/actions/workflows/marketplace-ha.yml)).
+A small integration, « Tab5 », installed by the Marketplace or [HACS](https://hacs.xyz), puts the files in place and keeps them up to date (from 3.7.0, [ADR-0035](../decisions/0035-hacs-integration-ha-files.md)). Which one do you have?
+
+- **Home Assistant 2026.11 or later**: the [*Marketplace*](https://www.home-assistant.io/integrations/marketplace/), built into Home Assistant, replaces HACS. Nothing to install first. The project's CI tries this installation every week on a new Home Assistant ([`marketplace-ha.yml`](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/actions/workflows/marketplace-ha.yml)).
+- **An older Home Assistant**: HACS, which must already be installed ([how to install it](https://hacs.xyz/docs/use/download/download/)).
+
+Steps 1 and 4 are the same for both.
 
 <div class="fil" markdown>
 
 <div class="etapes" markdown>
 
-1. **One line in `configuration.yaml`**, if it is not there yet:
+1. **One line in `configuration.yaml`** ([where is this file?](README.md#where-is-the-config-folder)), if it is not there yet:
 
     ```yaml
     homeassistant:
@@ -28,13 +33,19 @@ A small integration, « Tab5 », installed by [HACS](https://hacs.xyz), puts the
 
     If `homeassistant:` already exists, add only the `packages:` line under it, indented like the others.
 
-2. **Add Tab5 to HACS.** <a class="md-button md-button--primary" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Axellum&repository=M5-Tab5-ESPHome-LVGL&category=integration">Open Tab5 in HACS</a>
+2. **Add Tab5.**
+
+    **Marketplace**: *Settings → Marketplace → Add from link* (upper-right corner), « GitHub link »: `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, *Add*. The first time, it asks you to connect GitHub: a code to type on github.com, once (Home Assistant never sees your password). The HACS button below is not tried with the Marketplace.
+
+    **HACS**: <a class="md-button md-button--primary" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Axellum&repository=M5-Tab5-ESPHome-LVGL&category=integration">Open Tab5 in HACS</a>
 
     My Home Assistant asks for your Home Assistant address the first time, then HACS offers to add the repository: *Add*. Without the button: *⋮ (top right of HACS) → Custom repositories*, repository `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, type **Integration**, *Add*, then search for **Tab5**.
 
-    **Home Assistant 2026.11 and later (Marketplace)**: *Settings → Marketplace → Add from link* (upper-right corner), `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, *Add*. The first time, it asks you to connect GitHub: a code to type on github.com, once (Home Assistant never sees your password). The button above is not tried with the Marketplace.
+3. **Install it.**
 
-3. **Download, then restart.** *Download* on the Tab5 page of HACS, then *Settings → ⋮ → Restart Home Assistant*. **With the Marketplace**: open Tab5 in its list, *Install*, check the version, *Install*; no restart, go on to step 4.
+    **Marketplace**: open Tab5 in its list, *Install*, check the version, *Install*. No restart for this. But if you have just added the line of step 1, restart Home Assistant once (*Settings → ⋮ → Restart Home Assistant*): it is the safe way, the CI only tries with the line already read at start.
+
+    **HACS**: *Download* on the Tab5 page, then *Settings → ⋮ → Restart Home Assistant*.
 
 4. **Add the integration.** *Settings → Devices & services → Add integration → Tab5*. **Downloading is not enough**: until this step the integration does not run at all. Leave « Then update the tablet » ticked: the firmware of the same version then follows the files at each release ([updates](updates.md#home-assistant-files)).
 
@@ -62,15 +73,13 @@ In the animation: **1–2** *⋮ → Custom repositories* · **3–4** the repos
 - **HACS shows a box with a title only, or « Repository not found »**: reload the page ([known incident](../troubleshooting.md#adding-tab5-to-hacs--repository-not-found--or-an-empty-box-2026-10-07)).
 - **« Got more than 8190 bytes » in the log**: update Home Assistant to 2026.10.4 or later, or put the files in [by hand](#by-hand) ([known incident](../troubleshooting.md#hacs--download-failed---400---got-more-than-8190-bytes-when-reading--2026-10-24)).
 - **Downloaded, but no notification and no « Tab5 · » entity**: step 4 is missing, or the `packages:` line of step 1 ([known incident](../troubleshooting.md#tab5-integration-hacs-downloaded-but-nothing-happens)).
-- **HACS does not offer a pre-release**: HACS offers full releases only, pre-releases only once beta versions are switched on for this repository in HACS.
+- **HACS does not offer a pre-release**: HACS offers full releases only, pre-releases only once beta versions are switched on for this repository in HACS (in the Marketplace: Tab5's menu → *Include pre-releases*).
 
 </details>
 
-### Then: the setup assistant
+### The setup assistant waits for step 6
 
-From 3.8, once the files are in place, *Settings → System → Repairs* shows « Tab5: set up the tablet from your rooms » ([ADR-0052](../decisions/0052-setup-assistant-rooms.md), [ADR-0053](../decisions/0053-setup-assistant-home-lists.md)). From your Home Assistant areas, it fills in the automation of [step 6](devices.md) for you: up to five rooms with their lights, covers, sensors and climate, then the *Home* and *Calendars and people* pages. Every page comes filled in: check, change what you like, *Submit*. It writes the automation into `automations.yaml` (saved first in `tab5_sauvegardes/automatisations/`) and reloads the automations; an existing automation of the blueprint only changes if you tick « Replace the rooms and home inputs of the existing automation ». If `automations.yaml` cannot be written safely, nothing is written and a notification gives the YAML to paste. It needs your devices assigned to areas. Start it again any time: *Settings → Devices & services → Tab5 → Configure*, box « Start the setup assistant ».
-
-![The Configure box of the Tab5 integration, with « Start the setup assistant » outlined](../images/installation/assistant_configuration.webp)
+*Settings → System → Repairs* may already show « Tab5: set up the tablet from your rooms ». Leave it there for now: it fills in the automation of [step 6](devices.md#with-the-setup-assistant), and it needs the tablet in Home Assistant first (step 4) to read its name.
 
 Nothing else to do on this page: go to **[step 2, install the firmware](flash.md)**.
 
@@ -80,7 +89,7 @@ Three parts, A to C; each release then asks the same again ([updates](updates.md
 
 ### A. Download and unzip
 
-Download `tab5_home_assistant.zip` from the latest release (*Assets*, at the bottom of the release) and unzip it into Home Assistant's `config/` folder, the one holding `configuration.yaml`: Samba share, or the File editor or Studio Code Server add-on. It adds three folders:
+Download `tab5_home_assistant.zip` from the latest release (*Assets*, at the bottom of the release) and unzip it into Home Assistant's `config/` folder, the one holding `configuration.yaml` ([how to reach it](README.md#where-is-the-config-folder); *Samba share* is the simplest here). It adds three folders:
 
 | Folder | What it holds |
 |---|---|
@@ -106,7 +115,7 @@ If `homeassistant:` already exists, add only the `packages:` line under it, inde
 
 ### C. Check, then restart
 
-*Developer tools → YAML → Check configuration*, then **restart** Home Assistant (*Settings → ⋮ → Restart Home Assistant*).
+*Settings → Tools → YAML → Check configuration*, then **restart** Home Assistant (*Settings → ⋮ → Restart Home Assistant*).
 
 <div class="reussi" markdown>
 
@@ -136,22 +145,27 @@ Already installed and updating? [Updates](updates.md#home-assistant-files).
 
 ---
 
-Tout ce que l'écran affiche vient de ces fichiers : automatisations, listes « Tab5 · » et un blueprint, réunis dans une archive, **`tab5_home_assistant.zip`**, jointe à chaque [release](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases). **Rien à remplir** : chaque valeur de votre maison se choisit ensuite dans Home Assistant, à la souris ([ADR-0024](../decisions/0024-packages-without-placeholders.md)). Choisissez comment les poser :
+Tout ce que l'écran affiche vient de ces fichiers : automatisations, listes « Tab5 · » et un blueprint, réunis dans une archive, **`tab5_home_assistant.zip`**, jointe à chaque [release](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases). **Rien à remplir** : chaque valeur de votre maison se choisit ensuite dans Home Assistant, à la souris ([ADR-0024](../decisions/0024-packages-without-placeholders.md)). Ces automatisations et ces listes sont des *packages* : des fichiers que Home Assistant lit en plus de `configuration.yaml`. Le *blueprint* est une automatisation toute prête, avec un formulaire à remplir, à l'étape 6. Choisissez comment les poser :
 
 <div class="deux-chemins">
-<p><a class="chemin recommande" href="#avec-hacs"><strong>Avec HACS</strong> <em>recommandé</em><br>Quatre étapes, puis mis à jour en un clic à chaque release.</a></p>
+<p><a class="chemin recommande" href="#avec-hacs"><strong>Avec le Marketplace ou HACS</strong> <em>recommandé</em><br>Quatre étapes, puis mis à jour en un clic à chaque release.</a></p>
 <p><a class="chemin" href="#à-la-main"><strong>À la main</strong><br>Décompresser une archive dans <code>config/</code>, à refaire à chaque release.</a></p>
 </div>
 
 ## Avec HACS
 
-Une petite intégration, « Tab5 », installée par [HACS](https://hacs.xyz), pose les fichiers et les tient à jour (depuis la 3.7.0, [ADR-0035](../decisions/0035-hacs-integration-ha-files.md)). HACS doit déjà être installé ; avec Home Assistant 2026.11 et plus récent, il est intégré sous le nom de *Marketplace* : les étapes 2 et 3 y changent, sans redémarrage (essayé par la CI sur un Home Assistant 2026.11.3 neuf avec la 3.10.0, [`marketplace-ha.yml`](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/actions/workflows/marketplace-ha.yml)).
+Une petite intégration, « Tab5 », installée par le Marketplace ou [HACS](https://hacs.xyz), pose les fichiers et les tient à jour (depuis la 3.7.0, [ADR-0035](../decisions/0035-hacs-integration-ha-files.md)). Lequel avez-vous ?
+
+- **Home Assistant 2026.11 ou plus récent** : le [*Marketplace*](https://www.home-assistant.io/integrations/marketplace/), intégré à Home Assistant, remplace HACS. Rien à installer avant. La CI du projet essaie cette installation chaque semaine sur un Home Assistant neuf ([`marketplace-ha.yml`](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/actions/workflows/marketplace-ha.yml)).
+- **Un Home Assistant plus ancien** : HACS, qui doit déjà être installé ([comment l'installer](https://hacs.xyz/docs/use/download/download/), en anglais).
+
+Les étapes 1 et 4 sont les mêmes pour les deux.
 
 <div class="fil" markdown>
 
 <div class="etapes" markdown>
 
-1. **Une ligne dans `configuration.yaml`**, si elle n'y est pas déjà :
+1. **Une ligne dans `configuration.yaml`** ([où est ce fichier ?](README.md#où-trouver-le-dossier-config)), si elle n'y est pas déjà :
 
     ```yaml
     homeassistant:
@@ -160,13 +174,19 @@ Une petite intégration, « Tab5 », installée par [HACS](https://hacs.xyz), po
 
     Si `homeassistant:` existe déjà, ajoutez seulement la ligne `packages:` dessous, en retrait comme les autres.
 
-2. **Ajoutez Tab5 à HACS.** <a class="md-button md-button--primary" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Axellum&repository=M5-Tab5-ESPHome-LVGL&category=integration">Ouvrir Tab5 dans HACS</a>
+2. **Ajoutez Tab5.**
+
+    **Marketplace** : *Paramètres → Marketplace → Ajouter grâce à un lien* (en haut à droite), « Lien GitHub » : `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, *Ajouter*. La première fois, il demande de relier GitHub : un code à saisir sur github.com, une seule fois (Home Assistant ne voit jamais votre mot de passe). Le bouton HACS ci-dessous n'est pas essayé avec le Marketplace.
+
+    **HACS** : <a class="md-button md-button--primary" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Axellum&repository=M5-Tab5-ESPHome-LVGL&category=integration">Ouvrir Tab5 dans HACS</a>
 
     My Home Assistant demande l'adresse de votre Home Assistant la première fois, puis HACS propose d'ajouter le dépôt : *Add* (ajouter). Sans le bouton : *⋮ (en haut à droite de HACS) → Custom repositories* (dépôts personnalisés), dépôt `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, type **Integration**, *Add*, puis cherchez **Tab5**.
 
-    **Home Assistant 2026.11 et plus récent (Marketplace)** : *Paramètres → Marketplace → Add from link* (ajouter depuis un lien, en haut à droite), `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, *Add*. La première fois, il demande de relier GitHub : un code à saisir sur github.com, une seule fois (Home Assistant ne voit jamais votre mot de passe). Le bouton ci-dessus n'est pas essayé avec le Marketplace.
+3. **Installez-la.**
 
-3. **Téléchargez, puis redémarrez.** *Download* (télécharger) sur la page de Tab5 dans HACS, puis *Paramètres → ⋮ → Redémarrer Home Assistant*. **Avec le Marketplace** : ouvrez Tab5 dans sa liste, *Install*, vérifiez la version, *Install* ; pas de redémarrage, passez à l'étape 4.
+    **Marketplace** : ouvrez Tab5 dans sa liste, *Installer*, vérifiez la version, *Installer*. Pas de redémarrage pour cela. Mais si vous venez d'ajouter la ligne de l'étape 1, redémarrez Home Assistant une fois (*Paramètres → ⋮ → Redémarrer Home Assistant*) : c'est le plus sûr, la CI n'essaie qu'avec la ligne déjà lue au démarrage.
+
+    **HACS** : *Download* (télécharger) sur la page de Tab5, puis *Paramètres → ⋮ → Redémarrer Home Assistant*.
 
 4. **Ajoutez l'intégration.** *Paramètres → Appareils et services → Ajouter une intégration → Tab5*. **La télécharger ne suffit pas** : avant cette étape, l'intégration ne tourne pas du tout. Laissez « Mettre ensuite la tablette à jour » coché : le firmware de la même version suit alors les fichiers à chaque release ([mises à jour](updates.md#fichiers-home-assistant)).
 
@@ -194,15 +214,13 @@ Dans l'animation (Home Assistant en anglais) : **1–2** *⋮ → Custom reposit
 - **HACS montre une boîte avec un titre seul, ou « Dépôt introuvable »** : rechargez la page ([incident connu](../troubleshooting.md#ajout-de-tab5-dans-hacs---dépôt-introuvable--ou-une-boîte-vide-07102026)).
 - **« Got more than 8190 bytes » dans le journal** : mettez Home Assistant à jour en 2026.10.4 ou plus, ou posez les fichiers [à la main](#à-la-main) ([incident connu](../troubleshooting.md#hacs---download-failed---400---got-more-than-8190-bytes-when-reading--24102026)).
 - **Téléchargée, mais ni notification ni entité « Tab5 · »** : il manque l'étape 4, ou la ligne `packages:` de l'étape 1 ([incident connu](../troubleshooting.md#intégration-tab5-hacs--téléchargée-mais-rien-ne-se-passe)).
-- **HACS ne propose pas une pré-release** : HACS ne propose que les releases complètes, les pré-releases seulement une fois les versions bêta activées pour ce dépôt dans HACS.
+- **HACS ne propose pas une pré-release** : HACS ne propose que les releases complètes, les pré-releases seulement une fois les versions bêta activées pour ce dépôt dans HACS (dans le Marketplace : menu de Tab5 → *Inclure les versions préliminaires*, *Include pre-releases* en 2026.11).
 
 </details>
 
-### Ensuite : l'assistant de configuration
+### L'assistant de configuration attend l'étape 6
 
-Depuis la 3.8, une fois les fichiers en place, *Paramètres → Système → Corrections* affiche « Tab5 : configurer la tablette depuis vos pièces » ([ADR-0052](../decisions/0052-setup-assistant-rooms.md), [ADR-0053](../decisions/0053-setup-assistant-home-lists.md)). À partir de vos pièces de Home Assistant, il remplit pour vous l'automatisation de l'[étape 6](devices.md#version-française) : jusqu'à cinq pièces avec leurs lumières, volets, capteurs et climatisation, puis les pages *Maison* et *Agendas et personnes*. Chaque page arrive remplie : vérifiez, changez ce que vous voulez, *Valider*. Il écrit l'automatisation dans `automations.yaml` (sauvegardé avant dans `tab5_sauvegardes/automatisations/`) et recharge les automatisations ; une automatisation du blueprint déjà là ne change que si vous cochez « Remplacer les pièces et les entrées de la maison de l'automatisation existante ». Si `automations.yaml` ne peut pas être écrit sans risque, rien n'est écrit et une notification donne le YAML à coller. Il faut vos appareils rattachés à des pièces. Relancez-le quand vous voulez : *Paramètres → Appareils et services → Tab5 → Configurer*, case « Lancer l'assistant de configuration ».
-
-![La boîte Configurer de l'intégration Tab5, avec « Start the setup assistant » (lancer l'assistant d'installation) encadré](../images/installation/assistant_configuration.webp)
+*Paramètres → Système → Corrections* montre peut-être déjà « Tab5 : configurer la tablette depuis vos pièces ». Laissez-la là pour l'instant : elle remplit l'automatisation de l'[étape 6](devices.md#avec-lassistant-de-configuration), et il faut d'abord la tablette dans Home Assistant (étape 4) pour y lire son nom.
 
 Rien d'autre à faire sur cette page : passez à l'**[étape 2, installer le firmware](flash.md#version-française)**.
 
@@ -212,7 +230,7 @@ Trois parties, A à C ; chaque release redemande la même chose ([mises à jour]
 
 ### A. Télécharger et décompresser
 
-Téléchargez `tab5_home_assistant.zip` depuis la dernière release (*Assets*, en bas de la release) et décompressez-la dans le dossier `config/` de Home Assistant, celui de `configuration.yaml` : partage Samba, ou le module File editor ou Studio Code Server. Elle y ajoute trois dossiers :
+Téléchargez `tab5_home_assistant.zip` depuis la dernière release (*Assets*, en bas de la release) et décompressez-la dans le dossier `config/` de Home Assistant, celui de `configuration.yaml` ([comment y accéder](README.md#où-trouver-le-dossier-config) ; *Samba share* est le plus simple ici). Elle y ajoute trois dossiers :
 
 | Dossier | Ce qu'il contient |
 |---|---|
@@ -238,7 +256,7 @@ Si `homeassistant:` existe déjà, ajoutez seulement la ligne `packages:` dessou
 
 ### C. Vérifier, puis redémarrer
 
-*Outils de développement → YAML → Vérifier la configuration*, puis **redémarrez** Home Assistant (*Paramètres → ⋮ → Redémarrer Home Assistant*).
+*Paramètres → Outils → YAML → Vérifier la configuration*, puis **redémarrez** Home Assistant (*Paramètres → ⋮ → Redémarrer Home Assistant*).
 
 <div class="reussi" markdown>
 

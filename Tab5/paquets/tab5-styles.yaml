@@ -428,6 +428,7 @@ font:
     size: ${ (56 * (carte_police_echelle | float)) | round | int }
     bpp: 1
     glyphs:
+      - "\U000F012C"  # check (interface « Alertes », ADR-0090 : le rond qui marque une alerte lue)
       - "\U000F0374"  # minus
       - "\U000F0415"  # plus
 
@@ -937,7 +938,8 @@ lvgl:
     # de Tab5/themes/<thème>.yaml) : horloge, bandeau central, carte de la clim et les
     # deux onglets des prévisions des jours. L'horloge et le bandeau lisent la palette
     # de leur zone (UIHorloge, UIBandeau : égale à UIColor, sauf en mode clair d'un
-    # thème qui garde la zone sombre, `zones_sombres:`).
+    # thème qui garde la zone sombre, `zones_sombres:` ; sans fond, l'horloge prend celle
+    # qui se lit sur la page, palette_horloge()).
     - id: style_horloge_page
       bg_color: !lambda 'return lv_color_hex(UIHorloge.GLASS_HI_PAGE);'
       bg_grad_color: !lambda 'return lv_color_hex(UIHorloge.GLASS_LO_PAGE);'

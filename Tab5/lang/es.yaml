@@ -1742,3 +1742,17 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Style météo": "Estilo del tiempo"
 "Nuages": "Nubes"
 "raf. %d": "racha %d"
+
+# --- Interface « Alertes » (tab5_interface.cpp, tab5_services.cpp, ADR-0090) ---
+"Interface": "Interfaz"
+"Pas de pluie dans l'heure": "Sin lluvia en la próxima hora"
+"Vent violent": "Viento fuerte"
+"Inondation": "Inundación"
+"Orages": "Tormentas"
+"Pluie-inondation": "Lluvia e inundación"
+"Neige-verglas": "Nieve y hielo"
+"Grand froid": "Frío intenso"
+"Vagues-submersion": "Oleaje costero"
+"Canicule": "Ola de calor"
+"Avalanches": "Avalanchas"
+"Feux de forêt": "Incendio forestal"

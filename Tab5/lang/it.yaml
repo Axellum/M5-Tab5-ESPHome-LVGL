@@ -1713,3 +1713,17 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Style météo": "Stile meteo"
 "Nuages": "Nuvole"
 "raf. %d": "raff. %d"
+
+# --- Interface « Alertes » (tab5_interface.cpp, tab5_services.cpp, ADR-0090) ---
+"Interface": "Interfaccia"
+"Pas de pluie dans l'heure": "Niente pioggia entro un'ora"
+"Vent violent": "Vento forte"
+"Inondation": "Inondazione"
+"Orages": "Temporali"
+"Pluie-inondation": "Pioggia e inondazione"
+"Neige-verglas": "Neve e ghiaccio"
+"Grand froid": "Freddo intenso"
+"Vagues-submersion": "Mareggiate"
+"Canicule": "Ondata di caldo"
+"Avalanches": "Valanghe"
+"Feux de forêt": "Incendi boschivi"

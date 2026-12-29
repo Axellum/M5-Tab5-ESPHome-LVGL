@@ -156,7 +156,7 @@
           }
         },
         "error": {
-          "configuration_invalide": "Yapılandırmada bir hata var: önce onu düzeltin (Geliştirici araçları → YAML → Yapılandırmayı denetle)."
+          "configuration_invalide": "Yapılandırmada bir hata var: önce onu düzeltin (Ayarlar → Araçlar → YAML → Yapılandırmayı kontrol edin)."
         }
       }
     },
@@ -170,7 +170,7 @@
           }
         },
         "error": {
-          "configuration_invalide": "Yapılandırmada bir hata var: önce onu düzeltin (Geliştirici araçları → YAML → Yapılandırmayı denetle)."
+          "configuration_invalide": "Yapılandırmada bir hata var: önce onu düzeltin (Ayarlar → Araçlar → YAML → Yapılandırmayı kontrol edin)."
         }
       }
     },
@@ -187,7 +187,7 @@
     },
     "firmware_echec": {
       "title": "Tab5: tablet {version} sürümüne geçmedi",
-      "description": "Tab5 {version} dosyaları yerinde, ancak tablet {essais} güncelleme denemesinden sonra hâlâ başka bir sürüm çalıştırıyor. Elle kurun: Ayarlar → Güncellemeler (veya tabletin “Firmware” varlığı) → Kur; tablet açık ve bağlı olsun. Her denemenin nedeni günlükte (Ayarlar → Sistem → Günlükler, “tab5”). Tablet {version} çalıştırdığı anda bu mesaj kaybolur."
+      "description": "Tab5 {version} dosyaları yerinde, ancak tablet {essais} güncelleme denemesinden sonra hâlâ başka bir sürüm çalıştırıyor. Elle kurun: Ayarlar → Güncellemeler (veya tabletin “Firmware” varlığı) → Güncelle; tablet açık ve bağlı olsun. Her denemenin nedeni günlükte (Ayarlar → Sistem → Günlükler, “tab5”). Tablet {version} çalıştırdığı anda bu mesaj kaybolur."
     },
     "configurer_pieces": {
       "title": "Tab5: tableti alanlarınızdan yapılandırın",

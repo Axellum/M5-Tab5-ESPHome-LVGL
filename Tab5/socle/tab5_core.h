@@ -67,6 +67,22 @@ extern int32_t cal_jours_anchor_day;
 // Faux si le début n'est pas une heure « HH:MM » lisible.
 bool cal_is_early_shift(const std::string& heures_hhmm_hhmm);
 
+// Couleur `c` (0xRRGGBB) lisible sur les `n` fonds donnés : contraste d'au moins `cible`
+// (WCAG) avec chacun. Inchangée si elle l'est déjà, sinon foncée vers le noir ou éclaircie
+// vers le blanc, juste ce qu'il faut. kContrasteGros suffit à une icône ou à de gros chiffres.
+constexpr float kContrasteTexte = 4.5f;
+constexpr float kContrasteGros = 3.2f;  // 3 (WCAG), et la marge de l'arrondi en 16 bits
+float couleur_contraste(uint32_t a, uint32_t b);
+uint32_t couleur_lisible_sur(uint32_t c, const uint32_t* fonds, int n, float cible = kContrasteTexte);
+// Palette de l'horloge en mode clair. Avec un fond, celle que le thème a choisie
+// (`zones_sombres:`). Sans fond, l'heure est posée sur la page : la même si elle s'y lit
+// (kContrasteTexte), sinon celle des deux qui s'y lit le mieux. L'heure blanche d'une horloge
+// sombre se perdait sur une page claire (Obsidienne), l'heure foncée sur une page sombre
+// (Art Déco).
+struct Theme;
+struct Palette;
+const Palette& palette_horloge(const Theme& t, bool clair, bool fond);
+
 // ─── Dates et heures : les seules copies du projet (audit du 07/10/2026, lot L5) ───
 // Avant la synchro SNTP (et sans l'horloge RX8130), l'heure part de 1970 : une heure
 // antérieure au 01/01/2020 00:00 UTC n'est pas la vraie. Le seul seuil du projet
@@ -96,6 +112,15 @@ inline int hhmm_minutes(const std::string& s, size_t pos = 0) {
 // exactement la même arithmétique de dates que les tuiles météo, sinon les deux
 // divergent d'un jour deux fois par an.
 bool local_day_from_offset(int jour_offset, struct tm& out);
+
+// Epoch d'une heure murale locale. `mur` : date et heure valides (année - 1900, mois 0-11) ;
+// ses autres champs sont ignorés. Heure sautée au passage à l'heure d'été : une heure plus
+// tard ; heure doublée à l'automne : la première.
+// [AI-WARNING] Jamais mktime() pour cela : ESPHome donne le fuseau à localtime() seulement,
+// pas à la bibliothèque C. Sur la tablette, mktime() calcule en UTC : tous les réveils
+// sonnaient une heure trop tard, deux en été (trouvé le 29/12/2026). Il ne sert ici qu'à
+// ranger une date (jour, mois, jour de la semaine), jamais à obtenir une heure.
+time_t epoch_local(const struct tm& mur);
 
 // Numéro du jour civil local d'aujourd'hui (jours depuis le 01/01/1970 dans le
 // calendrier local, pas une division d'epoch : insensible aux jours de 23 h/25 h).

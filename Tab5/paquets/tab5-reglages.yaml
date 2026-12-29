@@ -86,6 +86,9 @@ script:
             u.animations[0] = id(reglages_animations_0);
             u.animations[1] = id(reglages_animations_1);
             u.animations[2] = id(reglages_animations_2);
+            u.interface[0] = id(reglages_interface_0);
+            u.interface[1] = id(reglages_interface_1);
+            u.interface[2] = id(reglages_interface_2);
             u.horloge_fond[0] = id(reglages_horloge_fond_oui);
             u.horloge_fond[1] = id(reglages_horloge_fond_non);
             u.batt_etat = id(reglages_batt_etat);
@@ -145,6 +148,7 @@ script:
           e.animations = (int) id(tab5_animations).active_index().value_or(0);
           e.style_meteo = (int) id(tab5_style_meteo).active_index().value_or(0);
           e.horloge_fond = id(tab5_horloge_fond).state;
+          e.interface = (int) id(tab5_interface).active_index().value_or(0);
           reglages_peindre(e);
 
   # `reglage` : ReglageId (tab5_custom.h) ; `valeur` : index de l'option, 1 / 0 pour
@@ -227,6 +231,12 @@ script:
             }
             case REGLAGE_STYLE_METEO: {
               auto call = id(tab5_style_meteo).make_call();
+              call.set_index(valeur);
+              call.perform();
+              break;
+            }
+            case REGLAGE_INTERFACE: {
+              auto call = id(tab5_interface).make_call();
               call.set_index(valeur);
               call.perform();
               break;

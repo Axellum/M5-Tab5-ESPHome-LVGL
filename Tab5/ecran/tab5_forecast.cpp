@@ -139,24 +139,24 @@ uint32_t get_humidity_color(float x, const Palette& p) {
 
 // Ancrages : TEMP_GRAD_M12 → TEMP_GRAD_0_NEG (0 °C), puis TEMP_GRAD_0_POS → TEMP_GRAD_14
 // → TEMP_GRAD_24 → TEMP_GRAD_35, par paliers de 2 °C.
-uint32_t get_temperature_color(float t) {
-    if (std::isnan(t)) return UIColor.TEMP_NAN;
-    if (t <= -12) return UIColor.TEMP_GRAD_M12;
+uint32_t get_temperature_color(float t, const Palette& p) {
+    if (std::isnan(t)) return p.TEMP_NAN;
+    if (t <= -12) return p.TEMP_GRAD_M12;
     if (t <= 0) {
         float r = floor((t + 12) / 2.0) * 2.0 / 12.0;
-        return degrade(UIColor.TEMP_GRAD_M12, UIColor.TEMP_GRAD_0_NEG, r);
+        return degrade(p.TEMP_GRAD_M12, p.TEMP_GRAD_0_NEG, r);
     }
     if (t <= 14) {
         float r = floor(t / 2.0) * 2.0 / 14.0;
-        return degrade(UIColor.TEMP_GRAD_0_POS, UIColor.TEMP_GRAD_14, r);
+        return degrade(p.TEMP_GRAD_0_POS, p.TEMP_GRAD_14, r);
     }
     if (t <= 24) {
         float r = floor((t - 14) / 2.0) * 2.0 / 10.0;
-        return degrade(UIColor.TEMP_GRAD_14, UIColor.TEMP_GRAD_24, r);
+        return degrade(p.TEMP_GRAD_14, p.TEMP_GRAD_24, r);
     }
     float s = floor((t - 24) / 2.0) * 2.0;
     if (s > 11) s = 11;
-    return degrade(UIColor.TEMP_GRAD_24, UIColor.TEMP_GRAD_35, s / 11.0);
+    return degrade(p.TEMP_GRAD_24, p.TEMP_GRAD_35, s / 11.0);
 }
 
 // =============================================================================
@@ -465,10 +465,13 @@ void refresh_daily_forecast(WeatherDaySlot slots[], int page_index,
         // `%x` attend un `unsigned int` ; `uint32_t` est un `long unsigned int`
         // sur cette cible -> -Wformat. La conversion est l'identité (32 bits des
         // deux côtés) et ces valeurs sont des couleurs RGB, bornées à 0xFFFFFF.
-        char buftx[64]; snprintf(buftx, sizeof(buftx), "#%06x %.0f# / ", (unsigned) cmax, data.tmax);
+        // La grande carte de l'interface « Journée » (ADR-0090) met la minimale sous la maximale.
+        const bool empile = i == 0 && interface_journee();
+        char buftx[64];
+        snprintf(buftx, sizeof(buftx), empile ? "#%06x %.0f\xC2\xB0#" : "#%06x %.0f# / ", (unsigned) cmax, data.tmax);
         char buftn[64]; snprintf(buftn, sizeof(buftn), " #%06x %.0f# \xC2\xB0", (unsigned) cmin, data.tmin);
 
-        ui_text(slot.max_lbl, data.est_passe ? "-- / " : buftx);
+        ui_text(slot.max_lbl, !data.est_passe ? buftx : (empile ? "--" : "-- / "));
         ui_text(slot.min_lbl, data.est_passe ? "-- \xC2\xB0" : buftn);
         const IconCond ic = icon_cond_update(s_day_icon_cond[i], data.condition);
         if (ic != IconCond::SAME) update_meteo_icon(slot.icon_l1, slot.icon_l2, data.condition, f_card, f_card_s);

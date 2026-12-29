@@ -192,6 +192,23 @@ def test_aucune_page_ne_renvoie_a_l_ancien_guide(plan):
                     f"{page.source} → {cible}"
 
 
+# Home Assistant 2026.8 a renommé « Developer tools » en « Tools » (« Outils de développement » → « Outils »)
+# et le guide demande la 2026.9 au moins : l'ancien nom n'est plus à l'écran. Sont relus les textes
+# qu'un utilisateur suit mot à mot, dont le LISEZMOI de l'archive et les notes de version.
+A_SUIVRE_MOT_A_MOT = (
+    "docs/installation/*.md", "docs/troubleshooting.md", "docs/debugging.md", "web/install/index.html",
+    "tools/gestes_maj.py", "tools/publication/archive_ha.py",
+)
+
+
+def test_le_menu_outils_porte_son_nom_actuel():
+    ancien = re.compile(r"developer tools|outils de développement", re.I)
+    fichiers = [f for motif in A_SUIVRE_MOT_A_MOT for f in sorted(REPO.glob(motif))]
+    fautes = [f"{f.relative_to(REPO)}:{n}" for f in fichiers
+              for n, ligne in enumerate(f.read_text(encoding="utf-8").splitlines(), 1) if ancien.search(ligne)]
+    assert not fautes, f"menu renommé « Outils » (Home Assistant 2026.8) : {fautes}"
+
+
 def test_description_sans_markdown():
     texte = "# Titre\n\n> **Envie ?** [`docs/demo_mode.md`](demo_mode.md) montre *tout* sur `tab5_*.cpp`.\n"
     assert construire.description(texte) == "Envie ? docs/demo_mode.md montre tout sur tab5_*.cpp."
@@ -212,6 +229,61 @@ def test_autant_de_titres_en_anglais_qu_en_francais(source):
     rang (traduire_ancre), donc il faut autant de titres de chaque côté."""
     parties = _parties(source)
     assert len(construire._ancres(parties["en"])) == len(construire._ancres(parties["fr"])), source
+
+
+# Fichiers bilingues dont les deux parties n'ont pas la même structure, exprès.
+STRUCTURES_DIFFERENTES = {
+    "Tab5/README.md": "bilingue par section, pas dupliqué (dit dans sa partie française)",
+}
+
+
+def _bilingues() -> list[str]:
+    """Fichiers Markdown du dépôt qui ont une partie « ## Version Française »."""
+    fichiers = [f for d in ("docs", "HomeAssistant_Config", "Tab5", "tools", "custom_components")
+                for f in (REPO / d).rglob("*.md")] + list(REPO.glob("*.md"))
+    return sorted(f.relative_to(REPO).as_posix() for f in fichiers
+                  if construire.MARQUE_FR.search(f.read_text(encoding="utf-8").replace("\r\n", "\n")))
+
+
+def _structure(partie: str) -> dict[str, int]:
+    """Nombre de titres de chaque niveau et d'images, hors blocs de code."""
+    compte: dict[str, int] = {"images": 0}
+    dans_bloc = False
+    for ligne in partie.splitlines():
+        if construire.CLOTURE.match(ligne):
+            dans_bloc = not dans_bloc
+        elif not dans_bloc:
+            compte["images"] += len(re.findall(r"!\[|<img\b", ligne))
+            if m := construire.TITRE.match(ligne):
+                compte[m.group(1)] = compte.get(m.group(1), 0) + 1
+    return compte
+
+
+def _structures(texte: str) -> tuple[dict[str, int], dict[str, int]]:
+    # Le bloc « hors-site » (badges, avant les deux langues) n'appartient à aucune.
+    parties = construire.separer(re.sub(r"<!-- hors-site -->.*?<!-- /hors-site -->", "", texte, flags=re.S))
+    return _structure(parties["en"]), _structure(parties["fr"])
+
+
+@pytest.mark.parametrize("source", _bilingues())
+def test_memes_titres_et_images_dans_les_deux_langues(source):
+    """Un bloc perdu dans une langue ne casse aucun lien : le 22/12/2026, docs/architecture.md
+    avait perdu en français trois titres et un schéma, et tout était vert."""
+    en, fr = _structures((REPO / source).read_text(encoding="utf-8").replace("\r\n", "\n"))
+    if source in STRUCTURES_DIFFERENTES:
+        assert en != fr, f"{source} : structures égales, le retirer de STRUCTURES_DIFFERENTES"
+    else:
+        assert en == fr, f"{source} : anglais {en}, français {fr}"
+
+
+def test_bloc_perdu_en_francais_detecte():
+    """Falsifiabilité : un titre ou une image en moins dans une langue se voit."""
+    texte = (REPO / "docs/architecture.md").read_text(encoding="utf-8").replace("\r\n", "\n")
+    avant, francais = texte.split("## Version Française", 1)
+    for motif in (r"\n### [^\n]*", r"!\[[^\n]*"):
+        en, fr = _structures(avant + "## Version Française" + re.sub(motif, "", francais, count=1))
+        assert en != fr, motif
+    assert len(_bilingues()) > 50 and set(STRUCTURES_DIFFERENTES) <= set(_bilingues())
 
 
 def test_ecrans_lisibles_et_coulisses_sous_le_meme_titre():

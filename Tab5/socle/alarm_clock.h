@@ -105,6 +105,24 @@ time_t alarm_next_ring(time_t now);
 // Au tout premier appel après un démarrage, et seulement là, la fenêtre
 // ALARM_GRACE_S s'ouvre : un redémarrage ou une OTA à 06:44 ne doit pas avaler
 // le réveil de 06:45. Un réveil vieux de plusieurs heures n'est jamais rattrapé.
+//
+// Horloge corrigée (27/12/2026) : l'heure de l'appareil peut être fausse, puis reculer ou
+// sauter d'un coup. Une fois juste, chaque réveil sonne à son heure :
+//   - il a sonné moins d'ALARM_REPRISE_S trop tôt : c'est fait, pas de seconde sonnerie
+//     (corrigée pendant qu'il sonne, la durée de la sonnerie s'ajoute à ce délai) ;
+//   - il a sonné plus tôt que cela, ou à une fausse date : il sonne aussi à la vraie heure ;
+//   - l'heure saute par-dessus lui : il sonne aussitôt s'il date de moins d'ALARM_REPRISE_S,
+//     sinon jamais. Il faut qu'il n'ait pas sonné dans cette demi-heure : l'avoir éteint puis
+//     rallumé ne compte pas pour une sonnerie ;
+//   - à partir de la correction, une répétition attend au plus la durée demandée.
+// Restent possibles : un redémarrage dans la demi-heure qui suit la correction et dans celle
+// qui précède le réveil le fait sauter (la flash rend le plancher de la fausse heure) ; une
+// horloge en retard d'un jour, à moins d'une demi-heure près, ou retardée après la sonnerie
+// puis corrigée en deux fois, peut le faire sonner deux fois ; de même un redémarrage entre
+// la sonnerie et la correction (la flash garde le plancher, pas la dernière sonnerie).
+// Dans les modes calendrier, le jour d'hier n'est plus dans les données que HA renvoie après
+// minuit : un réveil d'hier juste avant minuit, rattrapé après un redémarrage, suit alors
+// l'heure fixe, comme sans calendrier.
 bool alarm_due(time_t now);
 constexpr int ALARM_GRACE_S = 120;
 
@@ -189,9 +207,8 @@ constexpr int ALARM_MELODY_COUNT = 4;
 // police, ni flash, ni réglage HA).
 const char* alarm_melody_rtttl(int idx);
 
-// Volume d'un cycle de sonnerie (0..1) : `base` au premier cycle puis montée
-// progressive jusqu'à `base` si le crescendo est actif, sinon `base` d'emblée.
-// Le crescendo démarre à ALARM_CRESC_FLOOR × base pour être audible tout de suite.
+// Volume d'un cycle de sonnerie (0..1) : montée progressive jusqu'à `base` si le
+// crescendo est actif, sinon `base` d'emblée. Le crescendo part de 60 % de `base`.
 float alarm_ring_gain(float base, int cycle, bool crescendo);
 
 // ═══════════════════════════════════════════════════════════════════════════

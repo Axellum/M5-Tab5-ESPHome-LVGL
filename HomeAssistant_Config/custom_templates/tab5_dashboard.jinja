@@ -118,13 +118,14 @@ tab5_dashboard: {{ dict(a, macro=macro, version=v) | tojson }}
   ('horloge_fond', 'switch', '(tab5_fond_de_l_horloge|clock_background)'),
   ('okay_nabu', 'switch', '(tab5_rallumer_l_ecran_a_okay_nabu|wake_screen_on_okay_nabu)'),
   ('extinction', 'select', '(tab5_extinction_auto_de_l_ecran|screen_auto_off)'),
+  ('exigence_reveil', 'select', '(tab5_exigence_du_mot_de_reveil|wake_word_strictness)'),
   ('extinction_batterie', 'switch', '(tab5_extinction_auto_sur_batterie_seulement|screen_auto_off_on_battery_only)'),
   ('economie', 'select', '(tab5_economie_d_energie|power_saving)'), ('sur_batterie', 'binary_sensor', '(tab5_sur_batterie|on_battery)'),
   ('courant', 'sensor', '(tab5_courant_batterie|battery_current)'),
   ('limite_charge', 'select', '(tab5_limite_de_charge|charge_limit)'), ('consommation', 'sensor', '(tab5_consommation|power_draw)'),
   ('mode_charge', 'select', '(tab5_mode_de_charge|charge_mode)'), ('wifi_eco', 'select', '(tab5_wi_fi_eco|wifi_power_saving)'),
-  ('animations', 'select', '(tab5_animations|animations)'),
   ('style_meteo', 'select', '(tab5_style_meteo|weather_style)'),
+  ('animations', 'select', '(tab5_animations|animations)'), ('interface', 'select', 'interface'),
   ('mesure_conso', 'switch', '(tab5_mesure_de_consommation|power_measurement)'),
   ('dac', 'select', '(tab5_dac_output|dac_output)'), ('antenne', 'select', 'wifi_antenna'),
   ('zones', 'sensor', '(zones_masquees|hidden_zones)'),
@@ -925,6 +926,20 @@ views:
             heading: "{{ t('Luminosité plafonnée à 50 %, au plus bas après 30 s sans toucher ou sous 35 % de batterie ; sans animation', 'Brightness capped at 50%, lowest after 30 s without a touch or below 35% battery; no animation') }}"
             heading_style: subtitle
 {%- endif %}
+{#- Interface de l'accueil (ADR-0090) : comme un thème, au choix. #}
+{%- if T.interface %}
+          - type: tile
+            entity: {{ T.interface }}
+            name: "{{ t("Interface de l'accueil", 'Home screen layout') }}"
+            icon: mdi:view-dashboard-outline
+            features_position: inline
+            features:
+              - type: select-options
+                style: dropdown
+          - type: heading
+            heading: "{{ t('Alerts : les alertes en grand à la place de la carte du centre ; sans alerte, la courbe des heures', 'Alerts: the alerts large, in place of the centre card; without any, the curve of the hours') }}"
+            heading_style: subtitle
+{%- endif %}
 {#- Animations (firmware du 09/10/2026, ADR-0045) : l'économie d'énergie active les coupe toutes. #}
 {%- if T.animations %}
           - type: tile
@@ -1240,6 +1255,7 @@ views:
 {%- for cle, e, fr_, en_, icone, ligne in [('pipeline', '', 'Mode en cours', 'Current mode', 'mdi:robot', false),
                                            ('', 'select.tab5_pipeline_de_discussion', 'Pipeline du mode « Discu » (Not set = boutons masqués)', 'Discu mode pipeline (Not set = buttons hidden)', 'mdi:chat-processing-outline', false),
                                            ('mot', '', "Mot d'activation", 'Wake word', 'mdi:account-voice', false),
+                                           ('exigence_reveil', '', "Exigence du mot d'activation", 'Wake word strictness', 'mdi:ear-hearing', true),
                                            ('mot_2', '', "2ᵉ mot d'activation", 'Second wake word', 'mdi:account-voice', false),
                                            ('pipeline_2', '', 'Pipeline du 2ᵉ mot', 'Second wake word pipeline', 'mdi:robot-outline', false),
                                            ('fin_parole', '', 'Fin de la parole', 'End of speech', 'mdi:timer-sand-complete', true)] %}
@@ -2569,6 +2585,18 @@ views:
     'es': '80 %: la carga se detiene al 80 % y se reanuda al 70 %, para una tableta siempre enchufada',
     'it': '80 %: la carica si ferma all’80 % e riprende al 70 %, per un tablet sempre collegato',
     'tr': '%80: şarj %80’de durur ve %70’te yeniden başlar; sürekli takılı bir tablet için'},
+  "Interface de l'accueil": {
+    'de': 'Aufbau des Startbildschirms',
+    'nl': 'Indeling van het startscherm',
+    'es': 'Interfaz de inicio',
+    'it': 'Interfaccia della schermata iniziale',
+    'tr': 'Ana ekran düzeni'},
+  'Alerts : les alertes en grand à la place de la carte du centre ; sans alerte, la courbe des heures': {
+    'de': 'Alerts: die Warnungen groß anstelle der mittleren Karte; ohne Warnung die Stundenkurve',
+    'nl': 'Alerts: de meldingen groot in plaats van de middelste kaart; zonder melding de uurcurve',
+    'es': 'Alerts: las alertas en grande en lugar de la tarjeta central; sin alertas, la curva de las horas',
+    'it': 'Alerts: gli avvisi in grande al posto della scheda centrale; senza avvisi, la curva delle ore',
+    'tr': 'Alerts: ortadaki kart yerine büyük uyarılar; uyarı yoksa saatlik eğri'},
   'Animations': {
     'de': 'Animationen',
     'nl': 'Animaties',
@@ -2887,6 +2915,12 @@ views:
     'es': 'Palabra de activación',
     'it': 'Parola di attivazione',
     'tr': 'Uyandırma sözcüğü'},
+  "Exigence du mot d'activation": {
+    'de': 'Strenge beim Aktivierungswort',
+    'nl': 'Strengheid activeringswoord',
+    'es': 'Exigencia de la palabra de activación',
+    'it': 'Severità della parola di attivazione',
+    'tr': 'Uyandırma sözcüğü katılığı'},
   "2ᵉ mot d'activation": {
     'de': '2. Aktivierungswort',
     'nl': 'Tweede activeringswoord',

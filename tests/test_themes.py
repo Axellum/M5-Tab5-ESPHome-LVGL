@@ -157,6 +157,28 @@ def test_chaque_style_de_role_sert():
             assert re.search(rf"\b{style['id']}\b", corpus), f"{style['id']} n'est posé par aucun widget"
 
 
+def _reglettes(noeud) -> list[dict]:
+    """Chaque `slider:` d'un YAML d'écran, à toute profondeur."""
+    if isinstance(noeud, list):
+        return [r for n in noeud for r in _reglettes(n)]
+    if not isinstance(noeud, dict):
+        return []
+    return ([noeud["slider"]] if isinstance(noeud.get("slider"), dict) else []) + _reglettes(list(noeud.values()))
+
+
+def test_chaque_reglette_prend_les_couleurs_du_theme():
+    """Une réglette sans ces trois styles garde le bleu d'usine de LVGL dans tous les thèmes
+    (volume de l'Assistant, 27/12/2026)."""
+    trouvees = {}
+    for p in sorted((TAB5 / "ui_components").glob("*.yaml")):
+        for r in _reglettes(yaml.load(p.read_text(encoding="utf-8"), Loader=_Chargeur)):
+            trouvees[f"{p.name} : {r.get('id')}"] = (
+                r.get("styles"), (r.get("indicator") or {}).get("styles"), (r.get("knob") or {}).get("styles"))
+    assert "assistant_popup.yaml : slider_assist_volume" in trouvees
+    attendu = ("style_bg_arc_track", "style_bg_accent", "style_bg_soft")
+    assert {nom: s for nom, s in trouvees.items() if s != attendu} == {}
+
+
 def test_chaque_role_de_la_palette_est_lu():
     """DO-12 (audit du 07/10/2026) : un rôle que rien ne lit coûte une valeur dans chaque
     mode de chaque thème sans rien changer à l'écran (ICON_MUTED, retiré le 08/10/2026).

@@ -646,10 +646,18 @@ static void set_clock_digit_immediate(ClockDigitRoller& r, int box_h, char digit
 // Fond de la tuile de l'horloge (10/10/2026) : l'opacité posée sur l'objet passe devant
 // celle du style partagé style_horloge_page, qu'un thème redessine (formes) sans la
 // toucher ; la bordure, l'ombre et le dégradé du thème reviennent avec le fond.
+// Dans l'interface « Alertes » (ADR-0090), l'horloge est posée sur la page : jamais de fond.
+static lv_obj_t* s_horloge_tuile = nullptr;
+static bool s_horloge_fond = false;
+
 void horloge_fond_ui(lv_obj_t* tuile, bool fond) {
     if (tuile == nullptr) return;
-    lv_obj_set_style_bg_opa(tuile, fond ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
+    s_horloge_tuile = tuile;
+    s_horloge_fond = fond;
+    lv_obj_set_style_bg_opa(tuile, fond && !interface_grande() ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
 }
+
+void horloge_fond_rejouer() { horloge_fond_ui(s_horloge_tuile, s_horloge_fond); }
 
 // Horloge + date (appelée par time: on_time de tab5-sensors-diagnostics.yaml).
 
@@ -729,9 +737,10 @@ static void ensure_btn_styles_inited() {
 static void setup_button_press_animation(lv_obj_t* btn) {
     if (!btn) return;
     ensure_btn_styles_inited();
-    // Pivot au centre pour un scale symetrique (pas depuis le coin haut-gauche).
-    lv_obj_set_style_transform_pivot_x(btn, lv_obj_get_width(btn) / 2, LV_PART_MAIN);
-    lv_obj_set_style_transform_pivot_y(btn, lv_obj_get_height(btn) / 2, LV_PART_MAIN);
+    // Pivot au centre pour un scale symetrique (pas depuis le coin haut-gauche) ; en % : une
+    // interface de l'accueil (ADR-0090) change la taille d'un bouton sans repasser ici.
+    lv_obj_set_style_transform_pivot_x(btn, lv_pct(50), LV_PART_MAIN);
+    lv_obj_set_style_transform_pivot_y(btn, lv_pct(50), LV_PART_MAIN);
     // Surface opaque (verre pré-mélangé du tableau de bord, ou verre plein des popups
     // depuis le 01/10/2026) : opacité d'appui recalée à 52 %.
     const bool opaque = lv_obj_get_style_bg_opa(btn, LV_PART_MAIN) == LV_OPA_COVER;
@@ -817,6 +826,38 @@ lv_obj_t* ui_ligne(lv_obj_t* parent, int32_t epaisseur) {
     lv_obj_set_clickable(o, false);
     lv_obj_set_hidden(o, true);
     return o;
+}
+
+// Mesurer et poser (contrats dans tab5_internal.h) : ici et non `inline`, pour une seule copie
+// dans le firmware.
+int32_t ui_largeur_texte(lv_obj_t* lbl, const char* txt) {
+    const lv_font_t* f = lbl != nullptr ? lv_obj_get_style_text_font(lbl, LV_PART_MAIN) : nullptr;
+    if (f == nullptr || txt == nullptr) return 0;
+    lv_point_t p;
+    lv_text_get_size(&p, txt, f, lv_obj_get_style_text_letter_space(lbl, LV_PART_MAIN), 0, LV_COORD_MAX,
+                     LV_TEXT_FLAG_NONE);
+    return p.x;
+}
+
+int32_t ui_hauteur_ligne(lv_obj_t* lbl) {
+    const lv_font_t* f = lbl != nullptr ? lv_obj_get_style_text_font(lbl, LV_PART_MAIN) : nullptr;
+    return f != nullptr ? lv_font_get_line_height(f) : 26;
+}
+
+void ui_placer(lv_obj_t* obj, int32_t x, int32_t y) {
+    ui_x(obj, x);
+    ui_y(obj, y);
+    ui_hidden(obj, false);
+}
+
+int32_t ui_taille_utile(lv_obj_t* carte, bool largeur) {
+    const int32_t b = lv_obj_get_style_border_width(carte, LV_PART_MAIN);
+    if (largeur) {
+        return lv_obj_get_style_width(carte, LV_PART_MAIN) - 2 * b - lv_obj_get_style_pad_left(carte, LV_PART_MAIN) -
+               lv_obj_get_style_pad_right(carte, LV_PART_MAIN);
+    }
+    return lv_obj_get_style_height(carte, LV_PART_MAIN) - 2 * b - lv_obj_get_style_pad_top(carte, LV_PART_MAIN) -
+           lv_obj_get_style_pad_bottom(carte, LV_PART_MAIN);
 }
 
 // Place, taille, et montre (chaque écriture comparée d'abord).

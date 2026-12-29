@@ -68,7 +68,8 @@ bool heures_ont_vent(int premier, int n);
 uint32_t couleur_vent(float kmh);
 
 // ─── Tuiles des heures de l'accueil (refresh_hourly_forecast) ───
-// Met les tuiles à la forme du style choisi ; vrai en « Nuages ». Rien sans changement.
+// Met les tuiles à la forme du style choisi (« Classique » dans l'interface « Journée ») ; vrai
+// en « Nuages ». Rien sans changement.
 bool style_accueil_preparer();
 // Peint « Nuages » sur les cinq tuiles, à partir de l'heure `premier`.
 void style_accueil_peindre(int premier);

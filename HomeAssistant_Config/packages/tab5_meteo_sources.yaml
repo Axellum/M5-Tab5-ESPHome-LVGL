@@ -781,6 +781,10 @@ template:
                  (@defaut, 02/10/2026 puis 24/11/2026) : branche gardée pour un état inattendu de la
                  liste. Aucune source, comme « None » — et non « temps sec » (lot 5b). #}
               @-
+            {% elif states(ent) == 'unavailable' %}
+              {# Météo-France ne répond plus : pas de données. `unknown` est normal ici
+                 (aucune pluie prévue) et reste « temps sec ». #}
+              @-1,0
             {% elif not has_value(ent) %}
               @0,0
             {% else %}

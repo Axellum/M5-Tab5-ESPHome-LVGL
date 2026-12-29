@@ -1658,3 +1658,17 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Style météo": "Weather style"
 "Nuages": "Clouds"
 "raf. %d": "gust %d"
+
+# --- Interface « Alertes » (tab5_interface.cpp, tab5_services.cpp, ADR-0090) ---
+"Interface": "Interface"
+"Pas de pluie dans l'heure": "No rain within the hour"
+"Vent violent": "High winds"
+"Inondation": "Flooding"
+"Orages": "Thunderstorms"
+"Pluie-inondation": "Heavy rain and flooding"
+"Neige-verglas": "Snow and ice"
+"Grand froid": "Extreme cold"
+"Vagues-submersion": "Coastal waves"
+"Canicule": "Heatwave"
+"Avalanches": "Avalanches"
+"Feux de forêt": "Wildfire"

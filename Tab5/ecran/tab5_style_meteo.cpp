@@ -410,11 +410,14 @@ void peindre_bas(int i, const HourForecastData& h) {
 }  // namespace
 
 bool style_accueil_preparer() {
-    const bool nuages = s_style == StyleMeteo::NUAGES;
+    // « Journée » (ADR-0090) déplace et agrandit ces cartes : elle garde les siennes, le tracé est
+    // posé aux places de l'accueil classique. interface_appliquer() rappelle ici à chaque passage.
+    const StyleMeteo voulu = interface_journee() ? StyleMeteo::CLASSIQUE : s_style;
+    const bool nuages = voulu == StyleMeteo::NUAGES;
     if (!nuages && s_forme == StyleMeteo::CLASSIQUE) return false;  // jamais quitté : rien n'est touché
     if (!construire(g_tuiles_ui.calque_heures)) return false;
-    if (s_forme == s_style) return nuages;
-    s_forme = s_style;
+    if (s_forme == voulu) return nuages;
+    s_forme = voulu;
     for (int i = 0; i < kTuiles; i++) {
         Tuile& u = s_tuiles[i];
         lv_obj_set_height(u.carte, nuages ? kAccTuileH - kCarteY : u.carte_h);

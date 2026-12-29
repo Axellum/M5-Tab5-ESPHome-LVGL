@@ -81,6 +81,7 @@ obj:
     # du − et du + (l'icône restée à 45 px laissait 4 px entre le « ° » du salon et la serre,
     # rien selon le thème). tests/test_gestes.py le calcule pour chaque carte et chaque thème.
     - obj:
+        id: rangee_temp_salon
         align: LEFT_MID
         x: ${acc_temp_x}
         y: ${acc_temp_y}
@@ -97,6 +98,7 @@ obj:
           - label: { id: icon_salon, text: "\U000F04B9", text_font: mdi_font_temp, styles: style_text_dim }
           - label: { id: val_temp_salon, text: "-- °", styles: [style_police_date, style_text_temp_max] }
     - obj:
+        id: rangee_temp_serre
         align: RIGHT_MID
         x: -${acc_temp_x}
         y: ${acc_temp_y}
@@ -135,7 +137,7 @@ obj:
         height: ${acc_temp_zone_h}
         styles: style_invisible
         on_short_click:
-          - lambda: 'if (!ui_appui_glisse()) zone_gauche_suivante();'
+          - lambda: 'if (!appui_parti()) zone_gauche_suivante();'
         on_long_press:
           # « serre », rien sans serre ; en mode HA sur une pièce à température déclarée
           # (ADR-0040), la droite montre son humidité : « pR » si elle est déclarée (le
@@ -297,7 +299,7 @@ obj:
               widgets:
                 # 56 px sur le Tab5, à la taille de la carte ailleurs (mdi_font_pas, 46 sur
                 # la 7B : à 56 dans le bouton de 40 px, le trait du − en prenait 33).
-                - label: { text: "\U000F0374", align: CENTER, text_font: mdi_font_pas }
+                - label: { id: icon_clim_moins, text: "\U000F0374", align: CENTER, text_font: mdi_font_pas }
 
           - button:
               id: btn_clim_plus

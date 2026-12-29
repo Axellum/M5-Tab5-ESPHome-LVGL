@@ -33,7 +33,7 @@
 #       Sur une autre carte (lot 4 du portage, 1024×600) : hauteurs, y et colonnes ramenés
 #       au corps (`v * corps_h // 598`, `v * corps_w // 1202`), les zones des tracés en
 #       découlent (kZoneHeuresH, kZoneJoursH, kZonePluieH de tab5_meteo.cpp, égales par
-#       tests/test_meteo.py). Les icônes météo ont une police fixe : les heures gardent leur
+#       tests/test_meteo_popup.py). Les icônes météo ont une police fixe : les heures gardent leur
 #       haut (heure, icône, sommet de la courbe) ; les dix jours, des lignes ramenées mais
 #       une boîte d'icône de 58 px (la zone a 58 − ligne px de plus).
 # @ai_instruction Une page de plus : voir l'en-tête de tab5_meteo.cpp. Une icône de plus :
