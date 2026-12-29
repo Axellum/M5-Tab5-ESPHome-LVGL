@@ -44,7 +44,7 @@ Step 2: the line, and its Result to copy.
 <summary>It does not work?</summary>
 
 - **« TemplateNotFound: tab5_dashboard.jinja »**: the macro is loaded when Home Assistant starts. Restart it, or run the action `homeassistant.reload_custom_templates`.
-- **The result only says « Tablet not found… »** (perhaps in French): the tablet is not in Home Assistant yet: [step 4](add-to-home-assistant.md).
+- **The result only says « Tablette introuvable… »** (French for “tablet not found”): the tablet is not in Home Assistant yet: [step 4](add-to-home-assistant.md).
 - **The dashboard is still empty after *Save***: *Cancel* was chosen in the message about comments. Paste the result again, *Save*, **OK**.
 
 </details>
