@@ -581,7 +581,7 @@ std::string alarm_melody_passage(int idx) {
     std::string air = alarm_melody_rtttl(idx);
     const Durees t = durees_melodie(air.c_str());
     if (t.ronde == 0) return air;
-    char silence[8];
+    char silence[16];
     if (t.total - t.notes < SILENCE_APRES_MS) {
         snprintf(silence, sizeof silence, ",%up", static_cast<unsigned>(silence_rtttl(t.ronde, SILENCE_APRES_MS - (t.total - t.notes))));
         air += silence;
