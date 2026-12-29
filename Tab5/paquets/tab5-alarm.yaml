@@ -451,8 +451,8 @@ script:
 
   # ─── Ce que le réveil garde à travers un redémarrage ──────────────────────
   # Le plancher (sonnerie déjà faite) et l'heure à reprendre (répétition armée ou
-  # sonnerie en cours, 25/12/2026). La restauration passe toujours avant la copie :
-  # sinon le moteur, encore à zéro, effacerait ce que NVS portait.
+  # sonnerie en cours, 25/12/2026), et les rendez-vous déjà annoncés. La restauration passe
+  # toujours avant la copie : sinon le moteur, encore à zéro, effacerait ce que NVS portait.
   - id: tab5_alarm_memoire
     mode: restart
     then:
@@ -460,8 +460,10 @@ script:
           if (alarm_skip_floor() == 0 && id(alarm_skip_before) > 0)
             alarm_set_skip_floor(id(alarm_skip_before));
           alarm_restaurer_reprise(id(alarm_reprise_nvs));
+          rdv_restaurer_annonces(id(rdv_annonces_nvs));
+          const bool rdv_neuf = rdv_copier_annonces(id(rdv_annonces_nvs));
           id(alarm_skip_before) = alarm_skip_floor();
-          if (id(alarm_reprise_nvs) == alarm_reprise()) return;
+          if (id(alarm_reprise_nvs) == alarm_reprise() && !rdv_neuf) return;
           id(alarm_reprise_nvs) = alarm_reprise();
           id(tab5_alarm_memoire_ecrire).execute();
 
@@ -1277,6 +1279,8 @@ script:
   - id: tab5_rdv_announce
     mode: single
     then:
+      # Annoncé : gardé en flash, un redémarrage ne doit pas le redire.
+      - script.execute: tab5_alarm_memoire
       # Bandeau 8 s sur la carte centrale : le même chemin que les réponses
       # vocales, donc le rotateur est mis en pause puis reprend tout seul.
       - script.execute:

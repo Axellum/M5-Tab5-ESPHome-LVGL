@@ -323,7 +323,7 @@ void batterie_peindre() {
     if (icone == nullptr) return;
     const PresenceBatterie presence = batterie_presence();
     ui_text(icone, batterie_glyphe(presence, s_batterie.niveau, s_batterie.en_charge));
-    ui_text_color(icone, batterie_couleur());
+    set_icon_page_ui(icone, batterie_couleur());
 }
 
 // Production solaire : le panneau seul à tous les paliers, c'est la couleur qui donne la
@@ -343,7 +343,7 @@ void solaire_peindre() {
     lv_obj_t* const icone = g_zones_ui.bandeau[BANDEAU_SOLAIRE];
     if (icone == nullptr || std::isnan(s_solaire)) return;
     ui_text(icone, solaire_glyphe(s_solaire));
-    ui_text_color(icone, solaire_couleur(s_solaire));
+    set_icon_page_ui(icone, solaire_couleur(s_solaire));
 }
 
 // « solaire|pourcentage » : borné à 0-100, illisible = aucune valeur. Montrer ou cacher
