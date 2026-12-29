@@ -135,6 +135,26 @@ def test_le_bandeau_suit_les_tuiles_meteo():
             assert formes.get("style_bandeau_page", {}) == formes.get("style_meteo_card_page", {}), (theme.fichier, mode)
 
 
+def test_vigilance_et_pluie_se_lisent_sur_la_carte_claire():
+    """29/12/2026 : la carte centrale est claire en mode clair, même sur une page foncée (Art Déco,
+    Chalet d'hiver, Conte victorien, Saint-Nicolas). palette_claire() juge donc la carte, et la
+    piste des barres de pluie est assez pâle pour les quatre intensités."""
+    jetons = TOKENS.read_text(encoding="utf-8")
+    corps = jetons.split("constexpr bool palette_claire(const Palette& p) {")[1].split("\n}")[0]
+    assert "p.GLASS_HI_PAGE" in corps and "p.BG" not in corps
+    services = (TAB5 / "ecran" / "tab5_services.cpp").read_text(encoding="utf-8")
+    assert "couleur_lisible_sur(UIBandeau.TEXT_PRIMARY, &c, 1, kContrasteGros)" in services
+    assert "palette_claire(UIBandeau) ? UIBandeau.ARC_TRACK : UIBandeau.BAR_INACTIVE" in services
+    for theme in gen_themes.charger():
+        for mode, p in theme.modes.items():
+            c = p["GLASS_HI_PAGE"]
+            y = 299 * (c >> 16 & 255) + 587 * (c >> 8 & 255) + 114 * (c & 255)
+            assert (y > 127500) == (mode == "clair"), (theme.fichier, mode)
+        clair = theme.modes["clair"]
+        for role in ("RAIN_LIGHT", "RAIN_MODERATE", "RAIN_HEAVY", "RAIN_EXTREME"):
+            assert _contraste(clair[role], clair["ARC_TRACK"]) >= 1.3, (theme.fichier, role)
+
+
 def test_styles_de_zone_lisent_la_palette_de_leur_zone():
     """style_bandeau_<prop>_<rôle> lit UIBandeau, style_horloge_<prop>_<rôle> UIHorloge ;
     les cartes du bandeau et de l'horloge aussi. Une couleur d'UIColor dans le bandeau
