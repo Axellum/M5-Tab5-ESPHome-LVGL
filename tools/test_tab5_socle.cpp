@@ -1531,6 +1531,18 @@ static void test_camera_reduction() {
     expect(exacte, "moyenne : table d'inverses exacte (n <= 64)");
 }
 
+// palette_claire() juge le fond des cartes, pas la page : quatre thèmes de fête posent des cartes
+// claires sur une page foncée. Vrai pour chaque thème en clair, faux pour chacun en sombre.
+static void test_palette_claire() {
+    int faux = 0, page_foncee = 0;
+    for (const Theme& t : THEMES) {
+        if (!palette_claire(t.clair) || palette_claire(t.sombre)) faux++;
+        if (couleur_contraste(0xFFFFFF, t.clair.BG) > couleur_contraste(0x000000, t.clair.BG)) page_foncee++;
+    }
+    expect(faux == 0, "palette_claire : les cartes de chaque thème, claires en clair, foncées en sombre");
+    expect(page_foncee == 4, "palette_claire : quatre thèmes clairs ont une page foncée");
+}
+
 // « Fond de l'horloge » éteint, l'heure est posée sur la page de chaque thème clair : elle s'y
 // lit, et la date aussi, dans ses couleurs de vigilance. Avec un fond, ou en sombre, le thème
 // décide seul.
@@ -1564,6 +1576,7 @@ int main() {
     tzset();
     tab5_time_source = fake_time;
 
+    test_palette_claire();
     test_horloge_lisible();
     test_champ_suivant();
     test_decouper();
