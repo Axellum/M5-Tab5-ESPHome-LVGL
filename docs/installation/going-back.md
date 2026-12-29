@@ -7,7 +7,7 @@
 An update went wrong and you want the version from before: put back **the Home Assistant files, then the tablet's firmware, both of the same version**. Allow about half an hour, a computer with Chrome or Edge, and a USB-C cable that carries data. The « Firmware » entity in Home Assistant cannot do it: it only offers the latest version.
 
 > [!NOTE]
-> These steps were checked against the project's code and its published files. Going back over USB is **still to be tried on a real tablet**.
+> These steps were checked against the project's code and its published files. Step 2 was played on a Home Assistant 2026.12.3, from 3.13.0-rc.1 to 3.12.1. Going back over USB is **still to be tried on a real tablet**.
 
 ## Is it worth it?
 
@@ -55,7 +55,7 @@ Two special cases: if you imported the blueprint from its address, also copy `ta
 2. *Connect*, then pick « USB JTAG/serial debug unit ». Failure? Put the tablet in [download mode](flash.md#if-it-does-not-work), **reload the page (F5)** and press *Connect* again.
 3. In *Flash Address*, replace `0x1000` with **`0x0`**. In *File*, pick your `.factory.bin`.
 4. Leave *Erase all* unticked and never press *Erase Flash*: either one erases the Wi-Fi, the Home Assistant key and every setting.
-5. *Program*, and wait for « Leaving... » in the black box: it is done. A line « Error » instead: **reload the page (F5)** and start again from item 2, without erasing. If the tablet does not restart, press its reset button briefly.
+5. *Program*, and wait for « Leaving... » in the black box: it is done. A line « Error » instead: **reload the page (F5)** and start again from item 2, without erasing. If the tablet does not restart, press its power button briefly.
 
 **On a Waveshare 7B**, the browser never got through on the author's board; this goes through a small program, esptool:
 
@@ -75,8 +75,9 @@ You compile your own firmware? Compile the older version again from its tag and 
 
 - The home screen comes back and fills up. In Home Assistant, the « Firmware » entity shows the older version as installed.
 - **Set the alarm clock again before the night**, then the settings you wrote down.
-- If the faulty version is a stable one, the « Firmware » entity offers it again: **do not press *Update***. With the « Tab5 » integration, do not tick « Install the files of this version again now » either: it would put the newer files back.
-- You left a beta? Also switch beta versions off for Tab5 in HACS (Marketplace: Tab5's menu → *Exclude pre-releases*), or it will offer you the files of the next one.
+- If the faulty version is a stable one, the « Firmware » entity offers it again: **do not press *Update***. Open it and press *Skip*: Home Assistant then stops offering this version, and *Update all* no longer installs it. Do the same for « Tab5 — fichiers HA · HA files » if it is offered. With the « Tab5 » integration, do not tick « Install the files of this version again now » either: it would put the newer files back.
+- You left a beta? Also switch the beta files off, or the next ones will be offered to you. Marketplace: Tab5's ⋮ menu → *Exclude pre-releases*. HACS: turn off the « Pre-release » switch [you had turned on](updates.md#trying-a-beta).
+- You have a Tab5 [dashboard](dashboard.md) and had accepted its update in *Repairs*? It stays the newer one. If some of its cards show an error, put the old one back: its copy is in `config/tab5_sauvegardes/tableaux/`, in a file whose name ends with the older version. Copy its whole content into the dashboard's *Raw configuration editor* ([where it is](dashboard.md)), in place of what is there, then *Save*.
 - When a newer version comes out, update as usual ([updates](updates.md)), then **check the alarm clock and the settings again**: those you had in the faulty version may come back.
 
 Tell what went wrong in an [issue](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/issues), with both version numbers: that is how it gets fixed.
@@ -92,7 +93,7 @@ Tell what went wrong in an [issue](https://github.com/Axellum/M5-Tab5-ESPHome-LV
 Une mise à jour s'est mal passée et vous voulez la version d'avant : remettez **les fichiers Home Assistant, puis le firmware de la tablette, tous deux de la même version**. Comptez une demi-heure, un ordinateur avec Chrome ou Edge et un câble USB-C qui transmet les données. L'entité « Firmware » de Home Assistant ne sait pas le faire : elle ne propose que la dernière version.
 
 > [!NOTE]
-> Ces étapes ont été vérifiées dans le code du projet et ses fichiers publiés. Le retour par l'USB reste **à essayer sur une vraie tablette**.
+> Ces étapes ont été vérifiées dans le code du projet et ses fichiers publiés. L'étape 2 a été jouée dans un Home Assistant 2026.12.3, de la 3.13.0-rc.1 à la 3.12.1. Le retour par l'USB reste **à essayer sur une vraie tablette**.
 
 ## Est-ce la peine ?
 
@@ -140,7 +141,7 @@ Deux cas particuliers : si vous avez importé le blueprint par son adresse, copi
 2. *Connect*, puis choisissez « USB JTAG/serial debug unit ». Échec ? Mettez la tablette en [mode téléchargement](flash.md#si-ça-ne-marche-pas), **rechargez la page (F5)** et refaites *Connect*.
 3. Dans *Flash Address*, remplacez `0x1000` par **`0x0`**. Dans *File*, choisissez votre `.factory.bin`.
 4. Laissez *Erase all* décoché et n'appuyez jamais sur *Erase Flash* : l'un comme l'autre efface le Wi-Fi, la clé de Home Assistant et tous les réglages.
-5. *Program*, et attendez « Leaving... » dans le cadre noir : c'est fini. Une ligne « Error » à la place : **rechargez la page (F5)** et reprenez au point 2, sans effacer. Si la tablette ne redémarre pas, appuyez brièvement sur son bouton reset.
+5. *Program*, et attendez « Leaving... » dans le cadre noir : c'est fini. Une ligne « Error » à la place : **rechargez la page (F5)** et reprenez au point 2, sans effacer. Si la tablette ne redémarre pas, appuyez brièvement sur son bouton d'alimentation.
 
 **Sur une Waveshare 7B**, le navigateur n'est jamais passé sur la carte de l'auteur ; on passe par un petit programme, esptool :
 
@@ -160,8 +161,9 @@ Vous compilez votre firmware ? Recompilez l'ancienne version depuis son tag et e
 
 - L'accueil revient et se remplit. Dans Home Assistant, l'entité « Firmware » donne l'ancienne version comme installée.
 - **Réglez de nouveau le réveil avant la nuit**, puis les réglages notés.
-- Si la version fautive est une stable, l'entité « Firmware » la propose de nouveau : **n'appuyez pas sur *Mettre à jour***. Avec l'intégration « Tab5 », ne cochez pas non plus « Réinstaller maintenant les fichiers de cette version » : cela remettrait les fichiers plus récents.
-- Vous quittez une bêta ? Désactivez aussi les versions bêta de Tab5 dans HACS (Marketplace : menu de Tab5 → *Exclure les versions préliminaires*, *Exclude pre-releases* en 2026.11), sinon il vous proposera les fichiers de la suivante.
+- Si la version fautive est une stable, l'entité « Firmware » la propose de nouveau : **n'appuyez pas sur *Mettre à jour***. Ouvrez-la et appuyez sur *Ignorer* : Home Assistant ne propose plus cette version, et *Tout mettre à jour* ne l'installe plus. Faites de même pour « Tab5 — fichiers HA · HA files » si elle est proposée. Avec l'intégration « Tab5 », ne cochez pas non plus « Réinstaller maintenant les fichiers de cette version » : cela remettrait les fichiers plus récents.
+- Vous quittez une bêta ? Désactivez aussi les fichiers bêta, sinon les suivants vous seront proposés. Marketplace : menu ⋮ de Tab5 → *Exclure les versions préliminaires* (*Exclude pre-releases* en 2026.11). HACS : éteignez l'interrupteur « Pre-release » [que vous aviez allumé](updates.md#essayer-une-bêta).
+- Vous avez un [tableau de bord](dashboard.md#version-française) Tab5 et aviez accepté sa mise à jour dans *Corrections* ? Il reste le plus récent. Si des cartes y montrent une erreur, remettez l'ancien : sa copie est dans `config/tab5_sauvegardes/tableaux/`, dans un fichier dont le nom finit par l'ancienne version. Copiez tout son contenu dans l'*Éditeur de configuration brute* du tableau de bord ([où il est](dashboard.md#version-française)), à la place de ce qui s'y trouve, puis *Enregistrer*.
 - Quand une version plus récente sort, mettez à jour comme d'habitude ([mises à jour](updates.md#version-française)), puis **vérifiez encore le réveil et les réglages** : ceux que vous aviez dans la version fautive peuvent revenir.
 
 Dites ce qui n'allait pas dans un [ticket](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/issues), avec les deux numéros de version : c'est ainsi que ça se corrige.
