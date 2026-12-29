@@ -355,7 +355,7 @@ static constexpr Forme kFormesDefaut[] = {
 };
 // Formes de chaque thème, mode sombre puis clair : kFormes[kFormesDebut[2 t + clair] ..
 // kFormesDebut[2 t + clair + 1][.
-static constexpr uint16_t kFormesDebut[] = {0, 0, 0, 98, 195, 320, 445, 470, 483, 525, 568, 582, 595, 653, 711, 723, 726, 750, 774, 859, 954, 1005, 1055, 1105, 1160, 1206, 1252, 1295, 1337, 1364, 1392, 1436, 1480, 1530, 1586, 1637, 1686, 1761, 1842, 1869, 1915, 1946, 1986, 2056, 2139, 2214, 2298, 2366, 2443, 2509, 2581, 2680, 2788, 2848, 2925, 3033, 3150, 3233, 3315, 3389, 3472, 3536, 3609, 3693, 3781};
+static constexpr uint16_t kFormesDebut[] = {0, 0, 0, 98, 195, 320, 445, 470, 483, 525, 568, 582, 595, 653, 711, 723, 726, 750, 774, 858, 952, 1003, 1053, 1103, 1158, 1204, 1250, 1293, 1335, 1362, 1390, 1434, 1478, 1528, 1584, 1635, 1684, 1759, 1840, 1867, 1913, 1944, 1984, 2054, 2137, 2212, 2296, 2364, 2441, 2507, 2579, 2678, 2786, 2846, 2923, 3031, 3148, 3231, 3313, 3387, 3470, 3534, 3607, 3691, 3779};
 static constexpr Forme kFormes[] = {
     {0, LV_STYLE_RADIUS, FORME_NOMBRE, 24},  // style_meteo_card_page relief_doux (sombre)
     {0, LV_STYLE_BORDER_WIDTH, FORME_NOMBRE, 2},  // style_meteo_card_page relief_doux (sombre)
@@ -1154,7 +1154,6 @@ static constexpr Forme kFormes[] = {
     {2, LV_STYLE_BORDER_WIDTH, FORME_NOMBRE, 4},  // style_bandeau_page beton_brut (sombre)
     {2, LV_STYLE_BORDER_OPA, FORME_NOMBRE, 255},  // style_bandeau_page beton_brut (sombre)
     {2, LV_STYLE_BG_GRAD_DIR, FORME_NOMBRE, LV_GRAD_DIR_NONE},  // style_bandeau_page beton_brut (sombre)
-    {2, LV_STYLE_SHADOW_WIDTH, FORME_NOMBRE, 2},  // style_bandeau_page beton_brut (sombre)
     {2, LV_STYLE_SHADOW_OFFSET_X, FORME_NOMBRE, 6},  // style_bandeau_page beton_brut (sombre)
     {2, LV_STYLE_SHADOW_OFFSET_Y, FORME_NOMBRE, 6},  // style_bandeau_page beton_brut (sombre)
     {2, LV_STYLE_SHADOW_COLOR, FORME_COULEUR, 0x46453F},  // style_bandeau_page beton_brut (sombre)
@@ -1240,7 +1239,6 @@ static constexpr Forme kFormes[] = {
     {2, LV_STYLE_BORDER_WIDTH, FORME_NOMBRE, 4},  // style_bandeau_page beton_brut (clair)
     {2, LV_STYLE_BORDER_OPA, FORME_NOMBRE, 255},  // style_bandeau_page beton_brut (clair)
     {2, LV_STYLE_BG_GRAD_DIR, FORME_NOMBRE, LV_GRAD_DIR_NONE},  // style_bandeau_page beton_brut (clair)
-    {2, LV_STYLE_SHADOW_WIDTH, FORME_NOMBRE, 2},  // style_bandeau_page beton_brut (clair)
     {2, LV_STYLE_SHADOW_OFFSET_X, FORME_NOMBRE, 6},  // style_bandeau_page beton_brut (clair)
     {2, LV_STYLE_SHADOW_OFFSET_Y, FORME_NOMBRE, 6},  // style_bandeau_page beton_brut (clair)
     {2, LV_STYLE_SHADOW_COLOR, FORME_COULEUR, 0x0A0A0A},  // style_bandeau_page beton_brut (clair)

@@ -30,6 +30,9 @@ formes:
   style_horloge_page:
     sombre: {bg_color: 0x000000, shadow_width: 0, border_color: 0xFFCC00}
     clair: {bg_color: 0x0A0A0A, border_color: 0x0A0A0A, shadow_color: 0xFFCC00}
+  # Les tuiles météo, sans leur ombre : dure et noire, elle cachait les points de page.
+  style_bandeau_page:
+    shadow_width: 0
   style_onglet_jour_page:
     border_width: 3
     shadow_width: 0

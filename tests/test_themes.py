@@ -132,7 +132,11 @@ def test_le_bandeau_suit_les_tuiles_meteo():
     for theme in gen_themes.charger():
         assert "bandeau" not in theme.zones, theme.fichier
         for mode, formes in gen_themes.formes_resolues(theme, compiles).items():
-            assert formes.get("style_bandeau_page", {}) == formes.get("style_meteo_card_page", {}), (theme.fichier, mode)
+            bandeau, tuiles = (dict(formes.get(s, {})) for s in ("style_bandeau_page", "style_meteo_card_page"))
+            if theme.fichier == "beton_brut":  # son ombre dure cachait les points de page
+                assert bandeau.pop("shadow_width", ("nombre", 0))[1] == 0
+                tuiles.pop("shadow_width")
+            assert bandeau == tuiles, (theme.fichier, mode)
 
 
 def test_vigilance_et_pluie_se_lisent_sur_la_carte_claire():
