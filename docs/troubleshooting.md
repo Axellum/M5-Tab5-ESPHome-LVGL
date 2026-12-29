@@ -231,11 +231,11 @@ rst:0xc (SW_CPU_RESET),boot:0xf (SPI_FAST_FLASH_BOOT)
 
 **Symptom:** the board crashes before showing anything, then restarts. Right after an update, it goes back to the old version by itself, although the update said « successful ». The serial console shows `Store access fault` in `prvInitialiseNewTask`.
 
-**Cause (very probable):** a cache setting that ESP-IDF 6.1 changes on these chips. Espressif confirmed that it can block the P4 ([esp-idf#19369](https://github.com/espressif/esp-idf/issues/19369)). Whether it shows depends on where the code lands in memory, so one build can be fine and the next one not.
+**Cause (proven on the author's 7B):** a cache setting that ESP-IDF 6.1 changes on these chips. Espressif confirmed that it can block the P4 ([esp-idf#19369](https://github.com/espressif/esp-idf/issues/19369)). The same test program was started with one value, then the other: 36 crashes in 139 starts with the ESP-IDF 6.1 value, none in 138 with the starting value. Whether it shows depends on where the code lands in memory, so one build can be fine and the next one not.
 
-**Versions:** the 7B firmware of 3.13.0-rc.1 has this setting; 3.12.1 does not. The Tab5 firmware of 3.13.0-rc.1 does not either. Seen on the author's 7B with a later test build: 2 crashes in 23 starts.
+**Versions:** the 7B firmware of 3.13.0-rc.1 has this setting; 3.12.1 does not. The Tab5 firmware of 3.13.0-rc.1 does not either. Seen on the author's 7B with a later test build: 5 crashes in 269 starts. Another build with the same setting had none in 244: that does not make it safe.
 
-**Fix:** the setting is put back to its starting value, as Espressif advises. Not released yet, and not yet checked on a board.
+**Fix:** the setting is put back to its starting value, as Espressif advises. The firmware with this fix is not released yet, and has not run on a board yet. A very short moment at startup, before the fix applies, stays exposed.
 
 **Until then:** if the update did not hold, stay on 3.12.1 on the 7B.
 
@@ -595,11 +595,11 @@ rst:0xc (SW_CPU_RESET),boot:0xf (SPI_FAST_FLASH_BOOT)
 
 **Symptôme :** la carte plante avant d'afficher quoi que ce soit, puis redémarre. Juste après une mise à jour, elle revient seule à l'ancienne version, alors que la mise à jour s'est dite « réussie ». La console série montre `Store access fault` dans `prvInitialiseNewTask`.
 
-**Cause (très probable) :** un réglage du cache qu'ESP-IDF 6.1 change sur ces puces. Espressif a confirmé qu'il peut bloquer le P4 ([esp-idf#19369](https://github.com/espressif/esp-idf/issues/19369)). Le défaut se montre ou non selon la place du code en mémoire : une version peut aller bien et la suivante non.
+**Cause (prouvée sur la 7B de l'auteur) :** un réglage du cache qu'ESP-IDF 6.1 change sur ces puces. Espressif a confirmé qu'il peut bloquer le P4 ([esp-idf#19369](https://github.com/espressif/esp-idf/issues/19369)). Le même programme d'essai a démarré avec une valeur, puis avec l'autre : 36 plantages sur 139 démarrages avec celle d'ESP-IDF 6.1, aucun sur 138 avec la valeur de départ. Le défaut se montre ou non selon la place du code en mémoire : une version peut aller bien et la suivante non.
 
-**Versions :** le firmware 7B de la 3.13.0-rc.1 a ce réglage ; celui de la 3.12.1 ne l'a pas. Le firmware Tab5 de la 3.13.0-rc.1 non plus. Vu sur la 7B de l'auteur avec une version d'essai plus récente : 2 plantages sur 23 démarrages.
+**Versions :** le firmware 7B de la 3.13.0-rc.1 a ce réglage ; celui de la 3.12.1 ne l'a pas. Le firmware Tab5 de la 3.13.0-rc.1 non plus. Vu sur la 7B de l'auteur avec une version d'essai plus récente : 5 plantages sur 269 démarrages. Une autre version, avec le même réglage, n'en a eu aucun sur 244 : elle n'est pas sûre pour autant.
 
-**Correctif :** le réglage est remis à sa valeur de départ, comme Espressif le conseille. Pas encore publié, ni vérifié sur une carte.
+**Correctif :** le réglage est remis à sa valeur de départ, comme Espressif le conseille. Le firmware corrigé n'est pas encore publié, et n'a pas encore tourné sur une carte. Un très court moment du démarrage, avant le correctif, reste exposé.
 
 **En attendant :** si la mise à jour n'a pas tenu, restez en 3.12.1 sur la 7B.
 
