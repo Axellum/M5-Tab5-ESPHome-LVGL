@@ -26,6 +26,7 @@
  *       tools/gen_themes.py (`--check` échoue en CI si elles sont périmées).
  */
 #include "tab5_internal.h"
+#include "tab5_fetes_logique.h"  // fetes_contraste_faible()
 #include "tab5_geometrie.h"
 #include "tab5_themes_data.h"  // THEMES[], THEME_COUNT (générés, tools/gen_themes.py)
 #include "esphome/core/application.h"
@@ -37,6 +38,10 @@ static int s_theme = 0;
 static bool s_clair = false;
 static bool s_horloge_fond = false;  // réglage « Fond de l'horloge » (éteint par défaut)
 static bool s_horloge_page = false;  // l'heure a pris l'autre palette, celle qui se lit sur la page
+// En clair, une page foncée sous des cartes claires : Art Déco, Conte victorien, Chalet d'hiver,
+// Saint-Nicolas. Leurs couleurs sont faites pour les cartes. Même test que les capsules
+// (tab5_fetes.cpp).
+static bool s_page_foncee = false;
 
 static void horloge_palette() {
     const Theme& t = THEMES[s_theme];
@@ -56,6 +61,7 @@ bool theme_selectionner(int theme, int mode, bool nuit) {
     UIBandeau = clair && t.bandeau_sombre ? t.sombre : p;
     s_theme = theme;
     s_clair = clair;
+    s_page_foncee = clair && fetes_contraste_faible(p.TEXT_SOFT, p.BG);
     horloge_palette();
     ESP_LOGI("tab5.theme", "Thème %s, %s", t.nom, clair ? "clair" : "sombre");
     return true;
@@ -66,11 +72,26 @@ bool theme_horloge_fond(bool fond) {
     s_horloge_fond = fond;
     const bool avant = s_horloge_page;
     horloge_palette();
-    return s_horloge_page != avant;
+    return s_horloge_page != avant || s_page_foncee;  // l'alerte de froid : couleur_alerte_horloge()
 }
 
 uint32_t couleur_lisible_horloge(uint32_t c) {
     return s_horloge_page ? couleur_lisible_sur(c, &UIColor.BG, 1, kContrasteGros) : c;
+}
+
+uint32_t couleur_lisible_page(uint32_t c, float cible) {
+    return s_page_foncee ? couleur_lisible_sur(c, &UIColor.BG, 1, cible) : c;
+}
+
+// 3,2 et pas 4,5 : sur le rouge de Saint-Nicolas, une plante sèche et une plante humide
+// deviendraient presque blanches toutes les deux.
+uint32_t couleur_icone_page(uint32_t c) { return s_page_foncee ? couleur_icone_sur_page(UIColor, c) : c; }
+
+// Avec un fond, la tuile de l'horloge peut rester foncée en clair (Saint-Nicolas) : le rouge de
+// ses chiffres.
+uint32_t couleur_alerte_horloge() {
+    if (!s_horloge_fond) return couleur_icone_page(UIColor.ERROR);
+    return s_page_foncee ? UIHorloge.ERROR : UIColor.ERROR;
 }
 
 bool theme_ui_pret() { return esphome::App.is_setup_complete(); }

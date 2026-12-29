@@ -45,6 +45,7 @@
 #include "tab5_decoupe.h"
 #include "tab5_demarrage.h"
 #include "tab5_disposition.h"
+#include "tab5_fetes_logique.h"
 #include "tab5_flux_mjpeg.h"
 #include "tab5_geometrie.h"
 #include "tab5_modele_ha.h"
@@ -1571,6 +1572,47 @@ static void test_horloge_lisible() {
            "couleurs : un orange foncé pour être lu reste orange");
 }
 
+// La rangée sous l'horloge et les icônes d'état sont posées sur la page. Elle est foncée en
+// clair dans quatre thèmes, dont les couleurs sont faites pour des cartes claires.
+static void test_page_lisible() {
+    int foncees = 0, avant = 0, apres = 0, plantes = 0, eteints = 0;
+    const auto ecart = [](uint32_t a, uint32_t b) {
+        int e = 0;
+        for (int d = 0; d < 24; d += 8) e += std::abs((int) (a >> d & 0xFF) - (int) (b >> d & 0xFF));
+        return e;
+    };
+    for (const Theme& t : THEMES) {
+        const Palette& p = t.clair;
+        if (!fetes_contraste_faible(p.TEXT_SOFT, p.BG)) continue;
+        foncees++;
+        for (uint32_t c : {p.TEXT_PRIMARY, p.TEXT_SOFT, p.TEXT_DIM, p.SUCCESS, p.INFO, p.WARNING, p.ERROR, p.TEMP_MIN,
+                           p.TEMP_MAX, p.HUMIDITY_WET, p.HUM_GRAD_14, p.HUM_GRAD_22, p.HUM_GRAD_30}) {
+            if (couleur_contraste(c, p.BG) < kContrasteGros) avant++;
+            if (couleur_contraste(couleur_lisible_sur(c, &p.BG, 1), p.BG) < kContrasteTexte) apres++;
+            if (c != p.TEXT_DIM && couleur_contraste(couleur_icone_sur_page(p, c), p.BG) < 3.0f) apres++;
+        }
+        // Une plante sèche, moyenne ou humide : la couleur de l'icône est la seule information.
+        const uint32_t sol[] = {couleur_icone_sur_page(p, p.ERROR), couleur_icone_sur_page(p, p.WARNING),
+                                couleur_icone_sur_page(p, p.HUMIDITY_WET)};
+        for (int i = 0; i < 3; i++) {
+            if (ecart(sol[i], sol[(i + 1) % 3]) < 25) plantes++;  // Chalet d'hiver, une page brune : 28, des teintes pâles
+        }
+        // Éteint ou fermé, hors ligne : l'icône ne change pas toujours de forme, sa couleur le dit.
+        const uint32_t eteint = couleur_icone_sur_page(p, p.TEXT_DIM), absent = couleur_icone_sur_page(p, p.INACTIVE);
+        const float vu_eteint = couleur_contraste(eteint, p.BG), vu_absent = couleur_contraste(absent, p.BG);
+        if (vu_eteint < 2.3f || vu_absent > 1.75f || vu_absent < 1.3f) eteints++;
+        for (uint32_t c : {p.SUCCESS, p.INFO, p.WARNING, p.ERROR, p.HUM_GRAD_14, p.HUM_GRAD_22, p.HUM_GRAD_30}) {
+            const uint32_t allume = couleur_icone_sur_page(p, c);
+            if (ecart(allume, eteint) < 50 || ecart(allume, absent) < 100) eteints++;
+        }
+    }
+    expect(foncees == 4, "page foncée en clair : quatre thèmes");
+    expect(avant > 40, "page foncée en clair : leurs couleurs ne s'y lisent pas telles quelles");
+    expect(apres == 0, "page foncée en clair : toutes s'y lisent une fois éclaircies");
+    expect(plantes == 0, "page foncée en clair : une plante sèche ne ressemble pas à une plante humide");
+    expect(eteints == 0, "page foncée en clair : ni éteint ni hors ligne ne ressemblent à une couleur d'état");
+}
+
 int main() {
     setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);  // Europe/Paris, comme le firmware
     tzset();
@@ -1578,6 +1620,7 @@ int main() {
 
     test_palette_claire();
     test_horloge_lisible();
+    test_page_lisible();
     test_champ_suivant();
     test_decouper();
     test_nombres();
