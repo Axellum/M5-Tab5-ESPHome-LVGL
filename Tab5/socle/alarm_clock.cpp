@@ -515,7 +515,7 @@ int alarm_days_preset_index(uint8_t mask) {
 // INDEX (g_alarm_cfg.melody) : ses options sont le texte de HA (anglais depuis le
 // 24/10/2026, ADR-0070) ; le nom en tête de partition ne sert qu'au format RTTTL.
 namespace {
-// Pas de durée : le cycle de sonnerie s'arrête sur `rtttl.is_playing`, pas sur
+// Pas de durée écrite ici : le cycle de sonnerie s'arrête sur `rtttl.is_playing`, pas sur
 // une estimation (le champ `ms` et alarm_melody_ms(), jamais lus, sont retirés
 // le 25/09/2026, audit lot 8a).
 struct Melody {
@@ -531,6 +531,69 @@ const Melody kMelodies[ALARM_MELODY_COUNT] = {
 
 const char* alarm_melody_rtttl(int idx) {
   return kMelodies[clamp_i(idx, 0, ALARM_MELODY_COUNT - 1)].score;
+}
+
+namespace {
+constexpr uint32_t SILENCE_AVANT_MS = 250;
+constexpr uint32_t SILENCE_APRES_MS = 700;
+
+struct Durees {
+    uint32_t ronde = 0;  // durée d'une ronde, comme rtttl.cpp : 4 temps
+    uint32_t notes = 0;  // fin de la dernière note
+    uint32_t total = 0;  // silences de fin compris
+};
+
+Durees durees_melodie(const char* s) {
+    Durees r;
+    uint32_t d = 4, b = 63;  // défauts du format RTTTL
+    const char* p = strchr(s, ':');
+    const char* notes = p ? strchr(p + 1, ':') : nullptr;
+    if (!notes) return r;
+    for (; p < notes; p++) {
+        if (p[1] == 'd' && p[2] == '=') d = strtoul(p + 3, nullptr, 10);
+        if (p[1] == 'b' && p[2] == '=') b = strtoul(p + 3, nullptr, 10);
+    }
+    if (d == 0 || b == 0) return r;
+    r.ronde = 60000UL * 4 / b;
+    for (p = notes + 1; *p;) {
+        char* fin = nullptr;
+        const uint32_t n = strtoul(p, &fin, 10);
+        const bool silence = *fin == 'p';
+        uint32_t ms = r.ronde / (n ? n : d);
+        for (p = fin; *p && *p != ','; p++)
+            if (*p == '.') ms += ms / 2;
+        if (*p == ',') p++;
+        r.total += ms;
+        if (!silence) r.notes = r.total;
+    }
+    return r;
+}
+
+// Le plus court silence RTTTL (1p à 32p) qui dure au moins `ms`.
+uint32_t silence_rtttl(uint32_t ronde, uint32_t ms) {
+    uint32_t n = 32;
+    while (n > 1 && ronde / n < ms) n /= 2;
+    return n;
+}
+}  // namespace
+
+std::string alarm_melody_passage(int idx) {
+    std::string air = alarm_melody_rtttl(idx);
+    const Durees t = durees_melodie(air.c_str());
+    if (t.ronde == 0) return air;
+    char silence[16];
+    if (t.total - t.notes < SILENCE_APRES_MS) {
+        snprintf(silence, sizeof silence, ",%up", static_cast<unsigned>(silence_rtttl(t.ronde, SILENCE_APRES_MS - (t.total - t.notes))));
+        air += silence;
+    }
+    snprintf(silence, sizeof silence, "%up,", static_cast<unsigned>(silence_rtttl(t.ronde, SILENCE_AVANT_MS)));
+    air.insert(air.rfind(':') + 1, silence);
+    return air;
+}
+
+uint32_t alarm_melody_passage_notes_ms(int idx) {
+    const Durees t = durees_melodie(alarm_melody_rtttl(idx));
+    return t.ronde == 0 ? 0 : t.ronde / silence_rtttl(t.ronde, SILENCE_AVANT_MS) + t.notes;
 }
 
 // Crescendo : 60 % du volume cible au premier cycle, puis +10 points par cycle
@@ -553,55 +616,99 @@ float alarm_ring_gain(float base, int cycle, bool crescendo) {
 namespace {
 struct Rdv {
   time_t start = 0;
-  bool announced = false;
+  uint32_t empreinte = 0;
   std::string titre;
 };
 Rdv s_rdv[ALARM_RDV_MAX];
 int s_rdv_n = 0;
+
+// Empreintes des derniers rendez-vous annoncés, la plus récente en tête, 0 = place libre.
+// Autant de places que de rendez-vous : aucun n'est oublié tant que la liste ne change pas.
+uint32_t s_rdv_annonces[ALARM_RDV_MAX] = {};
+bool s_rdv_restaures = false;
+time_t s_rdv_derniere = 0;  // heure de la dernière annonce
+
+// FNV-1a de « epoch|titre », sans les zéros de tête. Jamais 0, qui veut dire « place libre ».
+uint32_t rdv_empreinte(const std::string& entree) {
+    uint32_t h = 2166136261u;
+    for (size_t i = entree.find_first_not_of('0'); i < entree.size(); i++) {
+        h = (h ^ static_cast<uint8_t>(entree[i])) * 16777619u;
+    }
+    return h == 0 ? 1 : h;
+}
+
+bool rdv_annonce(const Rdv& r) {
+    for (const uint32_t e : s_rdv_annonces) {
+        if (e == r.empreinte) return true;
+    }
+    return false;
+}
+
+bool rdv_dans_la_liste(uint32_t empreinte) {
+    for (int i = 0; i < s_rdv_n; i++) {
+        if (s_rdv[i].empreinte == empreinte) return true;
+    }
+    return false;
+}
+
+// [AI-WARNING] La place reprise est celle d'un rendez-vous sorti de la liste, pas la plus
+// ancienne : huit annoncés puis un renommé, oublier le plus ancien le faisait annoncer de
+// nouveau, ce qui en faisait oublier un autre, et ainsi de suite jusqu'au huitième.
+void rdv_marquer_annonce(const Rdv& r) {
+    int place = ALARM_RDV_MAX - 1;
+    while (place > 0 && rdv_dans_la_liste(s_rdv_annonces[place])) place--;
+    for (int i = place; i > 0; i--) s_rdv_annonces[i] = s_rdv_annonces[i - 1];
+    s_rdv_annonces[0] = r.empreinte;
+}
+
+void rdv_vider_liste() {
+    for (Rdv& r : s_rdv) r = Rdv{};
+    s_rdv_n = 0;
+}
 }  // namespace
 
-
 void rdv_clear() {
-  for (int i = 0; i < ALARM_RDV_MAX; i++) {
-    s_rdv[i].start = 0;
-    s_rdv[i].announced = false;
-    s_rdv[i].titre.clear();
-  }
-  s_rdv_n = 0;
+    rdv_vider_liste();
+    for (uint32_t& e : s_rdv_annonces) e = 0;
+    s_rdv_restaures = false;
+    s_rdv_derniere = 0;
+}
+
+void rdv_restaurer_annonces(const uint32_t (&flash)[ALARM_RDV_MAX]) {
+    if (s_rdv_restaures) return;
+    s_rdv_restaures = true;
+    for (int i = 0; i < ALARM_RDV_MAX; i++) s_rdv_annonces[i] = flash[i];
+}
+
+bool rdv_copier_annonces(uint32_t (&flash)[ALARM_RDV_MAX]) {
+    bool change = false;
+    for (int i = 0; i < ALARM_RDV_MAX; i++) {
+        change = change || flash[i] != s_rdv_annonces[i];
+        flash[i] = s_rdv_annonces[i];
+    }
+    return change;
 }
 
 void rdv_store(const std::string& payload) {
-  // On mémorise ce qui a DÉJÀ été annoncé avant d'écraser la liste : HA repousse
-  // la même liste toutes les 5 minutes, et sans cet appariement par epoch chaque
-  // poussée ferait ré-annoncer le rendez-vous en cours en boucle.
-  time_t done[ALARM_RDV_MAX];
-  int done_n = 0;
-  for (int i = 0; i < s_rdv_n; i++) {
-    if (s_rdv[i].announced && done_n < ALARM_RDV_MAX) done[done_n++] = s_rdv[i].start;
-  }
+    rdv_vider_liste();  // pas les annonces faites : HA repousse la même liste toutes les 5 minutes
+    size_t pos = 0;
+    while (pos < payload.size() && s_rdv_n < ALARM_RDV_MAX) {
+        const size_t rec_end = payload.find('~', pos);
+        const std::string rec = payload.substr(pos, rec_end == std::string::npos ? std::string::npos : rec_end - pos);
+        pos = (rec_end == std::string::npos) ? payload.size() : rec_end + 1;
+        if (rec.empty()) continue;
 
-  rdv_clear();
-  size_t pos = 0;
-  while (pos < payload.size() && s_rdv_n < ALARM_RDV_MAX) {
-    const size_t rec_end = payload.find('~', pos);
-    const std::string rec = payload.substr(pos, rec_end == std::string::npos ? std::string::npos : rec_end - pos);
-    pos = (rec_end == std::string::npos) ? payload.size() : rec_end + 1;
-    if (rec.empty()) continue;
+        const size_t bar = rec.find('|');
+        if (bar == std::string::npos) continue;
+        const time_t ts = static_cast<time_t>(strtoll(rec.substr(0, bar).c_str(), nullptr, 10));
+        if (ts <= 0) continue;
 
-    const size_t bar = rec.find('|');
-    if (bar == std::string::npos) continue;
-    const time_t ts = static_cast<time_t>(strtoll(rec.substr(0, bar).c_str(), nullptr, 10));
-    if (ts <= 0) continue;
-
-    Rdv& r = s_rdv[s_rdv_n];
-    r.start = ts;
-    r.titre = rec.substr(bar + 1);
-    r.announced = false;
-    for (int k = 0; k < done_n; k++) {
-      if (done[k] == ts) { r.announced = true; break; }
+        Rdv& r = s_rdv[s_rdv_n];
+        r.start = ts;
+        r.titre = rec.substr(bar + 1);
+        r.empreinte = rdv_empreinte(rec);
+        s_rdv_n++;
     }
-    s_rdv_n++;
-  }
 }
 
 // « 14:30 » depuis un epoch, en heure locale.
@@ -615,27 +722,31 @@ static bool rdv_hhmm(time_t ts, char* out, size_t n) {
 bool rdv_due(time_t now, int lead_min, std::string& out_screen, std::string& out_speech) {
   if (now <= 0 || lead_min < 0) return false;
   const time_t lead = static_cast<time_t>(lead_min) * 60;
+  // Dans les deux sens : l'horloge recule parfois d'une seconde (SNTP). Un grand recul, lui,
+  // ne fait pas attendre la fausse heure.
+  const time_t depuis = now - s_rdv_derniere;
+  if (s_rdv_derniere > 0 && depuis > -RDV_ECART_S && depuis < RDV_ECART_S) return false;
 
   for (int i = 0; i < s_rdv_n; i++) {
-    Rdv& r = s_rdv[i];
-    if (r.announced || r.start <= 0) continue;
-    if (now < r.start - lead) continue;
-    // Rendez-vous déjà commencé depuis plus d'une minute quand on le découvre
-    // (poussée tardive, appareil rallumé) : rien à annoncer. Il n'est pas marqué lu :
-    // si l'horloge était en avance, il s'annoncera à la bonne heure une fois corrigée.
-    if (now > r.start + 60) continue;
-    r.announced = true;
+      const Rdv& r = s_rdv[i];
+      if (r.start <= 0 || now < r.start - lead) continue;
+      // Rendez-vous déjà commencé depuis plus d'une minute quand on le découvre
+      // (poussée tardive, appareil rallumé) : rien à annoncer. Il n'est pas marqué lu :
+      // si l'horloge était en avance, il s'annoncera à la bonne heure une fois corrigée.
+      if (now > r.start + 60 || rdv_annonce(r)) continue;
+      rdv_marquer_annonce(r);
+      s_rdv_derniere = now;
 
-    char h[8];
-    if (!rdv_hhmm(r.start, h, sizeof(h))) return false;
-    const int reste = static_cast<int>((r.start - now + 59) / 60);  // minutes, arrondi au-dessus
+      char h[8];
+      if (!rdv_hhmm(r.start, h, sizeof(h))) return false;
+      const int reste = static_cast<int>((r.start - now + 59) / 60);  // minutes, arrondi au-dessus
 
-    char scr[192];
-    if (reste > 0) {
-      snprintf(scr, sizeof(scr), tr("%s \xC2\xB7 %s (dans %d min)"), h, r.titre.c_str(), reste);
-    } else {
-      snprintf(scr, sizeof(scr), tr("%s \xC2\xB7 %s (maintenant)"), h, r.titre.c_str());
-    }
+      char scr[192];
+      if (reste > 0) {
+          snprintf(scr, sizeof(scr), tr("%s \xC2\xB7 %s (dans %d min)"), h, r.titre.c_str(), reste);
+      } else {
+          snprintf(scr, sizeof(scr), tr("%s \xC2\xB7 %s (maintenant)"), h, r.titre.c_str());
+      }
     out_screen = scr;
 
     // Version parlée : « 14 h 30 » plutôt que « 14:30 » (les moteurs TTS
