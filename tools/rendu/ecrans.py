@@ -656,10 +656,10 @@ REGLAGES_ANNULER = (510, 446)
 # Gestes dans le popup : vers la gauche = page suivante, en boucle. Le premier part du
 # bouton « Non » de « Rallumer l'écran d'une tape » (x 606-1185, y 523-579 de la carte) :
 # la page change et le bouton ne se déclenche pas au relâché (« reglages », capturé
-# ensuite, montre toujours « Oui »). Le second glisse le curseur de luminosité (y 205-225
-# à l'écran) : son réglage, pas une page ; le dernier le remet à 100 %.
+# ensuite, montre toujours « Oui »). Le second glisse le curseur de luminosité (x 69-719,
+# y 205-225 à l'écran) : son réglage, pas une page ; le dernier le remet à 100 %.
 REGLAGES_GLISSER_DEPUIS_UN_BOUTON = Glisser(1100, 638, 500, 638, dans_popup=True)
-REGLAGES_GLISSER_CURSEUR = Glisser(740, 215, 400, 215, dans_popup=True)
+REGLAGES_GLISSER_CURSEUR = Glisser(640, 215, 400, 215, dans_popup=True)
 REGLAGES_CURSEUR_A_100 = Glisser(400, 215, 1270, 215, dans_popup=True)
 
 # Popup Température (ADR-0032, historique_popup.yaml) : appui long sur la température de

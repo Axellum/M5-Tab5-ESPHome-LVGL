@@ -211,6 +211,31 @@ def test_en_tete_du_calendrier_sans_chevauchement(carte):
 
 
 @pytest.mark.parametrize("carte", CARTES)
+def test_reglages_chaque_texte_tient_dans_son_bouton(carte):
+    """Un bouton de choix des Réglages rétrécit avec la carte, son texte non : dans chaque langue
+    de l'écran, il tient entre les bords. « Classique », « Warnungen » (allemand) et « Meldingen »
+    (néerlandais) étaient coupés sur la 7B (94 px de bouton pour 96, 112 et 104 de texte)."""
+    texte = _lire("Tab5", "ui_components", "reglages_popup.yaml")
+    boutons = re.findall(r'file: reglages_choix_btn\.yaml, vars: \{ id: (\w+), .*?\bw: (\d+), .*?label_text: "([^"]+)"', texte)
+    assert len(boutons) >= 30, "le motif ne reconnaît plus les boutons du popup"
+    largeur = yaml.load(_lire("Tab5", "ui_components", "reglages_choix_btn.yaml"), Loader=_Chargeur)["button"]["width"]
+    jetons = jetons_resolus(carte)
+    langues = {}
+    for f in sorted(os.listdir(os.path.join(REPO, "Tab5", "lang"))):
+        if f.endswith(".yaml"):
+            langues[f[:-5]] = yaml.safe_load(_lire("Tab5", "lang", f))
+    assert len(langues) >= 7
+    coupes = []
+    for ident, w, libelle in boutons:
+        place = int(resoudre(largeur, dict(jetons, w=w))) - 2  # la bordure
+        for langue, textes in langues.items():
+            mot = textes.get(libelle, libelle)
+            if _largeur_roboto_22(mot) > place:
+                coupes.append((ident, langue, mot, _largeur_roboto_22(mot), place))
+    assert not coupes, f"texte plus large que son bouton ({carte}) : {coupes}"
+
+
+@pytest.mark.parametrize("carte", CARTES)
 def test_reglages_derniere_commande_au_dessus_du_bas(carte):
     """Réglages : chaque bouton de choix (reglages_choix_btn.yaml) reste 40 px sous le titre de
     sa rangée (reglages_rangee.yaml, fixe: 46), et le plus bas garde 16 px au-dessus du bas
