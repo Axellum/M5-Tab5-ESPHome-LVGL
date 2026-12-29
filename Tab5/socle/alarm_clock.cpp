@@ -58,8 +58,8 @@ static int case_du_reveil(int offset) {
 }
 
 // Epoch local d'une heure murale précise à J+offset. On construit le tm complet
-// puis mktime() : surtout PAS « minuit + n×60 », qui décale d'une heure les deux
-// nuits de bascule heure d'été/hiver. Un réveil se règle sur l'heure de
+// puis epoch_local() (jamais mktime(), qui ignore le fuseau sur la tablette) : surtout PAS
+// « minuit + n×60 », qui décale d'une heure les deux nuits de bascule heure d'été/hiver. Un réveil se règle sur l'heure de
 // l'horloge murale, pas sur une durée depuis minuit.
 static time_t epoch_at(int day_offset, int minute_of_day) {
   struct tm t;
@@ -67,9 +67,7 @@ static time_t epoch_at(int day_offset, int minute_of_day) {
   t.tm_hour = minute_of_day / 60;
   t.tm_min = minute_of_day % 60;
   t.tm_sec = 0;
-  t.tm_isdst = -1;
-  const time_t r = mktime(&t);
-  return (r == static_cast<time_t>(-1)) ? 0 : r;
+  return epoch_local(t);
 }
 
 // bit 0 = lundi … bit 6 = dimanche (tm_wday : 0 = dimanche).

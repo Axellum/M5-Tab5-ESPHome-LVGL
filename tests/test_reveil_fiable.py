@@ -11,7 +11,7 @@ ce que le moteur pur (tools/test_alarm_clock.cpp) ne voit pas, dans les scripts 
 """
 import pytest
 import yaml
-from tests.commun import BaseChargeur, lire
+from tests.commun import REPO, BaseChargeur, lire
 
 
 class _Chargeur(BaseChargeur):
@@ -287,3 +287,20 @@ def test_arreter_annule_une_repetition_en_attente(alarme):
         assert garde in arret[0]["lambda"]
     assert arret[1] == {"script.stop": "tab5_alarm_preview"}, "après l'avoir regardé"
     assert "alarm_ring_scheduled" in str(_si(arret)[0]["condition"]) and "alarm_dismiss" in str(_si(arret)[0]["then"])
+
+
+def test_aucune_heure_ne_vient_de_mktime():
+    """29/12/2026 : sur la tablette, mktime() ignore le fuseau, et chaque réveil sonnait une
+    heure trop tard. Il ne sert qu'à ranger une date ; une heure passe par epoch_local()."""
+    trouves = {}
+    for f in sorted((REPO / "Tab5").rglob("*")):
+        if f.suffix not in (".cpp", ".h", ".yaml") or "tts_library" in str(f):
+            continue
+        lignes = [li for li in f.read_text(encoding="utf-8").splitlines()
+                  if "mktime(" in li and not li.strip().startswith(("//", "#", "*"))]
+        if lignes:
+            trouves[f.name] = [li.strip() for li in lignes]
+    assert trouves == {
+        "alarm_clock.cpp": ["return mktime(&t) != static_cast<time_t>(-1);"],
+        "tab5_core.cpp": ["return mktime(&out) != static_cast<time_t>(-1);"],
+    }
