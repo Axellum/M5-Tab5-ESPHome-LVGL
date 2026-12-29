@@ -515,7 +515,7 @@ int alarm_days_preset_index(uint8_t mask) {
 // INDEX (g_alarm_cfg.melody) : ses options sont le texte de HA (anglais depuis le
 // 24/10/2026, ADR-0070) ; le nom en tête de partition ne sert qu'au format RTTTL.
 namespace {
-// Pas de durée : le cycle de sonnerie s'arrête sur `rtttl.is_playing`, pas sur
+// Pas de durée écrite ici : le cycle de sonnerie s'arrête sur `rtttl.is_playing`, pas sur
 // une estimation (le champ `ms` et alarm_melody_ms(), jamais lus, sont retirés
 // le 25/09/2026, audit lot 8a).
 struct Melody {
@@ -531,6 +531,69 @@ const Melody kMelodies[ALARM_MELODY_COUNT] = {
 
 const char* alarm_melody_rtttl(int idx) {
   return kMelodies[clamp_i(idx, 0, ALARM_MELODY_COUNT - 1)].score;
+}
+
+namespace {
+constexpr uint32_t SILENCE_AVANT_MS = 250;
+constexpr uint32_t SILENCE_APRES_MS = 700;
+
+struct Durees {
+    uint32_t ronde = 0;  // durée d'une ronde, comme rtttl.cpp : 4 temps
+    uint32_t notes = 0;  // fin de la dernière note
+    uint32_t total = 0;  // silences de fin compris
+};
+
+Durees durees_melodie(const char* s) {
+    Durees r;
+    uint32_t d = 4, b = 63;  // défauts du format RTTTL
+    const char* p = strchr(s, ':');
+    const char* notes = p ? strchr(p + 1, ':') : nullptr;
+    if (!notes) return r;
+    for (; p < notes; p++) {
+        if (p[1] == 'd' && p[2] == '=') d = strtoul(p + 3, nullptr, 10);
+        if (p[1] == 'b' && p[2] == '=') b = strtoul(p + 3, nullptr, 10);
+    }
+    if (d == 0 || b == 0) return r;
+    r.ronde = 60000UL * 4 / b;
+    for (p = notes + 1; *p;) {
+        char* fin = nullptr;
+        const uint32_t n = strtoul(p, &fin, 10);
+        const bool silence = *fin == 'p';
+        uint32_t ms = r.ronde / (n ? n : d);
+        for (p = fin; *p && *p != ','; p++)
+            if (*p == '.') ms += ms / 2;
+        if (*p == ',') p++;
+        r.total += ms;
+        if (!silence) r.notes = r.total;
+    }
+    return r;
+}
+
+// Le plus court silence RTTTL (1p à 32p) qui dure au moins `ms`.
+uint32_t silence_rtttl(uint32_t ronde, uint32_t ms) {
+    uint32_t n = 32;
+    while (n > 1 && ronde / n < ms) n /= 2;
+    return n;
+}
+}  // namespace
+
+std::string alarm_melody_passage(int idx) {
+    std::string air = alarm_melody_rtttl(idx);
+    const Durees t = durees_melodie(air.c_str());
+    if (t.ronde == 0) return air;
+    char silence[8];
+    if (t.total - t.notes < SILENCE_APRES_MS) {
+        snprintf(silence, sizeof silence, ",%up", static_cast<unsigned>(silence_rtttl(t.ronde, SILENCE_APRES_MS)));
+        air += silence;
+    }
+    snprintf(silence, sizeof silence, "%up,", static_cast<unsigned>(silence_rtttl(t.ronde, SILENCE_AVANT_MS)));
+    air.insert(air.rfind(':') + 1, silence);
+    return air;
+}
+
+uint32_t alarm_melody_passage_notes_ms(int idx) {
+    const Durees t = durees_melodie(alarm_melody_rtttl(idx));
+    return t.ronde == 0 ? 0 : t.ronde / silence_rtttl(t.ronde, SILENCE_AVANT_MS) + t.notes;
 }
 
 // Crescendo : 60 % du volume cible au premier cycle, puis +10 points par cycle

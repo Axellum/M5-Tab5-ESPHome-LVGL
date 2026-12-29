@@ -696,6 +696,7 @@ script:
       - globals.set:
           id: alarm_ringing
           value: 'true'
+      - script.stop: tab5_alarm_ampli_rendre
       # Libérer le haut-parleur AVANT de sonner : rtttl attend que le
       # haut-parleur soit à l'arrêt (état INIT), donc une réponse vocale en cours
       # retarderait la sonnerie de toute sa durée.
@@ -878,7 +879,27 @@ script:
                   # millisecondes AVANT que `stop_driver_()` ne rende le mutex :
                   # cette respiration couvre l'écart.
                   - delay: 250ms
-                  - lambda: 'id(alarm_rtttl).play(std::string(alarm_melody_rtttl(g_alarm_cfg.melody)));'
+                  # [AI-WARNING] L'ampli est éteint quand la sortie son s'ouvre et quand elle se
+                  # ferme : la reconfiguration de l'I2S s'entend, un petit clac à chaque passage
+                  # (essai du 29/12/2026). Sauf si quelqu'un d'autre parle ; une annonce qui
+                  # arrive ensuite le rallume elle-même (`on_announcement`, tab5-hardware.yaml).
+                  - if:
+                      condition:
+                        not:
+                          speaker.is_playing: tab5_speaker
+                      then:
+                        - switch.turn_off: speaker_enable
+                  - lambda: 'id(alarm_rtttl).play(alarm_melody_passage(g_alarm_cfg.melody));'
+                  - wait_until:
+                      condition:
+                        speaker.is_playing: tab5_speaker
+                      timeout: 5s
+                  # Dans les 250 ms de silence du début.
+                  - delay: 100ms
+                  - switch.turn_on: speaker_enable
+                  # 200 ms après la dernière note, dans les 700 ms de silence de la fin.
+                  - delay: !lambda 'return alarm_melody_passage_notes_ms(g_alarm_cfg.melody) + 100;'
+                  - script.execute: tab5_alarm_ampli_eteindre
                   # Le délai de garde couvre le cas où le haut-parleur reste pris
                   # par une annonce : rtttl attendrait indéfiniment en état INIT.
                   - wait_until:
@@ -1003,6 +1024,7 @@ script:
                 id: alarm_ringing
                 value: 'false'
             - script.stop: tab5_alarm_ring_loop
+            - script.execute: tab5_alarm_ampli_eteindre
             - rtttl.stop:
                 id: alarm_rtttl
             - homeassistant.event:
@@ -1027,6 +1049,7 @@ script:
           id: alarm_ringing
           value: 'false'
       - script.stop: tab5_alarm_ring_loop
+      - script.execute: tab5_alarm_ampli_eteindre
       - rtttl.stop:
           id: alarm_rtttl
       # Couper aussi une sonnerie média HA (URL custom) : rtttl.stop seul la laisse
@@ -1058,6 +1081,7 @@ script:
           id: alarm_ringing
           value: 'false'
       - script.stop: tab5_alarm_ring_loop
+      - script.execute: tab5_alarm_ampli_eteindre
       - rtttl.stop:
           id: alarm_rtttl
       - media_player.stop:
@@ -1100,6 +1124,7 @@ script:
           AlarmRingUI ui{};
           ui.root = id(alarm_ring_layer);
           alarm_ring_hide(ui);
+      - script.execute: tab5_alarm_ampli_rendre
       - script.execute: tab5_alarm_restore_volume
       # Retour du micro à son état de repos : le modèle « Stop » ne reste armé
       # que si un volet est en mouvement ou une réponse vocale en cours (ses
@@ -1119,6 +1144,34 @@ script:
           else:
             - micro_wake_word.stop:
       - script.execute: tab5_alarm_refresh
+
+  # [AI-WARNING] Avant toute fermeture de la sortie son, pas après : c'est elle qui s'entend.
+  # Pas pendant une voix. À suivre de tab5_alarm_ampli_rendre quand la sonnerie est finie.
+  - id: tab5_alarm_ampli_eteindre
+    mode: restart
+    then:
+      - if:
+          condition:
+            not:
+              media_player.is_announcing:
+                id: speaker_player
+          then:
+            - switch.turn_off: speaker_enable
+
+  # Rallume l'ampli une fois la sortie son fermée, ou tout de suite si une voix parle.
+  # Toujours, même si la sortie ne se ferme pas : éteint, la tablette serait muette.
+  - id: tab5_alarm_ampli_rendre
+    mode: restart
+    then:
+      - wait_until:
+          condition:
+            or:
+              - speaker.is_stopped: tab5_speaker
+              - media_player.is_announcing:
+                  id: speaker_player
+          timeout: 3s
+      - delay: 100ms
+      - switch.turn_on: speaker_enable
 
   # Restauration du volume système. INDISPENSABLE : rtttl (et le media_player)
   # écrivent dans `speaker->set_volume()`, qui pilote le volume MATÉRIEL de
