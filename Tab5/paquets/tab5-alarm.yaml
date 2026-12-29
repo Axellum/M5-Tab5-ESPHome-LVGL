@@ -788,6 +788,8 @@ script:
                       condition:
                         speaker.is_stopped: tab5_speaker
                       timeout: 3s
+                  # Un passage de mélodie a pu l'éteindre juste avant.
+                  - switch.turn_on: speaker_enable
                   - media_player.play_media:
                       id: speaker_player
                       media_url: !lambda 'return id(tab5_alarm_media_url).state;'
@@ -883,12 +885,15 @@ script:
                   # ferme : la reconfiguration de l'I2S s'entend, un petit clac à chaque passage
                   # (essai du 29/12/2026). Sauf si quelqu'un d'autre parle ; une annonce qui
                   # arrive ensuite le rallume elle-même (`on_announcement`, tab5-hardware.yaml).
+                  - globals.set:
+                      id: alarm_voix_passage
+                      value: 'false'
                   - if:
                       condition:
                         not:
                           speaker.is_playing: tab5_speaker
                       then:
-                        - switch.turn_off: speaker_enable
+                        - script.execute: tab5_alarm_ampli_eteindre
                   - lambda: 'id(alarm_rtttl).play(alarm_melody_passage(g_alarm_cfg.melody));'
                   - wait_until:
                       condition:
@@ -897,9 +902,19 @@ script:
                   # Dans les 250 ms de silence du début.
                   - delay: 100ms
                   - switch.turn_on: speaker_enable
-                  # 200 ms après la dernière note, dans les 700 ms de silence de la fin.
-                  - delay: !lambda 'return alarm_melody_passage_notes_ms(g_alarm_cfg.melody) + 100;'
-                  - script.execute: tab5_alarm_ampli_eteindre
+                  # 400 ms après la dernière note, dans les 700 ms de silence de la fin. Seulement
+                  # si l'heure de cette note est connue : sortie ouverte, et pas de voix au milieu
+                  # (rtttl reprend la mélodie après elle). Sinon mieux vaut un clac qu'un passage muet.
+                  - if:
+                      condition:
+                        speaker.is_playing: tab5_speaker
+                      then:
+                        - delay: !lambda 'return alarm_melody_passage_notes_ms(g_alarm_cfg.melody) + 300;'
+                        - if:
+                            condition:
+                              lambda: 'return !id(alarm_voix_passage);'
+                            then:
+                              - script.execute: tab5_alarm_ampli_eteindre
                   # Le délai de garde couvre le cas où le haut-parleur reste pris
                   # par une annonce : rtttl attendrait indéfiniment en état INIT.
                   - wait_until:

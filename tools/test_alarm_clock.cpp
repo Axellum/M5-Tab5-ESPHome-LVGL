@@ -1943,8 +1943,8 @@ static void test_rouleaux() {
 // L'ampli s'allume et s'éteint pendant ces silences : 250 ms avant, 700 ms après la dernière note.
 static void test_passage_entre_deux_silences() {
     check(alarm_melody_passage(0) == "Douce:d=8,o=6,b=92:8p,c,e,g,c7,p,g,e,c,2p", "Gentle : son silence de fin suffit");
-    check(alarm_melody_passage(1) == "Reveil:d=16,o=6,b=140:4p,c7,c7,p,c7,c7,4p,c7,c7,p,c7,c7,4p,2p", "Classic : silence de fin allongé");
-    check(alarm_melody_passage(2) == "Urgence:d=32,o=7,b=180:4p,c,c,c,c,8p,c,c,c,c,8p,c,c,c,c,4p,1p", "Insistent");
+    check(alarm_melody_passage(1) == "Reveil:d=16,o=6,b=140:4p,c7,c7,p,c7,c7,4p,c7,c7,p,c7,c7,4p,4p", "Classic : silence de fin allongé");
+    check(alarm_melody_passage(2) == "Urgence:d=32,o=7,b=180:4p,c,c,c,c,8p,c,c,c,c,8p,c,c,c,c,4p,2p", "Insistent");
     check(alarm_melody_passage(3) == "Carillon:d=4,o=5,b=90:8p,e,c,d,1g4,2p,g4,d,e,1c,2p", "Chime : finissait sur une note");
     // Classic : ronde 1714 ms ; 428 (4p) + 5 x 107 + 428 + 5 x 107.
     check(alarm_melody_passage_notes_ms(1) == 428 + 5 * 107 + 428 + 5 * 107, "Classic : fin de la dernière note");

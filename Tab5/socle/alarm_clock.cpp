@@ -583,7 +583,7 @@ std::string alarm_melody_passage(int idx) {
     if (t.ronde == 0) return air;
     char silence[8];
     if (t.total - t.notes < SILENCE_APRES_MS) {
-        snprintf(silence, sizeof silence, ",%up", static_cast<unsigned>(silence_rtttl(t.ronde, SILENCE_APRES_MS)));
+        snprintf(silence, sizeof silence, ",%up", static_cast<unsigned>(silence_rtttl(t.ronde, SILENCE_APRES_MS - (t.total - t.notes))));
         air += silence;
     }
     snprintf(silence, sizeof silence, "%up,", static_cast<unsigned>(silence_rtttl(t.ronde, SILENCE_AVANT_MS)));
