@@ -38,7 +38,7 @@ These pictures are not photos: the CI draws them without a tablet, from the same
 
 ## Home area
 
-The top of the screen never changes:
+In the usual layout, the top of the screen never changes:
 
 - **Status icons**, top left: PC, phone, Wi-Fi, alarm and, when they apply, the solar production and the tablet's own battery.
 - **Clock and date**, each with its own touch areas: a long press on the hours or the minutes opens the alarm clock, on the date the calendar.
@@ -48,7 +48,7 @@ The top of the screen never changes:
 - **Compact climate card**: the temperature and its target, with − / + buttons.
 - **Row under the clock**: the plants and up to three lines of sensors.
 
-A second layout, **Alerts**, chosen in the settings like a theme, shows the alerts large in place of the clock and of the centre card, and the curve of the hours when there is none ([manual](notice/home.md#another-layout-alerts-in-large)). A third one, **Today**, shows the first card large, with its curve, the four others beside it and the buttons in a bar on the left ([manual](notice/home.md#a-third-layout-the-day-in-large)).
+From 3.13, a second layout, **Alerts**, chosen in the settings like a theme, shows the alerts large in place of the clock and of the centre card, and the curve of the hours when there is none ([manual](notice/home.md#another-layout-alerts-in-large)). A third one, **Today**, shows the first card large, with its curve, the four others beside it and the buttons in a bar on the left ([manual](notice/home.md#a-third-layout-the-day-in-large)).
 
 What a tap and a long press on the clock and on the top buttons do can be chosen in the blueprint.
 
@@ -420,7 +420,7 @@ Ces images ne sont pas des photos : la CI les dessine sans tablette, avec le mê
 
 ## Zone d'accueil
 
-Le haut de l'écran ne change jamais :
+Dans la mise en page habituelle, le haut de l'écran ne change jamais :
 
 - **Icônes d'état**, en haut à gauche : PC, téléphone, Wi-Fi, réveil et, quand ils existent, la production solaire et la batterie de la tablette.
 - **Horloge et date**, chacune avec ses zones tactiles : un appui long sur les heures ou les minutes ouvre le réveil, sur la date le calendrier.
@@ -430,7 +430,7 @@ Le haut de l'écran ne change jamais :
 - **Carte de climatisation compacte** : la température et sa consigne, avec les boutons − / +.
 - **Rangée sous l'horloge** : les plantes et jusqu'à trois lignes de capteurs.
 
-Une seconde mise en page, **Alertes**, choisie dans les réglages comme un thème, montre les alertes en grand à la place de l'horloge et de la carte centrale, et la courbe des heures quand il n'y en a pas ([notice](notice/home.md#une-autre-mise-en-page--les-alertes-en-grand)).
+À partir de la 3.13, une seconde mise en page, **Alertes**, choisie dans les réglages comme un thème, montre les alertes en grand à la place de l'horloge et de la carte centrale, et la courbe des heures quand il n'y en a pas ([notice](notice/home.md#une-autre-mise-en-page--les-alertes-en-grand)). Une troisième, **Journée**, montre la première carte en grand, avec sa courbe, les quatre autres à côté et les boutons dans une barre à gauche ([notice](notice/home.md#une-troisième-mise-en-page--la-journée-en-grand)).
 
 Ce que font un appui et un appui long sur l'horloge et sur les boutons du haut se choisit dans le blueprint.
 

@@ -222,7 +222,7 @@ L'autre moitié du contrat. **Le firmware n'appelle aucune action de HA** (plus 
 | `tab5_journal` | raison, demarrages, grave, lignes | `tab5_journal_envoi` | `tab5_health.yaml` → notification |
 | `tab5_batterie_faible` | niveau, seuil | `tab5_batterie_faible` (sur batterie, niveau sous 20 % puis sous 10 %, une fois par seuil ; `batterie_alerte()`, `tab5_batterie.h`) | `tab5_health.yaml` → notification persistante et téléphone |
 | `tab5_securite_chargeur` | cause, mesure, verrouille | `tab5_securite_chargeur` (chaque coupure de sécurité du chargeur : thermique, tension ou courant ; `chargeur_securite_signal()`, `tab5_batterie.h`) | `tab5_health.yaml` → notification persistante et téléphone |
-| `tab5_reveil_annonce` | — | `tab5_alarm_speak` (12 s après la 1re sonnerie) | `tab5_evenements.yaml` → `script.tab5_reveil_annonce` |
+| `tab5_reveil_annonce` | — | `tab5_alarm_ring_loop` (entre deux passages, 12 s au moins après le début) | `tab5_evenements.yaml` → `script.tab5_reveil_annonce` |
 | `tab5_annonce` | message | `tab5_rdv_announce`, `tab5_volet_stop_voice_feedback` | `tab5_evenements.yaml` → `assist_satellite.announce` (satellite de la tablette) |
 | `tab5_calendrier_mois` | annee, mois | `tab5_cal_request` | `tab5_evenements.yaml` → `script.tab5_calendrier_mois` → `tab5_maj_calendrier_mois` |
 | `tab5_calendrier_jour` | date | `tab5_cal_day_tap` | `tab5_evenements.yaml` → `script.tab5_calendrier_jour` → `tab5_maj_calendrier_jour` |

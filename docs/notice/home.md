@@ -51,7 +51,7 @@ The date changes colour with the day's weather warnings (yellow, orange, red; gr
 
 ## Another layout: alerts in large
 
-In the tablet's [settings](settings.md) (Display page, « Interface »), or with the « Tab5 Interface » entity in Home Assistant, **Alerts** replaces the layout described here, the way a theme changes. The clock moves to the left above the temperatures, the three buttons are stacked on the right, the voice controls, Ok Nabu and the sensor row share one line above the tiles, and a large card takes the place of the central card:
+From 3.13. In the tablet's [settings](settings.md) (Screen page, « Interface »), or with the « Tab5 Interface » entity in Home Assistant, **Alerts** replaces the layout described here, the way a theme changes. The clock moves to the left above the temperatures, the three buttons are stacked on the right, the voice controls, Ok Nabu and the sensor row share one line above the tiles, and a large card takes the place of the central card:
 
 - **One or two alerts**: each on a band of its colour (red, orange or yellow), the most serious first. Beyond two, they take turns every 8 seconds, with their rank (« 3/6 »). A **tap on the round ✓** marks the alert as read; a tap elsewhere on the band opens the [alerts window](alerts.md).
 - **No alert**: the curve of the next 15 hours; a tap opens the [weather](weather.md).
@@ -61,7 +61,7 @@ A **long press** on the large card opens the navigation wheel; a **swipe** on it
 
 ## A third layout: the day in large
 
-**Today**, chosen in the same place, shows the first card large, on the left under the clock, and the four others in a grid beside it. The three buttons, the microphone, Domo and Discu are in a bar on the left edge.
+From 3.13 too. **Today**, chosen in the same place, shows the first card large, on the left under the clock, and the four others in a grid beside it. The three buttons, the microphone, Domo and Discu are in a bar on the left edge.
 
 - **The forecast**: today in large, with the curve of the coming hours under it and a line on the present time. Swipe for the hours (the next hour in large) and the following days, as usual.
 - **The devices of a room**: the first device in large, the room name at the top. With more than five devices the cards are cut in two, then in four, as in the classic layout, the large one last; the room name then stands above it. **Tap** the room name for the House popup, **long press** it for the navigation wheel.
@@ -151,7 +151,7 @@ La date change de couleur avec les vigilances météo du jour (jaune, orange, ro
 
 ## Une autre mise en page : les alertes en grand
 
-Dans les [réglages](settings.md#version-française) de la tablette (page Écran, « Interface »), ou avec l'entité « Tab5 Interface » dans Home Assistant, **Alertes** remplace la mise en page décrite ici, comme on change de thème. L'horloge passe à gauche au-dessus des températures, les trois boutons s'empilent à droite, la voix, Ok Nabu et la rangée de capteurs tiennent sur une ligne au-dessus des tuiles, et une grande carte prend la place de la carte centrale :
+À partir de la 3.13. Dans les [réglages](settings.md#version-française) de la tablette (page Écran, « Interface »), ou avec l'entité « Tab5 Interface » dans Home Assistant, **Alertes** remplace la mise en page décrite ici, comme on change de thème. L'horloge passe à gauche au-dessus des températures, les trois boutons s'empilent à droite, la voix, Ok Nabu et la rangée de capteurs tiennent sur une ligne au-dessus des tuiles, et une grande carte prend la place de la carte centrale :
 
 - **Une ou deux alertes** : chacune sur une bande de sa couleur (rouge, orange ou jaune), la plus grave d'abord. Au-delà de deux, elles se relaient toutes les 8 secondes, avec leur rang (« 3/6 »). Un **tap sur le rond ✓** marque l'alerte lue ; un tap ailleurs sur la bande ouvre la [fenêtre des alertes](alerts.md#version-française).
 - **Aucune alerte** : la courbe des 15 prochaines heures ; un tap ouvre la [météo](weather.md#version-française).
@@ -161,7 +161,7 @@ Un **appui long** sur la grande carte ouvre la roue de navigation ; un **glissé
 
 ## Une troisième mise en page : la journée en grand
 
-**Journée**, au même endroit, montre la première carte en grand, à gauche sous l'horloge, et les quatre autres en grille à côté. Les trois boutons, le micro, Domo et Discu sont dans une barre au bord gauche.
+Elle aussi à partir de la 3.13. **Journée**, au même endroit, montre la première carte en grand, à gauche sous l'horloge, et les quatre autres en grille à côté. Les trois boutons, le micro, Domo et Discu sont dans une barre au bord gauche.
 
 - **Les prévisions** : aujourd'hui en grand, avec dessous la courbe des heures à venir et un trait sur l'heure qu'il est. Glisser montre les heures (la prochaine en grand) et les jours suivants, comme d'habitude.
 - **Les appareils d'une pièce** : le premier appareil en grand, le nom de la pièce en haut. Au-delà de cinq appareils, les cartes se coupent en deux puis en quatre comme dans l'accueil classique, la grande en dernier ; le nom de la pièce passe alors au-dessus d'elle. Un **appui** sur ce nom ouvre la fenêtre Maison, un **appui long** la roue de navigation.
