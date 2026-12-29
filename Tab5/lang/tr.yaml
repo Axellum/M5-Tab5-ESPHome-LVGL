@@ -1707,5 +1707,20 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Station {station}, à {km} km": "{station} istasyonu, {km} km uzakta"
 "Station {station}": "{station} istasyonu"
 "Météo-France, normales 1991-2020": "Météo-France, 1991-2020 normalleri"
+
+# --- Interface « Alertes » (tab5_interface.cpp, tab5_services.cpp, ADR-0090) ---
+"Interface": "Arayüz"
+"Pas de pluie dans l'heure": "Bir saat içinde yağmur yok"
+"Vent violent": "Şiddetli rüzgâr"
+"Inondation": "Su baskını"
+"Orages": "Fırtına"
+"Pluie-inondation": "Yağmur ve sel"
+"Neige-verglas": "Kar ve buzlanma"
+"Grand froid": "Aşırı soğuk"
+"Vagues-submersion": "Kıyı dalgaları"
+"Canicule": "Sıcak dalgası"
+"Avalanches": "Çığ"
+"Feux de forêt": "Orman yangını"
+
 # --- Accueil au démarrage (Réglages ▸ Écran, ADR-0089) ---
 "Accueil au démarrage": "Açılış ekranı"

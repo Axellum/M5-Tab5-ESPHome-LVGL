@@ -380,7 +380,22 @@ MDI_CODE_TARGETS: dict[tuple[str, str], tuple[str, ...]] = {
     ("tab5_roue.cpp", "glyphe_roue"): ("roue_bouton_*_icone", "roue_choix_*_icone"),
     # Roue de navigation (ADR-0042) : la rose des vents de son moyeu (mdi_font_45).
     ("tab5_roue_navigation.cpp", "glyphe_navigation"): ("roue_moyeu_icone",),
+    # Glyphes des phénomènes : table au niveau du fichier (la garde la rattache à la fonction
+    # qui la précède) ; la carte centrale et la grande carte des interfaces « Alertes » et
+    # « Journée » (ADR-0090) les montrent en mdi_font_alert.
+    ("tab5_services.cpp", "vigilance_pastille"): ("alerte_slot_*",),
     ("tab5_services.cpp", "parse_and_update_vigilance"): ("alerte_slot_*",),
+    # Interfaces « Alertes » et « Journée » de l'accueil (ADR-0090) : labels créés en C++.
+    # Icônes des bandes et des lignes en mdi_font_70 (icone_70, celle d'icon_ha), nuage des
+    # vigilances inconnues en mdi_font_alert, coche du rond « vu » en mdi_font_pas (icone_56, celle de icon_clim_moins).
+    ("tab5_interface.cpp", "alertes"): ("icon_ha",),
+    ("tab5_interface.cpp", "ligne_planning"): ("icon_ha",),
+    ("tab5_interface.cpp", "ligne_info"): ("icon_ha",),
+    ("tab5_interface.cpp", "ligne_imposee"): ("icon_ha",),
+    ("tab5_interface.cpp", "ligne_piece"): ("icon_ha",),
+    ("tab5_interface.cpp", "lignes"): ("icon_ha",),
+    ("tab5_interface.cpp", "ligne_vigilance"): ("alerte_slot_*",),
+    ("tab5_interface.cpp", "peindre_bande"): ("icon_clim_moins",),
     ("tab5_services.cpp", "update_rain_predict_icon_ui"): ("icon_rain_predict",),
     # Zone des températures de l'accueil (ADR-0040) : canapé / thermomètre de la pièce à
     # gauche, serre / manette / goutte de la pièce à droite.
@@ -957,6 +972,8 @@ def appelants_publics(tab5: Path = TAB5, entry: Path = ENTRY) -> list[str]:
         return [f"règle 12 : fichier introuvable : {header}"]
     entetes = tab5_sources.contrat_entetes(tab5)
     declare = {n: h.name for h in entetes for n in fonctions_publiques(h)}
+    # Générée par ESPHome, redéclarée dans tab5_custom.h pour son seul attribut `optimize`.
+    declare.pop("setup", None)
     noms = list(declare)
     if len(noms) < 100:
         return [f"règle 12 : {len(noms)} fonctions lues dans tab5_custom.h, le motif ne les reconnaît plus"]

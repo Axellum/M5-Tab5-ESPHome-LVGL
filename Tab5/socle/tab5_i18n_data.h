@@ -8,9 +8,21 @@
 static const uint8_t kI18nLangCount = 7;
 static const char* const kI18nLangNames[] = {"Français", "English", "Deutsch", "Nederlands", "Español", "Italiano", "Türkçe"};
 static const char* const kI18nLangCodes[] = {"fr", "en", "de", "nl", "es", "it", "tr"};
-static const uint16_t kI18nKeyCount = 1415;
+static const uint16_t kI18nKeyCount = 1427;
 
 static const char* const kI18nCtx[] = {
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
     "",
     "",
     "",
@@ -1665,6 +1677,7 @@ static const char* const kI18nKeys[] = {
     "Aujourd'hui, heure par heure",
     "Auto",
     "Autres",
+    "Avalanches",
     "Avancer",
     "Averses",
     "Avr",
@@ -1722,6 +1735,7 @@ static const char* const kI18nKeys[] = {
     "Calibrer à plat",
     "Calme",
     "Caméras",
+    "Canicule",
     "Capsule",
     "Capteur",
     "Capteur muet",
@@ -1911,6 +1925,7 @@ static const char* const kI18nKeys[] = {
     "Fertilité",
     "Feu d'artifice",
     "Feu de camp",
+    "Feux de forêt",
     "Fin de la run",
     "Fin de partie : 16 coups chacun",
     "Fin de partie : 5 coups chacun",
@@ -1946,6 +1961,7 @@ static const char* const kI18nKeys[] = {
     "Givre",
     "Glisser les chiffres vers le haut ou vers le bas.",
     "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5",
+    "Grand froid",
     "Graphite",
     "Groupes morts retirés : %d noirs, %d blancs",
     "Grêle",
@@ -1988,7 +2004,9 @@ static const char* const kI18nKeys[] = {
     "Indice affiché",
     "Indice en recharge",
     "Indisponible",
+    "Inondation",
     "Insistante",
+    "Interface",
     "Internationales 10×10",
     "Internationales 10×10\nPrise majoritaire · rafles",
     "Intersection occupée",
@@ -2161,6 +2179,7 @@ static const char* const kI18nKeys[] = {
     "NOUVEAU RECORD !",
     "NOUVELLE PARTIE",
     "Neige",
+    "Neige-verglas",
     "Niv %d/8",
     "Niveau",
     "Niveau %d - %s",
@@ -2208,6 +2227,7 @@ static const char* const kI18nKeys[] = {
     "Or restant %d",
     "Orage",
     "Orage et pluie",
+    "Orages",
     "Orientation : %s",
     "Oscillation",
     "Oui",
@@ -2244,6 +2264,7 @@ static const char* const kI18nKeys[] = {
     "Pas de charge en cours",
     "Pas de créneau conseillé aujourd'hui",
     "Pas de données",
+    "Pas de pluie dans l'heure",
     "Pas de prévision du soleil reçue",
     "Pas de velours",
     "Pas en charge",
@@ -2277,6 +2298,7 @@ static const char* const kI18nKeys[] = {
     "Pluie faible",
     "Pluie modérée",
     "Pluie sur %d h",
+    "Pluie-inondation",
     "Plume de suie",
     "Plus d'image depuis %02d:%02d:%02d",
     "Plus doux que la normale {de_mois}",
@@ -2613,9 +2635,11 @@ static const char* const kI18nKeys[] = {
     "VOLETS",
     "VOTRE DEMANDE",
     "Vac. scolaires",
+    "Vagues-submersion",
     "Valider le score",
     "Variante, mode, niveau",
     "Ven",
+    "Vent violent",
     "Venteux",
     "Ventilation",
     "Verrouillé",
@@ -3084,6 +3108,7 @@ static const char* const kI18n_en[] = {
     "Today, hour by hour",  // "Aujourd'hui, heure par heure"
     "Auto",  // "Auto"
     "Other",  // "Autres"
+    "Avalanches",  // "Avalanches"
     "Forward",  // "Avancer"
     "Showers",  // "Averses"
     "Apr",  // "Avr"
@@ -3141,6 +3166,7 @@ static const char* const kI18n_en[] = {
     "Calibrate flat",  // "Calibrer à plat"
     "Calm",  // "Calme"
     "Cameras",  // "Caméras"
+    "Heatwave",  // "Canicule"
     "Capsule",  // "Capsule"
     "Sensor",  // "Capteur"
     "Sensor silent",  // "Capteur muet"
@@ -3330,6 +3356,7 @@ static const char* const kI18n_en[] = {
     "Fertility",  // "Fertilité"
     "Fireworks",  // "Feu d'artifice"
     "Bonfire",  // "Feu de camp"
+    "Wildfire",  // "Feux de forêt"
     "End of the run",  // "Fin de la run"
     "Endgame: 16 moves each",  // "Fin de partie : 16 coups chacun"
     "Endgame: 5 moves each",  // "Fin de partie : 5 coups chacun"
@@ -3365,6 +3392,7 @@ static const char* const kI18n_en[] = {
     "Frost",  // "Givre"
     "Slide the digits up or down.",  // "Glisser les chiffres vers le haut ou vers le bas."
     "Go 9×9 / 13×13 / 19×19\nChinese scoring · komi 6.5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
+    "Extreme cold",  // "Grand froid"
     "Graphite",  // "Graphite"
     "Dead stones removed: %d black, %d white",  // "Groupes morts retirés : %d noirs, %d blancs"
     "Hail",  // "Grêle"
@@ -3407,7 +3435,9 @@ static const char* const kI18n_en[] = {
     "Hint shown",  // "Indice affiché"
     "Hint recharging",  // "Indice en recharge"
     "Unavailable",  // "Indisponible"
+    "Flooding",  // "Inondation"
     "Insistent",  // "Insistante"
+    "Interface",  // "Interface"
     "Intl 10x10",  // "Internationales 10×10"
     "International 10×10\nMax capture · multi-jumps",  // "Internationales 10×10\nPrise majoritaire · rafles"
     "Point occupied",  // "Intersection occupée"
@@ -3580,6 +3610,7 @@ static const char* const kI18n_en[] = {
     "NEW HIGH SCORE!",  // "NOUVEAU RECORD !"
     "NEW GAME",  // "NOUVELLE PARTIE"
     "Snow",  // "Neige"
+    "Snow and ice",  // "Neige-verglas"
     "Lvl %d/8",  // "Niv %d/8"
     "Level",  // "Niveau"
     "Level %d - %s",  // "Niveau %d - %s"
@@ -3627,6 +3658,7 @@ static const char* const kI18n_en[] = {
     "Gold left %d",  // "Or restant %d"
     "Thunderstorm",  // "Orage"
     "Thunderstorm and rain",  // "Orage et pluie"
+    "Thunderstorms",  // "Orages"
     "Orientation: %s",  // "Orientation : %s"
     "Swing",  // "Oscillation"
     "Yes",  // "Oui"
@@ -3663,6 +3695,7 @@ static const char* const kI18n_en[] = {
     "Not charging",  // "Pas de charge en cours"
     "No suggested slot today",  // "Pas de créneau conseillé aujourd'hui"
     "No data",  // "Pas de données"
+    "No rain within the hour",  // "Pas de pluie dans l'heure"
     "No solar forecast received",  // "Pas de prévision du soleil reçue"
     "Velvet Step",  // "Pas de velours"
     "Not charging",  // "Pas en charge"
@@ -3696,6 +3729,7 @@ static const char* const kI18n_en[] = {
     "Light rain",  // "Pluie faible"
     "Moderate rain",  // "Pluie modérée"
     "Rain over %d h",  // "Pluie sur %d h"
+    "Heavy rain and flooding",  // "Pluie-inondation"
     "Soot Feather",  // "Plume de suie"
     "No image since %02d:%02d:%02d",  // "Plus d'image depuis %02d:%02d:%02d"
     "Milder than normal for {de_mois}",  // "Plus doux que la normale {de_mois}"
@@ -4032,9 +4066,11 @@ static const char* const kI18n_en[] = {
     "SHUTTERS",  // "VOLETS"
     "YOUR REQUEST",  // "VOTRE DEMANDE"
     "School hol.",  // "Vac. scolaires"
+    "Coastal waves",  // "Vagues-submersion"
     "Confirm score",  // "Valider le score"
     "Set variant / mode / level",  // "Variante, mode, niveau"
     "Fri",  // "Ven"
+    "High winds",  // "Vent violent"
     "Windy",  // "Venteux"
     "Fan",  // "Ventilation"
     "Locked",  // "Verrouillé"
@@ -4503,6 +4539,7 @@ static const char* const kI18n_de[] = {
     "Heute, Stunde für Stunde",  // "Aujourd'hui, heure par heure"
     "Auto",  // "Auto"
     "Andere",  // "Autres"
+    "Lawinen",  // "Avalanches"
     "Vorwärts",  // "Avancer"
     "Schauer",  // "Averses"
     "Apr",  // "Avr"
@@ -4560,6 +4597,7 @@ static const char* const kI18n_de[] = {
     "Flach kalibrieren",  // "Calibrer à plat"
     "Ruhig",  // "Calme"
     "Kameras",  // "Caméras"
+    "Hitze",  // "Canicule"
     "Kapsel",  // "Capsule"
     "Sensor",  // "Capteur"
     "Sensor stumm",  // "Capteur muet"
@@ -4749,6 +4787,7 @@ static const char* const kI18n_de[] = {
     "Nährstoffe",  // "Fertilité"
     "Feuerwerk",  // "Feu d'artifice"
     "Leuchtfeuer",  // "Feu de camp"
+    "Waldbrand",  // "Feux de forêt"
     "Ende des Runs",  // "Fin de la run"
     "Endspiel: je 16 Züge",  // "Fin de partie : 16 coups chacun"
     "Endspiel: je 5 Züge",  // "Fin de partie : 5 coups chacun"
@@ -4784,6 +4823,7 @@ static const char* const kI18n_de[] = {
     "Frost",  // "Givre"
     "Ziffern nach oben oder unten schieben.",  // "Glisser les chiffres vers le haut ou vers le bas."
     "Go 9×9 / 13×13 / 19×19\nChin. Zählung · Komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
+    "Strenge Kälte",  // "Grand froid"
     "Graphit",  // "Graphite"
     "Tote Steine entfernt: %d schwarz, %d weiß",  // "Groupes morts retirés : %d noirs, %d blancs"
     "Hagel",  // "Grêle"
@@ -4826,7 +4866,9 @@ static const char* const kI18n_de[] = {
     "Tipp angezeigt",  // "Indice affiché"
     "Tipp lädt nach",  // "Indice en recharge"
     "Nicht verfügbar",  // "Indisponible"
+    "Hochwasser",  // "Inondation"
     "Hartnäckig",  // "Insistante"
+    "Oberfläche",  // "Interface"
     "Int. 10x10",  // "Internationales 10×10"
     "Int. Dame 10×10\nMaximalschlag · Ketten",  // "Internationales 10×10\nPrise majoritaire · rafles"
     "Punkt besetzt",  // "Intersection occupée"
@@ -4999,6 +5041,7 @@ static const char* const kI18n_de[] = {
     "NEUER REKORD!",  // "NOUVEAU RECORD !"
     "NEUES SPIEL",  // "NOUVELLE PARTIE"
     "Schnee",  // "Neige"
+    "Schnee und Glätte",  // "Neige-verglas"
     "Lvl %d/8",  // "Niv %d/8"
     "Ladestand",  // "Niveau"
     "Level %d - %s",  // "Niveau %d - %s"
@@ -5046,6 +5089,7 @@ static const char* const kI18n_de[] = {
     "Gold übrig %d",  // "Or restant %d"
     "Gewitter",  // "Orage"
     "Gewitter und Regen",  // "Orage et pluie"
+    "Gewitter",  // "Orages"
     "Ausrichtung: %s",  // "Orientation : %s"
     "Schwenken",  // "Oscillation"
     "Ja",  // "Oui"
@@ -5082,6 +5126,7 @@ static const char* const kI18n_de[] = {
     "Lädt nicht",  // "Pas de charge en cours"
     "Heute kein Zeitfenster empfohlen",  // "Pas de créneau conseillé aujourd'hui"
     "Keine Daten",  // "Pas de données"
+    "Kein Regen in der nächsten Stunde",  // "Pas de pluie dans l'heure"
     "Keine Sonnenprognose empfangen",  // "Pas de prévision du soleil reçue"
     "Samtschritt",  // "Pas de velours"
     "Lädt nicht",  // "Pas en charge"
@@ -5115,6 +5160,7 @@ static const char* const kI18n_de[] = {
     "Leichter Regen",  // "Pluie faible"
     "Mäßiger Regen",  // "Pluie modérée"
     "Regen in %d Std.",  // "Pluie sur %d h"
+    "Starkregen",  // "Pluie-inondation"
     "Rußfeder",  // "Plume de suie"
     "Kein Bild seit %02d:%02d:%02d",  // "Plus d'image depuis %02d:%02d:%02d"
     "Milder als üblich im {de_mois}",  // "Plus doux que la normale {de_mois}"
@@ -5451,9 +5497,11 @@ static const char* const kI18n_de[] = {
     "ROLLLÄDEN",  // "VOLETS"
     "DEINE FRAGE",  // "VOTRE DEMANDE"
     "Schulferien",  // "Vac. scolaires"
+    "Hohe Wellen",  // "Vagues-submersion"
     "Score bestätigen",  // "Valider le score"
     "Setup: Variante / Modus / Stufe",  // "Variante, mode, niveau"
     "Fr",  // "Ven"
+    "Sturm",  // "Vent violent"
     "Windig",  // "Venteux"
     "Lüften",  // "Ventilation"
     "Gesperrt",  // "Verrouillé"
@@ -5922,6 +5970,7 @@ static const char* const kI18n_nl[] = {
     "Vandaag, uur per uur",  // "Aujourd'hui, heure par heure"
     "Auto",  // "Auto"
     "Overige",  // "Autres"
+    "Lawines",  // "Avalanches"
     "Vooruit",  // "Avancer"
     "Buien",  // "Averses"
     "Apr",  // "Avr"
@@ -5979,6 +6028,7 @@ static const char* const kI18n_nl[] = {
     "Plat kalibreren",  // "Calibrer à plat"
     "Kalm",  // "Calme"
     "Camera's",  // "Caméras"
+    "Hittegolf",  // "Canicule"
     "Capsule",  // "Capsule"
     "Sensor",  // "Capteur"
     "Sensor stil",  // "Capteur muet"
@@ -6168,6 +6218,7 @@ static const char* const kI18n_nl[] = {
     "Voeding",  // "Fertilité"
     "Vuurwerk",  // "Feu d'artifice"
     "Kampvuur",  // "Feu de camp"
+    "Natuurbrand",  // "Feux de forêt"
     "Einde van de run",  // "Fin de la run"
     "Eindspel: elk 16 zetten",  // "Fin de partie : 16 coups chacun"
     "Eindspel: elk 5 zetten",  // "Fin de partie : 5 coups chacun"
@@ -6203,6 +6254,7 @@ static const char* const kI18n_nl[] = {
     "Vorst",  // "Givre"
     "Schuif de cijfers omhoog of omlaag.",  // "Glisser les chiffres vers le haut ou vers le bas."
     "Go 9×9 / 13×13 / 19×19\nChinese telling · komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
+    "Strenge kou",  // "Grand froid"
     "Grafiet",  // "Graphite"
     "Dode stenen verwijderd: %d zwart, %d wit",  // "Groupes morts retirés : %d noirs, %d blancs"
     "Hagel",  // "Grêle"
@@ -6245,7 +6297,9 @@ static const char* const kI18n_nl[] = {
     "Hint getoond",  // "Indice affiché"
     "Hint laadt op",  // "Indice en recharge"
     "Niet beschikbaar",  // "Indisponible"
+    "Overstroming",  // "Inondation"
     "Dringend",  // "Insistante"
+    "Weergave",  // "Interface"
     "Intl 10x10",  // "Internationales 10×10"
     "Internationaal 10×10\nMaximumslag · meerslagen",  // "Internationales 10×10\nPrise majoritaire · rafles"
     "Punt bezet",  // "Intersection occupée"
@@ -6418,6 +6472,7 @@ static const char* const kI18n_nl[] = {
     "NIEUW RECORD!",  // "NOUVEAU RECORD !"
     "NIEUW SPEL",  // "NOUVELLE PARTIE"
     "Sneeuw",  // "Neige"
+    "Sneeuw en ijzel",  // "Neige-verglas"
     "Lvl %d/8",  // "Niv %d/8"
     "Niveau",  // "Niveau"
     "Level %d - %s",  // "Niveau %d - %s"
@@ -6465,6 +6520,7 @@ static const char* const kI18n_nl[] = {
     "Goud over %d",  // "Or restant %d"
     "Onweer",  // "Orage"
     "Onweer en regen",  // "Orage et pluie"
+    "Onweer",  // "Orages"
     "Oriëntatie: %s",  // "Orientation : %s"
     "Zwenken",  // "Oscillation"
     "Ja",  // "Oui"
@@ -6501,6 +6557,7 @@ static const char* const kI18n_nl[] = {
     "Laadt niet",  // "Pas de charge en cours"
     "Vandaag geen aanbevolen tijdvak",  // "Pas de créneau conseillé aujourd'hui"
     "Geen gegevens",  // "Pas de données"
+    "Geen regen binnen het uur",  // "Pas de pluie dans l'heure"
     "Geen zonneprognose ontvangen",  // "Pas de prévision du soleil reçue"
     "Fluwelen tred",  // "Pas de velours"
     "Laadt niet",  // "Pas en charge"
@@ -6534,6 +6591,7 @@ static const char* const kI18n_nl[] = {
     "Lichte regen",  // "Pluie faible"
     "Matige regen",  // "Pluie modérée"
     "Regen in %d u",  // "Pluie sur %d h"
+    "Regen en overstroming",  // "Pluie-inondation"
     "Roetveer",  // "Plume de suie"
     "Geen beeld sinds %02d:%02d:%02d",  // "Plus d'image depuis %02d:%02d:%02d"
     "Zachter dan normaal voor {de_mois}",  // "Plus doux que la normale {de_mois}"
@@ -6870,9 +6928,11 @@ static const char* const kI18n_nl[] = {
     "ROLLUIKEN",  // "VOLETS"
     "JOUW VRAAG",  // "VOTRE DEMANDE"
     "Schoolvakantie",  // "Vac. scolaires"
+    "Hoge golven",  // "Vagues-submersion"
     "Score bevestigen",  // "Valider le score"
     "Variant / modus / niveau kiezen",  // "Variante, mode, niveau"
     "Vr",  // "Ven"
+    "Harde wind",  // "Vent violent"
     "Winderig",  // "Venteux"
     "Ventilatie",  // "Ventilation"
     "Op slot",  // "Verrouillé"
@@ -7341,6 +7401,7 @@ static const char* const kI18n_es[] = {
     "Hoy, hora por hora",  // "Aujourd'hui, heure par heure"
     "Auto",  // "Auto"
     "Otras",  // "Autres"
+    "Avalanchas",  // "Avalanches"
     "Adelantar",  // "Avancer"
     "Chubascos",  // "Averses"
     "Abr",  // "Avr"
@@ -7398,6 +7459,7 @@ static const char* const kI18n_es[] = {
     "Calibrar en plano",  // "Calibrer à plat"
     "Calma",  // "Calme"
     "Cámaras",  // "Caméras"
+    "Ola de calor",  // "Canicule"
     "Cápsula",  // "Capsule"
     "Sensor",  // "Capteur"
     "Sensor mudo",  // "Capteur muet"
@@ -7587,6 +7649,7 @@ static const char* const kI18n_es[] = {
     "Fertilidad",  // "Fertilité"
     "Fuegos artificiales",  // "Feu d'artifice"
     "Hoguera",  // "Feu de camp"
+    "Incendio forestal",  // "Feux de forêt"
     "Fin de la run",  // "Fin de la run"
     "Final: 16 jugadas cada uno",  // "Fin de partie : 16 coups chacun"
     "Final: 5 jugadas cada uno",  // "Fin de partie : 5 coups chacun"
@@ -7622,6 +7685,7 @@ static const char* const kI18n_es[] = {
     "Escarcha",  // "Givre"
     "Desliza los números hacia arriba o abajo.",  // "Glisser les chiffres vers le haut ou vers le bas."
     "Go 9×9 / 13×13 / 19×19\nConteo chino · komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
+    "Frío intenso",  // "Grand froid"
     "Grafito",  // "Graphite"
     "Piedras muertas: %d negras, %d blancas",  // "Groupes morts retirés : %d noirs, %d blancs"
     "Granizo",  // "Grêle"
@@ -7664,7 +7728,9 @@ static const char* const kI18n_es[] = {
     "Pista mostrada",  // "Indice affiché"
     "Pista recargándose",  // "Indice en recharge"
     "No disponible",  // "Indisponible"
+    "Inundación",  // "Inondation"
     "Insistente",  // "Insistante"
+    "Interfaz",  // "Interface"
     "Int. 10x10",  // "Internationales 10×10"
     "Internacionales 10×10\nCaptura máxima · cadenas",  // "Internationales 10×10\nPrise majoritaire · rafles"
     "Intersección ocupada",  // "Intersection occupée"
@@ -7837,6 +7903,7 @@ static const char* const kI18n_es[] = {
     "¡NUEVO RÉCORD!",  // "NOUVEAU RECORD !"
     "NUEVA PARTIDA",  // "NOUVELLE PARTIE"
     "Nieve",  // "Neige"
+    "Nieve y hielo",  // "Neige-verglas"
     "Niv %d/8",  // "Niv %d/8"
     "Nivel",  // "Niveau"
     "Nivel %d - %s",  // "Niveau %d - %s"
@@ -7884,6 +7951,7 @@ static const char* const kI18n_es[] = {
     "Oro restante %d",  // "Or restant %d"
     "Tormenta",  // "Orage"
     "Tormenta y lluvia",  // "Orage et pluie"
+    "Tormentas",  // "Orages"
     "Orientación: %s",  // "Orientation : %s"
     "Oscilación",  // "Oscillation"
     "Sí",  // "Oui"
@@ -7920,6 +7988,7 @@ static const char* const kI18n_es[] = {
     "Sin carga en curso",  // "Pas de charge en cours"
     "Hoy no hay franja sugerida",  // "Pas de créneau conseillé aujourd'hui"
     "Sin datos",  // "Pas de données"
+    "Sin lluvia en la próxima hora",  // "Pas de pluie dans l'heure"
     "Sin previsión solar recibida",  // "Pas de prévision du soleil reçue"
     "Paso de seda",  // "Pas de velours"
     "No está cargando",  // "Pas en charge"
@@ -7953,6 +8022,7 @@ static const char* const kI18n_es[] = {
     "Lluvia débil",  // "Pluie faible"
     "Lluvia moderada",  // "Pluie modérée"
     "Lluvia en %d h",  // "Pluie sur %d h"
+    "Lluvia e inundación",  // "Pluie-inondation"
     "Pluma de hollín",  // "Plume de suie"
     "Sin imagen desde las %02d:%02d:%02d",  // "Plus d'image depuis %02d:%02d:%02d"
     "Más templado de lo normal en {de_mois}",  // "Plus doux que la normale {de_mois}"
@@ -8289,9 +8359,11 @@ static const char* const kI18n_es[] = {
     "PERSIANAS",  // "VOLETS"
     "TU PREGUNTA",  // "VOTRE DEMANDE"
     "Vac. escolares",  // "Vac. scolaires"
+    "Oleaje costero",  // "Vagues-submersion"
     "Validar resultado",  // "Valider le score"
     "Variante, modo, nivel",  // "Variante, mode, niveau"
     "Vie",  // "Ven"
+    "Viento fuerte",  // "Vent violent"
     "Ventoso",  // "Venteux"
     "Ventilación",  // "Ventilation"
     "Bloqueado",  // "Verrouillé"
@@ -8760,6 +8832,7 @@ static const char* const kI18n_it[] = {
     "Oggi, ora per ora",  // "Aujourd'hui, heure par heure"
     "Auto",  // "Auto"
     "Altre",  // "Autres"
+    "Valanghe",  // "Avalanches"
     "Avanti",  // "Avancer"
     "Rovesci",  // "Averses"
     "Apr",  // "Avr"
@@ -8817,6 +8890,7 @@ static const char* const kI18n_it[] = {
     "Calibra in piano",  // "Calibrer à plat"
     "Calma",  // "Calme"
     "Telecamere",  // "Caméras"
+    "Ondata di caldo",  // "Canicule"
     "Capsula",  // "Capsule"
     "Sensore",  // "Capteur"
     "Sensore muto",  // "Capteur muet"
@@ -9006,6 +9080,7 @@ static const char* const kI18n_it[] = {
     "Nutrienti",  // "Fertilité"
     "Fuochi d'artificio",  // "Feu d'artifice"
     "Falò",  // "Feu de camp"
+    "Incendi boschivi",  // "Feux de forêt"
     "Fine della run",  // "Fin de la run"
     "Finale: 16 mosse a testa",  // "Fin de partie : 16 coups chacun"
     "Finale: 5 mosse a testa",  // "Fin de partie : 5 coups chacun"
@@ -9041,6 +9116,7 @@ static const char* const kI18n_it[] = {
     "Brina",  // "Givre"
     "Scorri le cifre in su o in giù.",  // "Glisser les chiffres vers le haut ou vers le bas."
     "Go 9×9 / 13×13 / 19×19\nRegole cinesi · komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
+    "Freddo intenso",  // "Grand froid"
     "Grafite",  // "Graphite"
     "Pietre morte rimosse: %d nere, %d bianche",  // "Groupes morts retirés : %d noirs, %d blancs"
     "Grandine",  // "Grêle"
@@ -9083,7 +9159,9 @@ static const char* const kI18n_it[] = {
     "Suggerimento mostrato",  // "Indice affiché"
     "Suggerimento in ricarica",  // "Indice en recharge"
     "Non disponibile",  // "Indisponible"
+    "Inondazione",  // "Inondation"
     "Insistente",  // "Insistante"
+    "Interfaccia",  // "Interface"
     "Internaz. 10x10",  // "Internationales 10×10"
     "Internazionale 10×10\nPresa massima · a catena",  // "Internationales 10×10\nPrise majoritaire · rafles"
     "Punto occupato",  // "Intersection occupée"
@@ -9256,6 +9334,7 @@ static const char* const kI18n_it[] = {
     "NUOVO RECORD!",  // "NOUVEAU RECORD !"
     "NUOVA PARTITA",  // "NOUVELLE PARTIE"
     "Neve",  // "Neige"
+    "Neve e ghiaccio",  // "Neige-verglas"
     "Liv %d/8",  // "Niv %d/8"
     "Livello",  // "Niveau"
     "Livello %d - %s",  // "Niveau %d - %s"
@@ -9303,6 +9382,7 @@ static const char* const kI18n_it[] = {
     "Oro rimasto %d",  // "Or restant %d"
     "Temporale",  // "Orage"
     "Temporale e pioggia",  // "Orage et pluie"
+    "Temporali",  // "Orages"
     "Orientamento: %s",  // "Orientation : %s"
     "Oscillazione",  // "Oscillation"
     "Sì",  // "Oui"
@@ -9339,6 +9419,7 @@ static const char* const kI18n_it[] = {
     "Non in carica",  // "Pas de charge en cours"
     "Nessuna fascia consigliata oggi",  // "Pas de créneau conseillé aujourd'hui"
     "Nessun dato",  // "Pas de données"
+    "Niente pioggia entro un'ora",  // "Pas de pluie dans l'heure"
     "Nessuna previsione solare ricevuta",  // "Pas de prévision du soleil reçue"
     "Passo di velluto",  // "Pas de velours"
     "Non in carica",  // "Pas en charge"
@@ -9372,6 +9453,7 @@ static const char* const kI18n_it[] = {
     "Pioggia debole",  // "Pluie faible"
     "Pioggia moderata",  // "Pluie modérée"
     "Pioggia in %d h",  // "Pluie sur %d h"
+    "Pioggia e inondazione",  // "Pluie-inondation"
     "Piuma di fuliggine",  // "Plume de suie"
     "Nessuna immagine dalle %02d:%02d:%02d",  // "Plus d'image depuis %02d:%02d:%02d"
     "Più mite del normale per {de_mois}",  // "Plus doux que la normale {de_mois}"
@@ -9708,9 +9790,11 @@ static const char* const kI18n_it[] = {
     "TAPPARELLE",  // "VOLETS"
     "RICHIESTA",  // "VOTRE DEMANDE"
     "Vacanze scol.",  // "Vac. scolaires"
+    "Mareggiate",  // "Vagues-submersion"
     "Conferma punteggio",  // "Valider le score"
     "Variante, modalità, livello",  // "Variante, mode, niveau"
     "Ven",  // "Ven"
+    "Vento forte",  // "Vent violent"
     "Ventoso",  // "Venteux"
     "Ventilazione",  // "Ventilation"
     "Bloccato",  // "Verrouillé"
@@ -10179,6 +10263,7 @@ static const char* const kI18n_tr[] = {
     "Bugün, saat saat",  // "Aujourd'hui, heure par heure"
     "Otomatik",  // "Auto"
     "Diğer",  // "Autres"
+    "Çığ",  // "Avalanches"
     "İleri",  // "Avancer"
     "Sağanak",  // "Averses"
     "Nis",  // "Avr"
@@ -10236,6 +10321,7 @@ static const char* const kI18n_tr[] = {
     "Düz kalibre et",  // "Calibrer à plat"
     "Sakin",  // "Calme"
     "Kameralar",  // "Caméras"
+    "Sıcak dalgası",  // "Canicule"
     "Kapsül",  // "Capsule"
     "Sensör",  // "Capteur"
     "Sensör sessiz",  // "Capteur muet"
@@ -10425,6 +10511,7 @@ static const char* const kI18n_tr[] = {
     "Besin",  // "Fertilité"
     "Havai fişek",  // "Feu d'artifice"
     "Kamp ateşi",  // "Feu de camp"
+    "Orman yangını",  // "Feux de forêt"
     "Seferin sonu",  // "Fin de la run"
     "Oyun sonu: her biri 16 hamle",  // "Fin de partie : 16 coups chacun"
     "Oyun sonu: her biri 5 hamle",  // "Fin de partie : 5 coups chacun"
@@ -10460,6 +10547,7 @@ static const char* const kI18n_tr[] = {
     "Kırağı",  // "Givre"
     "Rakamları yukarı veya aşağı kaydırın.",  // "Glisser les chiffres vers le haut ou vers le bas."
     "Go 9×9 / 13×13 / 19×19\nÇin sayımı · komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
+    "Aşırı soğuk",  // "Grand froid"
     "Grafit",  // "Graphite"
     "Alınan ölü taş: %d siyah, %d beyaz",  // "Groupes morts retirés : %d noirs, %d blancs"
     "Dolu",  // "Grêle"
@@ -10502,7 +10590,9 @@ static const char* const kI18n_tr[] = {
     "İpucu gösterildi",  // "Indice affiché"
     "İpucu hazırlanıyor",  // "Indice en recharge"
     "Kullanılamıyor",  // "Indisponible"
+    "Su baskını",  // "Inondation"
     "Israrlı",  // "Insistante"
+    "Arayüz",  // "Interface"
     "Uluslararası 10x10",  // "Internationales 10×10"
     "Uluslararası 10×10\nÇoğunluk alma · zincir",  // "Internationales 10×10\nPrise majoritaire · rafles"
     "Kesişim dolu",  // "Intersection occupée"
@@ -10675,6 +10765,7 @@ static const char* const kI18n_tr[] = {
     "YENİ REKOR!",  // "NOUVEAU RECORD !"
     "YENİ OYUN",  // "NOUVELLE PARTIE"
     "Kar",  // "Neige"
+    "Kar ve buzlanma",  // "Neige-verglas"
     "Sev %d/8",  // "Niv %d/8"
     "Seviye",  // "Niveau"
     "Seviye %d - %s",  // "Niveau %d - %s"
@@ -10722,6 +10813,7 @@ static const char* const kI18n_tr[] = {
     "Kalan altın %d",  // "Or restant %d"
     "Fırtına",  // "Orage"
     "Fırtına ve yağmur",  // "Orage et pluie"
+    "Fırtına",  // "Orages"
     "Yön: %s",  // "Orientation : %s"
     "Salınım",  // "Oscillation"
     "Evet",  // "Oui"
@@ -10758,6 +10850,7 @@ static const char* const kI18n_tr[] = {
     "Şarj olmuyor",  // "Pas de charge en cours"
     "Bugün önerilen aralık yok",  // "Pas de créneau conseillé aujourd'hui"
     "Veri yok",  // "Pas de données"
+    "Bir saat içinde yağmur yok",  // "Pas de pluie dans l'heure"
     "Güneş tahmini alınmadı",  // "Pas de prévision du soleil reçue"
     "Kadife Adım",  // "Pas de velours"
     "Şarj olmuyor",  // "Pas en charge"
@@ -10791,6 +10884,7 @@ static const char* const kI18n_tr[] = {
     "Hafif yağmur",  // "Pluie faible"
     "Orta yağmur",  // "Pluie modérée"
     "%d saatte yağmur",  // "Pluie sur %d h"
+    "Yağmur ve sel",  // "Pluie-inondation"
     "Kurum Tüyü",  // "Plume de suie"
     "Son görsel: %02d:%02d:%02d",  // "Plus d'image depuis %02d:%02d:%02d"
     "{de_mois} normalinden daha ılık",  // "Plus doux que la normale {de_mois}"
@@ -11127,9 +11221,11 @@ static const char* const kI18n_tr[] = {
     "PANJURLAR",  // "VOLETS"
     "İSTEĞİN",  // "VOTRE DEMANDE"
     "Okul tatili",  // "Vac. scolaires"
+    "Kıyı dalgaları",  // "Vagues-submersion"
     "Skoru onayla",  // "Valider le score"
     "Varyant, mod, seviye",  // "Variante, mode, niveau"
     "Cum",  // "Ven"
+    "Şiddetli rüzgâr",  // "Vent violent"
     "Rüzgârlı",  // "Venteux"
     "Fan",  // "Ventilation"
     "Kilitli",  // "Verrouillé"

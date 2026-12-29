@@ -176,6 +176,7 @@ void accueil_temperatures_ui() {
     // serre, l'icône dit ce que fait le tap de sa zone tactile (btn_serre_games, restée à la
     // même place) : le contenu suivant de la zone à gauche de l'horloge (view-carousel,
     // l'icône du geste « zone_gauche_suivante », ADR-0051 ; une manette avant, pour l'Arcade).
+    // L'interface « Alertes » (ADR-0090) n'a pas cette zone : ni tap, ni icône.
     const bool sans_salon = zone_absente(Zone::SALON);
     ui_hidden(u.icon_salon, sans_salon);
     ui_hidden(u.val_salon, sans_salon);
@@ -183,7 +184,7 @@ void accueil_temperatures_ui() {
     icone_humidite(u.icon_salon, s_accueil.salon_hum_couleur);
     temperature(u.val_salon, s_accueil.salon_recu, s_accueil.salon);
     const bool sans_serre = zone_absente(Zone::SERRE);
-    ui_hidden(u.icon_serre, false);
+    ui_hidden(u.icon_serre, sans_serre && interface_grande());
     ui_hidden(u.val_serre, sans_serre);
     ui_text(u.icon_serre, sans_serre ? "\U000F056C" : "\U000F002D");
     couleur_des_styles(u.icon_serre);

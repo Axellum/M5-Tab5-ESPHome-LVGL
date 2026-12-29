@@ -54,7 +54,7 @@ On a device card, or on the weather icon of a card that holds a device:
 **Customised cards** (blueprint section « Personnaliser des tuiles », [step 6](../installation/devices.md)):
 
 - *on only*: a tap turns the device on, never off;
-- *confirm*: the first tap only asks, the state shows « Confirm? » and the icon turns amber; a second tap within 3 s sends. On a light or a shutter, the long press then shows no quick actions; on a shutter it sends the other way (open or close), confirmed the same way, instead of opening the window. In the device window, the large button asks the same way;
+- *confirm*: the first tap only asks, the state shows « Confirm? » and the icon turns amber; a second tap within 3 s sends. On a light or a shutter, the long press then shows no quick actions; on a shutter it sends the other way (open or close), confirmed the same way, instead of opening the window. From 3.13, the second tap sends the way that was asked first, wherever you tap; before, a short tap after a long press could send the other way. In the device window, the large button asks the same way;
 - *read only*: the card shows the state and does nothing, and opens no window.
 
 ## Quick actions
@@ -145,7 +145,7 @@ Sur une carte d'appareil, ou sur l'icône météo d'une carte qui porte un appar
 **Cartes personnalisées** (section « Personnaliser des tuiles » du blueprint, [étape 6](../installation/devices.md#version-française)) :
 
 - *allumer seulement* : un tap allume l'appareil, jamais ne l'éteint ;
-- *confirmer* : le premier tap demande seulement, l'état affiche « Confirmer ? » et l'icône passe en ambre ; un second tap dans les 3 s envoie. Sur une lumière ou un volet, l'appui long ne montre alors pas d'actions rapides ; sur un volet il envoie l'autre sens (ouvrir ou fermer), confirmé de la même façon, au lieu d'ouvrir la fenêtre. Dans la fenêtre de l'appareil, le grand bouton demande de la même façon ;
+- *confirmer* : le premier tap demande seulement, l'état affiche « Confirmer ? » et l'icône passe en ambre ; un second tap dans les 3 s envoie. Sur une lumière ou un volet, l'appui long ne montre alors pas d'actions rapides ; sur un volet il envoie l'autre sens (ouvrir ou fermer), confirmé de la même façon, au lieu d'ouvrir la fenêtre. À partir de la 3.13, le second tap envoie le sens demandé au premier, où que l'on touche ; avant, un tap court après un appui long pouvait envoyer l'autre sens. Dans la fenêtre de l'appareil, le grand bouton demande de la même façon ;
 - *lecture seule* : la carte montre l'état, ne fait rien et n'ouvre aucune fenêtre.
 
 ## Actions rapides

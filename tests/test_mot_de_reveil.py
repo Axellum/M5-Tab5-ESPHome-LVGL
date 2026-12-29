@@ -9,14 +9,18 @@ fichier relit le YAML.
 - un seuil par option, dans le même ordre (la tablette garde l'INDEX choisi), de plus en
   plus haut, et jamais 255 : la moyenne doit DÉPASSER le seuil et vaut 255 au plus,
   « Okay Nabu » ne passerait plus jamais ;
-- seul `okay_nabu` est réglé : « Stop » (réveil, volet) garde le sien."""
+- seul `okay_nabu` est réglé : « Stop » (réveil, volet) garde le sien ;
+- son id reste celui qu'ESPHome lui donnait tout seul : la tablette range sous le hash de
+  cet id le mot de réveil choisi dans Home Assistant (« No wake word » compris)."""
 import re
 
 import yaml
 
 from tests.commun import ChargeurBalisesBrutes, source
 
-DEFAUT_DU_MODELE = "id(okay_nabu).get_default_probability_cutoff()"
+# Celui des tablettes en service (main.cpp des 21 et 27/12/2026, Tab5 et 7B).
+MODELE = "micro_wake_word_wakewordmodel_id_2"
+DEFAUT_DU_MODELE = f"id({MODELE}).get_default_probability_cutoff()"
 
 
 def _paquet():
@@ -48,8 +52,8 @@ def test_un_seuil_par_option_de_plus_en_plus_haut():
 
 
 def test_seul_okay_nabu_est_regle():
-    assert set(re.findall(r"id\((\w+)\)", _lambda())) == {"okay_nabu"}
+    assert set(re.findall(r"id\((\w+)\)", _lambda())) == {MODELE}
     modeles = {m["id"]: m for m in _paquet()["micro_wake_word"]["models"]}
-    assert modeles["okay_nabu"]["model"] == "okay_nabu"
-    assert "probability_cutoff" not in modeles["okay_nabu"], "« Normal » doit rester le seuil du modèle"
+    assert modeles[MODELE]["model"] == "okay_nabu"
+    assert "probability_cutoff" not in modeles[MODELE], "« Normal » doit rester le seuil du modèle"
     assert "stop" in modeles

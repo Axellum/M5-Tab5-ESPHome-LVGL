@@ -1709,5 +1709,20 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Station {station}, à {km} km": "Stazione {station}, a {km} km"
 "Station {station}": "Stazione {station}"
 "Météo-France, normales 1991-2020": "Météo-France, normali 1991-2020"
+
+# --- Interface « Alertes » (tab5_interface.cpp, tab5_services.cpp, ADR-0090) ---
+"Interface": "Interfaccia"
+"Pas de pluie dans l'heure": "Niente pioggia entro un'ora"
+"Vent violent": "Vento forte"
+"Inondation": "Inondazione"
+"Orages": "Temporali"
+"Pluie-inondation": "Pioggia e inondazione"
+"Neige-verglas": "Neve e ghiaccio"
+"Grand froid": "Freddo intenso"
+"Vagues-submersion": "Mareggiate"
+"Canicule": "Ondata di caldo"
+"Avalanches": "Valanghe"
+"Feux de forêt": "Incendi boschivi"
+
 # --- Accueil au démarrage (Réglages ▸ Écran, ADR-0089) ---
 "Accueil au démarrage": "Schermata iniziale"

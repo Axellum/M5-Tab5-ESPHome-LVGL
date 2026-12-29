@@ -87,7 +87,7 @@ script:
             message: !lambda 'return message;'
 
   # Tap sur la carte volet — même geste sur les deux vues (btn_j1_action de
-  # forecast_daily.yaml, btn_sw1_action de switches_card.yaml), recopié à
+  # forecast_daily.yaml, sw_pastille_1 de switches_card.yaml), recopié à
   # l'identique dans les deux fichiers jusqu'au lot 7.3 de l'audit (26/09/2026).
   # Volet en mouvement → stop ; sinon ouvre ou ferme selon la flèche de la carte
   # (volet_target_open, basculée par btn_j1_dir). Aucun état optimiste : l'écran
@@ -335,6 +335,14 @@ script:
               - lambda: 'return central_panneaux_a_l_ecran() && !id(is_showing_vocal_response) && !ModalRegistry::any_popup_visible();'
           then:
             - lambda: 'central_tour_auto();'
+      # Son propre tour : avec l'accueil « Appareils », le nom de la pièce y est une ligne comme les autres (ADR-0089).
+      - if:
+          condition:
+            and:
+              - light.is_on: backlight
+              - lambda: 'return !ModalRegistry::any_popup_visible();'
+          then:
+            - lambda: 'interface_tour();'
       - script.execute: tab5_central_rotator_auto
 
   # Tap navigation : planning / pluie / icônes MF → ligne suivante (sans dismiss HA).
@@ -355,7 +363,8 @@ script:
     then:
       - if:
           condition:
-            lambda: 'return central_panneaux_a_l_ecran() && g_central_ctx.has_info;'
+            # Interface « Alertes » (ADR-0090) : la vigilance y reste montrée, donc lisible, sur toutes les pages.
+            lambda: 'return g_central_ctx.has_info && (interface_grande() || central_panneaux_a_l_ecran());'
           then:
             - if:
                 condition:

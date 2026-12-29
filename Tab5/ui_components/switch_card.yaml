@@ -1,15 +1,17 @@
 # [AI-CONTEXT] Template paramétré (!include+vars), réutilisé 5x par switches_card.yaml : une
 # carte du mode HA, façon carte « tile » d'un tableau de bord HA (06/10/2026, discussion
 # #278). Sorti le 08/10/2026 (audit, YML-3) : cinq copies de 38 lignes.
-# Vars : n (0-4 : ids sw_card_N, sw_pastille_N, icon_swN, btn_swN_action, numéro de tuile
-#        passé à tuile_appui()), x (position), icone (glyphe MDI d'avant la première image),
+# Vars : n (0-4 : ids sw_card_N, sw_pastille_N, icon_swN, numéro de tuile passé à
+#        tuile_appui()), x (position), icone (glyphe MDI d'avant la première image),
 #        title et state_text (textes d'avant la première image).
 # Ids lus par tab5-tuiles.yaml (sw_card_N, sw_pastille_N, lbl_swN_title…) ; `icon_swN`
 # garde le motif `icon_sw?` de la règle 7 (tools/check_tab5_code_rules.py le déplie par
 # les vars). Pastille, icône, nom et état sont repeints par tab5_tuiles.cpp (peindre_carte).
 # Tailles : jetons acc_tuile_* et acc_sw_* (lot 3 du portage 1024×600), valeurs du Tab5 citées.
-# Le bouton invisible ne couvre que la pastille (130 × 130) : un geste parti ailleurs sur
-# la carte reste un swipe. La pastille et le nom ne prennent pas l'appui du bouton.
+# La pastille (130 × 130) EST le bouton : elle s'enfonce sous le doigt (27/12/2026 ; un bouton
+# invisible la couvrait, rien ne bougeait). Pressable seulement si la tuile agit (peindre_carte).
+# La carte, elle, ne commande rien : non cliquable, elle ne s'enfonce donc pas
+# (apply_pressed_scale_to_tree) ; un geste parti ailleurs que sur la pastille reste un swipe.
 obj:
   id: "sw_card_${n}"
   x: ${x}
@@ -18,6 +20,7 @@ obj:
   height: ${acc_tuile_h}
   styles: style_meteo_card_page
   scrollbar_mode: "OFF"
+  clickable: false
   widgets:
     # Pastille ronde : la couleur de l'état à 20 % (posée par le C++), l'icône pleine.
     - obj:
@@ -30,20 +33,15 @@ obj:
         styles: style_bg_dim
         bg_opa: 20%
         border_width: 0
-        clickable: false
         scrollable: false
-        widgets:
-          - label: { id: "icon_sw${n}", text: "${icone}", align: CENTER, text_font: mdi_font_70, styles: style_text_dim }
-    - button:
-        id: "btn_sw${n}_action"
-        align: TOP_MID
-        y: ${acc_sw_pastille_y}
-        width: ${acc_sw_pastille}
-        height: ${acc_sw_pastille}
-        styles: style_invisible
+        transform_pivot_x: 50%
+        transform_pivot_y: 50%
+        pressed: { bg_opa: 45%, transform_scale: 0.94 }
         on_short_click:
           - lambda: 'tuile_appui(${n}, false);'
         on_long_press:
           - lambda: 'tuile_appui(${n}, true);'
+        widgets:
+          - label: { id: "icon_sw${n}", text: "${icone}", align: CENTER, text_font: mdi_font_70, styles: style_text_dim }
     - !include { file: switch_card_title_tab.yaml, vars: { idx: "${n}", title: "${title}" } }
     - !include { file: switch_card_state_tab.yaml, vars: { idx: "${n}", state_text: "${state_text}" } }

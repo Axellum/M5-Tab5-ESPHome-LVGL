@@ -19,6 +19,11 @@
 #       (i2s_audio_speaker.cpp:145) : sans la restauration faite par
 #       `tab5_alarm_ring_cleanup`, la première réponse vocale après une sonnerie
 #       sortirait au volume du réveil.
+# @ai_instruction La sourdine est un réglage À PART du volume : `set_volume()` ne lève pas
+#       celle que Home Assistant a mise (`media_player.volume_mute`), et elle survit à un
+#       redémarrage. La sonnerie et l'aperçu la lèvent (`speaker.mute_off`), et
+#       `tab5_alarm_restore_volume` la remet. Toujours sur le HAUT-PARLEUR, jamais par un
+#       `unmute` du lecteur : lui garde la sourdine voulue, en flash, et la montre à HA.
 # @ai_instruction Toute nouvelle entité de réglage doit (1) appeler
 #       `script.tab5_alarm_refresh` à chaque changement — c'est ce que fait le
 #       modèle `<<: *reglage_valeur` (ou `*reglage_bascule`) —, sinon
@@ -650,6 +655,14 @@ script:
               microphone.is_capturing: tab5_microphone
           timeout: 2s
       - delay: 250ms
+      # Sourdine de Home Assistant : levée comme pour la sonnerie, sauf si le haut-parleur
+      # joue déjà. L'aperçu attend son tour, et ce qui joue doit rester muet.
+      - if:
+          condition:
+            not:
+              speaker.is_playing: tab5_speaker
+          then:
+            - speaker.mute_off: tab5_speaker
       # Une `lambda:` : rtttl.play avec `rtttl: !lambda` ne voit pas nos en-têtes depuis
       # ESPHome 2026.10.0 (voir tab5_alarm_melodie plus haut).
       - lambda: 'id(alarm_rtttl).play(std::string(alarm_melody_rtttl(g_alarm_cfg.melody)));'
@@ -683,6 +696,7 @@ script:
       - globals.set:
           id: alarm_ringing
           value: 'true'
+      - script.stop: tab5_alarm_ampli_rendre
       # Libérer le haut-parleur AVANT de sonner : rtttl attend que le
       # haut-parleur soit à l'arrêt (état INIT), donc une réponse vocale en cours
       # retarderait la sonnerie de toute sa durée.
@@ -692,8 +706,8 @@ script:
       # contrat documenté sur alarm_ring_cycle.
       - lambda: |-
           if (alarm_snooze_count() == 0) id(alarm_ring_cycle) = 0;
-          id(alarm_ring_started) = millis();
           id(alarm_url_muette) = false;
+          id(alarm_annonce_due) = false;
           id(tab5_alarm_is_ringing).publish_state(true);
           auto t = id(sntp_time).now();
           id(alarm_ring_sub) = t.is_valid() ? alarm_next_detail(t.timestamp) : std::string("");
@@ -729,6 +743,7 @@ script:
       - micro_wake_word.stop:
       - homeassistant.event:
           event: esphome.tab5_alarm_start
+      - script.execute: tab5_alarm_limite
       - script.execute: tab5_alarm_ring_loop
 
   # Passage sonore répété jusqu'à l'arrêt, la répétition, ou la durée maximale.
@@ -747,6 +762,10 @@ script:
                 id(alarm_rtttl).set_gain(alarm_ring_gain(g_alarm_cfg.volume, id(alarm_ring_cycle),
                                                          id(tab5_alarm_crescendo).state));
                 id(alarm_ring_cycle) += 1;
+            # Sourdine mise par Home Assistant : sans ça, la fenêtre s'affiche et rien ne
+            # s'entend (27/12/2026). À chaque passage, comme le volume : elle peut arriver
+            # pendant la sonnerie. Remise par tab5_alarm_restore_volume.
+            - speaker.mute_off: tab5_speaker
             - script.execute: { id: tab5_alarm_overlay, montrer: false }
             - if:
                 condition:
@@ -764,6 +783,8 @@ script:
                           .set_volume(alarm_ring_gain(g_alarm_cfg.volume, id(alarm_ring_cycle) - 1,
                                                       id(tab5_alarm_crescendo).state))
                           .perform();
+                  # Un passage de mélodie a pu éteindre l'ampli juste avant.
+                  - switch.turn_on: speaker_enable
                   # Haut-parleur au repos d'abord : c'est lui qui dira si l'adresse joue.
                   - wait_until:
                       condition:
@@ -860,7 +881,41 @@ script:
                   # millisecondes AVANT que `stop_driver_()` ne rende le mutex :
                   # cette respiration couvre l'écart.
                   - delay: 250ms
-                  - lambda: 'id(alarm_rtttl).play(std::string(alarm_melody_rtttl(g_alarm_cfg.melody)));'
+                  # [AI-WARNING] L'ampli est éteint quand la sortie son s'ouvre et quand elle se
+                  # ferme : la reconfiguration de l'I2S s'entend, un petit clac à chaque passage
+                  # (essai du 29/12/2026). Sauf si quelqu'un d'autre parle ; une annonce qui
+                  # arrive ensuite le rallume elle-même (`on_announcement`, tab5-hardware.yaml).
+                  # Vrai si une voix parle déjà : la mélodie attendra qu'elle finisse.
+                  - lambda: |-
+                      id(alarm_voix_passage) =
+                          id(speaker_player)->state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING;
+                  - if:
+                      condition:
+                        not:
+                          speaker.is_playing: tab5_speaker
+                      then:
+                        - script.execute: tab5_alarm_ampli_eteindre
+                  - lambda: 'id(alarm_rtttl).play(alarm_melody_passage(g_alarm_cfg.melody));'
+                  - wait_until:
+                      condition:
+                        speaker.is_playing: tab5_speaker
+                      timeout: 5s
+                  # Dans les 250 ms de silence du début.
+                  - delay: 100ms
+                  - switch.turn_on: speaker_enable
+                  # 400 ms après la dernière note, dans les 700 ms de silence de la fin. Seulement
+                  # si l'heure de cette note est connue : sortie ouverte, et pas de voix au milieu
+                  # (rtttl reprend la mélodie après elle). Sinon mieux vaut un clac qu'un passage muet.
+                  - if:
+                      condition:
+                        speaker.is_playing: tab5_speaker
+                      then:
+                        - delay: !lambda 'return alarm_melody_passage_notes_ms(g_alarm_cfg.melody) + 300;'
+                        - if:
+                            condition:
+                              lambda: 'return !id(alarm_voix_passage);'
+                            then:
+                              - script.execute: tab5_alarm_ampli_eteindre
                   # Le délai de garde couvre le cas où le haut-parleur reste pris
                   # par une annonce : rtttl attendrait indéfiniment en état INIT.
                   - wait_until:
@@ -886,42 +941,131 @@ script:
                   not:
                     speaker.is_playing: tab5_speaker
                 timeout: 3s
+            # [AI-WARNING][I2S-BUS] L'annonce parlée se demande ICI, entre deux passages, et le
+            # micro attend qu'elle soit finie. Demandée pendant la mélodie (jusqu'au 29/12/2026),
+            # elle trouvait le bus repris par le micro à la fin du passage : « Parent bus is
+            # busy », un clac, puis 3 s de silence, la durée de la fenêtre d'écoute.
+            - if:
+                condition:
+                  and:
+                    - lambda: 'return id(alarm_annonce_due);'
+                    - binary_sensor.is_on: status_ha
+                then:
+                  - globals.set:
+                      id: alarm_annonce_due
+                      value: 'false'
+                  - homeassistant.event:
+                      event: esphome.tab5_reveil_annonce
+                  # HA muet : la sonnerie reprend sans l'annonce.
+                  - wait_until:
+                      condition:
+                        media_player.is_announcing:
+                          id: speaker_player
+                      timeout: 5s
+            # [AI-WARNING] « En annonce » ne veut pas dire « ça s'entend » : le lecteur y passe dès
+            # l'adresse reçue, et une voix qui n'arrive pas (Internet coupé) l'y laisse 35 s. Un
+            # réveil ne se tait pas pour elle : 8 s sans un son, et elle est abandonnée. Le micro
+            # est arrêté sans tester is_capturing, faux pendant qu'il démarre, bus déjà pris.
+            - if: &laisser_parler
+                condition:
+                  media_player.is_announcing:
+                    id: speaker_player
+                then:
+                  - micro_wake_word.stop:
+                  - wait_until:
+                      condition:
+                        or:
+                          - not:
+                              media_player.is_announcing:
+                                id: speaker_player
+                          - for:
+                              # Compté depuis l'annonce, pas depuis la fin de la mélodie :
+                              # `for` mesure sans arrêt, une voix lente serait abandonnée.
+                              time: 8s
+                              condition:
+                                and:
+                                  - media_player.is_announcing:
+                                      id: speaker_player
+                                  - not:
+                                      speaker.is_playing: tab5_speaker
+                      timeout: 45s
+                  - if:
+                      condition:
+                        and:
+                          - media_player.is_announcing:
+                              id: speaker_player
+                          - not:
+                              speaker.is_playing: tab5_speaker
+                      then:
+                        - logger.log:
+                            level: WARN
+                            format: "Reveil : annonce sans un son, abandonnee"
+                        - media_player.stop:
+                            id: speaker_player
+                            announcement: true
+                        - wait_until:
+                            condition:
+                              not:
+                                media_player.is_announcing:
+                                  id: speaker_player
+                            timeout: 3s
             - micro_wake_word.start:
             # Fenêtre d'écoute : silence volontaire, ne pas raccourcir sans
             # revoir l'arrêt à la voix (le micro n'entend rien pendant la mélodie
             # — au sens propre : il n'a même pas accès au bus I2S). 3 s et non
             # 2,5 : le moteur de mots de réveil doit maintenant (re)démarrer sa
             # tâche micro à l'intérieur de cette fenêtre.
-            - delay: 3000ms
-            # Garde-fou de durée : sans lui, un réveil déclenché pendant une
-            # absence sonnerait jusqu'à la coupure de courant.
-            - if:
+            # Une annonce arrivée pendant l'écoute y met fin : elle a besoin du bus.
+            - wait_until:
                 condition:
-                  lambda: |-
-                    const uint32_t limite = (uint32_t) g_alarm_cfg.max_ring_min * 60000UL;
-                    return (millis() - id(alarm_ring_started)) >= limite;
-                then:
-                  - logger.log: "Reveil : duree maximale atteinte, arret automatique"
-                  - homeassistant.event:
-                      event: esphome.tab5_alarm_timeout
-                  - globals.set:
-                      id: alarm_ringing
-                      value: 'false'
-      # Sortie de boucle « propre » (durée max) : la boucle s'arrête d'elle-même,
-      # il reste à ranger. Les arrêts manuels, eux, tuent ce script et appellent
-      # le nettoyage directement — d'où le fait que le nettoyage soit idempotent.
-      - script.execute: tab5_alarm_ring_cleanup
+                  media_player.is_announcing:
+                    id: speaker_player
+                timeout: 3000ms
+            - if: *laisser_parler
+
+  # Garde-fou de durée : sans lui, un réveil déclenché pendant une absence sonnerait jusqu'à
+  # la coupure de courant. Un chrono à part, qui coupe au milieu d'un passage : regardée entre
+  # deux passages (jusqu'au 27/12/2026), la limite attendait la fin d'une piste, 90 s au plus.
+  # Pas arrêté avec la sonnerie : il finit dans le vide, et la suivante le relance (restart).
+  - id: tab5_alarm_limite
+    mode: restart
+    then:
+      - delay: !lambda 'return (uint32_t) g_alarm_cfg.max_ring_min * 60000UL;'
+      - if:
+          condition:
+            lambda: 'return id(alarm_ringing);'
+          then:
+            - logger.log: "Reveil : duree maximale atteinte, arret automatique"
+            - globals.set:
+                id: alarm_ringing
+                value: 'false'
+            - script.stop: tab5_alarm_ring_loop
+            - script.execute: tab5_alarm_ampli_eteindre
+            - rtttl.stop:
+                id: alarm_rtttl
+            - homeassistant.event:
+                event: esphome.tab5_alarm_timeout
+            - script.execute: tab5_alarm_ring_cleanup
 
   # Arrêt définitif (bouton de l'overlay, tap écran, voix, bouton HA).
   # `alarm_dismiss` UNIQUEMENT si la sonnerie venait du tick planifié — un
   # « Tester » ou le bouton Arrêter des réglages ne doit pas manger le vrai réveil.
+  # Seule exception : rien ne sonne et une répétition attend. Arrêter l'annule, la fenêtre
+  # Réveil le promet (alarm_next_detail()). Regardé avant tout le reste, qui baisse
+  # alarm_ringing : arrêter un « Tester » ou un aperçu n'annule pas la répétition qui attend
+  # derrière. L'aperçu est arrêté avec, le nettoyage remet le volume et le micro à sa place.
   - id: tab5_alarm_stop
     mode: single
     then:
+      - lambda: |-
+          if (!id(alarm_ringing) && !id(tab5_alarm_preview).is_running() && alarm_reprise() != 0)
+            id(alarm_ring_scheduled) = true;
+      - script.stop: tab5_alarm_preview
       - globals.set:
           id: alarm_ringing
           value: 'false'
       - script.stop: tab5_alarm_ring_loop
+      - script.execute: tab5_alarm_ampli_eteindre
       - rtttl.stop:
           id: alarm_rtttl
       # Couper aussi une sonnerie média HA (URL custom) : rtttl.stop seul la laisse
@@ -942,7 +1086,10 @@ script:
           event: esphome.tab5_alarm_stop
       - script.execute: tab5_alarm_ring_cleanup
 
-  # Répétition : même arrêt sonore, mais la sonnerie repartira dans N minutes.
+  # Répétition : même arrêt sonore, mais la sonnerie repartira dans N minutes. Seulement pour
+  # une sonnerie planifiée : une répétition armée par un « Tester » cacherait un vrai réveil
+  # prévu avant elle, et l'arrêter le supprimerait. Pendant un essai, « Répéter » arrête donc
+  # l'essai comme « Arrêter », sans toucher à une répétition déjà en attente.
   - id: tab5_alarm_snooze_now
     mode: single
     then:
@@ -950,15 +1097,23 @@ script:
           id: alarm_ringing
           value: 'false'
       - script.stop: tab5_alarm_ring_loop
+      - script.execute: tab5_alarm_ampli_eteindre
       - rtttl.stop:
           id: alarm_rtttl
       - media_player.stop:
           id: speaker_player
-      - lambda: |-
-          auto t = id(sntp_time).now();
-          if (t.is_valid()) alarm_snooze(t.timestamp, g_alarm_cfg.snooze_min);
-      - homeassistant.event:
-          event: esphome.tab5_alarm_snooze
+      - if:
+          condition:
+            lambda: 'return id(alarm_ring_scheduled);'
+          then:
+            - lambda: |-
+                auto t = id(sntp_time).now();
+                if (t.is_valid()) alarm_snooze(t.timestamp, g_alarm_cfg.snooze_min);
+            - homeassistant.event:
+                event: esphome.tab5_alarm_snooze
+          else:
+            - homeassistant.event:
+                event: esphome.tab5_alarm_stop
       - script.execute: tab5_alarm_ring_cleanup
 
   # Rangement commun aux trois sorties (arrêt, répétition, durée max).
@@ -985,6 +1140,7 @@ script:
           AlarmRingUI ui{};
           ui.root = id(alarm_ring_layer);
           alarm_ring_hide(ui);
+      - script.execute: tab5_alarm_ampli_rendre
       - script.execute: tab5_alarm_restore_volume
       # Retour du micro à son état de repos : le modèle « Stop » ne reste armé
       # que si un volet est en mouvement ou une réponse vocale en cours (ses
@@ -1005,6 +1161,34 @@ script:
             - micro_wake_word.stop:
       - script.execute: tab5_alarm_refresh
 
+  # [AI-WARNING] Avant toute fermeture de la sortie son, pas après : c'est elle qui s'entend.
+  # Pas pendant une voix. À suivre de tab5_alarm_ampli_rendre quand la sonnerie est finie.
+  - id: tab5_alarm_ampli_eteindre
+    mode: restart
+    then:
+      - if:
+          condition:
+            not:
+              media_player.is_announcing:
+                id: speaker_player
+          then:
+            - switch.turn_off: speaker_enable
+
+  # Rallume l'ampli une fois la sortie son fermée, ou tout de suite si une voix parle.
+  # Toujours, même si la sortie ne se ferme pas : éteint, la tablette serait muette.
+  - id: tab5_alarm_ampli_rendre
+    mode: restart
+    then:
+      - wait_until:
+          condition:
+            or:
+              - speaker.is_stopped: tab5_speaker
+              - media_player.is_announcing:
+                  id: speaker_player
+          timeout: 3s
+      - delay: 100ms
+      - switch.turn_on: speaker_enable
+
   # Restauration du volume système. INDISPENSABLE : rtttl (et le media_player)
   # écrivent dans `speaker->set_volume()`, qui pilote le volume MATÉRIEL de
   # l'ES8388 — sans ce retour, la première réponse vocale après une sonnerie
@@ -1012,6 +1196,8 @@ script:
   # `system_volume` n'est jamais modifié : on ne fait que le ré-appliquer.
   # volume_push_ts : le lecteur n'applique le volume qu'au passage suivant, et le
   # rattrapage de tab5-ha-controls.yaml lirait encore celui du réveil.
+  # La sourdine de Home Assistant aussi est remise, d'après le lecteur, qui l'a gardée ; pas
+  # si un réveil a commencé pendant un aperçu : il finirait ce passage en silence.
   - id: tab5_alarm_restore_volume
     mode: restart
     then:
@@ -1019,6 +1205,13 @@ script:
       - media_player.volume_set:
           id: speaker_player
           volume: !lambda 'return id(system_muted) ? 0.0f : id(system_volume);'
+      - if:
+          condition:
+            and:
+              - media_player.is_muted: speaker_player
+              - lambda: 'return !id(alarm_ringing);'
+          then:
+            - speaker.mute_on: tab5_speaker
 
   # ─── Overlay de sonnerie (plein écran) ────────────────────────────────────
   # `montrer` = premier affichage par tab5_alarm_ring_start (sous-titre, cloche,
@@ -1066,8 +1259,8 @@ script:
               # aux répétitions qu'on veut le moins de bruit.
               - lambda: 'return alarm_snooze_count() == 0;'
           then:
-            # Laisse le premier passage de sonnerie finir avant de parler : une
-            # annonce par-dessus la mélodie serait inintelligible.
+            # Laisse sonner un peu avant de parler. tab5_alarm_ring_loop envoie la demande
+            # à la fin du passage en cours : jamais de voix par-dessus la mélodie.
             - delay: 12s
             # Re-testé APRÈS le délai : sans ça, un réveil arrêté au bout de
             # 3 secondes se mettrait quand même à réciter la météo 9 secondes
@@ -1076,8 +1269,9 @@ script:
                 condition:
                   lambda: 'return id(alarm_ringing);'
                 then:
-                  - homeassistant.event:
-                      event: esphome.tab5_reveil_annonce
+                  - globals.set:
+                      id: alarm_annonce_due
+                      value: 'true'
 
   # ─── Annonce d'un rendez-vous ─────────────────────────────────────────────
   - id: tab5_rdv_announce

@@ -7,13 +7,16 @@
  *       différence, `time(nullptr)` passe par `tab5_time_source`.
  */
 #include "tab5_core.h"
+#include "tab5_fetes_logique.h"  // fetes_luminance_srgb()
 #include "tab5_geometrie.h"
 #include "tab5_i18n.h"
+#include "tab5_tokens.h"  // Theme, Palette
 
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <initializer_list>
 
 time_t (*tab5_time_source)(time_t*) = time;
 
@@ -69,6 +72,29 @@ bool local_day_from_offset(int jour_offset, struct tm& out) {
     out.tm_sec = 0;
     out.tm_isdst = -1;
     return mktime(&out) != static_cast<time_t>(-1);
+}
+
+// Heure murale lue comme si c'était de l'UTC.
+static int64_t secondes_murales(const struct tm& t) {
+    return static_cast<int64_t>(jour_civil(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday)) * 86400 +
+           t.tm_hour * 3600 + t.tm_min * 60 + t.tm_sec;
+}
+
+time_t epoch_local(const struct tm& mur) {
+    const int64_t vise = secondes_murales(mur);
+    // Décalage du fuseau la veille, puis le lendemain : ils ne diffèrent qu'autour d'une
+    // bascule d'heure, et le bon est celui dont l'heure relue est l'heure demandée.
+    int64_t premier = 0;
+    for (const int64_t repere : {vise - 86400, vise + 86400}) {
+        const time_t r = static_cast<time_t>(repere);
+        struct tm lu;
+        if (localtime_r(&r, &lu) == nullptr) return 0;
+        const int64_t candidat = vise - (secondes_murales(lu) - repere);
+        const time_t c = static_cast<time_t>(candidat);
+        if (localtime_r(&c, &lu) != nullptr && secondes_murales(lu) == vise) return c;
+        if (repere < vise) premier = candidat;
+    }
+    return static_cast<time_t>(premier);  // heure sautée : l'ancien décalage la pousse d'une heure
 }
 
 // Numéro du jour civil (jour_civil) de la date LOCALE : aucune dépendance aux jours de
@@ -233,6 +259,41 @@ void texte_glyphes_copier(char* dst, size_t cap, const char* src, size_t n, bool
         std::memcpy(dst + k, tmp, w);
         k += w;
     }
+}
+
+float couleur_contraste(uint32_t a, uint32_t b) {
+    const float la = fetes_luminance_srgb(a), lb = fetes_luminance_srgb(b);
+    return ((la > lb ? la : lb) + 0.05f) / ((la > lb ? lb : la) + 0.05f);
+}
+
+uint32_t couleur_lisible_sur(uint32_t c, const uint32_t* fonds, int n, float cible) {
+    // Le plus faible contraste de `x` avec les fonds.
+    auto pire = [fonds, n](uint32_t x) {
+        float p = 21.0f;
+        for (int i = 0; i < n; i++) p = std::fmin(p, couleur_contraste(x, fonds[i]));
+        return p;
+    };
+    if (pire(c) >= cible) return c;
+    const uint32_t vers = pire(0x000000) >= pire(0xFFFFFF) ? 0x00 : 0xFF;
+    constexpr int kPas = 32;
+    for (int k = 1; k < kPas; k++) {
+        uint32_t x = 0;
+        for (int d = 16; d >= 0; d -= 8) {
+            const int v = static_cast<int>((c >> d) & 0xFF);
+            x |= static_cast<uint32_t>(v + (static_cast<int>(vers) - v) * k / kPas) << d;
+        }
+        if (pire(x) >= cible) return x;
+    }
+    return vers * 0x010101u;
+}
+
+const Palette& palette_horloge(const Theme& t, bool clair, bool fond) {
+    if (!clair) return t.sombre;
+    const Palette& du_theme = t.horloge_sombre ? t.sombre : t.clair;
+    const Palette& autre = t.horloge_sombre ? t.clair : t.sombre;
+    const float lu = couleur_contraste(du_theme.TEXT_SOFT, t.clair.BG);
+    if (fond || lu >= kContrasteTexte || lu >= couleur_contraste(autre.TEXT_SOFT, t.clair.BG)) return du_theme;
+    return autre;
 }
 
 std::string texte_glyphes(const std::string& s, bool lignes) {

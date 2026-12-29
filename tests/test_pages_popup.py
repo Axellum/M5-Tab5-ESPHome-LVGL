@@ -49,6 +49,18 @@ def test_geste_arrete_au_popup_et_branche_une_fois():
     assert brancher.index(retire) < brancher.index(ajoute), "sans doublon : retiré avant d'être ajouté"
 
 
+def test_geste_dans_une_confirmation_ne_tourne_pas_la_page():
+    """Les confirmations des Réglages sont dans leur popup : un bouton touché en glissant
+    changeait de page et refermait la question, sans réponse (28/12/2026)."""
+    geste = _corps(_cpp(), "void geste_rappel(")
+    # Dans la boucle qui s'arrête AVANT le popup, lui-même une fenêtre inscrite.
+    boucle = geste.split("o != nullptr && o != p->popup;", 1)[1].split("const int n =", 1)[0]
+    assert "if (ModalRegistry::est_fenetre(o)) return;" in boucle
+    inscrites = lire(TAB5 / "paquets" / "tab5-navigation.yaml")
+    for fenetre in ("overlay_confirm_ha", "overlay_confirm_reboot", "reglages_confirmation"):
+        assert re.search(rf"add\(id\({fenetre}\),\s+nullptr,\s+ModalRegistry::SUBWINDOW\)", inscrites), fenetre
+
+
 def test_geste_curseur_arc_et_lever_du_doigt():
     geste = _corps(_cpp(), "void geste_rappel(")
     assert "dir != LV_DIR_LEFT && dir != LV_DIR_RIGHT" in geste

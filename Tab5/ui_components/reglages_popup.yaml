@@ -35,7 +35,7 @@
 #       1185 (1168 px utiles). Batterie (et Système) : deux cartes de 589 de large (x 24
 #       et 637). Dans une carte : titre à y 14, rangées à partir de y 60 (titre de rangée
 #       reglages_rangee.yaml : icône 32 px + libellé sur 40 px ; commande 40 px plus bas,
-#       56 px de haut). ÉCRAN y 60 : luminosité 17..591, accueil 611..1185. ÉCRAN et BATTERIE : 4 rangées au pas de 141 (dernière commande
+#       56 px de haut). ÉCRAN y 60 : luminosité 17..321, accueil au démarrage 333..701, interface 713..1185. ÉCRAN et BATTERIE : 4 rangées au pas de 141 (dernière commande
 #       523..579). APPARENCE : 3 rangées au pas de 119, puis les langues sur deux lignes
 #       (457..513, 523..579). Deux rangées côte à côte (09/10/2026) : APPARENCE y 298,
 #       nuit 17..591 et animations 611..1185 ; BATTERIE y 60, limite 17..289 et mode de
@@ -104,14 +104,14 @@ obj:
 
                       # Luminosité du rétroéclairage (lumière « Display Backlight »). 10 % au
                       # moins : à 0, la lumière s'éteindrait (et LVGL avec elle).
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 60, w: 574, icon: "\U000F00DF", label_text: "Luminosité" } }
-                      - label: { id: reglages_lum_valeur, text: "100 %", align: TOP_RIGHT, x: "${ 0 - 616 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 - 2 }", text_font: roboto_32_b }
+                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 60, w: 304, icon: "\U000F00DF", label_text: "Luminosité" } }
+                      - label: { id: reglages_lum_valeur, text: "100 %", align: TOP_RIGHT, x: "${ 0 - 886 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 - 2 }", text_font: roboto_32_b }
                       - slider:
                           id: reglages_lum_slider
                           align: TOP_LEFT
                           x: ${ 30 * (corps_w | int) // 1202 }
                           y: ${ 60 * (reglages_h | int) // 552 + 58 }
-                          width: ${ 548 * (corps_w | int) // 1202 }
+                          width: ${ 278 * (corps_w | int) // 1202 }
                           height: 20
                           min_value: 10
                           max_value: 100
@@ -134,11 +134,18 @@ obj:
                                 id: tab5_reglages_luminosite
                                 pourcent: !lambda 'return (int) x;'
 
-                      # Accueil au démarrage (27/12/2026, ADR-0089), à droite de la luminosité :
+                      # Accueil au démarrage (27/12/2026, ADR-0089), entre la luminosité et l'interface :
                       # options du select « Tab5 Accueil au démarrage », dans son ordre.
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 611, y: 60, w: 574, icon: "\U000F02DC", label_text: "Accueil au démarrage" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_accueil_0, x: 611, y: 100, w: 282, reglage: 18, valeur: 0, label_text: "Météo" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_accueil_1, x: 903, y: 100, w: 282, reglage: 18, valeur: 1, label_text: "Appareils" } }
+                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 333, y: 60, w: 368, icon: "\U000F02DC", label_text: "Accueil au démarrage" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_accueil_0, x: 333, y: 100, w: 180, reglage: 18, valeur: 0, label_text: "Météo" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_accueil_1, x: 521, y: 100, w: 180, reglage: 18, valeur: 1, label_text: "Appareils" } }
+
+                      # Interface de l'accueil (ADR-0090) : options du select « Tab5 Interface », dans
+                      # son ordre (tab5-interface.yaml).
+                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 713, y: 60, w: 472, icon: "\U000F04F6", label_text: "Interface" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_0, x: 713, y: 100, w: 152, reglage: 19, valeur: 0, label_text: "Classique" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_1, x: 873, y: 100, w: 152, reglage: 19, valeur: 1, label_text: "Alertes" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_2, x: 1033, y: 100, w: 152, reglage: 19, valeur: 2, label_text: "Journée" } }
 
                       # Extinction auto : options du select « Tab5 Extinction auto de l'écran »,
                       # dans son ordre (tab5-ha-controls.yaml).
@@ -270,7 +277,7 @@ obj:
                                 styles: [style_clim_btn, style_border_accent]
                                 border_opa: 60%
                                 on_short_click:
-                                  - script.execute: tab5_reglages_langue_confirmer
+                                  - lambda: 'if (!appui_parti()) id(tab5_reglages_langue_confirmer).execute();'
                                 widgets:
                                   - label: { text: "Confirmer", align: CENTER, text_font: roboto_32_b, styles: style_text_accent }
 

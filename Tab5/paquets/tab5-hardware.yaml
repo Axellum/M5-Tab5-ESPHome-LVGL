@@ -326,6 +326,7 @@ light:
       # Accueil « Appareils » (ADR-0089) : remis pendant l'attente de 120 ms du script, avant
       # que LVGL reprenne ; rien avec la météo.
       - lambda: 'accueil_reveil();'
+      - lambda: 'if (g_central_ctx.ha_mode) previsions_fraicheur_tick(id(previsions_perimees), id(lbl_previsions_perimees));'
       # Nuit de l'écran (tab5-ha-controls.yaml) : un écran rallumé n'est plus « éteint par la
       # nuit » ; s'il l'est à nouveau, l'extinction auto le redira.
       - globals.set: { id: ecran_eteint_par_nuit, value: 'false' }
@@ -487,6 +488,16 @@ media_player:
       sample_rate: 24000
       num_channels: 1
     on_announcement:
+      # La sonnerie du réveil éteint l'ampli entre deux passages (tab5_alarm_ampli_eteindre) :
+      # une voix le rallume, et le passage en cours ne l'éteindra plus.
+      - if:
+          condition:
+            lambda: 'return id(alarm_ringing);'
+          then:
+            - globals.set:
+                id: alarm_voix_passage
+                value: 'true'
+            - switch.turn_on: speaker_enable
       - if:
           condition:
             - microphone.is_capturing: tab5_microphone

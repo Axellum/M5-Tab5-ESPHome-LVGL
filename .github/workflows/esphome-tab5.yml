@@ -208,6 +208,19 @@ jobs:
             tools/test_parse.cpp Tab5/socle/tab5_parse.cpp Tab5/socle/tab5_champs.cpp \
             Tab5/socle/tab5_core.cpp Tab5/socle/tab5_i18n.cpp
           "$RUNNER_TEMP/test_parse"
+      - name: Lecteur de musique (le vrai tab5_lecteur.cpp, sous ASan + UBSan)
+        # Pochette du morceau montré, pochette ratée, appui sans Home Assistant : widgets et
+        # horloge factices (tools/hote/lecteur/). Copié hors de Tab5/ecran/, à côté des
+        # bouchons qui y prennent le nom de tab5_internal.h.
+        run: |
+          mkdir -p "$RUNNER_TEMP/lecteur"
+          cp Tab5/ecran/tab5_lecteur.h Tab5/ecran/tab5_lecteur.cpp "$RUNNER_TEMP/lecteur/"
+          cp tools/hote/lecteur/bouchons_lecteur.h "$RUNNER_TEMP/lecteur/tab5_internal.h"
+          g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer \
+            -Wall -Wextra -Wno-format-truncation -I tools/hote/lecteur -I "$RUNNER_TEMP/lecteur" -I Tab5/socle \
+            -o "$RUNNER_TEMP/test_lecteur" tools/test_lecteur.cpp "$RUNNER_TEMP/lecteur/tab5_lecteur.cpp" \
+            Tab5/socle/tab5_parse.cpp Tab5/socle/tab5_champs.cpp Tab5/socle/tab5_core.cpp Tab5/socle/tab5_i18n.cpp
+          "$RUNNER_TEMP/test_lecteur"
       - name: Payloads du mode démo conformes au contrat firmware
         run: python tools/demo/demo_pusher.py --dry-run
 

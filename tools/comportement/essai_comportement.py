@@ -46,14 +46,15 @@ for _dossier in ("demo", "rendu", "comportement"):
     sys.path.insert(0, str(RACINE / "tools" / _dossier))
 
 import ecrans  # noqa: E402
-from scenarios import (PIECES, RANGEE, REGLABLES, SCENES, build_etats_tuiles, build_jours_bulk_payload,  # noqa: E402
-                       build_tuiles_payload, build_zones_absentes)
+from scenarios import (PIECES, RANGEE, REGLABLES, SCENES, Piece, Reglable, Tuile, build_etats_tuiles,  # noqa: E402
+                       build_jours_bulk_payload, build_tuiles_payload, build_zones_absentes, cle_tuile)
 from tablette import CONFIGURATION, Echec, Tablette, configuration  # noqa: E402
 
 CROIX, PLUS, MOINS = "\U000F0156", "\U000F0415", "\U000F0374"
 PRECEDENT, SUIVANT = "\U000F0141", "\U000F0142"
 HAUT, BAS, GAUCHE, DROITE = "\U000F005D", "\U000F0045", "\U000F004D", "\U000F0054"
 HAUT_PARLEUR = "\U000F057E"
+TROIS_POINTS = "\U000F01D8"
 # Une page des Réglages, pas une fenêtre (tab5_modal_registry_init).
 ALIAS = {"System console": "Settings"}
 MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre",
@@ -129,6 +130,98 @@ async def gestes(t: Tablette) -> None:
         await t.attendre_fenetre("Home", f"{nom} : la croix ne ferme pas")
 
 
+async def glissements(t: Tablette) -> None:
+    """Un bouton touché en glissant : la fenêtre l'écoute sans rien bouger derrière, aucun appareil n'est commandé."""
+    async def bas() -> list[str]:
+        return [o.texte for o in await t.voir() if o.texte and o.y1 > 500]
+
+    avant = await bas()
+    t.client.button_command(t.entites["Réveil : tester"].key)
+    await t.attendre_fenetre("Alarm ringing", "le réveil ne sonne pas")
+    x, y = (await t.trouver("Arrêter")).centre
+    await t.glisser((x + 40, y), (x - 120, y))
+    await t.attendre_fenetre("Home", "« Arrêter » touché en glissant n'arrête pas le réveil")
+    if (apres := await bas()) != avant:
+        raise Echec(f"la page a changé derrière le réveil : {avant} puis {apres}")
+    t.choisir("Aller à l'écran", "System console")
+    await t.attendre_fenetre("Settings", "la page Système ne s'ouvre pas")
+    for ouvrir, question in (("Reboot tablette", "Redémarrer la tablette ?"),
+                             ("Redémarrer HA", "Redémarrer Home Assistant ?")):
+        await t.toucher((await t.trouver(ouvrir)).centre)
+        t.oublier()
+        x, y = (await t.trouver("Confirmer")).centre
+        await t.glisser((x + 60, y), (x - 60, y))
+        vus = await t.textes()
+        if question not in vus or "esphome.tab5_redemarrage_ha_confirme" in [e for e, _ in t.evenements]:
+            raise Echec(f"« {question} » confirmé par un glissement ({vus})")
+        x, y = (await t.trouver("Annuler")).centre
+        await t.glisser((x + 60, y), (x - 60, y))
+        vus = await t.textes()
+        if ouvrir not in vus or question in vus:
+            raise Echec(f"« {question} », « Annuler » touché en glissant : la page change, ou la question reste")
+    await t.toucher((await t.trouver("Redémarrer HA")).centre)
+    await t.toucher((await t.trouver("Confirmer")).centre)
+    await t.evenement("esphome.tab5_redemarrage_ha_confirme")
+    # Changer de langue redémarre la tablette : ici, seulement glissé.
+    await t.toucher((await t.trouver("Apparence")).centre)
+    await t.toucher((await t.trouver("English")).centre)
+    x, y = (await t.trouver("Confirmer")).centre
+    await t.glisser((x + 60, y), (x - 60, y))
+    if "Changer de langue ?" not in await t.textes():
+        raise Echec("changement de langue confirmé par un glissement")
+    await t.toucher((await t.trouver("Annuler")).centre)
+
+    async def commande(quoi: str, point: tuple[int, int], attendu: tuple[str, str, str]) -> None:
+        """Glisser depuis ce point n'envoie rien ; le toucher envoie cet ordre."""
+        x, y = point
+        t.oublier()
+        await t.glisser(point, (x + (160 if x < 1000 else -160), y))
+        await asyncio.sleep(0.4)
+        t.lire()
+        if t.ordres():
+            raise Echec(f"glissement parti de {quoi} : {t.ordres()}")
+        await tuile(t, point, attendu, quoi)
+
+    async def pastille(nom: str) -> tuple[int, int]:
+        """La pastille d'une ligne, à gauche de son nom (coupé faute de place : son début suffit)."""
+        noms = [o for o in await t.voir() if o.texte.startswith(nom) and o.y1 > 100]
+        if not noms:
+            raise Echec(f"aucune ligne « {nom} » dans la fenêtre {t.etat['fenetre']}")
+        o = min(noms, key=lambda o: o.x1)
+        return o.x1 - 44, o.centre[1] + 15
+
+    # Une seule pièce : les fenêtres Lumières et Volets n'ont pas de page à tourner.
+    salon = {0: PIECES[0]}
+    await t.appeler("tab5_maj_tuiles", payload=build_tuiles_payload(salon, RANGEE, REGLABLES))
+    await etat(t, build_etats_tuiles(salon))
+    await etat(t, "t01|open|50|;")
+    await t.ouvrir("Lights")
+    await commande("« Tout éteindre »", (await t.trouver("Tout éteindre")).centre, ("p0", "eteindre", ""))
+    await commande("« 35 % »", (await t.trouver("35 %")).centre, ("t02", "luminosite_pct", "35"))
+    x, y = (await t.trouver("Chaud")).centre
+    await commande("« Chaud »", (x, y), ("t02", "couleur", "warmwhite"))
+    await commande("la première couleur", (x - 8, y + 105), ("t02", "couleur", "gold"))  # sous « Chaud »
+    await commande("la pastille d'une lampe", await pastille("Lampe d'am"), ("t02", "basculer", ""))
+    await t.ouvrir("Shutter")
+    for texte, action in (("Tout ouvrir", "ouvrir"), ("Tout fermer", "fermer")):
+        await commande(f"« {texte} »", (await t.trouver(texte)).centre, ("t01", action, ""))
+    await commande("la pastille du volet", await pastille("Volet du"), ("t01", "fermer", ""))
+    # Ni la fenêtre d'un appareil ni la roue n'ont de pages.
+    t.choisir("Aller à l'écran", "Home")
+    await t.attendre_fenetre("Home", "la fenêtre Volets ne se ferme pas")
+    await t.toucher(ecrans.TUILE_SCENE, 1200)
+    await t.attendre_fenetre("Device", "l'appui long sur la scène n'ouvre pas sa fenêtre")
+    await commande("le bouton de la scène", ecrans.BOUTON_APPAREIL, ("t04", "lancer", ""))
+    t.choisir("Aller à l'écran", "Home")
+    await t.attendre_fenetre("Home", "la fenêtre de la scène ne se ferme pas")
+    await t.toucher(ecrans.TUILE_VOLET, 1200)
+    roue = ecrans.roue_centres(*ecrans.TUILE_VOLET, ecrans.ROUE_BOUTONS["volet"])
+    await commande("« Fermer » de la roue", roue[3], ("t01", "fermer", ""))  # Maison, Ouvrir, Stop, Fermer…
+    await t.toucher(ecrans.TUILE_VOLET, 1200)
+    await t.toucher(roue[ecrans.ROUE_POSITION])  # le second anneau se déplie
+    await commande("« 75 % » de la roue", (await t.trouver("75 %")).centre, ("t01", "position", "75"))
+
+
 async def inactivite(t: Tablette) -> None:
     """Une fenêtre oubliée se ferme seule, au bout de son délai et pas avant."""
     jetons = (RACINE / "Tab5/socle/tab5_tokens.h").read_text(encoding="utf-8")
@@ -177,6 +270,20 @@ async def volets(t: Tablette) -> None:
     for payload, commande in (("t01|opening|45|;", "arreter"), ("t01|open|100|;", "fermer"), ("t01|closed|0|;", "ouvrir")):
         await etat(t, payload)
         await tuile(t, ecrans.TUILE_VOLET, ("t01", commande, ""), f"tuile du volet ({payload})")
+    # Sans retour d'état (« unknown ») : l'ordre envoyé se lit 2 s, un second appui n'envoie pas l'inverse.
+    await etat(t, "t01|unknown|nan|;")
+    await tuile(t, ecrans.TUILE_VOLET, ("t01", "ouvrir", ""), "volet sans état")
+    await t.toucher(ecrans.TUILE_VOLET)
+    await asyncio.sleep(0.4)
+    t.lire()
+    if t.ordres():
+        raise Echec(f"volet sans état, second appui rapide : {t.ordres()}")
+    await t.ouvrir("House")
+    await asyncio.sleep(2)
+    await bouton(t, "Volet du salon", ("t01", "fermer", ""))  # le nom, sur toute la largeur de la ligne
+    if "Fermer" not in await t.textes():
+        raise Echec("volet sans état : l'ordre envoyé ne se lit pas")
+    await t.attendre_vue(lambda vus: "Fermer" not in [o.texte for o in vus], 3, "l'ordre envoyé reste affiché")
     await t.ouvrir("Shutter")
     for texte, commande in (("Ouvrir", "ouvrir"), ("Stop", "arreter"), ("Fermer", "fermer")):
         await bouton(t, texte, ("t01", commande, ""))
@@ -212,9 +319,26 @@ async def appareils(t: Tablette) -> None:
     if t.ordres():
         raise Echec(f"« Je pars » part sans confirmation : {t.ordres()}")
     await tuile(t, je_pars, ("t13", "lancer", ""), "« Je pars » confirmé")
+    # Un volet à confirmer : l'ordre armé part, quel que soit le geste qui confirme.
+    await volet_a_confirmer(t)
+    nom = (await t.trouver("Store")).centre
+    plus = min((o.centre for o in t.objets if o.texte == TROIS_POINTS and o.centre[1] > nom[1]),
+               key=lambda p: (p[0] - nom[0]) ** 2 + (p[1] - nom[1]) ** 2)
+    t.oublier()
+    await t.toucher(plus)
+    demande = (await t.trouver("Confirmer ?")).centre
+    if t.ordres():
+        raise Echec(f"« ⋯ » d'un volet à confirmer : parti sans confirmation, {t.ordres()}")
+    await tuile(t, demande, ("t01", "ouvrir", ""), "volet ouvert, « ⋯ » puis « Confirmer ? »")
+    await confirmer_volet(t, (nom, 100), (plus, 100), "fermer", "volet ouvert, son nom puis « ⋯ »")
+    await t.toucher((await t.trouver(CROIX)).centre)
+    await t.attendre_fenetre("Home", "la fenêtre Maison ne se ferme pas")
+    await confirmer_volet(t, (ecrans.TUILE_VOLET, 1200), (ecrans.TUILE_VOLET, 100), "ouvrir", "accueil, long puis court")
+    await maison(t)
+    await t.ouvrir("House")
     await etat(t, "t42|paused|nan|;")
     await t.attendre_vue(lambda vus: "Pause" in [o.texte for o in vus], 3, "enceinte en pause mal affichée")
-    if (vus := (await t.textes())).count(hors := "Hors lig…") != 1:  # la prise du portail, coupée faute de place
+    if (vus := (await t.textes())).count(hors := "Hors ligne") != 1:  # la prise du portail, écrite en entier
         raise Echec(f"un seul appareil est hors ligne, « {hors} » est écrit {vus.count(hors)} fois")
     await t.ouvrir("TV remote")
     for texte, touche in (("OK", "ENTER"), (HAUT, "UP"), (BAS, "DOWN"), (GAUCHE, "LEFT"), (DROITE, "RIGHT"),
@@ -256,6 +380,61 @@ async def climatisation(t: Tablette) -> None:
     await t.ordre(("clim", "consigne", "25.5"), "deux appuis sur +")
     await confirmer(target="25.5")
     await consigne(MOINS, "25")
+
+    # L'appareil n'exécute pas l'ordre : Home Assistant n'envoie rien, l'écran revient seul à l'état réel.
+    accent = (await t.trouver("Chaud")).couleur
+
+    def allumes(vus: list) -> set[str]:
+        return {o.texte for o in vus if o.texte in ("Froid", "Chaud", "Éteint") and o.couleur == accent}
+
+    def montre(vus: list) -> tuple[set[str], set[str]]:
+        return allumes(vus), {"25.0", "25.5"} & {o.texte for o in vus}
+
+    if (vu := montre(await t.voir())) != ({"Chaud"}, {"25.0"}):
+        raise Echec(f"clim en chaud à 25 ° : {vu}")
+    await bouton(t, PLUS, ("clim", "consigne", "25.5"))
+    await bouton(t, "Froid", ("clim", "mode", "cool"))
+    await t.attendre_vue(lambda vus: montre(vus) == ({"Froid"}, {"25.5"}), 2, "l'ordre ne s'affiche pas tout de suite")
+    await t.attendre_vue(lambda vus: montre(vus) == ({"Chaud"}, {"25.0"}), 14, "ordre sans réponse : l'écran ne revient pas")
+    # Hors ligne : aucun mode encadré, un appui n'y change rien.
+    await confirmer(mode="unavailable", target="nan")
+    await t.attendre_vue(lambda vus: not allumes(vus), 3, "clim hors ligne, un mode reste encadré")
+    await t.toucher((await t.trouver("Froid")).centre)
+    await asyncio.sleep(0.5)
+    if vu := allumes(await t.voir()):
+        raise Echec(f"clim hors ligne, l'appui encadre {vu}")
+    await confirmer(mode="heat", target="25.0")
+    await t.toucher((await t.trouver(CROIX)).centre)
+    await t.attendre_fenetre("Home", "la fenêtre de la clim ne se ferme pas")
+
+    # La même règle sur la tuile − / +, réglée sur l'enceinte (35 %).
+    await t.toucher(ecrans.CONSIGNE_CLIM, 1200)
+    await asyncio.sleep(0.5)
+    await t.toucher(ecrans.LIGNES_REGLABLES[4])
+    await etat(t, "r3|playing|35;")
+    await t.attendre_vue(lambda vus: "35 %" in [o.texte for o in vus], 3, "l'enceinte n'est pas sur la tuile − / +")
+    await bouton(t, PLUS, ("r3", "regler", "40"))
+    await t.attendre_vue(lambda vus: "40 %" in [o.texte for o in vus], 2, "tuile − / + : l'ordre ne s'affiche pas")
+    await t.attendre_vue(lambda vus: "35 %" in [o.texte for o in vus], 14, "tuile − / + : l'ordre sans réponse reste")
+    await bouton(t, PLUS, ("r3", "regler", "40"))
+    await etat(t, "r3|playing|40;")
+    await asyncio.sleep(11)
+    if "40 %" not in await t.textes():
+        raise Echec("tuile − / + : l'ordre confirmé ne reste pas")
+    # Un volet met plus de 10 s à arriver : l'écran garde l'ordre, et le + suivant part de lui.
+    store = Reglable("vol", "Store", bornes=("0", "100", "10", "%"), etat="open", valeur="50")
+    await t.appeler("tab5_maj_tuiles", payload=build_tuiles_payload(PIECES, RANGEE, (*REGLABLES, store)))
+    await etat(t, "r4|open|50;")
+    await t.toucher(ecrans.CONSIGNE_CLIM, 1200)
+    await asyncio.sleep(0.5)
+    await t.toucher(ecrans.LIGNES_REGLABLES[5])
+    await t.attendre_vue(lambda vus: "50 %" in [o.texte for o in vus], 3, "le volet n'est pas sur la tuile − / +")
+    await bouton(t, PLUS, ("r4", "regler", "60"))
+    await etat(t, "r4|opening|53;")
+    await asyncio.sleep(11)
+    if "60 %" not in await t.textes():
+        raise Echec("tuile − / + : un volet encore en route est revenu à son ancienne position")
+    await bouton(t, PLUS, ("r4", "regler", "70"))
 
 
 async def musique(t: Tablette) -> None:
@@ -353,6 +532,162 @@ async def alertes(t: Tablette) -> None:
     vus = await bandeaux()
     if vus != {"Porte ouverte", "Fenêtre ouverte"}:
         raise Echec(f"après lecture de « Fuite cuisine », les bandeaux montrent {sorted(vus)}")
+
+
+# Interfaces de l'accueil (ADR-0090) : où chacune met ce que `gestes` touche dans la classique
+# (kPlacesAlertes et kPlacesJournee, tab5_interface.cpp), et un glissement parti d'un endroit vide.
+INTERFACES = {
+    "Alerts": {"maison": ecrans.INTERFACE_BOUTON_HA, "Settings": (1197, 174), "TV remote": (1197, 283),
+               "Alarm": (122, 68), "Calendar": (222, 160), "Voice assistant": (180, 377),
+               "glisser": ((1265, 520), (15, 520))},
+    "Today": {"maison": ecrans.INTERFACE_JOURNEE_BOUTON_HA, "Settings": (66, 173), "TV remote": (66, 286),
+              "Alarm": (256, 97), "Calendar": (357, 188), "Voice assistant": (66, 534),
+              "glisser": ((1250, 511), (600, 511))},
+}
+COCHE = "\U000F012C"
+
+
+def sans_l_heure(vus: list) -> list:
+    return sorted((o for o in vus if not re.fullmatch(r"[\d: ]*\d", o.texte)), key=dataclasses.astuple)
+
+
+async def pastille(t: Tablette, nom: str) -> tuple[int, int]:
+    """Le rond de la carte d'un appareil : son fond est à 20 %, le plus proche du nom (coupé faute de place)."""
+    vus = await t.voir()
+    if (titre := next((o for o in vus if o.texte.startswith(nom)), None)) is None:
+        raise Echec(f"« {nom}… » n'est pas à l'écran : {[o.texte for o in vus if o.texte]}")
+    x, y = titre.centre
+    ronds = [o for o in t.objets if o.opacite == 51 and o.x2 - o.x1 == o.y2 - o.y1 and o.x2 - o.x1 > 80]
+    return min(ronds, key=lambda o: (o.centre[0] - x) ** 2 + (o.centre[1] - y) ** 2).centre
+
+
+async def volet_a_confirmer(t: Tablette) -> None:  # le volet du salon, ouvert, avec l'option « confirmer »
+    store = Tuile("vol", "Store", "volet", "k", etat="open", valeur="100")
+    pieces = {**PIECES, 0: Piece("Salon", {**PIECES[0].tuiles, 1: store})}
+    await t.appeler("tab5_maj_tuiles", payload=build_tuiles_payload(pieces, RANGEE, REGLABLES))
+    await etat(t, build_etats_tuiles(pieces))
+
+
+async def confirmer_volet(t: Tablette, armer: tuple[tuple[int, int], int], confirmer: tuple[tuple[int, int], int],
+                          commande: str, quoi: str) -> None:
+    """Le premier appui (point, durée) arme sans rien envoyer, le second envoie l'ordre armé."""
+    t.oublier()
+    await t.toucher(*armer)
+    await asyncio.sleep(0.3)
+    t.lire()
+    if t.ordres():
+        raise Echec(f"{quoi} : parti sans confirmation, {t.ordres()}")
+    await t.toucher(*confirmer)
+    await t.ordre(("t01", commande, ""), quoi)
+
+
+async def volets_sans_etat(t: Tablette, quoi: str) -> None:
+    """Sept puis vingt volets sans retour d'état : la première carte et la dernière, entières, en moitié, en quart."""
+    for n, entiere in ((7, True), (20, False)):
+        salon = Piece("Salon", {i: Tuile("vol", f"V{i}", "volet") for i in range(n)})
+        await t.appeler("tab5_maj_tuiles", payload=build_tuiles_payload({**PIECES, 0: salon}, RANGEE, REGLABLES))
+        await etat(t, "".join(f"{cle_tuile(0, i)}|unknown|nan|;" for i in range(n)))
+        await t.attendre_vue(lambda vus: [o.texte for o in vus].count("Prêt") == n, 3, f"{quoi} : {n} volets mal affichés")
+        prets = sorted((o.centre for o in t.objets if o.texte == "Prêt"))
+        # Une carte entière commande par son rond, une case par toute sa surface.
+        for point in (await pastille(t, "V0") if entiere else prets[0], prets[-1]):
+            t.oublier()
+            await t.toucher(point)
+            await t.attendre(t.ordres, 3, f"{quoi} : volet sur {n} en {point}, aucun ordre envoyé")
+            await t.toucher(point)
+            await asyncio.sleep(0.4)
+            t.lire()
+            # Le premier volet, déjà ouvert parmi les sept, se ferme parmi les vingt.
+            [(_, action, _), *reste] = t.ordres()
+            mot = {"ouvrir": "Ouvrir", "fermer": "Fermer"}.get(action)
+            if reste or mot is None:
+                raise Echec(f"{quoi} : volet sur {n} touché deux fois en {point}, {t.ordres()}")
+            if (vus := await t.textes()).count(mot) != 1:
+                raise Echec(f"{quoi} : volet sur {n} en {point}, « {mot} » envoyé ne se lit pas : {vus}")
+            await t.attendre_vue(lambda vus: [o.texte for o in vus].count("Prêt") == n, 3, f"{quoi} : l'ordre reste affiché")
+    await maison(t)
+    await t.attendre_vue(lambda vus: "Plafonnier" in [o.texte for o in vus], 3, f"{quoi} : les appareils ne reviennent pas")
+
+
+async def interfaces(t: Tablette) -> None:
+    """« Alertes » et « Journée » commandent comme l'accueil classique, qui revient ensuite tel qu'il était."""
+    await maison(t)
+    await t.appeler("tab5_maj_previsions_jours_bulk", payload=build_jours_bulk_payload(SCENES[0].jours))
+
+    async def choisir(nom: str) -> None:
+        t.choisir("Tab5 Interface", nom)
+        await t.attendre(lambda: t.valeur("Tab5 Interface") == nom, 3, f"interface « {nom} » refusée")
+        await asyncio.sleep(0.5)
+
+    async def au_repos() -> list:
+        """L'écran, la carte centrale arrêtée sur le planning et la rangée sur sa première ligne."""
+        await t.appeler("rendu_panneau", panneau=0)
+        await asyncio.sleep(4.5)
+        return sans_l_heure(await t.voir())
+
+    async def essayer(nom: str) -> None:
+        places = INTERFACES[nom]
+        for fenetre, duree in (("Settings", 100), ("TV remote", 1200), ("Alarm", 1200), ("Calendar", 1200),
+                               ("Voice assistant", 1200)):
+            await t.toucher(places[fenetre], duree)
+            await t.attendre_fenetre(fenetre, f"{nom} : l'appui en {places[fenetre]} n'ouvre pas {fenetre}")
+            await t.toucher((await t.trouver(CROIX)).centre)
+            await t.attendre_fenetre("Home", f"{nom} : la croix de {fenetre} ne ferme pas")
+        # Deux alertes ensemble à l'écran ; toucher l'une ouvre la liste.
+        await t.appeler("tab5_maj_alertes_ha_bulk", payload=f"{nom}.a|Rouge|Fuite cuisine;{nom}.b|Orange|Porte ouverte")
+        await t.attendre_vue(lambda vus: {"Fuite cuisine", "Porte ouverte"} <= {o.texte for o in vus}, 3,
+                             f"{nom} : les deux alertes ne sont pas ensemble à l'écran")
+        await t.toucher((await t.trouver("Porte ouverte")).centre)
+        await t.attendre_fenetre("Alerts", f"{nom} : toucher une alerte n'ouvre pas la liste")
+        await t.toucher((await t.trouver(CROIX)).centre)
+        await t.attendre_fenetre("Home", f"{nom} : la liste des alertes ne se ferme pas")
+        # Une seule : son rond la marque lue, et elle s'en va.
+        await t.appeler("tab5_maj_alertes_ha_bulk", payload=f"{nom}.c|Orange|Fenêtre ouverte")
+        await t.attendre_vue(lambda vus: "Fuite cuisine" not in (x := [o.texte for o in vus]) and COCHE in x, 3,
+                             f"{nom} : pas de rond pour marquer l'alerte lue")
+        t.oublier()
+        await t.toucher((await t.trouver(COCHE)).centre)
+        if (lue := await t.evenement("esphome.tab5_alerte_lue")) != {"alert_id": f"{nom}.c"}:
+            raise Echec(f"{nom} : mauvaise alerte lue, {lue}")
+        await t.attendre_vue(lambda vus: "Fenêtre ouverte" not in [o.texte for o in vus], 3, f"{nom} : l'alerte lue reste")
+        # Les appareils de la pièce, puis la pièce d'à côté, sans rien commander.
+        await t.toucher(places["maison"])
+        await t.attendre_vue(lambda vus: "Plafonnier" in [o.texte for o in vus], 3, f"{nom} : les appareils ne viennent pas")
+        await asyncio.sleep(0.5)
+        for appareil, cle in (("Lampe d'am", "t02"), ("Plafonnier", "t03")):
+            await tuile(t, await pastille(t, appareil), (cle, "basculer", ""), f"{nom} : {appareil}")
+        depart, arrivee = places["glisser"]
+        await t.glisser(depart, arrivee)
+        await t.attendre_vue(lambda vus: "Applique" in [o.texte for o in vus], 3, f"{nom} : glisser ne change pas de pièce")
+        await asyncio.sleep(0.5)
+        await t.glisser(arrivee, depart)
+        await t.attendre_vue(lambda vus: "Plafonnier" in [o.texte for o in vus], 3, f"{nom} : glisser ne ramène pas la pièce")
+        if t.ordres():
+            raise Echec(f"{nom} : glisser commande aussi, {t.ordres()}")
+        await asyncio.sleep(0.5)
+        await volet_a_confirmer(t)
+        rond = await pastille(t, "Store")
+        await confirmer_volet(t, (rond, 1200), (rond, 100), "ouvrir", f"{nom} : volet à confirmer, long puis court")
+        await volets_sans_etat(t, nom)
+        await t.toucher(places["maison"])
+        # Un thème changé pendant qu'elle est montrée, puis remis.
+        avant, autre = t.valeur("Thème"), t.entites["Thème"].options[-1]
+        for theme in (autre, avant):
+            t.choisir("Thème", theme)
+            await t.attendre(lambda: t.valeur("Thème") == theme, 3, f"thème « {theme} » refusé")
+            await asyncio.sleep(0.8)
+
+    classique = await au_repos()
+    for suite in (("Alerts",), ("Today",), ("Alerts", "Today"), ("Today", "Alerts")):
+        for nom in suite:
+            await choisir(nom)
+            if len(suite) == 1:
+                await essayer(nom)
+        await choisir("Classic")
+        revenu = await au_repos()
+        if revenu != classique:
+            perdus, nouveaux = [o for o in classique if o not in revenu], [o for o in revenu if o not in classique]
+            raise Echec(f"après {' puis '.join(suite)}, l'accueil classique a changé : {perdus[:4]} devenu {nouveaux[:4]}")
 
 
 async def historique(t: Tablette) -> None:
@@ -485,6 +820,64 @@ async def nuit(t: Tablette) -> None:
         raise Echec("la fin de la nuit rallume un écran éteint exprès")
 
 
+async def sonner(t: Tablette) -> None:
+    """Home Assistant éteint l'écran, puis une sonnette ouvre les caméras : l'écran s'allume."""
+    t.lumiere(False)
+    await t.attendre(lambda: t.etat["ecran"] == "0" and t.etat["fige"] == "1", 3, "Home Assistant n'éteint pas l'écran")
+    await t.ouvrir("Cameras")
+    await t.attendre(lambda: t.etat["ecran"] == "1" and t.etat["fige"] == "0", 3, "la sonnette laisse l'écran éteint")
+
+
+async def sonnette(t: Tablette) -> None:
+    """Écran éteint, une sonnette l'allume sur les caméras ; il se rendort seul, sauf si on ferme au doigt."""
+    await sonner(t)
+    await t.attendre(lambda: t.etat["ecran"] == "0", 50, "personne n'a touché, l'écran reste allumé")
+    if t.etat["fenetre"] != "Home":
+        raise Echec("l'écran s'éteint avant que les caméras se ferment")
+    await sonner(t)
+    await t.toucher((await t.trouver(CROIX)).centre)
+    await t.attendre_fenetre("Home", "la croix ne ferme pas les caméras")
+    await reste_allume(t, 50, "fermé au doigt, l'écran s'éteint quand même")
+
+
+async def sonnette_deux(t: Tablette) -> None:
+    """Écran éteint par-dessus les caméras encore ouvertes : une seconde sonnette le rallume, puis il se rendort."""
+    await sonner(t)
+    t.lumiere(False)
+    await t.attendre(lambda: t.etat["ecran"] == "0" and t.etat["fige"] == "1", 3, "Home Assistant n'éteint pas l'écran")
+    if t.etat["fenetre"] != "Cameras":
+        raise Echec(f"les caméras devaient rester ouvertes, pas {t.etat['fenetre']}")
+    t.choisir("Aller à l'écran", "Cameras")
+    await t.attendre(lambda: t.etat["ecran"] == "1" and t.etat["fige"] == "0", 3, "la seconde sonnette laisse l'écran éteint")
+    await t.attendre(lambda: t.etat["ecran"] == "0", 50, "personne n'a touché, l'écran reste allumé")
+
+
+async def sonnette_rappel(t: Tablette) -> None:
+    """Un rappel de rendez-vous juste après une sonnette garde l'écran allumé jusqu'à sa fin, puis l'écran se rendort."""
+    await sonner(t)
+    # Annoncé 15 min avant (rdv_lead_min), donc 41 s après la sonnette ; les caméras le cachent
+    # jusqu'à leur fermeture, à 45 s. Sans la voix de Home Assistant, qui ne répond pas ici.
+    await t.appeler("tab5_maj_rdv_prochains", payload=f"{int(time.time()) + 15 * 60 + 41}|Dentiste")
+    await t.attendre_vue(lambda vus: any("Dentiste" in o.texte for o in vus), 50, "le rappel ne s'affiche pas")
+    debut = time.monotonic()
+    while any("Dentiste" in x for x in await t.textes()):
+        t.lire()
+        if t.etat["ecran"] == "0":
+            raise Echec(f"écran éteint {time.monotonic() - debut:.0f} s après l'arrivée du rappel à l'écran, encore affiché")
+        await asyncio.sleep(0.1)
+    await t.attendre(lambda: t.etat["ecran"] == "0", 5, "le rappel fini, l'écran reste allumé")
+
+
+async def sonnette_reveil(t: Tablette) -> None:
+    """Un réveil arrêté pendant une sonnette laisse l'écran allumé, comme un réveil seul."""
+    await sonner(t)
+    for bouton_ha, fenetre, duree in (("Réveil : tester", "Alarm ringing", 3), ("Réveil : arrêter", "Cameras", 0)):
+        t.client.button_command(t.entites[bouton_ha].key)
+        await t.attendre_fenetre(fenetre, f"« {bouton_ha} » : pas de fenêtre {fenetre}")
+        await asyncio.sleep(duree)
+    await reste_allume(t, 52, "le réveil arrêté, l'écran s'éteint")
+
+
 async def eteindre(t: Tablette) -> None:
     """Home Assistant éteint et rallume l'écran ; éteint, un doigt le rallume ; allumé et réglé sur « Jamais », il reste."""
     await maison(t)
@@ -532,8 +925,9 @@ async def connexion(t: Tablette) -> None:
 
 
 SCENARIOS = {f.__name__: f for f in (
-    fenetres, gestes, inactivite, lampes, volets, appareils, climatisation, musique, meteo, calendrier, alertes, historique, froid,
-    volume, veille, secteur, nuit, eteindre, economie, connexion)}
+    fenetres, gestes, glissements, inactivite, lampes, volets, appareils, climatisation, musique, meteo, calendrier, alertes,
+    interfaces, historique, froid,
+    volume, veille, secteur, nuit, sonnette, sonnette_deux, sonnette_rappel, sonnette_reveil, eteindre, economie, connexion)}
 
 
 # ─── Lancement ──────────────────────────────────────────────────────────────

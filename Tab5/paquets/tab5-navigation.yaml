@@ -284,6 +284,10 @@ script:
             // Re-demander l'écran déjà affiché sert à prolonger son affichage. Réglages
             // ouvert et « Console système » demandée : sa page Système, sans le refermer.
             if (e == Ecran::CONSOLE) reglages_afficher_page(REGLAGES_PAGE_SYSTEME);
+            // Seconde sonnette, écran éteint entre-temps par la nuit ou par HA : allumé puis
+            // rendormi comme pour la première (tab5_cameras_ouvrir, tab5-cameras.yaml).
+            if (e == Ecran::CAMERAS && !id(backlight).remote_values.is_on())
+              id(tab5_cameras_rendormir).execute(id(ecran_eteint_par_nuit));
             ui_mark_activity();
             return;
           }

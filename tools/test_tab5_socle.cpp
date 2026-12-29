@@ -25,7 +25,9 @@
  *     par morceaux de toute taille, flux abîmés ;
  *   - le créneau conseillé pour charger les voitures au soleil et les plages d'heures de charge
  *     (Tab5/socle/tab5_creneau.h, ADR-0082, 10/11/2026) : le pic du jour, la part retenue, l'heure
- *     courante, un nuage au milieu, une prévision absente ou trop faible, l'horloge non réglée.
+ *     courante, un nuage au milieu, une prévision absente ou trop faible, l'horloge non réglée ;
+ *   - l'ordre montré avant que Home Assistant le confirme (Tab5/socle/tab5_ordre.h, 27/12/2026) :
+ *     confirmé, sans réponse, réponse d'avant l'ordre, gestes répétés, abandon, millis() qui reboucle.
  *
  * Build & run (CI, job `python` de .github/workflows/esphome-tab5.yml) :
  *   g++ -std=c++17 -O2 -Wall -Wextra -I Tab5/socle -o test_tab5_socle \
@@ -46,6 +48,8 @@
 #include "tab5_flux_mjpeg.h"
 #include "tab5_geometrie.h"
 #include "tab5_modele_ha.h"
+#include "tab5_ordre.h"
+#include "tab5_themes_data.h"
 
 #include <cmath>
 #include <cstdio>
@@ -999,6 +1003,92 @@ static void test_flux_mjpeg() {
     }
 }
 
+// ── Un ordre montré avant que Home Assistant le confirme (tab5_ordre.h) ──────
+static void test_ordre() {
+    // Sans réponse : l'ordre reste montré jusqu'au délai, puis le réel revient.
+    Ordre<std::string> mode;
+    std::string ecran = "off";
+    expect(!mode.expirer(ecran, 999999) && ecran == "off", "ordre : rien donné, rien à reprendre");
+    mode.donner(ecran, "heat", 1000);
+    expect(ecran == "heat", "ordre : montré dès le geste");
+    expect(!mode.expirer(ecran, 1000 + kOrdreMs - 1) && ecran == "heat", "ordre : encore montré juste avant le délai");
+    expect(mode.expirer(ecran, 1000 + kOrdreMs) && ecran == "off", "ordre : sans confirmation, retour au réel");
+    expect(!mode.expirer(ecran, 1000 + 3 * kOrdreMs), "ordre : repris une seule fois");
+
+    // Confirmé : plus rien à reprendre.
+    mode.donner(ecran, "heat", 1000);
+    ecran = "heat";
+    mode.recevoir(ecran, true);
+    expect(!mode.expirer(ecran, 1000 + kOrdreMs) && ecran == "heat", "ordre : confirmé, il reste");
+    ecran = "cool";
+    mode.recevoir(ecran, false);
+    expect(ecran == "cool", "ordre : sans ordre en attente, l'état reçu s'affiche tel quel");
+
+    // − / + répétés : le réel est celui d'avant le PREMIER geste, le délai part du dernier.
+    Ordre<float> consigne;
+    float t = 21.0f;
+    consigne.donner(t, 21.5f, 0);
+    consigne.donner(t, 22.0f, 5000);
+    expect(!consigne.expirer(t, kOrdreMs) && t == 22.0f, "ordre : le délai repart à chaque geste");
+    // La réponse au premier geste arrive : l'écran garde le second, le réel devient 21,5.
+    t = 21.5f;
+    consigne.recevoir(t, false);
+    expect(t == 22.0f, "ordre : une réponse intermédiaire n'efface pas le dernier geste");
+    expect(consigne.expirer(t, 5000 + kOrdreMs) && t == 21.5f, "ordre : retour au dernier réel reçu, pas au premier");
+
+    // Hors ligne : abandonné tout de suite, sur l'état reçu.
+    consigne.donner(t, 23.0f, 0);
+    t = NAN;
+    consigne.recevoir(t, false);
+    expect(consigne.abandonner(t) && std::isnan(t), "ordre : hors ligne, la consigne redevient inconnue");
+    expect(!consigne.abandonner(t), "ordre : rien à abandonner");
+
+    // Un volet vers 60 % : ses positions de passage ne remplacent pas l'ordre, et un second
+    // appui en pleine course part de 60, pas de la position dépassée.
+    Ordre<float> volet;
+    float position = 50.0f;
+    volet.donner(position, 60.0f, 0);
+    expect(!volet.expirer(position, 2 * kOrdreMs, kOrdreVoletMs), "ordre : un volet qui roule garde l'ordre après 20 s");
+    position = 53.0f;
+    volet.recevoir(position, ordre_nombre_confirme(volet, 53.0f, 10.0f));
+    expect(position == 60.0f, "ordre : la position de passage d'un volet n'efface pas l'ordre");
+    expect(!volet.expirer(position, kOrdreVoletMs - 1, kOrdreVoletMs), "ordre : volet, encore montré juste avant 60 s");
+    expect(volet.expirer(position, kOrdreVoletMs, kOrdreVoletMs) && position == 53.0f,
+           "ordre : volet arrêté en route, retour à sa dernière position");
+
+    // Champ que HA ne pousse pas tout de suite : le délai passé, l'ordre reste montré, et le
+    // premier état reçu ensuite fait foi, même contraire.
+    Ordre<std::string> eco;
+    ecran = "none";
+    eco.donner(ecran, "away", 0);
+    eco.lacher(kOrdreMs - 1);
+    ecran = "none";
+    eco.recevoir(ecran, false);
+    expect(ecran == "away", "ordre : avant le délai, l'état d'avant n'efface pas l'ordre");
+    eco.lacher(kOrdreMs);
+    expect(ecran == "away" && !eco.attend, "ordre : lâché, il reste montré");
+    ecran = "none";
+    eco.recevoir(ecran, false);
+    expect(ecran == "none", "ordre : lâché, l'état reçu ensuite fait foi");
+
+    // Un nombre confirme à un demi-pas près, jamais s'il est plus près de l'état d'avant.
+    Ordre<float> lampe;
+    float pct = 37.0f;
+    lampe.donner(pct, 40.0f, 0);
+    expect(!ordre_nombre_confirme(lampe, 37.0f, 10.0f), "ordre : 37 reçu après un + vers 40 est l'état d'avant");
+    expect(ordre_nombre_confirme(lampe, 39.6f, 10.0f), "ordre : 39,6 confirme 40");
+    expect(!ordre_nombre_confirme(lampe, 50.0f, 10.0f), "ordre : 50 ne confirme pas 40");
+    expect(!ordre_nombre_confirme(lampe, NAN, 10.0f), "ordre : inconnu ne confirme rien");
+    lampe.reel = NAN;
+    expect(ordre_nombre_confirme(lampe, 40.0f, 10.0f), "ordre : réel inconnu, la valeur voulue confirme");
+
+    // millis() reboucle au bout de 49,7 jours, pendant l'attente.
+    t = 20.0f;
+    consigne.donner(t, 21.0f, 0xFFFFFF00u);
+    expect(!consigne.expirer(t, 0x00000100u) && t == 21.0f, "ordre : 512 ms après, à cheval sur la remise à zéro de millis()");
+    expect(consigne.expirer(t, 0xFFFFFF00u + kOrdreMs) && t == 20.0f, "ordre : le délai tient à travers la remise à zéro");
+}
+
 // ── Le créneau conseillé pour charger au soleil (tab5_creneau.h, ADR-0082) ───
 // La courbe de démonstration du contrat (tab5_maj_energie_soleil) : pic 2,6 kWh à 12 h, donc un seuil à
 // 1,82 kWh (70 %) : 11 h 2,2 · 12 h 2,6 · 13 h 2,5 · 14 h 2,0 y sont, 10 h 1,4 et 15 h 1,3 n'y sont pas.
@@ -1441,11 +1531,40 @@ static void test_camera_reduction() {
     expect(exacte, "moyenne : table d'inverses exacte (n <= 64)");
 }
 
+// « Fond de l'horloge » éteint, l'heure est posée sur la page de chaque thème clair : elle s'y
+// lit, et la date aussi, dans ses couleurs de vigilance. Avec un fond, ou en sombre, le thème
+// décide seul.
+static void test_horloge_lisible() {
+    int heures = 0, dates = 0, du_theme = 0, changees = 0;
+    for (const Theme& t : THEMES) {
+        const uint32_t page = t.clair.BG;
+        const Palette& p = palette_horloge(t, true, false);
+        const Palette& choix = t.horloge_sombre ? t.sombre : t.clair;
+        if (&palette_horloge(t, true, true) != &choix || &palette_horloge(t, false, false) != &t.sombre) du_theme++;
+        if (couleur_contraste(p.TEXT_SOFT, page) < kContrasteGros) heures++;
+        if (&p == &choix) continue;
+        changees++;
+        for (uint32_t c : {p.SUCCESS, p.ALERT_DATE_YELLOW, p.ALERT_DATE_ORANGE, p.ALERT_DATE_RED, p.TEXT_DIM})
+            if (couleur_contraste(couleur_lisible_sur(c, &page, 1, kContrasteGros), page) < kContrasteGros) dates++;
+    }
+    expect(heures == 0, "horloge sans fond : l'heure se lit sur la page de chaque thème");
+    expect(dates == 0, "horloge sans fond : la date aussi, là où la palette a changé");
+    expect(du_theme == 0, "horloge avec fond, ou en sombre : le choix du thème");
+    expect(changees == 7, "horloge sans fond : sept thèmes seulement changent de palette");
+    const uint32_t blanc = 0xFFFFFF;
+    expect(couleur_lisible_sur(0x4B0082, &blanc, 1) == 0x4B0082, "couleurs : déjà lisible, inchangée");
+    const uint32_t orange = couleur_lisible_sur(0xFF8C1A, &blanc, 1);
+    expect(couleur_contraste(orange, blanc) >= kContrasteTexte && (orange >> 16) > ((orange >> 8) & 0xFF) &&
+               ((orange >> 8) & 0xFF) > (orange & 0xFF),
+           "couleurs : un orange foncé pour être lu reste orange");
+}
+
 int main() {
     setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);  // Europe/Paris, comme le firmware
     tzset();
     tab5_time_source = fake_time;
 
+    test_horloge_lisible();
     test_champ_suivant();
     test_decouper();
     test_nombres();
@@ -1464,6 +1583,7 @@ int main() {
     test_decoupe_carte();
     test_disposition();
     test_flux_mjpeg();
+    test_ordre();
     test_creneau();
     test_plages_charge();
     test_camera_mouvement();

@@ -137,6 +137,93 @@ def test_bascules_et_coloration_par_les_memes_fonctions():
     assert "- id: tab5_clim_recolor" not in _lire("Tab5", "paquets", "tab5-scripts.yaml")
 
 
+def test_bouton_actif_visible_autrement_que_par_son_icone():
+    """27/12/2026 : seule la teinte de l'icône disait le mode ; actif ou non, « Chaud » avait
+    moins de 1,7 de contraste dans tous les thèmes, et une photo ne montrait plus rien."""
+    cpp = _lire("Tab5", "ecran", "tab5_clim.cpp")
+    recolor = _corps_fonction(cpp, "clim_recolorer")
+    icones = re.findall(r"lv_obj_t\* (icone_\w+) = nullptr;", contrat())
+    icones = [i for i in icones if f"u.{i}" in recolor]
+    assert len(icones) == 10
+    for icone in icones:
+        assert f"bouton_peindre(u.{icone}," in recolor, icone
+        assert f"ui_text_color(u.{icone}," not in recolor, icone
+    corps = _corps_fonction(cpp, "bouton_peindre")
+    # Contour rentré dans le bouton : ni le texte ni l'icône ne bougent (une bordure plus
+    # large les décalerait), et le style du thème revient quand le bouton s'éteint.
+    assert "UIColor.ACCENT" in corps and "LV_STYLE_OUTLINE_PAD, -kContourActif" in corps
+    assert "lv_obj_remove_local_style_prop" in corps
+    # Le mot est pris par son rang (second enfant) : l'icône d'abord, le mot juste après.
+    boutons = 0
+    for nom in ("climate_popup.yaml", "climate_hvac_mode_btn.yaml", "climate_preset_toggle_btn.yaml"):
+        yaml = _lire("Tab5", "ui_components", nom)
+        for m in re.finditer(r"widgets:\s*\n\s*- label: \{ id: \W?popup_icon_clim_\S+, .*\n\s*- label: \{(.*)", yaml):
+            assert "text:" in m.group(1), nom
+            boutons += 1
+        assert len(re.findall(r"- label: \{ id: \W?popup_icon_clim_", yaml)) == \
+            len(re.findall(r"widgets:\s*\n\s*- label: \{ id: \W?popup_icon_clim_", yaml)), nom
+    assert boutons == 6  # quatre boutons dans le popup, deux gabarits
+
+
+def test_un_ordre_sans_confirmation_ne_reste_pas_a_l_ecran():
+    """27/12/2026 : HA n'envoie rien quand un ordre échoue ; « Chaud » restait allumé pour toujours
+    sur une clim éteinte. Un geste passe par Ordre (tab5_ordre.h, testé par tools/test_tab5_socle.cpp),
+    jamais par une écriture directe de l'état affiché."""
+    cpp = _lire("Tab5", "ecran", "tab5_clim.cpp")
+    for geste in ("clim_popup_mode", "clim_popup_preset", "clim_popup_silence", "clim_popup_oscillation",
+                  "clim_popup_brise"):
+        assert "ordre_vue(" in _corps_fonction(cpp, geste), geste
+    assert "blueprint_consigne_ordre(target)" in _corps_fonction(cpp, "update_clim_target_ui")
+    # Les deux chemins de retour de HA passent par la même règle.
+    for retour in ("clim_blueprint_recu", "clim_tuile_recu"):
+        assert "ordres_recevoir(" in _corps_fonction(cpp, retour), retour
+    # Hors ligne : ni « Éteint » allumé, ni ordre montré.
+    assert 'const bool eteint = mode == "off";' in _corps_fonction(cpp, "clim_recolorer")
+    assert "if (vue_hors_ligne()) return;" in _corps_fonction(cpp, "ordre_vue")
+    for geste in ("ordre_vue", "clim_ref_pas", "consigne_geste", "blueprint_consigne_ordre"):
+        assert "ordre_donner(" in _corps_fonction(cpp, geste), geste
+    reglables = _lire("Tab5", "ecran", "tab5_reglables.cpp")
+    assert ".donner(" in _corps_fonction(reglables, "reglables_pas")
+    assert ".recevoir(" in _corps_fonction(reglables, "reglables_etat_recu")
+    # La roue du volet, comme celle des clims, retire l'ordre du − / + encore montré.
+    assert "s_ordres[i].abandonner(" in _corps_fonction(reglables, "roue_reglable_envoyer")
+    assert _lire("Tab5", "ecran", "tab5_tuiles_roue.cpp").count("clim_ordres_oublier(") == 2
+
+
+def test_un_volet_a_le_temps_de_sa_course():
+    """28/12/2026 : à 10 s, la tuile − / + revenait à l'ancienne position d'un volet encore en
+    route, et l'appui suivant sur + le renvoyait en arrière."""
+    assert "constexpr uint32_t kOrdreVoletMs = 60000;" in _lire("Tab5", "socle", "tab5_ordre.h")
+    tic = _corps_fonction(_lire("Tab5", "ecran", "tab5_reglables.cpp"), "ordres_tic")
+    assert "type_de(s_m.d[i]) == Type::VOL ? kOrdreVoletMs : kOrdreMs;" in tic
+    assert ".expirer(s_etats[i].valeur, esphome::millis(), delai)" in tic
+
+
+def test_les_options_d_une_clim_de_tuile_ne_reviennent_pas_seules():
+    """Le blueprint pousse une clim de tuile ou de pièce à un changement de mode ou de consigne ;
+    préréglage, ventilation et oscillation partent avec les mesures (5 minutes). Sans réponse, un
+    « Éco » réussi ne doit donc pas s'éteindre au bout de 10 secondes. La clim du blueprint, elle,
+    part à tout changement."""
+    cpp = _lire("Tab5", "ecran", "tab5_clim.cpp")
+    expirer = _corps_fonction(cpp, "ordres_expirer")
+    for champ in ("preset", "ventilation", "oscillation"):
+        assert f"o.{champ}.lacher(t);" in expirer.split("return change;", 1)[0], champ
+    assert "ordres_expirer(s_ordres, champs_blueprint(), t, true)" in cpp
+    assert "ordres_expirer(c->ordres, champs_case(c->etat), t, false)" in cpp
+    # La roue ne les retire pas non plus.
+    oublier = _corps_fonction(cpp, "clim_ordres_oublier")
+    assert "o.preset.attend = o.ventilation.attend = o.oscillation.attend = false;" in oublier
+    # Le jour où le blueprint les pousse tout de suite, ces champs peuvent expirer comme les autres.
+    blueprint = _lire("HomeAssistant_Config", "blueprints", "automation", "tab5", "tab5_emplacements.yaml")
+    attributs = blueprint.split("tuiles_a_pousser: >-", 1)[1].split("{%- for a in [", 1)[1].split("]", 1)[0]
+    assert "'temperature'" in attributs
+    for a in ("preset_mode", "fan_mode", "swing_mode"):
+        assert a not in attributs, a
+    # La clim du blueprint : un déclencheur sans filtre, donc à tout attribut changé.
+    declencheur = blueprint.split("entity_id: !input clim\n", 1)[1].split("- trigger:", 1)[0]
+    assert declencheur.split() == ["id:", "clim"]
+
+
 def _sans_commentaires(*chemin):
     return "\n".join(l for l in _lire(*chemin).splitlines() if not l.lstrip().startswith("#"))
 
@@ -530,7 +617,9 @@ def test_carte_de_l_accueil_reste_la_clim_du_blueprint():
     recolor = _corps_fonction(cartes, "clim_recolorer")
     assert "ui_text_color(u.consigne_carte, couleur_consigne(u.mode_bp != nullptr ? *u.mode_bp : kSansMode));" in recolor
     recu = _corps_fonction(cartes, "clim_blueprint_recu")
-    assert "carte_consigne_ui(consigne);" in recu and "if (!vue_tuile()) {" in recu
+    assert "s_clim_consigne = consigne;" in recu and "blueprint_peindre();" in recu
+    peindre = _corps_fonction(cartes, "blueprint_peindre")
+    assert "carte_consigne_ui(s_clim_consigne);" in peindre and "if (!vue_tuile()) {" in peindre
     api = _lire("Tab5", "paquets", "tab5-api-logic.yaml").split("- service: tab5_maj_clim", 1)[1].split("\n    - service:", 1)[0]
     assert "clim_blueprint_recu(id(clim_target_temp), tab5_fini_ou_nan(atof(current.c_str())));" in api
     # « inf » reçu = consigne inconnue, jamais convertie en entier (lot A, audit du 30/09/2026).
