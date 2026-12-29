@@ -70,6 +70,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates 
 
 ### Corrigé
 
+- **Waveshare 7B : plantage au démarrage, parfois** : un défaut
+  d'ESP-IDF 6.1 ([espressif/esp-idf#19369](https://github.com/espressif/esp-idf/issues/19369))
+  pouvait arrêter la carte avant l'affichage. Après une mise à jour, elle revenait alors seule à
+  l'ancienne version. Ce défaut est contourné : le réglage du cache en cause est remis à sa valeur
+  de départ. Dans le firmware du Tab5, ESP-IDF n'écrit pas ce réglage : rien n'y change.
+  Essayé sur une vraie 7B : 203 démarrages sans plantage.
 - **Prévisions : chaque jour à sa place** : juste après minuit, « Auj » pouvait montrer la prévision de la veille, et toute la semaine se décalait d'un jour ; pareil avec une source dont la liste commence à demain. Chaque prévision est maintenant rangée d'après sa date, et un jour que la source ne donne pas s'affiche « -- ». La pluie dans l'heure n'est plus annoncée « Temps sec » quand Météo-France ne répond pas : l'écran dit « Pas de données ». À faire : copier `packages/tab5_push.yaml` et `packages/tab5_meteo_sources.yaml`, puis redémarrer Home Assistant ; aucun firmware à installer.
 - **Deux tablettes, deux écrans différents** : avec une automatisation par tablette, toucher une tuile sur l'une commandait aussi l'appareil placé au même endroit sur l'autre. Une automatisation où le nom de sa tablette est écrit ne suit plus que cette tablette. Avec une seule tablette, ou le même écran partout, rien ne change et il n'y a rien à faire.
   - **À faire pour deux écrans différents** : copier `custom_templates/tab5_tablette.jinja`, recharger les modèles personnalisés (ou redémarrer Home Assistant), puis réimporter le blueprint. Chaque tablette doit avoir son propre nom, autre que `tab5-ha-hmi`, écrit dans son automatisation avec des « _ » à la place des « - » : une automatisation au nom par défaut sert toujours toutes les tablettes. Celle qui a encore le nom par défaut demande donc un firmware compilé avec `tab5_nom` ([guide](docs/installation/build.md#version-française)).
