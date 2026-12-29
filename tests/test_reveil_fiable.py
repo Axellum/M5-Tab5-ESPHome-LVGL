@@ -235,14 +235,38 @@ def test_l_annonce_parlee_attend_la_fin_du_passage(alarme):
     cycle = _cycle(alarme)
     demande = _rang(cycle, "esphome.tab5_reveil_annonce")
     micro = next(i for i, a in enumerate(cycle) if "micro_wake_word.start" in a)
-    fini = [i for i, a in enumerate(cycle)
-            if "is_announcing" in str(a.get("wait_until", {}).get("condition", {}).get("not", ""))]
-    assert _rang(cycle, "alarm_rtttl).play") < demande < fini[0] < micro < fini[1] == len(cycle) - 1
-    # La sonnerie ne reste jamais muette longtemps si HA ou le lecteur ne finit pas.
-    assert all(cycle[i]["wait_until"]["timeout"] == "30s" for i in fini)
+    voix = [i for i, a in enumerate(cycle) if "if" in a and "is_announcing" in str(a["if"]["condition"])]
+    ecoute = next(i for i, a in enumerate(cycle) if a.get("wait_until", {}).get("timeout") == "3000ms")
+    assert _rang(cycle, "alarm_rtttl).play") < demande < voix[0] < micro < ecoute < voix[1] == len(cycle) - 1
+    # Une annonce qui arrive pendant l'écoute y met fin.
+    assert "media_player.is_announcing" in cycle[ecoute]["wait_until"]["condition"]
     etapes = cycle[demande]["if"]["then"]
     assert _rang(etapes, "alarm_annonce_due") < _rang(etapes, "tab5_reveil_annonce") < _rang(etapes, "is_announcing")
+    assert etapes[-1]["wait_until"]["timeout"] == "5s", "HA muet : la sonnerie reprend"
     assert "id(alarm_annonce_due) = false" in str(_script(alarme, "tab5_alarm_ring_start"))
+
+
+def test_une_voix_qui_n_arrive_pas_ne_fait_pas_taire_le_reveil(alarme):
+    """« En annonce » dès l'adresse reçue, même sans un son (35 s, Internet coupé) : au plus 8 s de
+    silence, puis l'annonce est arrêtée. Le micro rend le bus avant, même en train de démarrer."""
+    for bloc in [a["if"]["then"] for a in _cycle(alarme) if "if" in a and "is_announcing" in str(a["if"]["condition"])]:
+        assert "micro_wake_word.stop" in bloc[0]
+        fin, silence = bloc[1]["wait_until"]["condition"]["or"]
+        assert "is_announcing" in str(fin["not"])
+        assert silence["for"]["time"] == "8s" and "speaker.is_playing" in silence["for"]["condition"]["not"]
+        abandon = bloc[2]["if"]
+        assert "speaker.is_playing" in str(abandon["condition"]["and"][1]["not"])
+        assert abandon["then"][1]["media_player.stop"]["announcement"] in (True, "true")
+    # Aucune attente de la boucle sans délai de garde.
+    def attentes(noeud):
+        if isinstance(noeud, dict):
+            yield from ([noeud["wait_until"]] if "wait_until" in noeud else [])
+            for v in noeud.values():
+                yield from attentes(v)
+        elif isinstance(noeud, list):
+            for v in noeud:
+                yield from attentes(v)
+    assert all("timeout" in a for a in attentes(_cycle(alarme)))
 
 
 def test_les_globales_du_reveil():

@@ -910,7 +910,9 @@ script:
             # busy », un clac, puis 3 s de silence, la durée de la fenêtre d'écoute.
             - if:
                 condition:
-                  lambda: 'return id(alarm_annonce_due);'
+                  and:
+                    - lambda: 'return id(alarm_annonce_due);'
+                    - binary_sensor.is_on: status_ha
                 then:
                   - globals.set:
                       id: alarm_annonce_due
@@ -923,21 +925,61 @@ script:
                         media_player.is_announcing:
                           id: speaker_player
                       timeout: 5s
-            - wait_until: &attendre_annonce
+            # [AI-WARNING] « En annonce » ne veut pas dire « ça s'entend » : le lecteur y passe dès
+            # l'adresse reçue, et une voix qui n'arrive pas (Internet coupé) l'y laisse 35 s. Un
+            # réveil ne se tait pas pour elle : 8 s sans un son, et elle est abandonnée. Le micro
+            # est arrêté sans tester is_capturing, faux pendant qu'il démarre, bus déjà pris.
+            - if: &laisser_parler
                 condition:
-                  not:
-                    media_player.is_announcing:
-                      id: speaker_player
-                timeout: 30s
+                  media_player.is_announcing:
+                    id: speaker_player
+                then:
+                  - micro_wake_word.stop:
+                  - wait_until:
+                      condition:
+                        or:
+                          - not:
+                              media_player.is_announcing:
+                                id: speaker_player
+                          - for:
+                              time: 8s
+                              condition:
+                                not:
+                                  speaker.is_playing: tab5_speaker
+                      timeout: 45s
+                  - if:
+                      condition:
+                        and:
+                          - media_player.is_announcing:
+                              id: speaker_player
+                          - not:
+                              speaker.is_playing: tab5_speaker
+                      then:
+                        - logger.log:
+                            level: WARN
+                            format: "Reveil : annonce sans un son, abandonnee"
+                        - media_player.stop:
+                            id: speaker_player
+                            announcement: true
+                        - wait_until:
+                            condition:
+                              not:
+                                media_player.is_announcing:
+                                  id: speaker_player
+                            timeout: 3s
             - micro_wake_word.start:
             # Fenêtre d'écoute : silence volontaire, ne pas raccourcir sans
             # revoir l'arrêt à la voix (le micro n'entend rien pendant la mélodie
             # — au sens propre : il n'a même pas accès au bus I2S). 3 s et non
             # 2,5 : le moteur de mots de réveil doit maintenant (re)démarrer sa
             # tâche micro à l'intérieur de cette fenêtre.
-            - delay: 3000ms
-            # Une annonce arrivée pendant l'écoute se finit avant le passage suivant.
-            - wait_until: *attendre_annonce
+            # Une annonce arrivée pendant l'écoute y met fin : elle a besoin du bus.
+            - wait_until:
+                condition:
+                  media_player.is_announcing:
+                    id: speaker_player
+                timeout: 3000ms
+            - if: *laisser_parler
 
   # Garde-fou de durée : sans lui, un réveil déclenché pendant une absence sonnerait jusqu'à
   # la coupure de courant. Un chrono à part, qui coupe au milieu d'un passage : regardée entre
