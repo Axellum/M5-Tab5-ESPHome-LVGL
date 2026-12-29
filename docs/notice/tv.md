@@ -34,7 +34,7 @@ On a box of the Apple TV integration (Apple TV, Freebox Player), **Stop** takes 
 
 ## How the keys travel
 
-The tablet has no infrared. Each key goes to Home Assistant as an event, and the blueprint sends it to the remote of the page shown (`remote.send_command`). The app buttons go through the script `tab5_tv_app`, which switches the TV on first if it is off, then asks the TV to launch the app through the TV's own web interface (port 8001). On the author's Samsung TV, Home Assistant's usual calls (`select_source`, `play_media`) do not launch an app: the explanation is at the top of `tab5_tv.yaml`.
+The tablet has no infrared. Each key goes to Home Assistant as an event, and the blueprint sends it to the remote of the page shown (`remote.send_command`). The app buttons go through the script `tab5_tv_lancement`, which switches the TV on first if it is off, then asks the TV to launch the app through the TV's own web interface (port 8001). On the author's Samsung TV, Home Assistant's usual calls (`select_source`, `play_media`) do not launch an app: the explanation is at the top of `tab5_tv.yaml`.
 
 ## Limits
 
@@ -82,7 +82,7 @@ Sur un boîtier de l'intégration Apple TV (Apple TV, Freebox Player), **Stop** 
 
 ## Le trajet des touches
 
-La tablette n'a pas d'infrarouge. Chaque touche part vers Home Assistant sous forme d'événement, et le blueprint l'envoie à la télécommande de la page montrée (`remote.send_command`). Les boutons d'applications passent par le script `tab5_tv_app`, qui allume d'abord la TV si elle est éteinte, puis demande à la TV de lancer l'application par sa propre interface web (port 8001). Sur la TV Samsung de l'auteur, les appels habituels de Home Assistant (`select_source`, `play_media`) ne lancent pas d'application : l'explication est en tête de `tab5_tv.yaml`.
+La tablette n'a pas d'infrarouge. Chaque touche part vers Home Assistant sous forme d'événement, et le blueprint l'envoie à la télécommande de la page montrée (`remote.send_command`). Les boutons d'applications passent par le script `tab5_tv_lancement`, qui allume d'abord la TV si elle est éteinte, puis demande à la TV de lancer l'application par sa propre interface web (port 8001). Sur la TV Samsung de l'auteur, les appels habituels de Home Assistant (`select_source`, `play_media`) ne lancent pas d'application : l'explication est en tête de `tab5_tv.yaml`.
 
 ## Limites
 
