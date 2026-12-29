@@ -942,10 +942,15 @@ script:
                               media_player.is_announcing:
                                 id: speaker_player
                           - for:
+                              # Compté depuis l'annonce, pas depuis la fin de la mélodie :
+                              # `for` mesure sans arrêt, une voix lente serait abandonnée.
                               time: 8s
                               condition:
-                                not:
-                                  speaker.is_playing: tab5_speaker
+                                and:
+                                  - media_player.is_announcing:
+                                      id: speaker_player
+                                  - not:
+                                      speaker.is_playing: tab5_speaker
                       timeout: 45s
                   - if:
                       condition:

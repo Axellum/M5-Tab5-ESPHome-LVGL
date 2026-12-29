@@ -253,7 +253,9 @@ def test_une_voix_qui_n_arrive_pas_ne_fait_pas_taire_le_reveil(alarme):
         assert "micro_wake_word.stop" in bloc[0]
         fin, silence = bloc[1]["wait_until"]["condition"]["or"]
         assert "is_announcing" in str(fin["not"])
-        assert silence["for"]["time"] == "8s" and "speaker.is_playing" in silence["for"]["condition"]["not"]
+        assert silence["for"]["time"] == "8s"
+        annonce, muet = silence["for"]["condition"]["and"]
+        assert "media_player.is_announcing" in annonce and "speaker.is_playing" in muet["not"]
         abandon = bloc[2]["if"]
         assert "speaker.is_playing" in str(abandon["condition"]["and"][1]["not"])
         assert abandon["then"][1]["media_player.stop"]["announcement"] in (True, "true")
