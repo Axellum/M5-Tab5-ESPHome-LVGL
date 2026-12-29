@@ -14,7 +14,7 @@ Seven steps, in this order: nothing to compile, the firmware installs from the b
 
 ## What you need
 
-- An **M5Stack Tab5**, and the name of its **display chip**: it is printed on the sticker on the back, above the Espressif logo (ST7123, ST7121 or ILI9881C, see [hardware revisions](../hardware.md#hardware-revisions)). The 7-inch **Waveshare ESP32-P4 7B** also runs it: in step 2, it has [its own steps](flash.md#on-a-waveshare-7b) ([about this board](../waveshare-7b.md)).
+- An **M5Stack Tab5**, with or without its battery (the « Tab5 Kit » is the one sold with it), and the name of its **display chip**: it is printed on the sticker on the back, above the Espressif logo (ST7123, ST7121 or ILI9881C, see [hardware revisions](../hardware.md#hardware-revisions)). The 7-inch **Waveshare ESP32-P4 7B** also runs it: in step 2, it has [its own steps](flash.md#on-a-waveshare-7b) ([about this board](../waveshare-7b.md)).
 - A **computer with Chrome or Edge** (the install page talks to the tablet through Web Serial) and a **USB-C cable that carries data**: with a charge-only cable, no port shows up.
 - **Home Assistant 2026.9 or newer**, any installation method. If yours is older, or if your tablet already runs an older firmware of this project, [update Home Assistant first](updates.md#home-assistant-first).
 - **A way into Home Assistant's `config` folder**, the one that holds the file `configuration.yaml` ([how to reach it](#where-is-the-config-folder)). With the Marketplace or [HACS](home-assistant-files.md#with-hacs), you only add one line to that file: the « Tab5 » integration puts the other files in place, then updates them in one click at each release.
@@ -93,7 +93,7 @@ Sept étapes, dans cet ordre : rien à compiler, le firmware s'installe depuis l
 
 ## Ce qu'il faut
 
-- Un **M5Stack Tab5**, et le nom de sa **puce d'écran** : il est écrit sur l'autocollant au dos, au-dessus du logo Espressif (ST7123, ST7121 ou ILI9881C, voir les [révisions matérielles](../hardware.md#révisions-matérielles)). La **Waveshare ESP32-P4 7B** de 7 pouces le fait tourner aussi : à l'étape 2, elle a [ses propres étapes](flash.md#sur-une-waveshare-7b) ([tout sur cette carte](../waveshare-7b.md#version-française)).
+- Un **M5Stack Tab5**, avec ou sans sa batterie (le « Tab5 Kit » est celui vendu avec), et le nom de sa **puce d'écran** : il est écrit sur l'autocollant au dos, au-dessus du logo Espressif (ST7123, ST7121 ou ILI9881C, voir les [révisions matérielles](../hardware.md#révisions-matérielles)). La **Waveshare ESP32-P4 7B** de 7 pouces le fait tourner aussi : à l'étape 2, elle a [ses propres étapes](flash.md#sur-une-waveshare-7b) ([tout sur cette carte](../waveshare-7b.md#version-française)).
 - Un **ordinateur avec Chrome ou Edge** (la page d'installation parle à la tablette par Web Serial) et un **câble USB-C qui transmet les données** : avec un câble de charge seule, aucun port n'apparaît.
 - **Home Assistant 2026.9 ou plus récent**, toute méthode d'installation. Si le vôtre est plus ancien, ou si votre tablette a déjà un ancien firmware de ce projet, [mettez d'abord Home Assistant à jour](updates.md#home-assistant-dabord).
 - **Un accès au dossier `config` de Home Assistant**, celui qui contient le fichier `configuration.yaml` ([comment y accéder](#où-trouver-le-dossier-config)). Avec le Marketplace ou [HACS](home-assistant-files.md#avec-hacs), vous n'ajoutez qu'une ligne à ce fichier : l'intégration « Tab5 » pose les autres, puis les met à jour en un clic à chaque release.
