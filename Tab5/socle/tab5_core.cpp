@@ -263,6 +263,21 @@ uint32_t couleur_lisible_sur(uint32_t c, const uint32_t* fonds, int n, float cib
     return vers * 0x010101u;
 }
 
+uint32_t couleur_icone_sur_page(const Palette& p, uint32_t c) {
+    constexpr float kEteint = 2.4f, kHorsLigne = 1.7f;
+    if (c != p.INACTIVE) return couleur_lisible_sur(c, &p.BG, 1, c == p.TEXT_DIM ? kEteint : kContrasteGros);
+    constexpr int kPas = 32;
+    uint32_t x = c;
+    for (int k = 1; k < kPas && couleur_contraste(x, p.BG) > kHorsLigne; k++) {
+        x = 0;
+        for (int d = 16; d >= 0; d -= 8) {
+            const int v = static_cast<int>((c >> d) & 0xFF), fond = static_cast<int>((p.BG >> d) & 0xFF);
+            x |= static_cast<uint32_t>(v + (fond - v) * k / kPas) << d;
+        }
+    }
+    return x;
+}
+
 const Palette& palette_horloge(const Theme& t, bool clair, bool fond) {
     if (!clair) return t.sombre;
     const Palette& du_theme = t.horloge_sombre ? t.sombre : t.clair;

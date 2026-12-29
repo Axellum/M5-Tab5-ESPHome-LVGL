@@ -85,9 +85,7 @@ uint32_t couleur_lisible_page(uint32_t c, float cible) {
 
 // 3,2 et pas 4,5 : sur le rouge de Saint-Nicolas, une plante sèche et une plante humide
 // deviendraient presque blanches toutes les deux.
-uint32_t couleur_icone_page(uint32_t c) {
-    return c == UIColor.INACTIVE ? c : couleur_lisible_page(c, kContrasteGros);
-}
+uint32_t couleur_icone_page(uint32_t c) { return s_page_foncee ? couleur_icone_sur_page(UIColor, c) : c; }
 
 // Avec un fond, la tuile de l'horloge peut rester foncée en clair (Saint-Nicolas) : le rouge de
 // ses chiffres.

@@ -19,6 +19,11 @@ def test_la_rangee_sous_l_horloge():
         assert f"page ? {fonction}(e[i].{champ}) : e[i].{champ}" in rangee
 
 
+def test_la_regle_essayee_sur_pc_est_celle_de_l_ecran():
+    theme = lire("Tab5", "ecran", "tab5_theme.cpp")
+    assert "return s_page_foncee ? couleur_icone_sur_page(UIColor, c) : c;" in theme
+
+
 def test_les_icones_d_etat_et_les_plantes():
     """Wi-Fi, téléphone, PC, réveil, batterie, soleil, plantes : jamais la couleur brute."""
     cartes, zones = lire("Tab5", "ecran", "tab5_cards.cpp"), lire("Tab5", "ecran", "tab5_zones.cpp")

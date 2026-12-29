@@ -660,9 +660,9 @@ uint32_t couleur_pluie_mm(float mm, const Palette& p = UIColor);
 uint32_t couleur_lisible_horloge(uint32_t c);
 // Couleur `c` d'un texte ou d'une icône posés sur la page nue (rangée sous l'horloge, icônes
 // d'état en haut à gauche) : éclaircie dans les quatre thèmes dont la page est foncée en clair,
-// telle quelle ailleurs. Une icône l'est moins, pour garder sa teinte, et le gris d'une icône
-// éteinte ou hors ligne (INACTIVE) reste. Et celle de l'alerte de froid, dans le coin de
-// l'horloge. Code dans tab5_theme.cpp.
+// telle quelle ailleurs. Une icône l'est moins, pour garder sa teinte, et moins encore éteinte
+// ou hors ligne (couleur_icone_sur_page, tab5_core.h). Et celle de l'alerte de froid, dans le
+// coin de l'horloge. Code dans tab5_theme.cpp.
 uint32_t couleur_lisible_page(uint32_t c, float cible = kContrasteTexte);
 uint32_t couleur_icone_page(uint32_t c);
 uint32_t couleur_alerte_horloge();
