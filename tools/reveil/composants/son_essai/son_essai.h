@@ -14,7 +14,11 @@ namespace esphome::son_essai {
 
 class HautParleur : public Component {
 public:
-    bool is_running() const { return false; }
+    // En marche tant que la mélodie joue (composants/rtttl), comme le vrai : la sonnerie attend
+    // qu'il démarre, et un haut-parleur toujours à l'arrêt lui ferait perdre 5 s par passage.
+    static inline bool en_marche = false;
+    bool is_running() const { return en_marche; }
+    bool is_stopped() const { return !en_marche; }
     void set_mute_state(bool sourdine) { this->sourdine_ = sourdine; }
     bool get_mute_state() const { return this->sourdine_; }
 
@@ -64,6 +68,16 @@ public:
 
 protected:
     bool sourdine_;
+};
+
+template <typename... Ts>
+class EnMarcheCondition : public Condition<Ts...>, public Parented<HautParleur> {
+public:
+    explicit EnMarcheCondition(bool en_marche) : en_marche_(en_marche) {}
+    bool check(const Ts&... x) override { return this->parent_->is_running() == this->en_marche_; }
+
+protected:
+    bool en_marche_;
 };
 
 }  // namespace esphome::son_essai
