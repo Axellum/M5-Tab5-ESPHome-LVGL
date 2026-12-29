@@ -211,26 +211,29 @@ def test_les_elements_restent_dans_l_arrondi_du_cadre_dans_chaque_theme():
     Chaque coin de ces boîtes reste dans l'arrondi intérieur du cadre (bordure retirée),
     dans les 21 thèmes et les deux modes (Capsule : gélule de rayon 45, borné à 36 par la
     hauteur du cadre, bordure de 4 px)."""
-    w, h, panneau_w, panneau_h = 405, CADRE, 401, LIGNE
+    h, panneau_h = CADRE, LIGNE
     marge = _entier(RANGEE_CPP, "kMargeCadre")
     assert "{RANGEE_NABU, Defilement::NABU, g_nabu_ui, kMargeCadre, kIconesSeulesCadre}" in RANGEE_CPP
-    assert "kLargeur - (n + 1) * d.marge" in RANGEE_CPP and "const Taille* t = &d.seules;" in RANGEE_CPP
+    assert "largeur - (n + 1) * d.marge" in RANGEE_CPP and "const Taille* t = &d.seules;" in RANGEE_CPP
     # Icônes seules : police_icone[1] (mdi_font_45, tab5-rangee.yaml), sans valeur.
     assert _constante(RANGEE_CPP, "kIconesSeulesCadre") == "{1, 0, false}"
     assert "u.police_icone[1] = id(mdi_font_45);" in _lire("Tab5", "paquets", "tab5-rangee.yaml")
     icone = 45
-    x0 = (w - panneau_w) // 2
-    y0 = (h - panneau_h) // 2
-    ecart_icones = (panneau_w - 4 * icone) / 5
-    boites = [
-        (x0 + max(marge, ecart_icones), y0 + (panneau_h - icone) / 2, icone, icone),  # icône seule, à gauche
-        (x0 + marge, (h - 45) / 2, 45, 45),                                   # icône d'une valeur
-        (w - x0 - marge - 60, (h - 54) / 2, 60, 54),                          # texte, à droite
-    ]
-    for (fichier, mode), (rayon, bordure) in _formes_du_cadre().items():
-        for bx, by, bw, bh in boites:
-            for px, py in ((bx, by), (bx + bw, by), (bx, by + bh), (bx + bw, by + bh)):
-                assert _dans_l_arrondi(px, py, w, h, rayon, bordure), (fichier, mode, (px, py))
+    # Le cadre de l'accueil classique, puis celui de l'interface « Alertes » (ADR-0090).
+    assert _constante(RANGEE_CPP, "kLargeurNabuGrande") == "acc_x(296)"
+    for w, panneau_w in ((405, 401), (300, 296)):
+        x0 = (w - panneau_w) // 2
+        y0 = (h - panneau_h) // 2
+        ecart_icones = (panneau_w - 4 * icone) / 5
+        boites = [
+            (x0 + max(marge, ecart_icones), y0 + (panneau_h - icone) / 2, icone, icone),  # icône seule, à gauche
+            (x0 + marge, (h - 45) / 2, 45, 45),                                   # icône d'une valeur
+            (w - x0 - marge - 60, (h - 54) / 2, 60, 54),                          # texte, à droite
+        ]
+        for (fichier, mode), (rayon, bordure) in _formes_du_cadre().items():
+            for bx, by, bw, bh in boites:
+                for px, py in ((bx, by), (bx + bw, by), (bx, by + bh), (bx + bw, by + bh)):
+                    assert _dans_l_arrondi(px, py, w, h, rayon, bordure), (fichier, mode, w, (px, py))
 
 
 def test_pastilles_entre_le_cadre_et_la_carte_centrale():

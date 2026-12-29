@@ -102,6 +102,70 @@ static void vigilance_pastille(lv_obj_t* slot, bool pastille, uint32_t couleur) 
     }
 }
 
+// Phénomènes, dans l'ordre du payload, avec leur glyphe MDI.
+static const char* const kIcons[kVigilancePhenomenes] = {
+    "\U000F059D",  // vent
+    "\U000F0EFA",  // inondation
+    "\U000F0593",  // orages
+    "\U000F0596",  // pluie-inondation
+    "\U000F0F36",  // neige-verglas
+    "\U000F0F29",  // grand froid
+    "\U000F078D",  // vagues-submersion
+    "\U000F0E01",  // canicule
+    "\U000F1A48",  // avalanches (landslide : MDI n'a pas d'icône avalanche)
+    "\U000F0591",  // brouillard (MeteoAlarm)
+    "\U000F0238",  // feux de forêt (MeteoAlarm)
+};
+
+// Les phénomènes actifs du dernier payload (interface « Alertes », ADR-0090), 1 jaune à
+// 3 rouge : relus sans relire le payload.
+static struct {
+    uint8_t n;
+    uint8_t phenomene[kVigilanceActivesMax];
+    uint8_t niveau[kVigilanceActivesMax];
+} s_vigilance_actives{};
+
+static const char* vigilance_nom(int phenomene) {
+    switch (phenomene) {
+        case 0: return tr("Vent violent");
+        case 1: return tr("Inondation");
+        case 2: return tr("Orages");
+        case 3: return tr("Pluie-inondation");
+        case 4: return tr("Neige-verglas");
+        case 5: return tr("Grand froid");
+        case 6: return tr("Vagues-submersion");
+        case 7: return tr("Canicule");
+        case 8: return tr("Avalanches");
+        case 9: return tr("Brouillard");
+        default: return tr("Feux de forêt");
+    }
+}
+
+bool vigilance_resume(VigilanceResume& r) {
+    const auto& a = s_vigilance_actives;
+    if (a.n == 0) return false;
+    size_t k = 0;
+    r.noms[0] = '\0';
+    r.niveau = 0;
+    for (int niveau = 3; niveau >= 1; niveau--) {
+        for (int i = 0; i < a.n; i++) {
+            if (a.niveau[i] != niveau) continue;
+            if (r.niveau == 0) {
+                r.niveau = niveau;
+                r.glyphe = kIcons[a.phenomene[i]];
+            }
+            // Un nom qui ne tient plus en entier est laissé : l'icône et le popup le disent.
+            const int l = snprintf(r.noms + k, sizeof(r.noms) - k, "%s%s", k > 0 ? ", " : "", vigilance_nom(a.phenomene[i]));
+            if (l < 0 || k + static_cast<size_t>(l) >= sizeof(r.noms)) {
+                r.noms[k] = '\0';
+                return true;
+            }
+            k += static_cast<size_t>(l);
+        }
+    }
+    return true;
+}
+
 VigilanceVue parse_and_update_vigilance(const std::string& payload, const VigilanceUI& ui) {
     if (ui.lbl_phrase == nullptr) return VigilanceVue::RIEN;
     if (&payload != &s_vigilance_payload) {
@@ -135,23 +199,15 @@ VigilanceVue parse_and_update_vigilance(const std::string& payload, const Vigila
     }
     if (ui.lbl_date != nullptr) lv_obj_set_style_text_color(ui.lbl_date, lv_color_hex(couleur_lisible_horloge(col_date)), LV_PART_MAIN);
 
-    // Phénomènes, dans l'ordre du payload, avec leur glyphe MDI.
-    static const char* const kIcons[kVigilancePhenomenes] = {
-        "\U000F059D",  // vent
-        "\U000F0EFA",  // inondation
-        "\U000F0593",  // orages
-        "\U000F0596",  // pluie-inondation
-        "\U000F0F36",  // neige-verglas
-        "\U000F0F29",  // grand froid
-        "\U000F078D",  // vagues-submersion
-        "\U000F0E01",  // canicule
-        "\U000F1A48",  // avalanches (landslide : MDI n'a pas d'icône avalanche)
-        "\U000F0591",  // brouillard (MeteoAlarm)
-        "\U000F0238",  // feux de forêt (MeteoAlarm)
-    };
     // Phénomènes actifs (ni vides, ni « Vert », ni « unknown »), au plus 4 : vigilance_actives().
     VigilanceActive actives[kVigilanceActivesMax];
     const size_t active_count = static_cast<size_t>(vigilance_actives(lue, actives));
+    s_vigilance_actives.n = static_cast<uint8_t>(active_count);
+    for (size_t i = 0; i < active_count; i++) {
+        const NiveauVigilance niveau = vigilance_niveau(actives[i].niveau);
+        s_vigilance_actives.phenomene[i] = static_cast<uint8_t>(actives[i].phenomene);
+        s_vigilance_actives.niveau[i] = niveau == NiveauVigilance::ROUGE ? 3 : (niveau == NiveauVigilance::ORANGE ? 2 : 1);
+    }
 
     // Icônes du bandeau central : palette UIBandeau (sombre en clair pour certains thèmes).
     const bool pastille = palette_claire(UIBandeau);

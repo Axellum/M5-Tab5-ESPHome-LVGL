@@ -99,9 +99,11 @@ def test_la_clim_d_une_piece_est_lue_par_la_roue():
 
 
 def test_une_clim_poussee_repeint_la_roue():
-    for f in ("clim_blueprint_recu", "clim_reglages_recu", "clim_tuile_recu", "clim_tuile_oublier",
+    for f in ("blueprint_peindre", "case_peindre_clim", "clim_reglages_recu", "clim_tuile_recu", "clim_tuile_oublier",
               "clim_piece_oublier"):
         assert "roue_clim_changee();" in _fonction(CLIM, f), f
+    assert "blueprint_peindre();" in _fonction(CLIM, "clim_blueprint_recu")
+    assert "case_peindre_clim(i);" in _fonction(CLIM, "clim_tuile_recu")
     assert "if (roue_ouverte_par(roue_tuile_rejouer) && vise_une_clim(s_rt)) roue_tuile_rejouer();" in _fonction(
         ROUE, "roue_clim_changee")
 

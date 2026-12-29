@@ -39,19 +39,35 @@ static int parse_shift_end(const std::string& h) {
   return hhmm_minutes(h, 6);
 }
 
+// Hier compris (offset -1), que local_day_from_offset() refuse : passé minuit, le réveil à
+// rattraper est celui de la veille. `t` est à midi : un jour de moins ne change pas de date
+// à une bascule d'heure.
+static bool jour_du_reveil(int offset, struct tm& t) {
+    if (offset >= 0) return local_day_from_offset(offset, t);
+    if (!local_day_from_offset(0, t)) return false;
+    t.tm_mday += offset;
+    t.tm_isdst = -1;
+    return mktime(&t) != static_cast<time_t>(-1);
+}
+
+// Case du calendrier de ce jour, -1 si elle n'est pas reçue : celle d'hier précède aujourd'hui.
+static int case_du_reveil(int offset) {
+    if (offset >= 0) return cal_index_for_offset(offset);
+    const int aujourd_hui = cal_index_for_offset(0);
+    return aujourd_hui > 0 ? aujourd_hui - 1 : -1;
+}
+
 // Epoch local d'une heure murale précise à J+offset. On construit le tm complet
-// puis mktime() : surtout PAS « minuit + n×60 », qui décale d'une heure les deux
-// nuits de bascule heure d'été/hiver. Un réveil se règle sur l'heure de
+// puis epoch_local() (jamais mktime(), qui ignore le fuseau sur la tablette) : surtout PAS
+// « minuit + n×60 », qui décale d'une heure les deux nuits de bascule heure d'été/hiver. Un réveil se règle sur l'heure de
 // l'horloge murale, pas sur une durée depuis minuit.
 static time_t epoch_at(int day_offset, int minute_of_day) {
   struct tm t;
-  if (!local_day_from_offset(day_offset, t)) return 0;
+  if (!jour_du_reveil(day_offset, t)) return 0;
   t.tm_hour = minute_of_day / 60;
   t.tm_min = minute_of_day % 60;
   t.tm_sec = 0;
-  t.tm_isdst = -1;
-  const time_t r = mktime(&t);
-  return (r == static_cast<time_t>(-1)) ? 0 : r;
+  return epoch_local(t);
 }
 
 // bit 0 = lundi … bit 6 = dimanche (tm_wday : 0 = dimanche).
@@ -90,6 +106,10 @@ static time_t s_skip_before = 0;
 static bool s_plancher_suspect = false;
 static time_t s_suspect_depuis = 0;  // début du doute, ou dernier saut de l'horloge depuis
 
+// Dernière fois que la tablette a vraiment sonné, à l'heure qu'elle croyait (0 depuis le
+// démarrage). Le plancher ne le dit pas : éteindre le réveil le pose aussi.
+static time_t s_derniere_sonnerie = 0;
+
 static time_t s_snooze_until = 0;
 static int s_snooze_count = 0;
 static time_t s_snooze_duree = 0;  // secondes demandées par le dernier « Répéter »
@@ -122,7 +142,7 @@ static int ring_minute_for_day(int offset, const struct tm& day) {
   const AlarmCfg& c = g_alarm_cfg;
   // idx = la case de cal_jours_data[] qui correspond à ce jour-là (cf.
   // cal_index_for_offset) : jamais `offset` directement.
-  const int idx = cal_index_for_offset(offset);
+  const int idx = case_du_reveil(offset);
   const bool cal_ok = alarm_calendar_ready() && idx >= 0;
   // Sans données calendrier (boot, HA jamais connecté, ou données trop vieilles
   // pour couvrir ce jour), les deux modes calendrier retombent sur l'heure fixe :
@@ -182,7 +202,8 @@ static bool plancher_futur(time_t now) { return s_skip_before > now + ALARM_REPR
 static time_t dernier_examen(time_t now) {
     if (s_last_tick > now) return now - 1;
     if (now - s_last_tick <= ALARM_REPRISE_S) return s_last_tick;
-    const bool vient_de_sonner = !s_plancher_suspect && s_last_tick - s_skip_before < ALARM_REPRISE_S;
+    const time_t depuis = s_last_tick - s_derniere_sonnerie;  // négatif si l'horloge a un peu reculé
+    const bool vient_de_sonner = !s_plancher_suspect && depuis > -ALARM_REPRISE_S && depuis < ALARM_REPRISE_S;
     return vient_de_sonner ? now - 1 : now - ALARM_REPRISE_S;
 }
 
@@ -214,18 +235,20 @@ time_t alarm_next_ring(time_t now) {
   const time_t floor_ts = (not_before > plancher) ? not_before : plancher;
 
   // 8 jours : couvre toutes les combinaisons jour-de-semaine + une semaine de
-  // congés complète en mode calendrier avec repos silencieux.
-  for (int offset = 0; offset <= 8; offset++) {
-    struct tm day;
-    if (!local_day_from_offset(offset, day)) return 0;  // SNTP pas encore prêt
-    const int m = ring_minute_for_day(offset, day);
-    if (m < 0) continue;
-    const time_t ts = epoch_at(offset, m);
-    if (ts == 0 || ts <= floor_ts) continue;
-    s_next_ts = ts;
-    s_next_offset = offset;
-    s_next_min = m;
-    return ts;
+  // congés complète en mode calendrier avec repos silencieux. Dès hier : minuit passé, le
+  // réveil de 23:50 se rattrape comme un autre (28/12/2026). Le plancher, jamais plus vieux
+  // qu'ALARM_REPRISE_S, écarte celui d'hier en temps normal.
+  for (int offset = -1; offset <= 8; offset++) {
+      struct tm day;
+      if (!jour_du_reveil(offset, day)) return 0;  // SNTP pas encore prêt
+      const int m = ring_minute_for_day(offset, day);
+      if (m < 0) continue;
+      const time_t ts = epoch_at(offset, m);
+      if (ts == 0 || ts <= floor_ts) continue;
+      s_next_ts = ts;
+      s_next_offset = offset;
+      s_next_min = m;
+      return ts;
   }
   return 0;
 }
@@ -289,6 +312,7 @@ static bool alarm_due_(time_t now) {
   if (s_snooze_until > 0) {
     if (now < s_snooze_until) return false;
     s_sonnerie_ts = s_snooze_until;
+    s_derniere_sonnerie = now;
     s_snooze_until = 0;
     s_reprise_restauree = false;
     return true;
@@ -301,6 +325,7 @@ static bool alarm_due_(time_t now) {
   s_skip_before = next;  // cette sonnerie-ci est consommée
   s_plancher_suspect = false;
   s_sonnerie_ts = next;
+  s_derniere_sonnerie = now;
   s_snooze_count = 0;
   alarm_invalidate();
   return true;
@@ -343,12 +368,14 @@ void alarm_sonnerie_finie() { s_sonnerie_ts = 0; }
 int alarm_snooze_count() { return s_snooze_count; }
 
 void alarm_dismiss(time_t now) {
-  s_snooze_until = 0;
-  s_snooze_count = 0;
-  s_sonnerie_ts = 0;
-  s_reprise_restauree = false;
-  if (now > s_skip_before) s_skip_before = now;
-  alarm_invalidate();
+    // Arrêtée pendant qu'elle sonne ou entre deux répétitions : le délai part de l'arrêt.
+    if (s_sonnerie_ts != 0 || s_snooze_until != 0) s_derniere_sonnerie = now;
+    s_snooze_until = 0;
+    s_snooze_count = 0;
+    s_sonnerie_ts = 0;
+    s_reprise_restauree = false;
+    if (now > s_skip_before) s_skip_before = now;
+    alarm_invalidate();
 }
 
 void alarm_reset_state() {
@@ -360,6 +387,7 @@ void alarm_reset_state() {
   s_skip_before = 0;
   s_plancher_suspect = false;
   s_suspect_depuis = 0;
+  s_derniere_sonnerie = 0;
   s_snooze_until = 0;
   s_snooze_count = 0;
   s_snooze_duree = 0;
@@ -505,15 +533,15 @@ const char* alarm_melody_rtttl(int idx) {
   return kMelodies[clamp_i(idx, 0, ALARM_MELODY_COUNT - 1)].score;
 }
 
-// Crescendo : 35 % du volume cible au premier cycle, puis +13 points par cycle
-// jusqu'au plein volume au 6e. Le plancher n'est pas 0 : un réveil qu'on
+// Crescendo : 60 % du volume cible au premier cycle, puis +10 points par cycle
+// jusqu'au plein volume au 5e (35 % et 6e jusqu'au 29/12/2026 : trop doux à l'oreille). Le plancher n'est pas 0 : un réveil qu'on
 // n'entend pas les 20 premières secondes ne réveille personne.
 float alarm_ring_gain(float base, int cycle, bool crescendo) {
   if (base < 0.0f) base = 0.0f;
   if (base > 1.0f) base = 1.0f;
   if (!crescendo) return base;
-  constexpr float FLOOR = 0.35f;
-  constexpr float STEP = 0.13f;
+  constexpr float FLOOR = 0.60f;
+  constexpr float STEP = 0.10f;
   float f = FLOOR + STEP * static_cast<float>(cycle < 0 ? 0 : cycle);
   if (f > 1.0f) f = 1.0f;
   return base * f;

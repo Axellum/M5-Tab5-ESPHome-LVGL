@@ -104,14 +104,14 @@ obj:
 
                       # Luminosité du rétroéclairage (lumière « Display Backlight »). 10 % au
                       # moins : à 0, la lumière s'éteindrait (et LVGL avec elle).
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 60, w: 1168, icon: "\U000F00DF", label_text: "Luminosité" } }
-                      - label: { id: reglages_lum_valeur, text: "100 %", align: TOP_RIGHT, x: -22, y: "${ 60 * (reglages_h | int) // 552 - 2 }", text_font: roboto_32_b }
+                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 60, w: 772, icon: "\U000F00DF", label_text: "Luminosité" } }
+                      - label: { id: reglages_lum_valeur, text: "100 %", align: TOP_RIGHT, x: "${ 0 - 418 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 - 2 }", text_font: roboto_32_b }
                       - slider:
                           id: reglages_lum_slider
                           align: TOP_LEFT
                           x: ${ 30 * (corps_w | int) // 1202 }
                           y: ${ 60 * (reglages_h | int) // 552 + 58 }
-                          width: ${ 1142 * (corps_w | int) // 1202 }
+                          width: ${ 746 * (corps_w | int) // 1202 }
                           height: 20
                           min_value: 10
                           max_value: 100
@@ -133,6 +133,13 @@ obj:
                             - script.execute:
                                 id: tab5_reglages_luminosite
                                 pourcent: !lambda 'return (int) x;'
+
+                      # Interface de l'accueil (ADR-0090) : options du select « Tab5 Interface », dans
+                      # son ordre (tab5-interface.yaml).
+                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 809, y: 60, w: 376, icon: "\U000F04F6", label_text: "Interface" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_0, x: 809, y: 100, w: 120, reglage: 19, valeur: 0, label_text: "Classique" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_1, x: 937, y: 100, w: 120, reglage: 19, valeur: 1, label_text: "Alertes" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_2, x: 1065, y: 100, w: 120, reglage: 19, valeur: 2, label_text: "Journée" } }
 
                       # Extinction auto : options du select « Tab5 Extinction auto de l'écran »,
                       # dans son ordre (tab5-ha-controls.yaml).
@@ -264,7 +271,7 @@ obj:
                                 styles: [style_clim_btn, style_border_accent]
                                 border_opa: 60%
                                 on_short_click:
-                                  - script.execute: tab5_reglages_langue_confirmer
+                                  - lambda: 'if (!appui_parti()) id(tab5_reglages_langue_confirmer).execute();'
                                 widgets:
                                   - label: { text: "Confirmer", align: CENTER, text_font: roboto_32_b, styles: style_text_accent }
 

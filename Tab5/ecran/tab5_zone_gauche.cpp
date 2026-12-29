@@ -41,8 +41,10 @@
  * @ai_warning lv_line_set_points() ne COPIE PAS le tableau de points : s_pts vit au niveau
  *       du fichier, jamais dans une variable locale. De même lv_image_set_src() garde
  *       l'adresse du descripteur du dégradé (s_aire_dsc) et de ses pixels (s_aire_px).
- *       Le dégradé est en ARGB8888 : lv_conf.h de la build n'active pas le dessin des
- *       images A8 (LV_DRAW_SW_SUPPORT_A8 0), lv_canvas ni lv_chart.
+ *       Accueil classique : dégradé en ARGB8888 et trait par lv_line. Autres interfaces
+ *       (ADR-0090) : le dégradé ET le trait dans une même image A8, teintée par le style.
+ *       LVGL 9.6 la dessine sans LV_DRAW_SW_SUPPORT_A8 (0 dans lv_conf.h de la build) tant
+ *       qu'elle n'est ni tournée ni agrandie. Ni lv_canvas ni lv_chart ne sont compilés.
  * @ai_instruction Un contenu de plus : sa valeur à la FIN de ZoneGauche et son code
  *       (tab5_parse.h), son cas dans disponible() et zone_gauche_appliquer(), son option
  *       dans le blueprint (codes_gauche, section « Zone à gauche de l'horloge ») ;
@@ -143,6 +145,10 @@ constexpr int kLisse = 6;                   // points de courbe entre deux heure
 constexpr int32_t kMarge = 22;
 constexpr int32_t kCourbeHaut = 40;         // y du plus chaud
 constexpr int32_t kCourbeBasPied = 80;      // le plus froid, à tant du bas
+// La courbe étalée sur la grande carte (interface « Alertes », ADR-0090) : plus basse que la
+// zone, elle prend l'air au-dessus et au-dessous.
+constexpr int32_t kCourbeHautGrande = 34;
+constexpr int32_t kCourbeBasPiedGrande = 62;
 constexpr int32_t kBasePied = 34;           // pied des barres de pluie, à tant du bas
 constexpr int32_t kPluieH = 26;             // barre de la plus forte pluie
 constexpr int32_t kPluieMin = 8;            // barre d'une pluie à peine mesurée : visible
@@ -181,6 +187,7 @@ struct Graphique {
     lv_obj_t* heure[kLibellesHeures] = {};
     lv_obj_t* pluie = nullptr;
     lv_obj_t* vide = nullptr;
+    lv_obj_t* trait = nullptr;  // l'heure qu'il est, dans l'interface « Journée » seulement (ADR-0090)
     bool sale = true;  // à repeindre (données ou thème changés pendant qu'il était caché)
 };
 Graphique s_g;
@@ -189,7 +196,9 @@ lv_point_precise_t s_pts[(kHeuresMax - 1) * kLisse + 1];
 // ADR-0054 : jamais montrés ensemble). Une seule image le montre à la fois (s_aire_image) ;
 // celle qui le reprend vide l'autre et prévient son contenu (s_aire_perdu), qui se marque
 // « sale » et repeint son dégradé à sa prochaine apparition.
-uint8_t* s_aire_px = nullptr;  // pixels du remplissage (kAireLMax × kAireHMax × 4 octets)
+constexpr size_t kAireOctets = static_cast<size_t>(kAireLMax) * kAireHMax * 4;
+uint8_t* s_aire_px = nullptr;  // pixels du remplissage
+size_t s_aire_octets = 0;      // kAireOctets, ou moins s'il a été pris pour la courbe étalée
 lv_image_dsc_t s_aire_dsc;     // vit avec l'image : lv_image_set_src() ne le copie pas
 bool s_aire_trace = false;     // dégradé impossible déjà signalé (une trace, pas une par peinture)
 lv_obj_t* s_aire_image = nullptr;
@@ -243,15 +252,21 @@ int32_t utile(bool largeur) {
            lv_obj_get_style_pad_bottom(z, LV_PART_MAIN);
 }
 
+// Étalée sur la grande carte de l'interface « Alertes » (ADR-0090), la courbe prend les
+// couleurs de cette carte, sombre dans certains thèmes clairs.
+bool etalee() { return interface_grande() && !interface_journee(); }
+const Palette& palette_courbe() { return etalee() ? UIBandeau : UIColor; }
+
 // Couleurs fixes de ce qui est créé ici (le reste suit les valeurs à chaque peinture).
 void couleurs() {
-    ui_style_couleur(s_g.base, LV_STYLE_BG_COLOR, UIColor.GLASS_RIM);
-    for (lv_obj_t* o : s_g.heure) ui_text_color(o, UIColor.TEXT_SOFT);
-    ui_text_color(s_g.pluie, UIColor.RAIN_VALUE);
-    ui_text_color(s_g.vide, UIColor.TEXT_DIM);
+    const Palette& c = palette_courbe();
+    ui_style_couleur(s_g.base, LV_STYLE_BG_COLOR, c.GLASS_RIM);
+    for (lv_obj_t* o : s_g.heure) ui_text_color(o, c.TEXT_SOFT);
+    ui_text_color(s_g.pluie, c.RAIN_VALUE);
+    ui_text_color(s_g.vide, c.TEXT_DIM);
     for (lv_obj_t* o : s_g.point) {
         ui_style_num(o, LV_STYLE_BORDER_WIDTH, kAnneau);
-        ui_style_couleur(o, LV_STYLE_BORDER_COLOR, UIColor.BG);
+        ui_style_couleur(o, LV_STYLE_BORDER_COLOR, c.BG);
         ui_style_num(o, LV_STYLE_BORDER_OPA, LV_OPA_COVER);
     }
 }
@@ -276,7 +291,7 @@ void construire() {
 }
 
 void cacher_tout() {
-    for (lv_obj_t* o : {s_g.base, s_g.aire, s_g.courbe, s_g.pluie}) ui_hidden(o, true);
+    for (lv_obj_t* o : {s_g.base, s_g.aire, s_g.courbe, s_g.pluie, s_g.trait}) ui_hidden(o, true);
     for (lv_obj_t* o : s_g.barre) ui_hidden(o, true);
     for (lv_obj_t* o : s_g.point) ui_hidden(o, true);
     for (lv_obj_t* o : s_g.valeur) ui_hidden(o, true);
@@ -301,6 +316,45 @@ float courbe_y(float x, int np) { return courbe_y_pts(s_pts, np, x); }
 // Le graphique a perdu le tampon du dégradé (le capteur suivi l'a repris) : à repeindre.
 void graphique_perdu() { s_g.sale = true; }
 
+// Rend le tampon du dégradé ; l'image qui le montre est vidée d'abord.
+void aire_rendre() {
+    if (s_aire_px == nullptr) return;
+    if (s_aire_image != nullptr) lv_image_set_src(s_aire_image, nullptr);
+    lv_image_cache_drop(&s_aire_dsc);
+    heap_caps_free(s_aire_px);
+    s_aire_px = nullptr;
+    s_aire_octets = 0;
+}
+
+constexpr float kDemiTrait = kTrait / 2.0f + 0.5f;  // bord lissé compris
+constexpr int32_t kDebordTrait = kTrait / 2 + 1;    // pixels du trait autour de ses points
+
+// Le trait de la courbe dans l'image A8 (aw × ah, coin en x0, y0) : sa couverture, 0 à 255,
+// bouts et coudes ronds comme ceux de lv_line, un pixel gardant la plus forte des segments.
+void trait_dans_aire(const lv_point_precise_t* pts, int np, int32_t x0, int32_t y0, int32_t aw, int32_t ah) {
+    for (int k = 0; k + 1 < np; k++) {
+        const float ax = static_cast<float>(pts[k].x) - x0, ay = static_cast<float>(pts[k].y) - y0;
+        const float dx = static_cast<float>(pts[k + 1].x) - x0 - ax, dy = static_cast<float>(pts[k + 1].y) - y0 - ay;
+        const float l2 = dx * dx + dy * dy;
+        const int32_t i0 = std::max<int32_t>(0, static_cast<int32_t>(std::floor(std::fmin(ax, ax + dx) - kDemiTrait)));
+        const int32_t i1 = std::min<int32_t>(aw - 1, static_cast<int32_t>(std::ceil(std::fmax(ax, ax + dx) + kDemiTrait)));
+        const int32_t j0 = std::max<int32_t>(0, static_cast<int32_t>(std::floor(std::fmin(ay, ay + dy) - kDemiTrait)));
+        const int32_t j1 = std::min<int32_t>(ah - 1, static_cast<int32_t>(std::ceil(std::fmax(ay, ay + dy) + kDemiTrait)));
+        for (int32_t j = j0; j <= j1; j++) {
+            for (int32_t i = i0; i <= i1; i++) {
+                float u = l2 > 0.0f ? ((i - ax) * dx + (j - ay) * dy) / l2 : 0.0f;
+                u = u < 0.0f ? 0.0f : (u > 1.0f ? 1.0f : u);
+                const float ex = i - ax - u * dx, ey = j - ay - u * dy;
+                const float c = kDemiTrait - std::sqrt(ex * ex + ey * ey);
+                if (c <= 0.0f) continue;
+                const uint8_t v = c >= 1.0f ? 255 : static_cast<uint8_t>(lroundf(c * 255.0f));
+                uint8_t& px = s_aire_px[static_cast<size_t>(j) * aw + i];
+                if (v > px) px = v;
+            }
+        }
+    }
+}
+
 }  // namespace
 
 // Le dégradé sous la courbe `pts` dans `image`, de kAireOpa sous le trait (bord lissé au
@@ -322,16 +376,28 @@ bool zone_degrade_peindre(lv_obj_t* image, const lv_point_precise_t* pts, int np
     }
     s_aire_image = image;
     s_aire_perdu = perdu;
-    const int32_t x0 = static_cast<int32_t>(std::floor(pts[0].x));
-    const int32_t x1 = static_cast<int32_t>(std::ceil(pts[np - 1].x));
-    const int32_t aw = x1 - x0 + 1, ah = base - y_haut;
+    // La courbe étalée (interface « Alertes », ADR-0090) : une image A8, l'opacité seule et la
+    // couleur par le style, un octet par pixel ; elle tient dans le tampon de la zone s'il est
+    // déjà pris, sinon elle n'en prend que le tiers (~51 Kio). Le trait y est aussi, de la même
+    // couleur : redessiné par lv_line à chaque image, en 84 segments à bouts ronds, il coûtait
+    // la moitié de ce que cette interface ajoute au dessin de l'écran.
+    const bool a8 = interface_grande();
+    const int32_t debord = a8 ? kDebordTrait : 0;
+    const int32_t x0 = static_cast<int32_t>(std::floor(pts[0].x)) - debord;
+    const int32_t x1 = static_cast<int32_t>(std::ceil(pts[np - 1].x)) + debord;
+    const int32_t y0 = y_haut - debord;
+    const int32_t aw = x1 - x0 + 1, ah = base - y0;
     // PSRAM seulement : 156 Kio pris à la mémoire interne priveraient le Wi-Fi et lwIP ;
     // sans PSRAM libre, la courbe reste sans dégradé (une trace, une fois).
-    if (s_aire_px == nullptr && aw > 1 && ah > 1) {
-        const size_t octets = static_cast<size_t>(kAireLMax) * kAireHMax * 4;
+    const size_t par_pixel = a8 ? 1 : 4;
+    const size_t besoin = aw > 1 && ah > 1 ? static_cast<size_t>(aw) * static_cast<size_t>(ah) * par_pixel : 0;
+    if (besoin > s_aire_octets && s_aire_octets < kAireOctets) aire_rendre();
+    if (s_aire_px == nullptr && besoin > 0) {
+        const size_t octets = a8 ? besoin : kAireOctets;
         s_aire_px = static_cast<uint8_t*>(heap_caps_malloc(octets, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+        s_aire_octets = s_aire_px != nullptr ? octets : 0;
     }
-    if (s_aire_px == nullptr || aw <= 1 || ah <= 1 || aw > kAireLMax || ah > kAireHMax) {
+    if (s_aire_px == nullptr || besoin == 0 || besoin > s_aire_octets) {
         if (!s_aire_trace) {
             ESP_LOGW("tab5.gauche", "Dégradé de la zone gauche non peint (%s, %ld × %ld)",
                      s_aire_px == nullptr ? "PSRAM refusée" : "hors du tampon", static_cast<long>(aw),
@@ -341,17 +407,26 @@ bool zone_degrade_peindre(lv_obj_t* image, const lv_point_precise_t* pts, int np
         ui_hidden(image, true);
         return false;
     }
+    if (a8) {
+        std::memset(s_aire_px, 0, besoin);
+        trait_dans_aire(pts, np, x0, y0, aw, ah);
+    }
     const uint8_t r = (couleur >> 16) & 0xFF, g = (couleur >> 8) & 0xFF, b = couleur & 0xFF;
+    const int32_t pied = base - y_haut;
     for (int32_t i = 0; i < aw; i++) {
         float yc = courbe_y_pts(pts, np, static_cast<float>(x0 + i) + 0.5f);
         if (std::isnan(yc)) yc = static_cast<float>(base);
-        yc -= static_cast<float>(y_haut);
+        yc -= static_cast<float>(y0);
         for (int32_t j = 0; j < ah; j++) {
             // Part du pixel sous la courbe (0 au-dessus, 1 dessous), puis le fondu vers le pied.
             float part = static_cast<float>(j + 1) - yc;
             part = part < 0.0f ? 0.0f : (part > 1.0f ? 1.0f : part);
-            const float a = part * kAireOpa * static_cast<float>(ah - j) / static_cast<float>(ah);
-            uint8_t* p = s_aire_px + (static_cast<size_t>(j) * aw + i) * 4;
+            const float a = part * kAireOpa * static_cast<float>(std::min(ah - j, pied)) / static_cast<float>(pied);
+            uint8_t* p = s_aire_px + (static_cast<size_t>(j) * aw + i) * par_pixel;
+            if (a8) {
+                *p = static_cast<uint8_t>(*p + lroundf(a * (255 - *p) / 255.0f));  // sous le trait
+                continue;
+            }
             p[0] = b;  // ARGB8888 non prémultiplié : B, G, R, A en mémoire
             p[1] = g;
             p[2] = r;
@@ -360,18 +435,24 @@ bool zone_degrade_peindre(lv_obj_t* image, const lv_point_precise_t* pts, int np
     }
     std::memset(&s_aire_dsc, 0, sizeof(s_aire_dsc));
     s_aire_dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
-    s_aire_dsc.header.cf = LV_COLOR_FORMAT_ARGB8888;
+    s_aire_dsc.header.cf = a8 ? LV_COLOR_FORMAT_A8 : LV_COLOR_FORMAT_ARGB8888;
     s_aire_dsc.header.w = static_cast<uint32_t>(aw);
     s_aire_dsc.header.h = static_cast<uint32_t>(ah);
-    s_aire_dsc.header.stride = static_cast<uint32_t>(aw) * 4;
-    s_aire_dsc.data_size = static_cast<uint32_t>(aw) * static_cast<uint32_t>(ah) * 4;
+    s_aire_dsc.header.stride = static_cast<uint32_t>(aw * par_pixel);
+    s_aire_dsc.data_size = static_cast<uint32_t>(besoin);
     s_aire_dsc.data = s_aire_px;
     // Mêmes adresses, pixels neufs : rien de l'image d'avant ne doit rester en cache.
     lv_image_cache_drop(&s_aire_dsc);
     lv_image_set_src(image, nullptr);
     lv_image_set_src(image, &s_aire_dsc);
+    if (a8) {
+        ui_style_couleur(image, LV_STYLE_IMAGE_RECOLOR, couleur);
+        ui_style_num(image, LV_STYLE_IMAGE_RECOLOR_OPA, LV_OPA_COVER);
+    } else {
+        lv_obj_remove_local_style_prop(image, LV_STYLE_IMAGE_RECOLOR_OPA, LV_PART_MAIN);
+    }
     ui_x(image, x0);
-    ui_y(image, y_haut);
+    ui_y(image, y0);
     ui_hidden(image, false);
     return true;
 }
@@ -408,6 +489,7 @@ struct Obstacles {
     int nb_barres = 0;
     Boite valeur = {};
     bool a_valeur = false;
+    Boite trait = {};  // vide : pas de trait
 };
 
 bool place_libre(const Boite& encre, const Obstacles& ob) {
@@ -416,7 +498,7 @@ bool place_libre(const Boite& encre, const Obstacles& ob) {
         if (chevauche(encre, ob.point[i])) return false;
     for (int i = 0; i < ob.nb_barres; i++)
         if (chevauche(encre, ob.barre[i])) return false;
-    return !(ob.a_valeur && chevauche(encre, ob.valeur));
+    return !(ob.a_valeur && chevauche(encre, ob.valeur)) && !chevauche(encre, ob.trait);
 }
 
 // Le repère i (0 le plus chaud, 1 le plus froid) sur le point (cx, cy) ; sa valeur à la
@@ -424,7 +506,7 @@ bool place_libre(const Boite& encre, const Obstacles& ob) {
 // pour le plus froid, puis en diagonale, sur les côtés, de l'autre côté. Aucune libre :
 // la première qui tient dans le cadre. Renvoie la boîte d'encre de la valeur.
 Boite repere(int i, float t, int32_t cx, int32_t cy, bool dessous, const Obstacles& ob) {
-    const uint32_t c = get_temperature_color(t);
+    const uint32_t c = get_temperature_color(t, palette_courbe());
     ui_style_couleur(s_g.point[i], LV_STYLE_BG_COLOR, c);
     ui_poser(s_g.point[i], cx - kPoint / 2, cy - kPoint / 2, kPoint, kPoint);
     char buf[16];
@@ -507,7 +589,9 @@ void peindre() {
         bas_t = c - kEcartMin / 2.0f;
         haut_t = c + kEcartMin / 2.0f;
     }
-    const int32_t y_haut = kCourbeHaut, y_bas = h - kCourbeBasPied, base = h - kBasePied;
+    const bool grande = etalee();
+    const int32_t y_haut = grande ? kCourbeHautGrande : kCourbeHaut;
+    const int32_t y_bas = h - (grande ? kCourbeBasPiedGrande : kCourbeBasPied), base = h - kBasePied;
     const float pas = static_cast<float>(w - 2 * kMarge) / n;
     float xs[kHeuresMax], ys[kHeuresMax];
     Obstacles ob;
@@ -531,22 +615,24 @@ void peindre() {
         int32_t lb = static_cast<int32_t>(pas * 0.55f);
         if (lb < 6) lb = 6;
         const int32_t bx = static_cast<int32_t>(lroundf(xs[k])) - lb / 2;
-        ui_style_couleur(s_g.barre[k], LV_STYLE_BG_COLOR, couleur_pluie_mm(d.pluvio));
+        ui_style_couleur(s_g.barre[k], LV_STYLE_BG_COLOR, couleur_pluie_mm(d.pluvio, palette_courbe()));
         ui_poser(s_g.barre[k], bx, base - hb, lb, hb);
         ob.barre[ob.nb_barres++] = Boite{bx - 2, base - hb - 2, bx + lb + 2, base};
     }
     for (int k = n; k < kHeuresMax; k++) ui_hidden(s_g.barre[k], true);
     ui_poser(s_g.base, kMarge, base, w - 2 * kMarge, 1);
     // Courbe et remplissage : couleur de la température moyenne des heures montrées.
-    const uint32_t couleur = get_temperature_color(moyenne);
+    const uint32_t couleur = get_temperature_color(moyenne, palette_courbe());
     const int np = ui_courbe_lisse(xs, ys, n, kLisse, s_pts);
     ob.np = np;
-    ui_hidden(s_g.courbe, np < 2);
     if (np >= 2) {
         ui_style_couleur(s_g.courbe, LV_STYLE_LINE_COLOR, couleur);
         lv_line_set_points(s_g.courbe, s_pts, static_cast<uint32_t>(np));
-        zone_degrade_peindre(s_g.aire, s_pts, np, couleur, y_haut, base, graphique_perdu);
+        // Étalée, le trait est dans l'image (zone_degrade_peindre) ; sans image, lv_line le trace.
+        const bool peinte = zone_degrade_peindre(s_g.aire, s_pts, np, couleur, y_haut, base, graphique_perdu);
+        ui_hidden(s_g.courbe, interface_grande() && peinte);
     } else {
+        ui_hidden(s_g.courbe, true);
         ui_hidden(s_g.aire, true);
     }
     // Repères : les deux points d'abord (aucune valeur ne les couvre), puis la valeur du
@@ -557,6 +643,7 @@ void peindre() {
     const int32_t m = kPoint / 2 + 1;
     ob.point[ob.nb_points++] = Boite{px(k_chaud) - m, py(k_chaud) - m, px(k_chaud) + m, py(k_chaud) + m};
     if (!plat) ob.point[ob.nb_points++] = Boite{px(k_froid) - m, py(k_froid) - m, px(k_froid) + m, py(k_froid) + m};
+    if (interface_journee()) ob.trait = Boite{px(0) - 5, y_haut - 16, px(0) + 5, base};
     ob.valeur = repere(0, hi, px(k_chaud), py(k_chaud), false, ob);
     ob.a_valeur = true;
     if (plat) {
@@ -569,6 +656,16 @@ void peindre() {
     // de pluie à droite, sur la même ligne.
     const int pas_heures = n >= 12 ? 4 : (n / kLibellesHeures > 0 ? n / kLibellesHeures : 1);
     const int32_t y_heure = h - kHeurePied;
+    // « Journée » : un trait sur l'heure qu'il est, la première, son heure de la même couleur.
+    if (interface_journee()) {
+        if (s_g.trait == nullptr) s_g.trait = ui_rectangle(g_zone_gauche_ui.graphique, LV_OPA_COVER, 2);
+        ui_style_couleur(s_g.trait, LV_STYLE_BG_COLOR, UIColor.SUCCESS);
+        ui_poser(s_g.trait, px(0) - 2, y_haut - 16, 4, base - y_haut + 16);
+    } else if (s_g.trait != nullptr) {
+        lv_obj_delete(s_g.trait);
+        s_g.trait = nullptr;
+    }
+    ui_text_color(s_g.heure[0], interface_journee() ? UIColor.SUCCESS : palette_courbe().TEXT_SOFT);
     for (int i = 0; i < kLibellesHeures; i++) {
         const int k = i * pas_heures;
         if (k >= n) {
@@ -593,19 +690,31 @@ void peindre() {
 void zone_gauche_appliquer() {
     charger();
     const ZoneGaucheUI& u = g_zone_gauche_ui;
-    const ZoneGauche z = montree();
+    // Interface « Alertes » (ADR-0090) : le vocal a sa rangée, toujours là, et la courbe est
+    // sur la grande carte tant qu'il n'y a pas d'alerte. Le choix de la zone est gardé.
+    const bool grande = interface_grande();
+    const ZoneGauche z = grande ? ZoneGauche::VOCAL : montree();
+    const bool graphique = grande ? interface_courbe() : z == ZoneGauche::GRAPHIQUE;
     ui_hidden(u.vocal, z != ZoneGauche::VOCAL);
-    ui_hidden(u.graphique, z != ZoneGauche::GRAPHIQUE);
+    ui_hidden(u.graphique, !graphique);
     ui_hidden(u.lecteur, z != ZoneGauche::LECTEUR);
     ui_hidden(u.capteur, z != ZoneGauche::CAPTEUR);
     lecteur_zone_montrer(z == ZoneGauche::LECTEUR);  // et la mini-barre, masquée ou rendue
     suivi_zone_montrer(z == ZoneGauche::CAPTEUR);    // repeint s'il a changé caché
-    if (z != ZoneGauche::GRAPHIQUE || u.graphique == nullptr) return;
+    if (!graphique || u.graphique == nullptr) return;
     construire();
     if (s_g.sale) peindre();
 }
 
+void zone_gauche_redimensionnee() {
+    if (!interface_grande() && s_aire_octets < kAireOctets) aire_rendre();  // trop petit pour la zone
+    if (s_g.courbe == nullptr) return;  // jamais montré : construire() lira la bonne taille
+    couleurs();
+    s_g.sale = true;
+}
+
 void zone_gauche_suivante() {
+    if (interface_grande()) return;
     charger();
     const int actuelle = static_cast<int>(montree());
     for (int i = 1; i < kNb; i++) {

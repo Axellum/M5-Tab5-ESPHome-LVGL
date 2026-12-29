@@ -23,7 +23,8 @@
 #       tab5_modal_registry_init). Le grand bouton fait EXACTEMENT ce que fait le
 #       toucher de la tuile (popup_appareil_appui → tuile_appui_piece) : même commande
 #       (basculer, allumer avec l'option o, lancer), même confirmation (option k), même
-#       « OK » ; une tuile en lecture seule (option r) n'ouvre jamais ce popup.
+#       « OK » ; une tuile en lecture seule (option r) n'ouvre jamais ce popup. Un tap au
+#       bout d'un glissement ne fait rien (appui_parti) : l'interrupteur se touche.
 #       Corps : x 24..1226, y 72..670 (cartes de 800 et 386 px, 16 px d'écart, comme le
 #       popup du volet). Valeurs du Tab5 : ramenées au corps de la carte (lot 4 du portage,
 #       ADR-0061 ; 7B : cartes de 629 et 304 px, piste de 141 × 303). Ne pas renommer les ids appareil_* : posés dans g_tuiles_ui
@@ -145,7 +146,7 @@ obj:
                     outline_width: 0
                     scrollable: false
                     on_short_click:
-                      - lambda: 'popup_appareil_appui();'
+                      - lambda: 'if (!appui_parti()) popup_appareil_appui();'
                     widgets:
                       - obj:
                           id: appareil_remplissage
