@@ -178,7 +178,7 @@ void dessiner_fleches(const TraceHeures& t, lv_layer_t* layer, int32_t ox, int32
         };
         lv_draw_triangle_dsc_t d;
         lv_draw_triangle_dsc_init(&d);
-        d.color = lv_color_hex(couleur_vent(h.vent));
+        d.color = lv_color_hex(t.fleche_couleur[k]);
         d.opa = fondu(layer, LV_OPA_COVER);
         for (float cote : {-6.0f, 6.0f}) {
             d.p[0] = point(8.0f, 0.0f);
@@ -206,9 +206,14 @@ void dessiner(lv_event_t* e) {
 
 StyleMeteo style_meteo() { return s_style; }
 
+uint32_t couleur_petit_texte(uint32_t c) {
+    const uint32_t fonds[] = {UIColor.GLASS_HI_PAGE, UIColor.GLASS_LO_PAGE, UIColor.GLASS_HI_MODAL, UIColor.GLASS_LO_MODAL};
+    return couleur_lisible_sur(c, fonds, 4);
+}
+
 uint32_t couleur_vent(float kmh) {
     if (kmh < 20.0f) return UIColor.TEXT_PRIMARY;
-    return kmh < 30.0f ? UIColor.WARNING : UIColor.METEO_THUNDER;
+    return couleur_petit_texte(kmh < 30.0f ? UIColor.WARNING : UIColor.METEO_THUNDER);
 }
 
 bool heures_ont_nuages(int premier, int n) {
@@ -244,6 +249,7 @@ void trace_remplir(TraceHeures& t, int premier) {
     bool pluie = false, lumiere = t.n > 0;
     for (int k = 0; k < t.n; k++) {
         xs[k] = static_cast<float>(t.cx[k]);
+        if (std::isfinite(h[k].vent)) t.fleche_couleur[k] = couleur_vent(h[k].vent);
         pluie |= h[k].pluvio >= 0.05f;
         lumiere &= std::isfinite(h[k].lumiere);  // une heure inconnue : pas de courbe inventée
         mm = std::fmax(mm, h[k].pluvio);
@@ -374,7 +380,7 @@ void peindre_bas(int i, const HourForecastData& h) {
     int32_t libre = gauche;
     if (h.pluvio >= 0.05f) {
         snprintf(buf, sizeof(buf), h.pluvio < 9.95f ? "%.1fmm" : "%.0fmm", h.pluvio);
-        poser_texte(u.pluie, buf, UIColor.METEO_PRECIP, gauche, kTexteY);
+        poser_texte(u.pluie, buf, couleur_petit_texte(UIColor.METEO_PRECIP), gauche, kTexteY);
         libre += ui_largeur_texte(u.pluie, buf) + kEcart;
     } else {
         ui_hidden(u.pluie, true);
