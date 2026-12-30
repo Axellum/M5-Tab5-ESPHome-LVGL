@@ -222,6 +222,187 @@ async def glissements(t: Tablette) -> None:
     await commande("« 75 % » de la roue", (await t.trouver("75 %")).centre, ("t01", "position", "75"))
 
 
+async def glissements_imprecis(t: Tablette, rates: list[str]) -> None:
+    """Un glissement parti d'à côté d'un curseur change de page, d'à côté de − ne fait rien ; un
+    toucher au même endroit règle."""
+
+    def curseurs(largeur: int, hauteur: int) -> list:
+        """Les curseurs visibles de cette taille, le plus à droite en dernier."""
+        return sorted((o for o in t.objets if (o.x2 - o.x1 + 1, o.y2 - o.y1 + 1) == (largeur, hauteur)),
+                      key=lambda o: o.x1)
+
+    def reglages() -> list:
+        return t.ordres() + [d for _, d in t.evenements if d.get("action") in ("volume", "position")]
+
+    async def page(onglet: str) -> None:
+        await t.ouvrir("Weather")
+        await t.ouvrir("Music")
+        await t.toucher((await t.trouver(onglet)).centre)
+        await asyncio.sleep(0.5)
+        await t.voir()
+
+    async def glisse(quoi: str, x: int, y: int) -> None:
+        """400 px vers la gauche depuis (x, y) : aucun réglage ne part."""
+        t.oublier()
+        await t.glisser((x, y), (x - 400, y))
+        await asyncio.sleep(0.7)  # l'envoi d'une consigne attend que le doigt s'arrête
+        await t.voir()
+        if envois := reglages():
+            rates.append(f"glissement parti {quoi} : {envois}")
+
+    for service in (ecrans.LECTEUR_EN_PAUSE, ecrans.MUSIQUE_PIECES_MA):
+        await t.appeler(service.nom, **dict(service.donnees))
+    for onglet, quoi, taille, dy in (("Lecture", "au-dessus du volume", (340, 14), -30),
+                                     ("Lecture", "sous le volume", (340, 14), 20),
+                                     ("Lecture", "sous la barre de lecture", (508, 14), 38),
+                                     ("Pièces", "au-dessus du volume d'une pièce", (140, 12), -18),
+                                     ("Pièces", "sous le volume d'une pièce", (140, 12), 16)):
+        await page(onglet)
+        curseur = curseurs(*taille)[-1]
+        x, y = curseur.x2 - 20, curseur.centre[1] + dy
+        await glisse(quoi, x, y)
+        if curseurs(*taille):
+            rates.append(f"glissement parti {quoi} : la page n'a pas changé")
+        await page(onglet)
+        t.oublier()
+        await t.toucher((x, y))
+        await asyncio.sleep(0.5)
+        t.lire()
+        part = (x - curseur.x1) / (curseur.x2 - curseur.x1 + 1)
+        attendu = round(part * (254 if taille[0] == 508 else 100))
+        if [round(float(d["valeur"])) for d in reglages()] != [attendu]:
+            rates.append(f"toucher {quoi} : {reglages()}, {attendu} attendu")
+        # Un appui long ne règle rien. Dans Pièces, il ouvre la roue de la carte : le toucher
+        # suivant la referme sans rien régler.
+        await page(onglet)
+        t.oublier()
+        await t.toucher((x, y), 1200)
+        if onglet == "Pièces":
+            await asyncio.sleep(0.5)
+            await t.toucher((x, y))
+        await asyncio.sleep(0.5)
+        t.lire()
+        if reglages():
+            rates.append(f"appui long {quoi} : {reglages()}")
+    # Une pièce dont le volume est caché (la TV éteinte) : sa carte répond à la place du curseur.
+    await page("Pièces")
+    nom = await t.trouver("TV Samsung")
+    t.oublier()
+    await t.toucher((nom.x1 + 72, nom.y1 + 85))  # le milieu du curseur, vu du nom (musique_piece.yaml)
+    await asyncio.sleep(0.5)
+    t.lire()
+    if [(d["action"], d["piece"]) for e, d in t.evenements if e == "esphome.tab5_musique"] != [("montrer", "4")]:
+        rates.append(f"toucher à la place d'un volume caché : {t.evenements}")
+    # Une barre de lecture qu'on ne peut pas déplacer (sans « s ») : rien ne bouge, rien ne part.
+    fixe = dict(ecrans.LECTEUR_EN_PAUSE.donnees)
+    fixe["etat"] = fixe["etat"].replace("|lsvmpnaro|", "|lvmpnaro|")
+    await t.appeler("tab5_maj_lecteur", **fixe)
+    await page("Lecture")
+    barre, avant = curseurs(508, 14)[-1], await t.textes()
+    t.oublier()
+    await t.toucher((barre.x2 - 20, barre.centre[1] + 38))
+    await asyncio.sleep(0.5)
+    if reglages() or await t.textes() != avant:
+        rates.append(f"toucher sous une barre de lecture fixe : {reglages()}, {await t.textes()}")
+    await t.ouvrir("Home")
+    moins = (await t.trouver(MOINS)).centre
+    await glisse("de −", *moins)
+    await glisse("de la droite de −", moins[0] + 26 + 14, moins[1])
+
+
+async def doigt_imprecis(t: Tablette) -> None:
+    """À côté du dessin d'un petit bouton, c'est lui qui répond, et rien de voisin."""
+    rates: list[str] = []
+
+    async def a_cote(quoi: str, objet, dx: int, dy: int, fenetre: str, ordres: list = (), page: str | None = None) -> None:
+        """Un toucher à (dx, dy) du milieu de `objet` : la fenêtre, le texte et les ordres qui suivent."""
+        t.oublier()
+        x, y = objet.centre
+        await t.toucher((x + dx, max(2, y + dy)))
+        await asyncio.sleep(0.7)  # l'envoi d'une consigne attend que le doigt s'arrête
+        vus = await t.textes()
+        if t.etat["fenetre"] != fenetre or t.ordres() != list(ordres) or (page is not None and page not in vus):
+            rates.append(f"{quoi} : fenêtre {t.etat['fenetre']}, ordres {t.ordres()}")
+
+    await maison(t)
+    await t.appeler("tab5_maj_clim", **{**SCENES[0].clim, "target": "21.0"})
+    await t.attendre_vue(lambda vus: {PLUS, MOINS} <= {o.texte for o in vus}, 3, "− et + absents de l'accueil")
+    # Un bouton de 52 px : 26 du milieu au bord.
+    await a_cote("− de l'accueil, à sa droite", await t.trouver(MOINS), 26 + 14, 0, "Home", [("clim", "consigne", "20.5")])
+    await a_cote("+ de l'accueil, dans le coin", await t.trouver(PLUS), 26 + 8, 26 + 6, "Home", [("clim", "consigne", "21")])
+    # Dans chaque accueil, dont les − et + n'ont ni la même place ni la même largeur : la marge
+    # de − et + s'arrête avant la valeur, qui ouvre toujours sa fenêtre.
+    for nom, demi, marge, valeur in (("Alerts", 32, 4, 62), ("Today", 34, 0, 41), ("Classic", 26, 16, 68)):
+        t.choisir("Tab5 Interface", nom)
+        await t.attendre(lambda: t.valeur("Tab5 Interface") == nom, 3, f"interface « {nom} » refusée")
+        await asyncio.sleep(0.5)
+        await a_cote(f"{nom} : − au bord de la tuile", await t.trouver(MOINS), -(demi + 10), 0, "Home",
+                     [("clim", "consigne", "20.5")])
+        await a_cote(f"{nom} : + du côté de la valeur", await t.trouver(PLUS), -(demi + marge - 2), -(26 + 6), "Home",
+                     [("clim", "consigne", "21")])
+        await a_cote(f"{nom} : la valeur, près de −", await t.trouver(MOINS), valeur, 0, "Air conditioning")
+        t.choisir("Aller à l'écran", "Home")
+        await t.attendre_fenetre("Home", f"{nom} : la fenêtre de la clim ne se ferme pas")
+    # Onglets et croix : 44 px de haut, 22 du milieu au bord. Le premier rate par le voile, hors de la carte.
+    for dy in (-30, -40, 22 + 16):
+        await t.ouvrir("Settings")
+        await a_cote(f"onglet « Apparence » à {dy} px", await t.trouver("Apparence"), 0, dy, "Settings", page="Thème")
+    await t.ouvrir("Weather")  # les Réglages rouvrent sur leur première page
+    await t.ouvrir("Settings")
+    await a_cote("entre deux onglets", await t.trouver("Apparence"), 100 + 5, 0, "Settings", page="Luminosité")
+    # Un glissement qui finit sous la croix n'est pas un toucher.
+    await t.ouvrir("House")
+    x, y = (await t.trouver(CROIX)).centre
+    await t.glisser((x - 300, y + 24), (x, y + 28))
+    await asyncio.sleep(0.5)
+    t.lire()
+    if t.etat["fenetre"] != "House":
+        rates.append("un glissement fini sous la croix ferme la fenêtre")
+    # Posé entre le dernier onglet et la croix, le doigt roule de 3 mm vers elle : rien ne se ferme.
+    await t.ouvrir("Settings")
+    x, y = (await t.trouver(CROIX)).centre
+    await t.glisser((x - 44, y), (x - 10, y))
+    await asyncio.sleep(0.5)
+    t.lire()
+    if t.etat["fenetre"] != "Settings":
+        rates.append("un doigt qui roule d'à côté de l'onglet voisin jusqu'à la croix ferme la fenêtre")
+    await t.ouvrir("Weather")
+    await a_cote("sous la croix", await t.trouver(CROIX), 0, 22 + 16, "Home")
+    # Maison : « ⋯ » (36 px) ouvre, le reste de la ligne commande ; « Éteindre les lumières », voisin
+    # de la croix, ne devient pas plus facile à toucher.
+    await t.ouvrir("House")
+    chevet = await t.trouver("Chevet")
+    plus = min((o for o in t.objets if o.texte == "\U000F01D8" and o.x1 > chevet.x1 and o.y1 > chevet.y1),
+               key=lambda o: (o.y1 - chevet.y1) + (o.x1 - chevet.x1))
+    await a_cote("à gauche de « ⋯ »", plus, -(18 + 40), 0, "House", [("t20", "basculer", "")])
+    await a_cote("juste à gauche de « ⋯ »", plus, -(18 + 20), 0, "House")
+    # Sa roue est ouverte : le premier toucher ailleurs la referme, le second commande.
+    prise = await t.trouver("Ordinateur")
+    await a_cote("« ⋯ » n'a rien ouvert", prise, 0, 0, "House")
+    await a_cote("roue refermée", prise, 0, 0, "House", [("t30", "allumer", "")])
+    await t.ouvrir("House")
+    eteindre = await t.trouver("Éteindre les lumières")
+    await a_cote("sous « Éteindre les lumières »", eteindre, 100, 22 + 6, "House")
+    await a_cote("à droite de « Éteindre les lumières »", eteindre, 130 + 25, 0, "House")
+    await a_cote("au-dessus de « Éteindre les lumières »", eteindre, 100, -32, "Home")
+    # Le curseur du volume de Musique : 14 px de dessin.
+    await t.appeler("tab5_maj_lecteur", lecteurs="Salon|tv;Cuisine|speaker",
+                    etat="1|Cuisine|speaker|playing|Le vent du large|Les Marées|Carnets|Spotify|83|254|42|0|0|off|lspnvmar|")
+    await t.ouvrir("Music")
+    await t.trouver("42 %")
+    curseur = next(o for o in t.objets if (o.x2 - o.x1, o.y2 - o.y1) == (339, 13))
+    for dy in (-25, 18):
+        t.oublier()
+        await t.toucher((curseur.x1 + 170, curseur.centre[1] + dy))
+        await asyncio.sleep(0.5)
+        t.lire()
+        if not any(e == "esphome.tab5_lecteur" and d["action"] == "volume" for e, d in t.evenements):
+            rates.append(f"curseur du volume à {dy} px : {t.evenements}")
+    await glissements_imprecis(t, rates)
+    if rates:
+        raise Echec(" ; ".join(rates))
+
+
 async def inactivite(t: Tablette) -> None:
     """Une fenêtre oubliée se ferme seule, au bout de son délai et pas avant."""
     jetons = (RACINE / "Tab5/socle/tab5_tokens.h").read_text(encoding="utf-8")
@@ -1081,7 +1262,7 @@ async def sans_ha(t: Tablette) -> None:
 
 
 SCENARIOS = {f.__name__: f for f in (
-    fenetres, gestes, glissements, inactivite, lampes, volets, appareils, climatisation, musique, meteo, calendrier, alertes,
+    fenetres, gestes, glissements, doigt_imprecis, inactivite, lampes, volets, appareils, climatisation, musique, meteo, calendrier, alertes,
     interfaces, historique, froid,
     volume, veille, secteur, nuit, sonnette, sonnette_deux, sonnette_rappel, sonnette_reveil, eteindre,
     eteindre_bouton, economie, connexion, sans_ha)}

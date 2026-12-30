@@ -142,7 +142,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Tout ouvrir": "Abrir todo"
 "Tout fermer": "Cerrar todo"
 "Stop": "Parar"
-"En mouvement": "En movimiento"
 "Partiel": "Entreabierta"
 # Device popup (long press of a switch, scene or media tile, 2026-10-06)
 "ÉTAT": "ESTADO"
@@ -342,7 +341,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Demain {heure}": "Mañana {heure}"
 "Répétition %02d:%02d (%d min)": "Aplazada %02d:%02d (%d min)"
 "Répétition n°%d · « Arrêter » pour reprendre le cycle normal": "Aplazamiento n.º %d · «Detener» vuelve al ciclo normal"
-"Touchez l'interrupteur pour l'armer": "Toca el interruptor para activarla"
+"Touchez « Réveil éteint » pour l'activer": "Toca «Alarma apagada» para activarla"
 "Aucun jour retenu dans les 8 prochains": "Ningún día elegido en los próximos 8"
 "en attente du calendrier": "esperando el calendario"
 "repos": "libre"
@@ -1408,7 +1407,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Heure": "Hora"
 "Annonces": "Avisos"
 "HEURE DU RÉVEIL": "HORA DE LA ALARMA"
-"Glisser les chiffres vers le haut ou vers le bas.": "Desliza los números hacia arriba o abajo."
+"Glisser les chiffres pour régler l'heure.": "Desliza los números para ajustar la hora."
 "Sonne à l'heure fixe, les jours cochés ci-dessous.": "Suena a la hora fija, los días marcados abajo."
 "Jours de l'heure fixe": "Días de la hora fija"
 "Tous les jours": "Todos los días"
@@ -1490,7 +1489,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # Lecteur de musique (ADR-0050, 10/10/2026)
 "Musique": "Música"
 "Aucun lecteur choisi": "Ningún reproductor elegido"
-"Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique ».": "Elige tus reproductores en Home Assistant: «Tab5 · lecteurs de musique · music players»."
+"Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players ».": "Elige tus reproductores en Home Assistant: «Tab5 · music players»."
 "Lecteur éteint": "Reproductor apagado"
 "Lecteur indisponible": "Reproductor no disponible"
 "Rien en lecture": "No se reproduce nada"
@@ -1524,7 +1523,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # --- Capteurs suivis (tab5_suivi.cpp, ADR-0054) ---------------------------------
 "Suivi": "Seguimiento"
 "Aucun capteur suivi": "Ningún sensor seguido"
-"Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis ».": "Elige tus sensores en Home Assistant: «Tab5 · capteurs suivis · tracked sensors»."
+"Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors ».": "Elige tus sensores en Home Assistant: «Tab5 · tracked sensors»."
 "Capteur": "Sensor"
 
 # --- Frigos et congélateurs (tab5_froid.cpp, alertes « @froid », ADR-0055) ------
@@ -1533,7 +1532,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Réfrigérateur": "Nevera"
 "Congélateur": "Congelador"
 "Aucun appareil déclaré": "Ningún aparato declarado"
-"Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs ».": "En Home Assistant: Configuración > Dispositivos y servicios > Entidades, busca «Tab5 · réfrigérateurs · fridges» o «Tab5 · congélateurs · freezers»."
+"Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers ».": "En Home Assistant: Configuración > Dispositivos y servicios > Entidades, busca «Tab5 · fridges» o «Tab5 · freezers»."
 "Conforme": "Conforme"
 "Trop chaud": "Demasiado caliente"
 "Trop chaud depuis %s": "Demasiado caliente desde %s"
@@ -1580,8 +1579,11 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Température normale": "Temperatura normal"
 "Température élevée": "Temperatura elevada"
 "Température critique": "Temperatura crítica"
+"temp|Normale": "Normal"
+"temp|Élevée": "Elevada"
+"temp|Critique": "Crítica"
 "Aucun serveur choisi": "Ningún servidor elegido"
-"Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA ».": "Elige sus sensores en Home Assistant: listas «Tab5 · serveur IA · AI server»."
+"Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server ».": "Elige sus sensores en Home Assistant: listas «Tab5 · AI server»."
 # Serveur IA, boutons d'action (tab5_serveur_ia.cpp, ADR-0060).
 "Décharger": "Descargar"
 "Réveiller": "Despertar"

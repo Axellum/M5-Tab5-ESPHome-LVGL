@@ -201,6 +201,93 @@ static void test_majuscules() {
     expect(t[0] == '\0', "majuscules : chaîne vide");
 }
 
+// Un nom plus long que sa place finit par « … » au lieu d'être tranché net (27/12/2026).
+static void test_noms_longs() {
+    char d[25];
+    const auto nom = [&d](const char* s) {
+        texte_glyphes_copier_nom(d, sizeof(d), s, std::strlen(s));
+        return std::string(d);
+    };
+    expect(nom("Salon") == "Salon", "nom : court, tel quel");
+    expect(nom("abcdefghijklmnopqrstuvwx") == "abcdefghijklmnopqrstuvwx", "nom : 24 octets, tel quel");
+    expect(nom("abcdefghijklmnopqrstuvwxy") == "abcdefghijklmnopqrstu\xE2\x80\xA6", "nom : 25 octets, « … »");
+    // Tranché net avant le 27/12/2026 : « Chambre d'amis à l'éta ».
+    expect(nom("Chambre d'amis \xC3\xA0 l'\xC3\xA9tage") == "Chambre d'amis \xC3\xA0 l'\xE2\x80\xA6",
+           "nom : « é » coupé entier, puis « … »");
+    expect(nom("Guirlande lumineuse  de la terrasse") == "Guirlande lumineuse\xE2\x80\xA6", "nom : pas d'espace avant « … »");
+    expect(nom("Lampe du petit salon \xF0\x9F\x92\xA1\xF0\x9F\x92\xA1") == "Lampe du petit salon ",
+           "nom : les caractères retirés ne comptent pas");
+}
+
+// Fond des lignes de Lumières et Volets (style_clim_btn : haut, bas du dégradé) dans les thèmes
+// qui le redessinent (`formes:`) ; ailleurs, le verre de la carte. Les formes vivent dans
+// tab5_theme.cpp, avec LVGL : tests/test_textes_lisibles.py compare cette table à leur source.
+struct FondsLigne {
+    int theme;
+    uint32_t sombre[2], clair[2];
+};
+static constexpr FondsLigne kFondsLignes[] = {
+    {1, {0x363C44, 0x25292E}, {0xEFF2F6, 0xDADFE7}},  // Relief doux
+    {2, {0x2D3138, 0x24272C}, {0xE4E8EE, 0xD4DAE2}},  // Relief plat
+    {3, {0x181B20, 0x292E36}, {0xFFFFFF, 0xEEF1F5}},  // Graphite
+    {4, {0x211B15, 0x2B231B}, {0xFBF6EA, 0xF1E8D3}},  // Almanach imprimé
+    {5, {0x1B222D, 0x131921}, {0xFFFFFF, 0xF3F5F8}},  // Ardoise douce
+    {6, {0x2B221C, 0x1A1411}, {0xFCF8F2, 0xEEE3D3}},  // Terre cuite
+    {9, {0x2A2A27, 0x232321}, {0xFFFFFF, 0xEDEAE3}},  // Béton brut
+    {10, {0x070C14, 0x0A2230}, {0xFAFCFE, 0xD6ECF3}},  // Néon calme
+    {12, {0x1C2130, 0x123A66}, {0xFFFFFF, 0xB9DEFF}},  // Bento
+    {13, {0x211F31, 0x131120}, {0xFFFEFA, 0xF2EEE3}},  // Obsidienne
+    {14, {0x22232D, 0x0E0F14}, {0xFDFDFE, 0xECEDF3}},  // Platine et or
+    {15, {0x0C3F8F, 0x262B33}, {0xE4EDF9, 0xEEF2F7}},  // Signalisation
+    {16, {0x553424, 0x42281B}, {0xFFFFFF, 0xFBF3E4}},  // Capsule
+    {17, {0x333C57, 0x11132A}, {0xDDE6F4, 0xFFFFFF}},  // Pixel
+    {18, {0x5E1849, 0x47123A}, {0xFFFFFF, 0xFFE9F1}},  // Bonbon
+    {19, {0x3C4F52, 0x324345}, {0xEAF7F0, 0xD8EFE3}},  // Sorbet
+    {20, {0x141218, 0x0C0B10}, {0xF7F6FA, 0xECEAF2}},  // Ultraviolet
+    {21, {0x1D6640, 0x12452A}, {0xFFF8EB, 0xFDE8C8}},  // Saint-Nicolas
+    {22, {0x145334, 0x0D3B24}, {0xFFE4E8, 0xFECDD6}},  // Sucre d'orge
+    {23, {0x572B12, 0x3B1B0A}, {0xF5E3C8, 0xEBD2AE}},  // Chalet d'hiver
+    {24, {0x14476E, 0x104A45}, {0xE6F6FF, 0xC9ECFF}},  // Givre
+    {25, {0x123D2B, 0x0B291C}, {0xF7EBD2, 0xEAD5AC}},  // Conte victorien
+    {26, {0x332918, 0x1C160D}, {0xFFFBF0, 0xF5E6BE}},  // Minuit champagne
+    {27, {0x17375C, 0x0D223B}, {0xF5EAD2, 0xE6D3AA}},  // Art Déco
+    {28, {0x281859, 0x191E54}, {0xFEF3C7, 0xFDE68A}},  // Feu d'artifice
+    {29, {0x303E54, 0x1B2433}, {0xDBEAFE, 0xBFDBFE}},  // Gala miroir
+    {30, {0x521D70, 0x36114D}, {0xFDE4DE, 0xF7CEC6}},  // Cuvée rosée
+    {31, {0x352580, 0x1E1654}, {0xFFF7D6, 0xFDE68A}},  // Anniversaire
+};
+
+static void test_couleurs_lisibles() {
+    // Lampes (rgb_color de Home Assistant), pluies et « Hors ligne » (TEXT_DIM), sur les cartes et
+    // les lignes de chaque thème : les six fonds de couleur_lisible_carte (tab5_tuiles.cpp).
+    static constexpr uint32_t kLampes[] = {0xFF8C1A, 0xFFD9A0, 0xFFFFFF, 0x000000, 0x00FF00, 0x0000FF,
+                                           0xFF0000, 0xFFFF00, 0x8000FF, 0x4B0082, 0x00FFFF};
+    int rates = 0, lignes = 0;
+    for (const Theme& t : THEMES) {
+        const FondsLigne* dessine = nullptr;
+        for (const FondsLigne& f : kFondsLignes)
+            if (&THEMES[f.theme] == &t) dessine = &f;
+        if (dessine != nullptr) lignes++;
+        for (const Palette* p : {&t.sombre, &t.clair}) {
+            const uint32_t verre[] = {p->GLASS_HI, p->GLASS_LO};
+            const uint32_t* ligne = verre;
+            if (dessine != nullptr) ligne = p == &t.sombre ? dessine->sombre : dessine->clair;
+            const uint32_t fonds[] = {p->GLASS_HI, p->GLASS_LO, p->GLASS_HI_PAGE, p->GLASS_LO_PAGE, ligne[0], ligne[1]};
+            const auto essayer = [&](uint32_t c) {
+                const uint32_t x = couleur_lisible_sur(c, fonds, 6);
+                for (uint32_t f : fonds)
+                    if (couleur_contraste(x, f) < kContrasteTexte) rates++;
+            };
+            for (uint32_t c : kLampes) essayer(c);
+            for (uint32_t c : {p->RAIN_LIGHT, p->RAIN_MODERATE, p->RAIN_HEAVY, p->RAIN_EXTREME, p->TEXT_DIM}) essayer(c);
+        }
+    }
+    expect(rates == 0, "couleurs : lampes, pluies et « Hors ligne » lisibles (4,5) dans tous les thèmes");
+    expect(lignes == static_cast<int>(sizeof(kFondsLignes) / sizeof(kFondsLignes[0])), "couleurs : chaque fond de ligne a son thème");
+    const uint32_t noir = 0x000000;
+    expect(couleur_lisible_sur(0x0000FF, &noir, 1) != 0x0000FF, "couleurs : un bleu pur s'éclaircit sur le noir");
+}
+
 // Texte venu de HA : glyphes des polices (texte_glyphes, 01/11/2026). Le popup vocal
 // montrait « tarte tatin▯? » : le STT fr-FR de HA Cloud écrit « mercredi ? » avec U+00A0
 // (pipeline_debug du 01/11/2026) et les polices n'ont pas l'espace insécable.
@@ -1090,6 +1177,81 @@ static void test_ordre() {
     expect(consigne.expirer(t, 0xFFFFFF00u + kOrdreMs) && t == 20.0f, "ordre : le délai tient à travers la remise à zéro");
 }
 
+// ── Un appui sur − ou + (tuile − / +, ADR-0033) ───
+// Ce que fait Home Assistant (util/percentage.py, 2026.10.2) d'un ventilateur à `n` vitesses :
+// il montre l'entier du dessous et prend la vitesse par excès.
+static int ha_montre(int vitesse, int n) { return vitesse * 100 / n; }
+static int ha_vitesse(int pct, int n) { return (pct * n + 99) / 100; }
+
+static void test_un_appui() {
+    // Tous les nombres de vitesses que le blueprint donne tels quels (pas de 5 ou plus, envoyé
+    // au centième) : chaque appui change d'une vitesse, dans les deux sens, bouts compris.
+    for (int n = 1; n <= 20; n++) {
+        const float pas = std::round(10000.0f / static_cast<float>(n)) / 100.0f;
+        bool juste = true;
+        for (int k = 0; k <= n; k++) {
+            const float ici = static_cast<float>(ha_montre(k, n));
+            const float plus = vitesse_suivante(ici, pas, +1), moins = vitesse_suivante(ici, pas, -1);
+            juste = juste && plus == std::floor(plus) && moins == std::floor(moins);  // entiers : rien à arrondir
+            juste = juste && ha_vitesse(static_cast<int>(plus), n) == (k < n ? k + 1 : n);
+            juste = juste && ha_vitesse(static_cast<int>(moins), n) == (k > 0 ? k - 1 : 0);
+            // Ce que HA montrera ensuite est la valeur demandée : l'ordre est confirmé tel quel.
+            juste = juste && ha_montre(ha_vitesse(static_cast<int>(plus), n), n) == static_cast<int>(plus);
+        }
+        char quoi[80];
+        snprintf(quoi, sizeof(quoi), "ventilateur : %d vitesse(s), une par appui dans les deux sens", n);
+        expect(juste, quoi);
+    }
+    expect(vitesse_suivante(33, 33.33f, +1) == 66 && vitesse_suivante(66, 33.33f, +1) == 100 &&
+               vitesse_suivante(100, 33.33f, -1) == 66 && vitesse_suivante(33, 33.33f, -1) == 0,
+           "ventilateur : trois vitesses, 0 33 66 100");
+    // Un appareil qui arrondit au plus près (67) est sur la même vitesse ; entre deux, la voisine.
+    expect(vitesse_suivante(67, 33.33f, +1) == 100 && vitesse_suivante(67, 33.33f, -1) == 33,
+           "ventilateur : 67 est la deuxième sur trois");
+    expect(vitesse_suivante(45, 33.33f, +1) == 66 && vitesse_suivante(45, 33.33f, -1) == 33,
+           "ventilateur : entre deux vitesses, la voisine");
+    // Cent vitesses (pas de 10 du blueprint), et les nombres de vitesses qui tombent juste :
+    // exactement comme avant, pour chaque valeur entière.
+    for (const float pas : {50.0f, 25.0f, 20.0f, 10.0f, 5.0f}) {
+        bool pareil = true;
+        for (int v = 0; v <= 100; v++)
+            for (const int sens : {-1, +1})
+                pareil = pareil && vitesse_suivante(v, pas, sens) == reglage_suivant(v, 0, 100, pas, sens);
+        expect(pareil, "ventilateur : pas entier, rien ne change");
+    }
+    expect(vitesse_suivante(37, 0, +1) == 38 && std::isnan(vitesse_suivante(NAN, 33.33f, +1)),
+           "ventilateur : pas absurde, de 1 en 1 ; valeur inconnue, inconnue");
+
+    // Les autres appareils : la grille du pas. Humidificateur (30 à 80, pas 5), volume (pas 5),
+    // consigne au demi-degré.
+    expect(reglage_suivant(45, 30, 80, 5, +1) == 50 && reglage_suivant(47, 30, 80, 5, -1) == 45 &&
+               reglage_suivant(80, 30, 80, 5, +1) == 80 && reglage_suivant(30, 30, 80, 5, -1) == 30,
+           "humidificateur : de 5 en 5, borné");
+    expect(reglage_suivant(33, 0, 100, 5, +1) == 35 && reglage_suivant(33, 0, 100, 5, -1) == 30 &&
+               reglage_suivant(100, 0, 100, 5, +1) == 100,
+           "volume : de 5 en 5, borné");
+    expect(reglage_suivant(21.5f, 16, 30, 0.5f, +1) == 22 && reglage_suivant(0.3f, 0, 1, 0.1f, +1) == 0.4f,
+           "pas décimal : arrondi au centième");
+}
+
+static void test_mesure() {
+    const auto ecrit = [](float v, const char* unite) {
+        char b[24];
+        formater_mesure(b, sizeof(b), v, unite);
+        return std::string(b);
+    };
+    const char* degres =
+        "\xC2\xB0"
+        "C";
+    expect(ecrit(-0.04f, degres) == std::string("0 ") + degres, "mesure : -0,04 s'écrit 0, sans signe");
+    expect(ecrit(-0.0f, "%") == "0 %" && ecrit(-0.0f, "") == "0" && ecrit(-0.04f, "") == "0", "mesure : -0 s'écrit 0");
+    expect(ecrit(-0.06f, "") == "-0.1" && ecrit(-0.96f, "") == "-1" && ecrit(-0.5f, "") == "-0.5",
+           "mesure : un vrai négatif garde son signe");
+    expect(ecrit(0.04f, "") == "0" && ecrit(21.4f, degres) == std::string("21.4 ") + degres && ecrit(45.02f, "%") == "45 %" &&
+               ecrit(1250.4f, "W") == "1250 W" && ecrit(-12.0f, "") == "-12" && ecrit(102.5f, "") == "102",
+           "mesure : le reste comme avant");
+}
+
 // ── Le créneau conseillé pour charger au soleil (tab5_creneau.h, ADR-0082) ───
 // La courbe de démonstration du contrat (tab5_maj_energie_soleil) : pic 2,6 kWh à 12 h, donc un seuil à
 // 1,82 kWh (70 %) : 11 h 2,2 · 12 h 2,6 · 13 h 2,5 · 14 h 2,0 y sont, 10 h 1,4 et 15 h 1,3 n'y sont pas.
@@ -1628,6 +1790,8 @@ int main() {
     test_dates();
     test_majuscules();
     test_glyphes();
+    test_noms_longs();
+    test_couleurs_lisibles();
     test_hhmm();
     test_modele_ha();
     test_pieces_pages();
@@ -1640,6 +1804,8 @@ int main() {
     test_disposition();
     test_flux_mjpeg();
     test_ordre();
+    test_un_appui();
+    test_mesure();
     test_creneau();
     test_plages_charge();
     test_camera_mouvement();

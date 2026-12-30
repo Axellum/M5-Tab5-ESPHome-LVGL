@@ -33,9 +33,11 @@ def test_les_icones_d_etat_et_les_plantes():
     reveil = _apres(lire("Tab5", "ecran", "alarm_render.cpp"), "void alarm_render_status_icon(", "\n}")
     assert reveil.count("set_icon_page_ui(icon, ") == 2 and "ui_text_color(" not in reveil
     paquets = "".join(p.read_text(encoding="utf-8") for p in sorted((REPO / "Tab5" / "paquets").glob("*.yaml")))
-    for icone in ("icon_wifi", "icon_phone"):
-        appels = re.findall(rf"(set_icon_\w+)\(id\({icone}\)", paquets)
-        assert appels and set(appels) == {"set_icon_page_ui"}, icone
+    appels = re.findall(r"(set_icon_\w+)\(id\(icon_phone\)", paquets)
+    assert appels and set(appels) == {"set_icon_page_ui"}
+    # Celle du Wi-Fi se peint par liaison_peindre_ui() (tests/test_icone_liaison.py).
+    assert re.findall(r"(\w+)\(id\(icon_wifi\)", paquets) == ["liaison_peindre_ui"] * 2
+    assert "set_icon_page_ui(icon, " in _apres(cartes, "void liaison_peindre_ui(lv_obj_t* icon, bool wifi) {", "\n}")
 
 
 def test_previsions_perimees_et_nom_de_la_piece():

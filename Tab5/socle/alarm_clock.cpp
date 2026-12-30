@@ -447,7 +447,7 @@ std::string alarm_next_detail(time_t now) {
              s_snooze_count);
     return std::string(buf);
   }
-  if (!g_alarm_cfg.enabled) return tr("Touchez l'interrupteur pour l'armer");
+  if (!g_alarm_cfg.enabled) return tr("Touchez \xC2\xAB R\xC3\xA9veil \xC3\xA9teint \xC2\xBB pour l'activer");
   if (alarm_next_ring(now) == 0) return tr("Aucun jour retenu dans les 8 prochains");
 
   // « jeudi 1er octobre » : même libellé que les titres de jours (tab5_core.cpp),
@@ -608,6 +608,16 @@ float alarm_ring_gain(float base, int cycle, bool crescendo) {
   float f = FLOOR + STEP * static_cast<float>(cycle < 0 ? 0 : cycle);
   if (f > 1.0f) f = 1.0f;
   return base * f;
+}
+
+float alarm_voice_gain(float base, float course_db, float maxi) {
+    // La mélodie est un sinus pleine échelle, une voix de synthèse est bien plus faible au même
+    // volume : -3,2 contre -19,3 LUFS (voix de Home Assistant Cloud, mesurée le 30/12/2026 ;
+    // Piper : -15,8).
+    constexpr float VOIX_SOUS_LA_MELODIE_DB = 16.0f;
+    if (!(base > 0.0f)) return 0.0f;
+    const float v = base + VOIX_SOUS_LA_MELODIE_DB / course_db;
+    return v < maxi ? v : maxi;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

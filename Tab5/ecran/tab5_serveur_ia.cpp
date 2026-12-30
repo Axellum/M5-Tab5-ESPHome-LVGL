@@ -23,7 +23,8 @@
  *       un zéro inventé. Couleurs par les rôles de la palette (ADR-0029) : pastille
  *       SUCCESS en ligne, INACTIVE hors ligne, BAR_INACTIVE inconnu ; température 0
  *       SUCCESS, 1 WARNING, 2 ERROR, inconnue TEXT_DIM ; courbe et barres ACCENT sur
- *       ARC_TRACK ; repeintes par serveur_ia_rejouer_theme(). Popup fermé : une poussée ne
+ *       ARC_TRACK, courbe TEXT_DIM quand le serveur est hors ligne ; repeintes par
+ *       serveur_ia_rejouer_theme(). Popup fermé : une poussée ne
  *       repeint RIEN (elle garde les valeurs et ajoute le point de la courbe) ; peint à
  *       l'ouverture. Pas de minuteur : la courbe avance au rythme des poussées de HA.
  *       Courbe et barres : lv_line et objets simples (lv_chart et lv_canvas ne sont pas
@@ -349,10 +350,13 @@ void tracer(int32_t x0, int32_t x1, int32_t y_haut, int32_t y_bas) {
         ui_hidden(s_point, true);
         return;
     }
-    ui_style_couleur(s_ligne, LV_STYLE_LINE_COLOR, UIColor.ACCENT);
+    // Hors ligne : la courbe est celle d'avant l'arrêt, dans le gris des textes comme une
+    // ancienne mesure (INACTIVE disparaît sur la carte dans plusieurs thèmes).
+    const uint32_t trait = s_lu.en_ligne == 0 ? UIColor.TEXT_DIM : UIColor.ACCENT;
+    ui_style_couleur(s_ligne, LV_STYLE_LINE_COLOR, trait);
     lv_line_set_points(s_ligne, s_pts, static_cast<uint32_t>(np));
     ui_hidden(s_ligne, false);
-    ui_style_couleur(s_point, LV_STYLE_BG_COLOR, UIColor.ACCENT);
+    ui_style_couleur(s_point, LV_STYLE_BG_COLOR, trait);
     ui_style_couleur(s_point, LV_STYLE_BORDER_COLOR, UIColor.BG);
     const int32_t px = static_cast<int32_t>(lroundf(xs[m - 1])), py = static_cast<int32_t>(lroundf(ys[m - 1]));
     ui_poser(s_point, px - kPoint / 2, py - kPoint / 2, kPoint, kPoint);
@@ -422,8 +426,9 @@ void barre(int i, int32_t cw, int32_t ch, float pct) {
     ui_poser(s_jauge[i], kMarge, y, wj, kBarreH);
 }
 
-void peindre_carte(int i, const char* valeur, const char* detail, uint32_t couleur, bool colore, bool avec_barre,
-                   float pct) {
+// `court` : ce qui remplace `detail` s'il ne tient pas dans la carte (vide : coupé).
+void peindre_carte(int i, const char* valeur, const char* detail, const char* court, uint32_t couleur, bool colore,
+                   bool avec_barre, float pct) {
     const ServeurIaUI& u = ui();
     lv_obj_t* carte = u.carte[i];
     if (carte == nullptr) return;
@@ -442,6 +447,8 @@ void peindre_carte(int i, const char* valeur, const char* detail, uint32_t coule
     ui_placer(u.valeur[i], kMarge, y_valeur);
     ui_hidden(u.detail[i], detail[0] == '\0');
     if (detail[0] != '\0') {
+        // Trop long pour la carte (7B) : la forme courte, plutôt qu'un mot tranché.
+        if (court[0] != '\0' && ui_largeur_texte(u.detail[i], detail) > cw - 2 * kMarge) detail = court;
         if (colore) ui_text_color(u.detail[i], couleur);
         ui_placer(u.detail[i], kMarge, y_valeur + ui_hauteur_ligne(u.valeur[i]) + kEcart);
         texte_ha_coupe(u.detail[i], detail, cw - 2 * kMarge);
@@ -450,36 +457,41 @@ void peindre_carte(int i, const char* valeur, const char* detail, uint32_t coule
 }
 
 void peindre_cartes() {
-    char valeur[32], detail[96], t[24], p[24];
+    char valeur[32], detail[96], court[48], t[24], p[24];
     // VRAM : utilisée en Go (sinon le %), puis « sur 16.0 Go · 70 % ».
     if (std::isfinite(s_lu.vram)) valeur_unite(valeur, sizeof(valeur), s_lu.vram, 1, tr("%s Go"));
     else valeur_unite(valeur, sizeof(valeur), s_lu.vram_pct, 0, "%s %%");
-    detail[0] = '\0';
+    detail[0] = court[0] = '\0';
     serveur_ia_nombre_texte(s_lu.vram_pct, 0, p, sizeof(p));
     if (std::isfinite(s_lu.vram_total)) {
         serveur_ia_nombre_texte(s_lu.vram_total, 1, t, sizeof(t));
         if (std::isfinite(s_lu.vram_pct)) snprintf(detail, sizeof(detail), tr("sur %s Go · %s %%"), t, p);
         else snprintf(detail, sizeof(detail), tr("sur %s Go"), t);
+        snprintf(court, sizeof(court), tr("sur %s Go"), t);  // la barre dit déjà le pourcentage
     } else if (std::isfinite(s_lu.vram) && std::isfinite(s_lu.vram_pct)) {
         snprintf(detail, sizeof(detail), "%s %%", p);
     }
-    peindre_carte(VRAM, valeur, detail, 0, false, true, s_lu.vram_pct);
+    peindre_carte(VRAM, valeur, detail, court, 0, false, true, s_lu.vram_pct);
     // GPU : la température, colorée par le niveau que HA calcule.
     valeur_unite(valeur, sizeof(valeur), s_lu.temperature, 0, "%s °C");
-    detail[0] = '\0';
+    detail[0] = court[0] = '\0';
     if (std::isfinite(s_lu.temperature) && s_lu.niveau <= 2) {
         snprintf(detail, sizeof(detail), "%s",
                  s_lu.niveau == 0   ? tr("Température normale")
                  : s_lu.niveau == 1 ? tr("Température élevée")
                                     : tr("Température critique"));
+        snprintf(court, sizeof(court), "%s",
+                 s_lu.niveau == 0   ? tr_ctx("temp", "Normale")
+                 : s_lu.niveau == 1 ? tr_ctx("temp", "Élevée")
+                                    : tr_ctx("temp", "Critique"));
     }
-    peindre_carte(GPU, valeur, detail, couleur_temperature(), true, false, NAN);
+    peindre_carte(GPU, valeur, detail, court, couleur_temperature(), true, false, NAN);
     // RAM : le % et sa barre.
     valeur_unite(valeur, sizeof(valeur), s_lu.ram, 0, "%s %%");
-    peindre_carte(RAM, valeur, "", 0, false, true, s_lu.ram);
+    peindre_carte(RAM, valeur, "", "", 0, false, true, s_lu.ram);
     // Puissance : en W.
     valeur_unite(valeur, sizeof(valeur), s_lu.puissance, 0, "%s W");
-    peindre_carte(PUISSANCE, valeur, "", 0, false, false, NAN);
+    peindre_carte(PUISSANCE, valeur, "", "", 0, false, false, NAN);
 }
 
 void peindre_popup() {
@@ -491,7 +503,7 @@ void peindre_popup() {
     ui_hidden(u.conseil, !(s_recu && !s_present));
     if (vide) ui_text(u.attente, s_recu ? tr("Aucun serveur choisi") : tr("En attente de Home Assistant"));
     if (s_recu && !s_present) {
-        ui_text(u.conseil, tr("Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA »."));
+        ui_text(u.conseil, tr("Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server »."));
     }
     ui_hidden(u.bandeau, vide);
     ui_hidden(u.tps_carte, vide);

@@ -158,8 +158,9 @@ bool pieces_calculer(P& p, bool (*garde)(int, int), int r, int t) {
 // Une ligne (piece_ligne.yaml) : la tuile tRT avec les mots, l'icône et les couleurs de sa
 // carte du mode HA, la ligne choisie entourée d'accent. Enfants lus ici : 0 la pastille
 // (son enfant 0 : l'icône), 1 le nom, 2 l'état. Texte : la ligne (kPieceLigneL, 342 sur le
-// Tab5) − 86 (pastille) − 12 de marge.
-constexpr int32_t kLigneTexte = kPieceLigneL - 98;
+// Tab5) − kPieceLigneTexteX (86 : pastille) − 12 de marge (8 sur une ligne plus basse).
+constexpr int32_t kLigneMarge = kPieceLigneH >= 84 ? 12 : 8;
+constexpr int32_t kLigneTexte = kPieceLigneL - kPieceLigneTexteX - kLigneMarge;
 void ligne_peindre(lv_obj_t* b, int r, int t, bool choisie) {
     if (b == nullptr) return;
     lv_obj_t* pastille = lv_obj_get_child(b, 0);
@@ -386,9 +387,9 @@ struct PopupVolet : PopupPieces<&TuilesUI::vol_popup> {
 };
 PopupVolet s_pv;
 
-// Géométrie (volet_popup.yaml) : à droite du volet dessiné (x 392..796 de la carte), le
-// nom en haut (y 56), la position (y 104, chiffres de 130 px), l'état dessous, ou seul
-// entre le nom et les commandes (y 404) quand la position n'est pas connue. Valeurs du
+// Géométrie (volet_popup.yaml) : à droite du volet dessiné, centrés sur les boutons (jeton
+// volet_droite_dx), le nom en haut (y 56), la position (y 104, chiffres de 130 px), l'état
+// dessous, ou seul entre le nom et les commandes (y 404) quand la position n'est pas connue. Valeurs du
 // Tab5, ramenées au corps de la carte (lot 4 du portage, tab5_geometrie.h).
 constexpr int32_t kVoletEtatSous = 56 + hauteur_carte(224);
 constexpr int32_t kVoletEtatSeul = 56 + hauteur_carte(144);
@@ -459,10 +460,13 @@ const char* vol_etat_mots(const Etat& e, uint32_t& couleur) {
         couleur = UIColor.TEXT_DIM;
         return tr("Prêt");
     }
-    if (etat_indisponible(e.brut)) return tr("Hors ligne");
+    if (etat_indisponible(e.brut)) {
+        couleur = couleur_lisible_carte(UIColor.TEXT_DIM);  // lisible, comme sur sa carte (vue_def)
+        return tr("Hors ligne");
+    }
     if (vol_mouvement(e.brut)) {
         couleur = UIColor.INFO;
-        return tr("En mouvement");
+        return tr("Mouvement");  // le mot de sa carte et de sa ligne (vue_def)
     }
     if (est(e.brut, "closed")) {
         couleur = UIColor.TEXT_DIM;

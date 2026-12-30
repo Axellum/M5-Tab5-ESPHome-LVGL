@@ -310,17 +310,6 @@ void formater(char* out, size_t n, float v, float pas, const char* unite) {
     else snprintf(out, n, "%.*f %s", dec, v, unite);
 }
 
-// Un pas de plus (sens > 0) ou de moins, sur la grille du pas à partir du minimum
-// (37 % → 40 % ou 30 %, pas 10), borné ; arrondi au centième (pas de « 21.499999 »).
-float suivante(float v, float min, float max, float pas, int sens) {
-    if (!(pas > 0.0f)) pas = 1.0f;
-    const float k = (v - min) / pas;
-    const float m = sens > 0 ? std::floor(k + 0.001f) + 1.0f : std::ceil(k - 0.001f) - 1.0f;
-    float r = min + m * pas;
-    r = std::round(r * 100.0f) / 100.0f;
-    return std::max(min, std::min(max, r));
-}
-
 float volume_tablette_pct() {
     const float* v = g_reglables_ui.volume;
     return v != nullptr ? std::round(*v * 100.0f) : NAN;
@@ -791,6 +780,20 @@ void reglables_appliquer_ui() {
     repeindre();
 }
 
+// − et + répondent sur toute la hauteur de la tuile, du bord jusqu'à mi-chemin de la valeur, qui
+// ouvre une fenêtre : le même endroit dans les trois accueils, où leur dessin n'a pas la même
+// largeur (52, 64 ou 68 px sur le Tab5, tab5_interface.cpp) ; un dessin plus large prend sur la marge.
+void reglables_zones_poser() {
+    // Cotes de climate_card.yaml : acc_pas_x et acc_pas_l (tests/test_zones_tactiles.py).
+    constexpr int32_t kPasX = acc_x(13), kPasL = acc_y(70) - 18, kPasMarge = acc_x(16);
+    const ReglablesUI& u = g_reglables_ui;
+    if (u.moins == nullptr || u.plus == nullptr) return;
+    const int32_t large = lv_obj_get_style_width(u.moins, LV_PART_MAIN) - kPasL;
+    const uint8_t valeur = static_cast<uint8_t>(std::clamp<int32_t>(kPasMarge - large, 0, kPasMarge));
+    zone_tactile(u.moins, {kPasX, 10, valeur, 10});
+    zone_tactile(u.plus, {valeur, 10, kPasX, 10});
+}
+
 bool reglables_clim_choisie() {
     charger();
     // Une clim de tuile ou de pièce (la clim d'ici) n'est pas celle du blueprint : − / + et
@@ -816,14 +819,16 @@ void reglables_pas(int sens) {
         if (std::isnan(v) || u.volume_regler == nullptr) return;
         // tab5_volume_apply : point d'entrée unique du volume (sliders, HA), il repeint
         // la carte par reglables_volume_tablette().
-        u.volume_regler(suivante(v, 0.0f, 100.0f, kPasTablette, sens) / 100.0f);
+        u.volume_regler(reglage_suivant(v, 0.0f, 100.0f, kPasTablette, sens) / 100.0f);
         return;
     }
     if (en.sorte != Sorte::HA || ha_injoignable()) return;  // sans Home Assistant l'ordre serait perdu
     const Def& d = s_m.d[en.i];
     Etat& e = s_etats[en.i];
     if (hors_ligne(e) || std::isnan(e.valeur)) return;  // valeur inconnue : rien à compter
-    const float v = suivante(e.valeur, d.min, d.max, d.pas, sens);
+    // Un ventilateur a des vitesses, pas une grille de % : HA en montre l'entier du dessous.
+    const float v = type_de(d) == Type::VEN ? vitesse_suivante(e.valeur, d.pas, sens)
+                                            : reglage_suivant(e.valeur, d.min, d.max, d.pas, sens);
     if (v == e.valeur) return;
     // Une valeur en attente pour un autre appareil part d'abord.
     if (s_attente.cle[0] != '\0' && !(s_attente.cle[1] == '0' + en.i)) envoyer_attente();

@@ -275,8 +275,8 @@ VOLET_DE_LA_DEMO = Service("tab5_maj_emplacements", (("payload", "t01|opening|45
 # de 456 px, de 45 % à 13 % (volet_cadre_rappel, tab5_tuiles_popups.cpp). Vertical, au-dessus
 # des tuiles : ni swipe de page ni bouton sous le doigt. Le relâcher envoie « position »,
 # que personne n'applique ici : la capture montre le volet là où le doigt l'a laissé.
-# Depuis l'ADR-0046 le volet dessiné est dans la carte de droite (x 426 + 56 dans la carte
-# modale) : écran x 497 à 833.
+# Depuis l'ADR-0046 le volet dessiné est dans la carte de droite (x 426 + 22 dans la carte
+# modale) : écran x 463 à 799.
 VOLET_TIRE = Glisser(665, 250, 665, 400)
 # Popups Lumières et Volets, une page par pièce (ADR-0046, 09/10/2026). La démo a des
 # lumières au Salon, dans la Chambre d'amis et au Jardin (l'Applique de l'Entrée est en
@@ -1212,14 +1212,28 @@ _METEO_JOURS = (
     ("sunny", 13.3, 24.9), ("windy", 12.0, 20.5), ("fog", 8.7, 15.1), ("snowy-rainy", 1.4, 6.2),
     ("partlycloudy", 7.9, 14.8), ("sunny", 10.1, 19.0), ("hail", 9.2, 13.5),
 )
-_METEO_HEURES_PAYLOADS = tuple(build_heures_bulk_payload([
-    HeureForecast(i, f"{7 + i:02d}:00", c, t, p) for i, (c, t, p) in enumerate(_METEO_HEURES)][d:d + 5])
-    for d in (0, 5, 10))
-_METEO_JOURS_PAYLOAD = build_jours_bulk_payload([
-    JourForecast(i, "Auj" if i == 0 else JOURS_FR[((MOMENT_DES_CAPTURES + _dt.timedelta(days=i)).weekday() + 1) % 7],
-                 c, tmin, tmax, (MOMENT_DES_CAPTURES + _dt.timedelta(days=i)).weekday() >= 5,
-                 (MOMENT_DES_CAPTURES + _dt.timedelta(days=i)).weekday() == 6)
-    for i, (c, tmin, tmax) in enumerate(_METEO_JOURS)])
+
+
+def _payloads_heures(sans: tuple[int, ...] = ()) -> tuple[str, ...]:
+    """Les trois envois des quinze heures ; `sans` : heures à la température inconnue."""
+    heures = [HeureForecast(i, f"{7 + i:02d}:00", c, "" if i in sans else t, p)
+              for i, (c, t, p) in enumerate(_METEO_HEURES)]
+    return tuple(build_heures_bulk_payload(heures[d:d + 5]) for d in (0, 5, 10))
+
+
+def _payload_jours(sans_min: tuple[int, ...] = (), sans_max: tuple[int, ...] = ()) -> str:
+    """L'envoi des quinze jours ; `sans_min`, `sans_max` : jours à la température inconnue."""
+    jours = []
+    for i, (c, tmin, tmax) in enumerate(_METEO_JOURS):
+        semaine = (MOMENT_DES_CAPTURES + _dt.timedelta(days=i)).weekday()
+        jours.append(JourForecast(i, "Auj" if i == 0 else JOURS_FR[(semaine + 1) % 7], c,
+                                  "" if i in sans_min else tmin, "" if i in sans_max else tmax,
+                                  semaine >= 5, semaine == 6))
+    return build_jours_bulk_payload(jours)
+
+
+_METEO_HEURES_PAYLOADS = _payloads_heures()
+_METEO_JOURS_PAYLOAD = _payload_jours()
 _METEO_PLUIE_1H = ("Temps sec", "Temps sec", "Pluie faible", "Pluie modérée", "Pluie forte", "Pluie très forte",
                    "Pluie modérée", "Pluie faible", "Temps sec")
 METEO_DONNEES = (
@@ -1230,6 +1244,14 @@ METEO_DONNEES = (
     Service("tab5_maj_pluie_1h_bulk", (("payload", build_pluie_1h_bulk_payload(_METEO_PLUIE_1H)),)),
     Service("tab5_maj_alerte_meteo_france",
             (("payload", build_alerte_payload(phrase_pluie=code_pluie(1, 10), **SCENES[2].alerte)),)),
+)
+# Des températures que la source ne donne pas (champ vide, comme tab5_push.yaml) : la première
+# heure, deux au milieu et la dernière, sans point sur la courbe ; un jour sans minimale, un
+# sans maximale, un sans les deux, sans barre. Le reste vient de METEO_DONNEES.
+METEO_INCONNUES = (
+    *(Service("tab5_maj_previsions_heures_bulk", (("payload", p),)) for p in _payloads_heures(sans=(0, 5, 6, 14))),
+    Service("tab5_maj_previsions_jours_bulk",
+            (("payload", _payload_jours(sans_min=(1, 4), sans_max=(3, 4))),)),
 )
 _S3 = SCENES[2]
 METEO_SCENE_3 = (
@@ -1811,6 +1833,9 @@ ECRANS: tuple[Ecran, ...] = (
     Ecran("meteo-aujourdhui", METEO_DONNEES + (Aller("Weather"),), METEO_SCENE_3),
     Ecran("meteo-jours", METEO_DONNEES + (Aller("Weather"), METEO_GLISSER), METEO_SCENE_3),
     Ecran("meteo-details", METEO_DONNEES + (Aller("Weather"), Toucher(*METEO_PAGES["details"])), METEO_SCENE_3),
+    # Des températures inconnues : points masqués sur la courbe, jours sans barre, « --° ».
+    Ecran("meteo-aujourdhui-inconnues", METEO_DONNEES + METEO_INCONNUES + (Aller("Weather"),), METEO_SCENE_3),
+    Ecran("meteo-jours-inconnues", METEO_DONNEES + METEO_INCONNUES + (Aller("Weather"), METEO_GLISSER), METEO_SCENE_3),
     # Page « Normale » (ADR-0087) par son nom en haut ; sans normales, le popup à trois pages.
     Ecran("meteo-normale", METEO_DONNEES + (METEO_NORMALE, Aller("Weather"), Toucher(*METEO_PAGES["normale"])),
           METEO_SCENE_3),

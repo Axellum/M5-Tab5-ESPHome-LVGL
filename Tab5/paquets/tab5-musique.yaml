@@ -131,6 +131,8 @@ script:
           u.piece_btn[7][1] = id(musique_piece_btn_7_1);
           u.piece_btn[7][2] = id(musique_piece_btn_7_2);
           u.piece_lien[7] = id(musique_piece_lien_7);
+          // Curseurs : jusque sous l'état (y 80) et 4 px avant les boutons (y 126).
+          for (lv_obj_t* volume : u.piece_volume) zone_curseur(volume, {7, 16, 7, 14});
           u.biblio = id(musique_biblio);
           u.categorie[0] = id(musique_cat_0);
           u.categorie[1] = id(musique_cat_1);
