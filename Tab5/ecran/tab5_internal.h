@@ -363,7 +363,7 @@ struct RoueBouton {
     RoueIcone icone = RoueIcone::AUCUNE;
     RoueGenre genre = RoueGenre::ACTION;
     bool courant = false;           // action : l'état de l'appareil (verre teinté, halo)
-    // Son mot, déjà traduit : sous un lien ; avec RoueTete::mots, au-delà de chaque bouton
+    // Son mot, déjà traduit : contre un lien ; avec RoueTete::mots, au-delà de chaque bouton
     // qui en a un (roue de navigation, ADR-0042).
     const char* legende = nullptr;
 };
@@ -655,6 +655,10 @@ const char* pluie_phrase_lue(int& niveau);
 // connue), et couleur d'une pluie horaire en mm (rôles RAIN_* de la palette).
 int previsions_heures_lisibles();
 uint32_t couleur_pluie_mm(float mm, const Palette& p = UIColor);
+// tab5_tuiles.cpp : une couleur qui n'est pas un rôle de texte (celle d'une lampe, celle d'une
+// pluie) écrite en petit texte sur une carte : foncée ou éclaircie juste ce qu'il faut pour s'y
+// lire dans le thème affiché (couleur_lisible_sur, tab5_core.h).
+uint32_t couleur_lisible_carte(uint32_t c);
 // Couleur `c` de la date, lisible sur la page quand l'heure y a pris l'autre palette du thème
 // (theme_horloge_fond) ; telle quelle sinon. Code dans tab5_theme.cpp.
 uint32_t couleur_lisible_horloge(uint32_t c);

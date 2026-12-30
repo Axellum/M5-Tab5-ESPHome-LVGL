@@ -63,5 +63,5 @@ button:
         widgets:
           - label: { id: "${icone_id}", text: "", align: CENTER, text_font: mdi_font_45, styles: style_text_dim }
     # 1 — nom (coupé avec « … »), 2 — état dans sa couleur.
-    - label: { text: "", align: LEFT_MID, x: 86, y: "${ 0 - ((piece_ligne_h | int) * 15 / 84) | round | int }", text_font: roboto_32_b }
-    - label: { text: "", align: LEFT_MID, x: 86, y: "${ ((piece_ligne_h | int) * 21 / 84) | round | int }", text_font: roboto_22, styles: style_text_dim }
+    - label: { text: "", align: LEFT_MID, x: "${piece_ligne_texte_x}", y: "${ 0 - ((piece_ligne_h | int) * 15 / 84) | round | int }", text_font: roboto_32_b }
+    - label: { text: "", align: LEFT_MID, x: "${piece_ligne_texte_x}", y: "${ ((piece_ligne_h | int) * 21 / 84) | round | int }", text_font: roboto_22, styles: style_text_dim }
