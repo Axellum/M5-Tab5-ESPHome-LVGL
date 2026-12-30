@@ -15,6 +15,7 @@
  *       suite de points posés à la main.
  */
 #include "tab5_style_meteo.h"
+#include "tab5_ciel_page.h"
 #include "tab5_custom.h"
 #include "tab5_internal.h"
 #include "tab5_geometrie.h"
@@ -163,30 +164,12 @@ void dessiner_temperatures(const TraceHeures& t, lv_layer_t* layer, int32_t ox, 
     }
 }
 
-// Flèche pleine, dans le sens où va le vent (direction = d'où il vient).
 void dessiner_fleches(const TraceHeures& t, lv_layer_t* layer, int32_t ox, int32_t oy) {
     for (int k = 0; k < t.n; k++) {
         const HourForecastData& h = cal_heures_data[t.premier + k];
         if (!std::isfinite(h.vent) || !std::isfinite(h.direction) || t.fleche_x[k] <= 0) continue;
         if (hors_decoupe(layer, ox + t.fleche_x[k] - 11, oy + t.fleche_y - 11, 23, 23)) continue;
-        const float a = h.direction * static_cast<float>(M_PI) / 180.0f;
-        // Vecteur vers où va le vent, écran : y vers le bas.
-        const float dx = -std::sin(a), dy = std::cos(a);
-        const float x = static_cast<float>(ox + t.fleche_x[k]), y = static_cast<float>(oy + t.fleche_y);
-        const auto point = [&](float av, float cote) {
-            return lv_point_precise_t{static_cast<lv_value_precise_t>(lroundf(x + av * dx - cote * dy)),
-                                      static_cast<lv_value_precise_t>(lroundf(y + av * dy + cote * dx))};
-        };
-        lv_draw_triangle_dsc_t d;
-        lv_draw_triangle_dsc_init(&d);
-        d.color = lv_color_hex(t.fleche_couleur[k]);
-        d.opa = fondu(layer, LV_OPA_COVER);
-        for (float cote : {-6.0f, 6.0f}) {
-            d.p[0] = point(8.0f, 0.0f);
-            d.p[1] = point(-7.0f, cote);
-            d.p[2] = point(-3.0f, 0.0f);
-            lv_draw_triangle(layer, &d);
-        }
+        fleche_vent_dessiner(layer, ox + t.fleche_x[k], oy + t.fleche_y, h.direction, t.fleche_couleur[k]);
     }
 }
 
@@ -206,6 +189,31 @@ void dessiner(lv_event_t* e) {
 }  // namespace
 
 StyleMeteo style_meteo() { return s_style; }
+
+bool ciel_hors_decoupe(const lv_layer_t* layer, int32_t x, int32_t y, int32_t w, int32_t h) {
+    return hors_decoupe(layer, x, y, w, h);
+}
+
+void fleche_vent_dessiner(lv_layer_t* layer, int32_t x, int32_t y, float direction, uint32_t couleur) {
+    const float a = direction * static_cast<float>(M_PI) / 180.0f;
+    // Vecteur vers où va le vent, écran : y vers le bas.
+    const float dx = -std::sin(a), dy = std::cos(a);
+    const auto point = [&](float av, float cote) {
+        return lv_point_precise_t{
+            static_cast<lv_value_precise_t>(lroundf(static_cast<float>(x) + av * dx - cote * dy)),
+            static_cast<lv_value_precise_t>(lroundf(static_cast<float>(y) + av * dy + cote * dx))};
+    };
+    lv_draw_triangle_dsc_t d;
+    lv_draw_triangle_dsc_init(&d);
+    d.color = lv_color_hex(couleur);
+    d.opa = fondu(layer, LV_OPA_COVER);
+    for (float cote : {-6.0f, 6.0f}) {
+        d.p[0] = point(8.0f, 0.0f);
+        d.p[1] = point(-7.0f, cote);
+        d.p[2] = point(-3.0f, 0.0f);
+        lv_draw_triangle(layer, &d);
+    }
+}
 
 uint32_t couleur_vent(float kmh) {
     if (kmh < 20.0f) return UIColor.TEXT_PRIMARY;
@@ -416,7 +424,9 @@ void peindre_bas(int i, const HourForecastData& h) {
 bool style_accueil_preparer() {
     // « Journée » (ADR-0090) déplace et agrandit ces cartes : elle garde les siennes, le tracé est
     // posé aux places de l'accueil classique. interface_appliquer() rappelle ici à chaque passage.
-    const StyleMeteo voulu = interface_journee() ? StyleMeteo::CLASSIQUE : s_style;
+    // « Ciel dessiné » (ADR-0091) : le ciel est dans le popup ; l'accueil prend les tuiles de « Nuages ».
+    const StyleMeteo voulu =
+        interface_journee() || s_style == StyleMeteo::CLASSIQUE ? StyleMeteo::CLASSIQUE : StyleMeteo::NUAGES;
     const bool nuages = voulu == StyleMeteo::NUAGES;
     if (!nuages && s_forme == StyleMeteo::CLASSIQUE) return false;  // jamais quitté : rien n'est touché
     if (!construire(g_tuiles_ui.calque_heures)) return false;
@@ -494,9 +504,12 @@ void style_accueil_peindre(int premier) {
 }
 
 void style_meteo_appliquer(int index) {
-    const StyleMeteo voulu = index == static_cast<int>(StyleMeteo::NUAGES) ? StyleMeteo::NUAGES : StyleMeteo::CLASSIQUE;
+    const StyleMeteo voulu = index == static_cast<int>(StyleMeteo::NUAGES) ? StyleMeteo::NUAGES
+                             : index == static_cast<int>(StyleMeteo::CIEL) ? StyleMeteo::CIEL
+                                                                           : StyleMeteo::CLASSIQUE;
     if (voulu == s_style) return;
     s_style = voulu;
+    ciel_page_actualiser();
     // Au démarrage (préférence relue), rien n'est encore peint : les deux ne font rien.
     forecast_rejouer_style(g_style_meteo_ui.carte, g_style_meteo_ui.carte_petite);
     meteo_donnees_changees();

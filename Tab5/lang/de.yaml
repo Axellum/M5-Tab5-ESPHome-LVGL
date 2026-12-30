@@ -1682,6 +1682,9 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Style météo": "Wetterstil"
 "Nuages": "Wolken"
 "raf. %d": "Böe %d"
+"Ciel dessiné": "Himmelsbild"
+"Vent %d km/h, rafales %d": "Wind %d km/h, Böen %d"
+"Vent %d km/h": "Wind %d km/h"
 
 # --- Interface « Alertes » (tab5_interface.cpp, tab5_services.cpp, ADR-0090) ---
 "Interface": "Oberfläche"

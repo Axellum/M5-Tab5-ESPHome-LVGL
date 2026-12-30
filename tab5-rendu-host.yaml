@@ -65,6 +65,8 @@ esphome:
     - Tab5/socle/tab5_champs.cpp
     - Tab5/socle/tab5_parse.h
     - Tab5/socle/tab5_parse.cpp
+    - Tab5/socle/tab5_ciel.h
+    - Tab5/socle/tab5_ciel.cpp
     - Tab5/socle/tab5_flux_mjpeg.h
     - Tab5/socle/tab5_camera_mouvement.h
     - Tab5/socle/tab5_creneau.h
@@ -100,6 +102,7 @@ esphome:
     - Tab5/ecran/tab5_piece_climat.h
     - Tab5/ecran/tab5_meteo.h
     - Tab5/ecran/tab5_style_meteo.h
+    - Tab5/ecran/tab5_ciel_page.h
     - Tab5/ecran/tab5_zone_gauche.h
     - Tab5/ecran/tab5_interface.h
     - Tab5/ecran/tab5_interface_priv.h
@@ -163,6 +166,7 @@ esphome:
     - Tab5/ecran/tab5_meteo.cpp
     - Tab5/ecran/tab5_meteo_normale.cpp
     - Tab5/ecran/tab5_style_meteo.cpp
+    - Tab5/ecran/tab5_ciel_page.cpp
     - Tab5/ecran/tab5_zone_gauche.cpp
     - Tab5/ecran/tab5_interface.cpp
     - Tab5/ecran/tab5_interface_journee.cpp

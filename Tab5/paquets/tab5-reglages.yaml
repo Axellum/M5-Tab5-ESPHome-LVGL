@@ -85,6 +85,7 @@ script:
             u.wifi_eco[2] = id(reglages_wifi_eco_2);
             u.style_meteo[0] = id(reglages_style_meteo_0);
             u.style_meteo[1] = id(reglages_style_meteo_1);
+            u.style_meteo[2] = id(reglages_style_meteo_2);
             u.animations[0] = id(reglages_animations_0);
             u.animations[1] = id(reglages_animations_1);
             u.animations[2] = id(reglages_animations_2);

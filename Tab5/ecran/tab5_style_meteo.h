@@ -6,6 +6,8 @@
  *       styles de l'appli Vigie) : « Classique » (l'écran d'avant, au départ) ou « Nuages »
  *       (nuages par étage, courbe des températures, lumière en pointillé, pluie, vent), sur
  *       les tuiles des heures de l'accueil et la page « Aujourd'hui » du popup Météo.
+ *       « Ciel dessiné » (ADR-0091) peint cette page (tab5_ciel_page.cpp) ; l'accueil prend
+ *       alors les tuiles de « Nuages ».
  * @ai_instruction Un style de plus : sa valeur ici, son option dans le select « Tab5 Style
  *       météo » (tab5-meteo.yaml, même ordre) et son bouton (reglages_popup.yaml).
  */
@@ -15,7 +17,8 @@
 
 // Même ordre que les options du select : la tablette garde l'INDEX.
 enum class StyleMeteo : uint8_t { CLASSIQUE = 0,
-                                  NUAGES = 1 };
+                                  NUAGES = 1,
+                                  CIEL = 2 };
 
 struct StyleMeteoUI {
     esphome::font::Font* police = nullptr;          // roboto_22
@@ -69,9 +72,14 @@ bool heures_ont_vent(int premier, int n);
 // Couleur d'un vent moyen en km/h (20 et 30 : les seuils de l'appli), lisible en petit texte.
 uint32_t couleur_vent(float kmh);
 
+// Flèche pleine centrée en (x, y), dans le sens où va le vent (`direction` : d'où il vient).
+void fleche_vent_dessiner(lv_layer_t* layer, int32_t x, int32_t y, float direction, uint32_t couleur);
+// Ce rectangle est-il hors du morceau d'écran à repeindre ?
+bool ciel_hors_decoupe(const lv_layer_t* layer, int32_t x, int32_t y, int32_t w, int32_t h);
+
 // ─── Tuiles des heures de l'accueil (refresh_hourly_forecast) ───
 // Met les tuiles à la forme du style choisi (« Classique » dans l'interface « Journée ») ; vrai
-// en « Nuages ». Rien sans changement.
+// avec les tuiles de « Nuages » (« Nuages » et « Ciel dessiné »). Rien sans changement.
 bool style_accueil_preparer();
 // Peint « Nuages » sur les cinq tuiles, à partir de l'heure `premier`.
 void style_accueil_peindre(int premier);

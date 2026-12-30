@@ -32,7 +32,7 @@ from scenarios import (ENERGIE_INSTANTANE_VOITURES, ENERGIE_INSTANTANE_VOITURES_
                        HeureForecast, JourForecast, Piece,
                        Tuile, build_alerte_payload, build_climat_pieces, build_energie_bilan, build_energie_payload,
                        build_etats_tuiles,
-                       build_heures_bulk_payload, build_historique, build_jours_bulk_payload,
+                       SOLEIL_DEMO, build_heures_bulk_payload, build_historique, build_jours_bulk_payload,
                        build_pluie_1h_bulk_payload, build_serveur_ia_payload, build_tuiles_payload,
                        build_charges_payload, build_conso_jour, build_energie_soleil, build_trajets_payload,
                        build_voiture_payload, build_zones_absentes, code_pluie,
@@ -1301,14 +1301,24 @@ _METEO_CIEL = (
 )
 
 
-def _heures_avec_ciel(ciel) -> tuple:
+def _heures_avec_ciel(ciel, soleil=None) -> tuple:
     return tuple(Service("tab5_maj_previsions_heures_bulk", (("payload", build_heures_bulk_payload([
-        HeureForecast(i, f"{7 + i:02d}:00", c, t, p, ciel(i)) for i, (c, t, p) in enumerate(_METEO_HEURES)][d:d + 5])),))
+        HeureForecast(i, f"{7 + i:02d}:00", c, t, p, ciel(i)) for i, (c, t, p) in enumerate(_METEO_HEURES)][d:d + 5],
+        soleil if d == 0 else None)),))
         for d in (0, 5, 10))
 
 
 METEO_CIEL = _heures_avec_ciel(lambda i: _METEO_CIEL[i])
 METEO_CIEL_TOTAL = _heures_avec_ciel(lambda i: _METEO_CIEL[i][:4] + (None,) * 4)
+# Style « Ciel dessiné » (ADR-0091) : avec le soleil ; sans rien de plus que le payload
+# d'avant ; et une nuit de neige (heures décalées de 12 h, 16 degrés de moins).
+METEO_SOLEIL = _heures_avec_ciel(lambda i: _METEO_CIEL[i], SOLEIL_DEMO)
+METEO_SOLEIL_TOTAL = _heures_avec_ciel(lambda i: _METEO_CIEL[i][:4] + (None,) * 4, SOLEIL_DEMO)
+METEO_SANS_SOLEIL = _heures_avec_ciel(lambda i: (), "")
+_NEIGE = {"rainy": "snowy", "pouring": "snowy", "lightning-rainy": "snowy", "clear": "clear-night", "sunny": "clear-night"}
+METEO_NEIGE = tuple(Service("tab5_maj_previsions_heures_bulk", (("payload", build_heures_bulk_payload([
+    HeureForecast(i, f"{(19 + i) % 24:02d}:00", _NEIGE.get(c, c), round(t - 16, 1), p, _METEO_CIEL[i][:7] + (0,))
+    for i, (c, t, p) in enumerate(_METEO_HEURES)][d:d + 5], "08:30|17:00|23" if d == 0 else None)),)) for d in (0, 5, 10))
 METEO_DONNEES = (
     Service("tab5_maj_meteo_actuelle", (("condition", "partlycloudy"), ("temperature", "15.3"), ("humidite", "72"))),
     Service("tab5_maj_probabilites", (("uv", "6"), ("gel", "0"), ("neige", "0"))),
@@ -1338,6 +1348,7 @@ METEO_SCENE_3 = (
     Service("tab5_maj_alerte_meteo_france", (("payload", VIGILANCE_SCENE_3),)),
 )
 STYLE_NUAGES = Choisir("Tab5 Style météo", "Clouds")
+STYLE_CIEL = Choisir("Tab5 Style météo", "Painted sky")
 STYLE_CLASSIQUE = Choisir("Tab5 Style météo", "Classic")
 # Retour de la météo après SANS_METEO (accueil-appareils-sans-meteo).
 AVEC_METEO = (Service("tab5_maj_zones", (("absentes", build_zones_absentes(frozenset())),)),) + METEO_SCENE_3
@@ -1349,6 +1360,8 @@ METEO_PAGES = {"jour": (433, 41), "jours": (643, 41), "details": (853, 41), "nor
 # pousse à chaque scène) ; sans normales (payload vide), ni page ni onglet.
 METEO_NORMALE = Service("tab5_maj_normale", (("payload", build_normale_payload(NORMALE_BIARRITZ)),))
 METEO_SANS_NORMALE = Service("tab5_maj_normale", (("payload", build_normale_payload(None)),))
+# L'heure de 16 h sur le ciel dessiné (dixième colonne sur quinze, zone x 57, large de 1166).
+CIEL_HEURE_9 = Toucher(795, 500)
 METEO_GLISSER = Glisser(1100, 675, 500, 675, dans_popup=True)
 
 # Popup Caméras (ADR-0049, ADR-0057, cameras_popup.yaml) : la liste que le blueprint
@@ -1969,6 +1982,23 @@ ECRANS: tuple[Ecran, ...] = (
           (STYLE_CLASSIQUE,) + METEO_SCENE_3),
     Ecran("nuages-meteo-sans-donnees", METEO_DONNEES + (STYLE_NUAGES, Aller("Weather")),
           (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    # Style « Ciel dessiné » (ADR-0091) : la page Météo avec tout, une heure choisie au doigt,
+    # la couverture totale seule, le payload d'avant, une nuit de neige ; l'accueil, qui
+    # prend les tuiles de « Nuages » ; et le retour à « Classique ».
+    Ecran("ciel-meteo", METEO_DONNEES + METEO_SOLEIL + (STYLE_CIEL, Aller("Weather"), Attendre(2.0)),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("ciel-meteo-heure", METEO_DONNEES + METEO_SOLEIL + (STYLE_CIEL, Aller("Weather"), Attendre(2.0), CIEL_HEURE_9),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("ciel-meteo-total", METEO_DONNEES + METEO_SOLEIL_TOTAL + (STYLE_CIEL, Aller("Weather"), Attendre(2.0)),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("ciel-meteo-sans-donnees", METEO_DONNEES + METEO_SANS_SOLEIL + (STYLE_CIEL, Aller("Weather"), Attendre(2.0)),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("ciel-meteo-neige", METEO_DONNEES + METEO_NEIGE + (STYLE_CIEL, Aller("Weather"), Attendre(2.0)),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("ciel-meteo-retour-classique", METEO_DONNEES + METEO_SOLEIL + (STYLE_CIEL, Aller("Weather"), Attendre(2.0),
+          STYLE_CLASSIQUE), METEO_SCENE_3),
+    Ecran("accueil-ciel", METEO_DONNEES + METEO_SOLEIL + (STYLE_CIEL, VERS_LA_DROITE),
+          (VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
     # Popup Musique (ADR-0050) : vide (« En attente de Home Assistant »), en pause avec ses
     # trois lecteurs, éteint ; la barre « en lecture » de l'accueil, sur le cadre Ok Nabu.
     Ecran("musique-vide", (Aller("Music"),), (LECTEUR_VOILE,)),

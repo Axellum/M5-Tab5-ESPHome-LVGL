@@ -205,6 +205,29 @@ static void test_previsions_heures() {
                previsions_premier_creneau("|10h") < 0 && previsions_premier_creneau("-3|") < 0 &&
                previsions_premier_creneau("15|") >= 15 && previsions_premier_creneau("99999999999999999999|") >= 15,
            "premier créneau [corrigé] : illisible = refusé par l'appelant (plus le bloc 0), hors bornes aussi");
+
+    // Le soleil du jour (ADR-0091), au bout du premier bloc.
+    using Cycle = SoleilJour::Cycle;
+    SoleilJour s;
+    vider(h);
+    const char* bloc = "0|10:00|sunny|15|0;soleil|07:12|21:40|62;";
+    expect(previsions_soleil_lire(bloc, s) && s.cycle == Cycle::NORMAL && s.lever == 432 && s.coucher == 1300 &&
+               s.midi == 62.0f,
+           "soleil : lever, coucher, hauteur à midi");
+    expect(previsions_heures_lire(bloc, h) == 0 && h[0].temp == 15.0f && h[1].heure_texte.empty(),
+           "soleil : ignoré par la lecture des heures, comme par un firmware d'avant");
+    expect(!previsions_soleil_lire("5|10:00|sunny|15|0;", s) && !previsions_soleil_lire("", s) && s.lever == 432,
+           "soleil absent (blocs suivants) : celui d'avant reste");
+    expect(!previsions_soleil_lire("soleil|7h|21:40|62", s) && !previsions_soleil_lire("soleil|07:12", s) &&
+               !previsions_soleil_lire("soleil|07:12|07:12|3", s) && s.lever == 432,
+           "soleil illisible : rien n'est écrit");
+    expect(previsions_soleil_lire("soleil|07:12|21:40|", s) && std::isnan(s.midi) &&
+               previsions_soleil_lire("soleil|07:12|21:40|120", s) && std::isnan(s.midi),
+           "soleil : hauteur vide ou aberrante = inconnue");
+    expect(previsions_soleil_lire("soleil|jour;", s) && s.cycle == Cycle::JOUR &&
+               previsions_soleil_lire("soleil|nuit", s) && s.cycle == Cycle::NUIT,
+           "soleil de minuit et nuit polaire");
+    expect(previsions_soleil_lire("soleil|;", s) && s.cycle == Cycle::INCONNU, "soleil vide : HA ne le sait plus");
 }
 
 static void test_previsions_jours() {

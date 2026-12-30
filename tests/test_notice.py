@@ -73,6 +73,12 @@ NON_MONTREES = {
     "nuages-meteo-sans-donnees": "nuages-meteo sans nuages ni vent reçus (contrôle du rendu)",
     # ADR-0089, 27/12/2026.
     "roue-navigation-agenda-sans-meteo": "roue-navigation-agenda sans « Météo » (contrôle du rendu)",
+    "ciel-meteo": "style Ciel dessiné dans le popup Météo ; à décrire, image à tirer du rendu",
+    "ciel-meteo-heure": "ciel-meteo, une heure choisie au doigt (contrôle du rendu)",
+    "ciel-meteo-total": "ciel-meteo avec la couverture totale seule (contrôle du rendu)",
+    "ciel-meteo-sans-donnees": "ciel-meteo sans nuages, vent ni soleil reçus (contrôle du rendu)",
+    "ciel-meteo-neige": "ciel-meteo, une nuit de neige (contrôle du rendu)",
+    "ciel-meteo-retour-classique": "retour de Ciel dessiné à Classique (contrôle du rendu)",
     # Page « Normale » du popup Météo (ADR-0087, 29/11/2026) : pas encore décrite dans weather.md ;
     # à faire une fois le rendu validé par Axel (images à tirer du rendu de la PR), puis retirer ces lignes.
     "meteo-normale": "page Normale du popup Météo ; à décrire, image à tirer du rendu",

@@ -264,6 +264,11 @@ static bool parse_and_update_heures_bulk(const std::string& payload) {
     // garde ce qu'il avait ; une ligne de journal par payload, comme l'historique des alertes.
     const bool lisible = previsions_heures_lire(payload.c_str(), cal_heures_data) == 0;
     if (!lisible) payload_refuse("tab5.forecast", "heures : créneau(x) illisible(s) ignoré(s)", payload.size());
+    // Le soleil du jour est dans le premier bloc (ADR-0091) ; s'il n'y est pas, Home Assistant ne
+    // l'envoie pas (ou plus) : inconnu, pas celui d'avant.
+    if (!previsions_soleil_lire(payload.c_str(), cal_soleil) && previsions_premier_creneau(payload.c_str()) == 0)
+        cal_soleil = SoleilJour{};
+    ciel_page_actualiser();
     meteo_donnees_changees();  // popup Météo affiché : repeint (ADR-0043)
     zone_gauche_donnees_changees();  // graphique à gauche de l'horloge (ADR-0051)
     return lisible;
@@ -369,6 +374,7 @@ void previsions_relire(WeatherDaySlot jours[], WeatherHourSlot heures[],
             if (n == 0 || n >= sizeof(s_heures_nvs.p[b])) continue;
             s_heures_nvs.p[b][n] = '\0';
             previsions_heures_lire(s_heures_nvs.p[b], cal_heures_data);
+            previsions_soleil_lire(s_heures_nvs.p[b], cal_soleil);
             heures_lues[b] = true;
             n_heures++;
         }
@@ -382,6 +388,7 @@ void previsions_relire(WeatherDaySlot jours[], WeatherHourSlot heures[],
         g_previsions_recues = static_cast<time_t>(r.t);
     ESP_LOGI("tab5.forecast", "Prévisions relues de la NVS : jours %s, %d bloc(s) d'heures",
              jours_lus ? "oui" : "non", n_heures);
+    ciel_page_actualiser();
     meteo_donnees_changees();
     zone_gauche_donnees_changees();
     alarm_invalidate();
