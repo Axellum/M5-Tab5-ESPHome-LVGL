@@ -4,9 +4,20 @@
 
 ---
 
-This is a log of real symptoms hit on this exact device/firmware, with the confirmed root cause and fix. Check here **before** re-diagnosing something that looks familiar — several of these took hours of live debugging with the device on a desk. If you're an AI agent auditing this code, several of these look like bugs at first glance; they are documented here precisely because they were already investigated and closed.
+**New here?** Most everyday problems have a short answer in the FAQ:
 
-Format: **Symptom → Root cause → Fix**. Entries are chronological, most recent last within each topic isn't guaranteed — read the whole thing, it's short.
+| What you see | Short answer |
+|---|---|
+| Black screen | [The screen is black](faq.md#the-screen-is-black-what-do-i-do) |
+| The screen turns off, or the tablet restarts, by itself | [The screen](faq.md#why-does-the-screen-turn-off-by-itself), [the tablet](faq.md#why-does-the-tablet-restart-by-itself) |
+| « Okay Nabu » or the voice does not answer, or no sound | [Voice](faq.md#okay-nabu-gets-no-answer-what-do-i-check), [sound](faq.md#the-answer-shows-but-i-hear-nothing-why) |
+| Tapping a card does nothing, or the data is old | [Cards](faq.md#i-tap-a-card-and-nothing-happens-why), [old data](faq.md#the-screen-shows-old-data-what-do-i-do) |
+| The alarm did not ring, or the time is wrong | [Alarm](faq.md#the-alarm-clock-did-not-ring-why), [time](faq.md#the-time-is-wrong-what-do-i-do) |
+| Nothing shows up after the installation | [First installation](installation/README.md#first-installation-nothing-shows-up) |
+
+The rest of this page is more technical. It is a log of real symptoms hit on this exact device/firmware, with the confirmed root cause and fix. Check here **before** re-diagnosing something that looks familiar — several of these took hours of live debugging with the device on a desk. If you're an AI agent auditing this code, several of these look like bugs at first glance; they are documented here precisely because they were already investigated and closed.
+
+Format: **Symptom → Root cause → Fix**. The entries are not in strict date order: start from the table below.
 
 Each incident says whether it applies to **any ESPHome + LVGL screen** (11 of the 22: Home Assistant side, ESPHome's API, LVGL schema or build) or is **specific to the Tab5 / ESP32-P4** (11 of the 22: the Tab5's hardware, the P4's Wi-Fi co-processor, this project's « Tab5 » integration). Building your own screen from this project: [Start your own screen from this project](reuse.md).
 
@@ -64,7 +75,7 @@ Pick the line that looks like what you see; each one links to the incident, with
 
 **Fix:** turn the helper back on, re-enable the guard automation, manually trigger the push automation once. **If your setup pushes conditionally on a shared state flag, make sure the automation that's supposed to re-arm it on boot is actually enabled** — an automation that silently no-ops because its own guard is off is easy to miss for a long time (in this case, ~3 hours before being noticed).
 
-**Since 3.8** the flag (`input_boolean.is_primary_active`), the automation that re-armed it and its health guard are gone: no push depends on a shared flag any more. This incident can no longer happen with the current packages; if the screen still looks frozen, use « MAJ Écran » and check that the push automations are on.
+**Since 3.8** the flag (`input_boolean.is_primary_active`), the automation that re-armed it and its health guard are gone: no push depends on a shared flag any more. This incident can no longer happen with the current packages; if the screen still looks frozen, use « Refresh screen » and check that the push automations are on.
 
 ---
 
@@ -119,7 +130,7 @@ Pick the line that looks like what you see; each one links to the incident, with
 **How to spot the next one:**
 - Read the automation **trace** and compare the list of services actually called with the expected ones. A missing `…_bulk` call stands out even though the run is "successful".
 - Guard (d) of `HomeAssistant_Config/packages/tab5_health.yaml` (`tab5_health_template_error`) raises an alert on `Error rendering data template`. It needs `system_log: fire_event: true` in `configuration.yaml`, otherwise it loads but never fires.
-- To force a full push after a fix, use the **MAJ Écran** button of the device's system console (`automation.trigger` skips the conditions) or *Run actions* in HA. Firing `esphome.tab5_connected` by hand no longer works since 2026-09-25: that trigger only pushes when the API link came up less than 3 min ago.
+- To force a full push after a fix, use the **Refresh screen** button of the device's system console (`automation.trigger` skips the conditions) or *Run actions* in HA. Firing `esphome.tab5_connected` by hand no longer works since 2026-09-25: that trigger only pushes when the API link came up less than 3 min ago.
 
 ---
 
@@ -155,7 +166,7 @@ Pick the line that looks like what you see; each one links to the incident, with
 
 **Symptom:** Home Assistant is down (or slow to start), the Tab5 is still on Wi-Fi and shows its last known state, yet it reboots by itself roughly every 15–20 minutes. Nothing in the logs looks like a crash: each boot is clean and `safe_mode` reports `Boot seems successful`.
 
-**Root cause:** not a crash — `api: reboot_timeout:` in `tab5-api-logic.yaml`. ESPHome reboots the device when **no API client has been connected** for that long, and the counter restarts on every connection, even a brief one. With the original 15 min, an HA server that takes a while to come up produces a reboot cycle slightly longer than the timeout itself (timeout + boot + reconnection attempts). The `wifi:` component has its own separate `reboot_timeout`, which is *not* involved here since Wi-Fi was fine.
+**Root cause:** not a crash — `api: reboot_timeout:` in `tab5-api-logic.yaml`. ESPHome reboots the device when **no API client has been connected** for that long, and the counter restarts on every connection, even a brief one. With the original 15 min, an HA server that takes a while to come up produces a reboot cycle slightly longer than the timeout itself (timeout + boot + reconnection attempts). The `wifi:` component has its own separate `reboot_timeout`, which is *not* involved here since Wi-Fi was fine; without Wi-Fi, it restarts a tablet that Home Assistant already knows every 15 minutes, from 3.13 on ([FAQ](faq.md#why-does-the-tablet-restart-by-itself)).
 
 **Fix:** raised to `60min` on 2026-08-01 — an hour-long HA outage or maintenance window no longer cycles the tablet, which stays useful without HA (clock, arcade, diagnostics console, last known weather), while the anti-"zombie" safety net from audit F-04 is kept. Do **not** set it to `0s` without re-reading that audit: a frozen API stack would then leave the device online but mute until someone power-cycles it.
 
@@ -177,7 +188,7 @@ Pick the line that looks like what you see; each one links to the incident, with
 
 Those three lines repeat ~50 times per second. The black screen is a *consequence*, not the fault: that hot retry loop starves the rest of the firmware, LVGL included. Do not go looking at the display stack.
 
-**Fix:** a **full power cycle** — unplug USB-C for ~15 s, then plug it back in: without a battery, the tablet starts again by itself. On the author's tablet, which has no battery, unplugging was enough: the long-press was not needed. With a battery fitted, unplugging does not cut the power: also switch the tablet off with a long-press. A soft reboot will not do it. Confirmed on 2026-08-05: same binary, black screen after the OTA reboot, then Wi-Fi + API + display all healthy after the power cycle, `safe_mode: Boot seems successful`. The firmware was not at fault (that OTA only changed audio settings).
+**Fix:** a **full power cycle** — unplug USB-C for ~15 s, then plug it back in: without a battery, the tablet starts again by itself. On the author's tablet, which has no battery, unplugging was enough: switching it off with the button was not needed. With a battery fitted, unplugging does not cut the power: also switch the tablet off (a double click on its button, says [M5Stack](hardware.md)). A soft reboot will not do it. Confirmed on 2026-08-05: same binary, black screen after the OTA reboot, then Wi-Fi + API + display all healthy after the power cycle, `safe_mode: Boot seems successful`. The firmware was not at fault (that OTA only changed audio settings).
 
 **How often:** a single documented occurrence (2026-08-05). Since 2026-09-30, when the history kept by Home Assistant begins, the author's tablet has restarted about fifty times, most of them OTAs, and Wi-Fi came back every time (count of 2026-10-07). The line `ESP-Hosted link not yet up` shows up once on every normal boot and is harmless: at 9,984 ms in a serial capture of 2026-10-07 (Wi-Fi connected ~17 s after the reset), at +6.9 s and +11.9 s in Home Assistant's log. The fault was that line repeated ~50 times per second.
 
@@ -317,7 +328,9 @@ rst:0xc (SW_CPU_RESET),boot:0xf (SPI_FAST_FLASH_BOOT)
 - **« Tab5: restart Home Assistant to install files X »**: HACS or the Home Assistant Marketplace has downloaded version X of the integration, while Home Assistant is still running the previous one. Open the message and submit to check the configuration and restart Home Assistant: the new version then loads and puts the files of X in place.
 - **« Tab5: the files X were not installed »**: the configuration check found a new error or warning with the new files, or writing them failed. The previous files were put back: nothing changed, and the firmware of this version is not started. The reason is in the log (*Settings → System → Logs*, search « tab5 »). If it is in one of your own files, fix it; otherwise please report it ([issues](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/issues)). After a configuration error, the same files are not tried again at each start of Home Assistant (the message comes back, nothing else happens): once the cause is fixed, *Settings → Devices & services → Tab5 → Configure*, « Install the files of this version again now ». A write failure (disk full…) is tried again at the next start.
 - **« Tab5: files already there were replaced »**: some Tab5 files were already in `config/` without coming from the integration (copied by hand from an archive, most likely) and differed from those of the release. They were replaced anyway; the message lists them and names the backup folder that holds the old ones. If you had changed one on purpose, copy your change back from there, then submit the message to close it.
-- **« Tab5: the tablet did not update to X »**: with « Then update the tablet » ticked, the integration started the firmware update 3 times, 15 minutes apart, and the tablet still runs another version (an update that failed on the tablet, or a tablet off or disconnected). Install it by hand: *Settings → Updates*, or the tablet's « Firmware » entity → *Update*, tablet on and connected. The message goes away once the tablet runs that version.
+- **« Tab5: the tablet did not update to X »**: with « Then update the tablet » ticked, the integration started the firmware update 3 times, 15 minutes apart, and the tablet still runs another version (an update that failed on the tablet, or a tablet off or disconnected). Install it by hand: *Settings → System → Updates*, or the tablet's « Firmware » entity → *Update*, tablet on and connected. The message goes away once the tablet runs that version.
+
+Three other messages are not faults but suggestions; accepting them makes the rest easier (your rooms, the names these pages use, a dashboard up to date): « Tab5: set up the tablet from your rooms », « Tab5: switch the entities to their English names » and « Tab5: the “…” dashboard can be updated ».
 
 To go back to older files by hand: [putting older files back](installation/updates.md#putting-older-files-back-by-hand).
 
@@ -337,7 +350,7 @@ To go back to older files by hand: [putting older files back](installation/updat
 2. Home Assistant gives the tablet back the key it kept, the same one, and reconnects with it, in a few seconds (under 7 s in the test). Entities, automations and history do not change; the repair goes away.
 3. Put the screen settings back from the tablet's device page ([settings](installation/settings.md)): their former values are in the history of each entity.
 
-More than 30 minutes since the tablet's start: restart it first (a short press on reset, or unplug it), then *Reconfigure*.
+More than 30 minutes since the tablet's start: restart it first (on a Tab5, a short press on its power button; or unplug it), then *Reconfigure*.
 
 *Reload* (*Settings → Devices & services → ESPHome* → the tablet → ⋮ → *Reload*) drops the waiting re-authentication, and Home Assistant opens a new one, at the same step, while the window is open (checked by the test). It is the way out if the box asks for an encryption key instead, which happens, from Home Assistant's code (not tried), when Home Assistant opened the re-authentication while the tablet's window was closed: restart the tablet, then *Reload*, then *Reconfigure*.
 
@@ -401,7 +414,18 @@ A plain `lambda:` action is still written inside `setup()`, after the includes, 
 
 ---
 
-Journal d'incidents réels rencontrés sur ce firmware précis, avec la cause racine confirmée et le correctif. À consulter **avant** de re-diagnostiquer quelque chose qui semble familier — plusieurs de ces cas ont demandé des heures de debug en direct avec l'appareil sur le bureau.
+**Vous débutez ?** Les problèmes de tous les jours ont une réponse courte dans la FAQ :
+
+| Ce que vous voyez | Réponse courte |
+|---|---|
+| Écran noir | [L'écran est noir](faq.md#lécran-est-noir--que-faire-) |
+| L'écran s'éteint, ou la tablette redémarre, tout seul | [L'écran](faq.md#pourquoi-lécran-séteint-il-tout-seul-), [la tablette](faq.md#pourquoi-la-tablette-redémarre-t-elle-toute-seule-) |
+| « Okay Nabu » ou la voix ne répond pas, ou pas de son | [Voix](faq.md#okay-nabu-ne-répond-pas--que-vérifier-), [son](faq.md#la-réponse-saffiche-mais-je-nentends-rien--pourquoi-) |
+| Toucher une carte ne fait rien, ou les données sont anciennes | [Cartes](faq.md#je-touche-une-carte-et-rien-ne-se-passe--pourquoi-), [anciennes données](faq.md#lécran-montre-danciennes-données--que-faire-) |
+| Le réveil n'a pas sonné, ou l'heure est fausse | [Réveil](faq.md#le-réveil-na-pas-sonné--pourquoi-), [heure](faq.md#lheure-est-fausse--que-faire-) |
+| Rien n'apparaît après l'installation | [Première installation](installation/README.md#première-installation--rien-napparaît-) |
+
+La suite de cette page est plus technique. C'est le journal des incidents réels rencontrés sur ce firmware précis, avec la cause racine confirmée et le correctif. À consulter **avant** de re-diagnostiquer quelque chose qui semble familier — plusieurs de ces cas ont demandé des heures de debug en direct avec l'appareil sur le bureau.
 
 Format : **Symptôme → Cause racine → Correctif**.
 
@@ -523,7 +547,7 @@ Prenez la ligne qui ressemble à ce que vous voyez ; chacune renvoie à l'incide
 
 **Symptôme :** HA est tombé (ou met longtemps à démarrer), le Tab5 est toujours sur le WiFi et affiche son dernier état connu, mais il redémarre seul toutes les 15-20 minutes environ. Aucun plantage dans les logs : chaque boot est propre et `safe_mode` annonce `Boot seems successful`.
 
-**Cause racine :** ce n'est pas un crash — c'est `api: reboot_timeout:` dans `tab5-api-logic.yaml`. ESPHome redémarre l'appareil quand **aucun client API n'est connecté** pendant cette durée, et le compteur repart à zéro à chaque connexion, même brève. Avec les 15 min d'origine, un serveur HA long à monter produit un cycle de reboots un peu plus long que le timeout lui-même (timeout + boot + tentatives de reconnexion). Le composant `wifi:` a son propre `reboot_timeout`, qui n'est *pas* en cause ici puisque le WiFi fonctionnait.
+**Cause racine :** ce n'est pas un crash — c'est `api: reboot_timeout:` dans `tab5-api-logic.yaml`. ESPHome redémarre l'appareil quand **aucun client API n'est connecté** pendant cette durée, et le compteur repart à zéro à chaque connexion, même brève. Avec les 15 min d'origine, un serveur HA long à monter produit un cycle de reboots un peu plus long que le timeout lui-même (timeout + boot + tentatives de reconnexion). Le composant `wifi:` a son propre `reboot_timeout`, qui n'est *pas* en cause ici puisque le WiFi fonctionnait ; sans Wi-Fi, il redémarre toutes les 15 minutes une tablette que Home Assistant connaît déjà, à partir de la 3.13 ([FAQ](faq.md#pourquoi-la-tablette-redémarre-t-elle-toute-seule-)).
 
 **Correctif :** porté à `60min` le 01/08/2026 — une panne ou une maintenance HA d'une heure ne fait plus cycler la tablette, qui reste utile sans HA (horloge, arcade, console diag, dernière météo affichée), tout en gardant le filet anti-« zombie » de l'audit F-04. **Ne pas** mettre `0s` sans relire cet audit : une pile API figée laisserait alors l'appareil en ligne mais muet jusqu'à une coupure d'alimentation manuelle.
 
@@ -543,7 +567,7 @@ Prenez la ligne qui ressemble à ce que vous voyez ; chacune renvoie à l'incide
 
 Ces trois lignes se répètent ~50 fois par seconde. L'écran noir est une *conséquence*, pas la panne : cette boucle chaude de reconnexion affame le reste du firmware, LVGL compris. Ne pas partir fouiller la pile d'affichage.
 
-**Correctif :** une **vraie coupure d'alimentation** — débrancher l'USB-C pendant ~15 s, puis le rebrancher : sans batterie, la tablette redémarre seule. Sur la tablette de l'auteur, qui n'a pas de batterie, débrancher a suffi : l'appui long n'était pas nécessaire. Avec une batterie montée, débrancher ne coupe pas l'alimentation : éteindre aussi la tablette par un appui long. Un reboot logiciel ne suffit pas. Confirmé le 05/08/2026 : même binaire, écran noir après le reboot d'OTA, puis WiFi + API + dalle tous sains après la coupure, `safe_mode: Boot seems successful`. Le firmware n'était pas en cause (cette OTA ne changeait que des réglages audio).
+**Correctif :** une **vraie coupure d'alimentation** — débrancher l'USB-C pendant ~15 s, puis le rebrancher : sans batterie, la tablette redémarre seule. Sur la tablette de l'auteur, qui n'a pas de batterie, débrancher a suffi : l'éteindre par le bouton n'était pas nécessaire. Avec une batterie montée, débrancher ne coupe pas l'alimentation : éteindre aussi la tablette (un double clic sur son bouton, dit [M5Stack](hardware.md#version-française)). Un reboot logiciel ne suffit pas. Confirmé le 05/08/2026 : même binaire, écran noir après le reboot d'OTA, puis WiFi + API + dalle tous sains après la coupure, `safe_mode: Boot seems successful`. Le firmware n'était pas en cause (cette OTA ne changeait que des réglages audio).
 
 **Fréquence :** une seule occurrence documentée (05/08/2026). Depuis le 30/09/2026, début de l'historique gardé par Home Assistant, la tablette de l'auteur a redémarré une cinquantaine de fois, des OTA pour la plupart, et le WiFi est revenu à chaque fois (relevé du 07/10/2026). La ligne `ESP-Hosted link not yet up` apparaît une fois à chaque démarrage normal et est sans conséquence : à 9 984 ms sur une capture série du 07/10/2026 (WiFi connecté ~17 s après le reset), à +6,9 s et +11,9 s dans le journal de Home Assistant. La panne, c'était cette ligne répétée ~50 fois par seconde.
 
@@ -671,7 +695,9 @@ rst:0xc (SW_CPU_RESET),boot:0xf (SPI_FAST_FLASH_BOOT)
 - **« Tab5 : redémarrez Home Assistant pour installer les fichiers X »** : HACS ou le Marketplace de Home Assistant a téléchargé la version X de l'intégration pendant que Home Assistant tourne encore sur la précédente. Ouvrez le message et validez pour vérifier la configuration et redémarrer Home Assistant : la nouvelle version se charge alors et pose les fichiers de la X.
 - **« Tab5 : les fichiers X n'ont pas été installés »** : la vérification de la configuration a trouvé une nouvelle erreur ou un nouvel avertissement avec les nouveaux fichiers, ou leur écriture a échoué. Les fichiers précédents ont été remis : rien n'a changé, et le firmware de cette version n'est pas lancé. La raison est dans le journal (*Paramètres → Système → Journaux*, cherchez « tab5 »). Si elle est dans un de vos propres fichiers, corrigez-le ; sinon, merci de la signaler ([issues](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/issues)). Après une erreur de configuration, les mêmes fichiers ne sont pas réessayés à chaque démarrage de Home Assistant (le message revient, rien d'autre ne se passe) : une fois la cause corrigée, *Paramètres → Appareils et services → Tab5 → Configurer*, « Réinstaller maintenant les fichiers de cette version ». Une écriture ratée (disque plein…) est réessayée au démarrage suivant.
 - **« Tab5 : des fichiers déjà là ont été remplacés »** : des fichiers du Tab5 étaient déjà dans `config/` sans venir de l'intégration (copiés à la main depuis une archive, sans doute) et différaient de ceux de la release. Ils ont été remplacés quand même ; le message les liste et nomme le dossier de sauvegarde qui garde les anciens. Si vous en aviez modifié un exprès, recopiez votre changement depuis là, puis validez le message pour le fermer.
-- **« Tab5 : la tablette n'est pas passée en X »** : avec « Mettre ensuite la tablette à jour » coché, l'intégration a lancé la mise à jour du firmware 3 fois, à 15 minutes d'écart, et la tablette tourne toujours une autre version (mise à jour ratée sur la tablette, ou tablette éteinte ou déconnectée). Installez-la à la main : *Paramètres → Mises à jour*, ou l'entité « Firmware » de la tablette → *Mettre à jour*, tablette allumée et connectée. Le message disparaît dès que la tablette tourne cette version.
+- **« Tab5 : la tablette n'est pas passée en X »** : avec « Mettre ensuite la tablette à jour » coché, l'intégration a lancé la mise à jour du firmware 3 fois, à 15 minutes d'écart, et la tablette tourne toujours une autre version (mise à jour ratée sur la tablette, ou tablette éteinte ou déconnectée). Installez-la à la main : *Paramètres → Système → Mises à jour*, ou l'entité « Firmware » de la tablette → *Mettre à jour*, tablette allumée et connectée. Le message disparaît dès que la tablette tourne cette version.
+
+Trois autres messages ne sont pas des pannes mais des propositions ; les accepter simplifie la suite (vos pièces, les noms que ces pages emploient, un tableau de bord à jour) : « Tab5 : configurer la tablette depuis vos pièces », « Tab5 : passer les entités à leurs noms anglais » et « Tab5 : le tableau de bord « … » peut être mis à jour ».
 
 Pour revenir à la main à des fichiers plus anciens : [remettre des fichiers plus anciens](installation/updates.md#remettre-à-la-main-des-fichiers-plus-anciens).
 
@@ -689,7 +715,7 @@ Pour revenir à la main à des fichiers plus anciens : [remettre des fichiers pl
 2. Home Assistant redonne à la tablette la clé qu'il gardait, la même, et se reconnecte avec, en quelques secondes (moins de 7 s dans le test). Entités, automatisations et historique ne changent pas ; la correction disparaît.
 3. Remettez les réglages de l'écran depuis la page de l'appareil de la tablette ([réglages](installation/settings.md#version-française)) : leurs anciennes valeurs sont dans l'historique de chaque entité.
 
-Plus de 30 minutes depuis le démarrage de la tablette : redémarrez-la d'abord (un appui court sur reset, ou débranchez-la), puis *Reconfigurer*.
+Plus de 30 minutes depuis le démarrage de la tablette : redémarrez-la d'abord (sur un Tab5, un appui court sur son bouton d'alimentation ; ou débranchez-la), puis *Reconfigurer*.
 
 *Recharger* (*Paramètres → Appareils et services → ESPHome* → la tablette → ⋮ → *Recharger*) abandonne la réauthentification qui attend, et Home Assistant en ouvre une nouvelle, à la même étape, tant que la fenêtre est ouverte (vérifié par le test). C'est le recours si la boîte demande une clé de chiffrement à la place, ce qui arrive, d'après le code de Home Assistant (pas essayé), quand il a ouvert la réauthentification pendant que la fenêtre de la tablette était fermée : redémarrez la tablette, puis *Recharger*, puis *Reconfigurer*.
 

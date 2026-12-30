@@ -35,15 +35,17 @@ Steps 1 and 4 are the same for both.
 
 2. **Add Tab5.**
 
-    **Marketplace**: *Settings → Marketplace → Add from link* (upper-right corner), « GitHub link »: `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, *Add*. The first time, it asks you to connect GitHub: a code to type on github.com, once (Home Assistant never sees your password). The HACS button below is not tried with the Marketplace.
+    **Marketplace**: *Settings → Marketplace*. The first time, it warns that its content comes from the community: tick « I understand the risks and agree », *Continue*. Then *Add from link* (upper-right corner; only its icon on a narrow screen), « GitHub link »: `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, *Add*. The first time, it asks you to connect GitHub: a code to type on github.com, once (Home Assistant never sees your password).
+
+    ![The « Add from a GitHub link » window of the Marketplace, with the address of the Tab5 repository in « GitHub link » and the Add button](../images/installation/ha_marketplace_en.png)
 
     **HACS**: <a class="md-button md-button--primary" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Axellum&repository=M5-Tab5-ESPHome-LVGL&category=integration">Open Tab5 in HACS</a>
 
-    My Home Assistant asks for your Home Assistant address the first time, then HACS offers to add the repository: *Add*. Without the button: *⋮ (top right of HACS) → Custom repositories*, repository `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, type **Integration**, *Add*, then search for **Tab5**.
+    My Home Assistant asks for your Home Assistant address the first time, then HACS offers to add the repository: *Add*. Without the button: *⋮ (top right of HACS) → Custom repositories*, repository `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, type **Integration**, *Add*, then search for **Tab5**. From Home Assistant 2026.11, this same button opens the Marketplace; if it asks for GitHub, connect it, then press the button again.
 
 3. **Install it.**
 
-    **Marketplace**: open Tab5 in its list, *Install*, check the version, *Install*. No restart for this. But if you have just added the line of step 1, restart Home Assistant once (*Settings → ⋮ → Restart Home Assistant*): it is the safe way, the CI only tries with the line already read at start.
+    **Marketplace**: open Tab5 in its list, *Install*, check the version, *Install*. No restart, even if you have just added the line of step 1. If no « Tab5 · » entity shows up after step 4, restart Home Assistant once (*Settings → ⋮ → Restart Home Assistant*).
 
     **HACS**: *Download* on the Tab5 page, then *Settings → ⋮ → Restart Home Assistant*.
 
@@ -73,7 +75,7 @@ In the animation: **1–2** *⋮ → Custom repositories* · **3–4** the repos
 - **HACS shows a box with a title only, or « Repository not found »**: reload the page ([known incident](../troubleshooting.md#adding-tab5-to-hacs--repository-not-found--or-an-empty-box-2026-10-07)).
 - **« Got more than 8190 bytes » in the log**: update Home Assistant to 2026.10.4 or later, or put the files in [by hand](#by-hand) ([known incident](../troubleshooting.md#hacs--download-failed---400---got-more-than-8190-bytes-when-reading--2026-10-24)).
 - **Downloaded, but no notification and no « Tab5 · » entity**: step 4 is missing, or the `packages:` line of step 1 ([known incident](../troubleshooting.md#tab5-integration-hacs-downloaded-but-nothing-happens)).
-- **HACS does not offer a pre-release**: HACS offers full releases only, pre-releases only once beta versions are switched on for this repository in HACS (in the Marketplace: Tab5's menu → *Include pre-releases*).
+- **HACS does not offer a pre-release**: it offers full releases only, unless you turn on the « Pre-release » switch of its Tab5 device; that switch is a disabled entity, to enable first. In the Marketplace: Tab5's menu → *Include pre-releases*. More in [updates](updates.md).
 
 </details>
 
@@ -176,15 +178,17 @@ Les étapes 1 et 4 sont les mêmes pour les deux.
 
 2. **Ajoutez Tab5.**
 
-    **Marketplace** : *Paramètres → Marketplace → Ajouter grâce à un lien* (en haut à droite), « Lien GitHub » : `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, *Ajouter*. La première fois, il demande de relier GitHub : un code à saisir sur github.com, une seule fois (Home Assistant ne voit jamais votre mot de passe). Le bouton HACS ci-dessous n'est pas essayé avec le Marketplace.
+    **Marketplace** : *Paramètres → Marketplace*. La première fois, il prévient que son contenu vient de la communauté : cochez « Je comprends et j'accepte les risques », *Continuer*. Puis *Ajouter grâce à un lien* (en haut à droite ; seulement son icône sur un écran étroit), « Lien GitHub » : `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, *Ajouter*. La première fois, il demande de relier GitHub : un code à saisir sur github.com, une seule fois (Home Assistant ne voit jamais votre mot de passe).
+
+    ![La fenêtre « Ajouter grâce à un lien Github » du Marketplace, avec l'adresse du dépôt Tab5 dans « Lien GitHub » et le bouton Ajouter](../images/installation/ha_marketplace_fr.png)
 
     **HACS** : <a class="md-button md-button--primary" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Axellum&repository=M5-Tab5-ESPHome-LVGL&category=integration">Ouvrir Tab5 dans HACS</a>
 
-    My Home Assistant demande l'adresse de votre Home Assistant la première fois, puis HACS propose d'ajouter le dépôt : *Add* (ajouter). Sans le bouton : *⋮ (en haut à droite de HACS) → Custom repositories* (dépôts personnalisés), dépôt `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, type **Integration**, *Add*, puis cherchez **Tab5**.
+    My Home Assistant demande l'adresse de votre Home Assistant la première fois, puis HACS propose d'ajouter le dépôt : *Add* (ajouter). Sans le bouton : *⋮ (en haut à droite de HACS) → Custom repositories* (dépôts personnalisés), dépôt `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL`, type **Integration**, *Add*, puis cherchez **Tab5**. À partir de Home Assistant 2026.11, ce même bouton ouvre le Marketplace ; s'il demande GitHub, reliez-le, puis rappuyez sur le bouton.
 
 3. **Installez-la.**
 
-    **Marketplace** : ouvrez Tab5 dans sa liste, *Installer*, vérifiez la version, *Installer*. Pas de redémarrage pour cela. Mais si vous venez d'ajouter la ligne de l'étape 1, redémarrez Home Assistant une fois (*Paramètres → ⋮ → Redémarrer Home Assistant*) : c'est le plus sûr, la CI n'essaie qu'avec la ligne déjà lue au démarrage.
+    **Marketplace** : ouvrez Tab5 dans sa liste, *Installer*, vérifiez la version, *Installer*. Pas de redémarrage, même si vous venez d'ajouter la ligne de l'étape 1. Si aucune entité « Tab5 · » n'apparaît après l'étape 4, redémarrez Home Assistant une fois (*Paramètres → ⋮ → Redémarrer Home Assistant*).
 
     **HACS** : *Download* (télécharger) sur la page de Tab5, puis *Paramètres → ⋮ → Redémarrer Home Assistant*.
 
@@ -214,7 +218,7 @@ Dans l'animation (Home Assistant en anglais) : **1–2** *⋮ → Custom reposit
 - **HACS montre une boîte avec un titre seul, ou « Dépôt introuvable »** : rechargez la page ([incident connu](../troubleshooting.md#ajout-de-tab5-dans-hacs---dépôt-introuvable--ou-une-boîte-vide-07102026)).
 - **« Got more than 8190 bytes » dans le journal** : mettez Home Assistant à jour en 2026.10.4 ou plus, ou posez les fichiers [à la main](#à-la-main) ([incident connu](../troubleshooting.md#hacs---download-failed---400---got-more-than-8190-bytes-when-reading--24102026)).
 - **Téléchargée, mais ni notification ni entité « Tab5 · »** : il manque l'étape 4, ou la ligne `packages:` de l'étape 1 ([incident connu](../troubleshooting.md#intégration-tab5-hacs--téléchargée-mais-rien-ne-se-passe)).
-- **HACS ne propose pas une pré-release** : HACS ne propose que les releases complètes, les pré-releases seulement une fois les versions bêta activées pour ce dépôt dans HACS (dans le Marketplace : menu de Tab5 → *Inclure les versions préliminaires*, *Include pre-releases* en 2026.11).
+- **HACS ne propose pas une pré-release** : il ne propose que les releases complètes, sauf si vous allumez l'interrupteur « Pre-release » de son appareil Tab5 ; cet interrupteur est une entité désactivée, à activer d'abord. Dans le Marketplace : menu de Tab5 → *Inclure les versions préliminaires* (*Include pre-releases* en 2026.11). Plus de détails dans [les mises à jour](updates.md#version-française).
 
 </details>
 

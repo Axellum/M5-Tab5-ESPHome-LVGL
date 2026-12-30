@@ -4,7 +4,7 @@
 
 ---
 
-**Opens with** a long press on a shutter or a valve (its card in device mode, or the weather icon of a card that holds it), then **Details** among its [quick actions](tiles.md#quick-actions): on its room, with that shutter selected. Also with « Go to screen » → *Shutter* from Home Assistant (the option keeps that name; « Volet » before 2026-10-24), the [navigation wheel](home.md#central-card-12) (*Appareils* → *Volets*), or a [home page gesture](home.md) set to *Shutters of the room shown*: on the room shown on the home page, or the first one that has shutters. A tap on a shutter's card stops it while it moves, closes it when it is open, opens it otherwise ([bottom row](tiles.md)).
+**Opens with** a long press on a shutter or a valve (its card in device mode, or the weather icon of a card that holds it), then **Details** among its [quick actions](tiles.md#quick-actions): on its room, with that shutter selected. Also with « Go to screen » → *Shutter* from Home Assistant (the option keeps that name; « Volet » before 2026-10-24), the [navigation wheel](home.md#central-card-12) (*Devices* → *Shutters*), or a [home page gesture](home.md) set to *Shutters of the room shown*: on the room shown on the home page, or the first one that has shutters. A tap on a shutter's card stops it while it moves, closes it when it is open, opens it otherwise ([bottom row](tiles.md)).
 
 ![Home Assistant wall screen (ESP32-P4): the shutter window: the drawn shutter at 45 %, moving, Open, Stop and Close](../images/notice/volet-en.webp)
 
