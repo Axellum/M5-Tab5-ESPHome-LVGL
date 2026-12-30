@@ -717,6 +717,7 @@ script:
       - lambda: |-
           if (alarm_snooze_count() == 0) id(alarm_ring_cycle) = 0;
           id(alarm_url_muette) = false;
+          id(alarm_piste_en_cours) = false;
           id(alarm_annonce_due) = false;
           id(tab5_alarm_is_ringing).publish_state(true);
           auto t = id(sntp_time).now();
@@ -772,7 +773,8 @@ script:
                 id(alarm_rtttl).set_gain(alarm_ring_gain(g_alarm_cfg.volume, id(alarm_ring_cycle),
                                                          id(tab5_alarm_crescendo).state));
                 id(alarm_ring_cycle) += 1;
-                id(alarm_piste_en_cours) = false;
+                if (id(speaker_player)->state != media_player::MEDIA_PLAYER_STATE_ANNOUNCING)
+                  id(alarm_piste_en_cours) = false;
             # Sourdine mise par Home Assistant : sans ça, la fenêtre s'affiche et rien ne
             # s'entend (27/12/2026). À chaque passage, comme le volume : elle peut arriver
             # pendant la sonnerie. Remise par tab5_alarm_restore_volume.
@@ -972,6 +974,22 @@ script:
                   - globals.set:
                       id: alarm_annonce_due
                       value: 'false'
+                  # Une piste de plus de 90 s joue encore : la voix la remplacerait sans que le
+                  # lecteur le dise, et garderait son volume. Arrêtée d'abord.
+                  - if:
+                      condition:
+                        lambda: 'return id(alarm_piste_en_cours);'
+                      then:
+                        - media_player.stop:
+                            id: speaker_player
+                            announcement: true
+                        - wait_until:
+                            condition:
+                              not:
+                                media_player.is_announcing:
+                                  id: speaker_player
+                            timeout: 3s
+                        - lambda: 'id(alarm_piste_en_cours) = false;'
                   - homeassistant.event:
                       event: esphome.tab5_reveil_annonce
                   # HA muet : la sonnerie reprend sans l'annonce.

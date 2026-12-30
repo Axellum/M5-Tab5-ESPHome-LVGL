@@ -244,7 +244,10 @@ def test_l_annonce_parlee_attend_la_fin_du_passage(alarme):
     # Une annonce qui arrive pendant l'écoute y met fin.
     assert "media_player.is_announcing" in cycle[ecoute]["wait_until"]["condition"]
     etapes = cycle[demande]["if"]["then"]
-    assert _rang(etapes, "alarm_annonce_due") < _rang(etapes, "tab5_reveil_annonce") < _rang(etapes, "is_announcing")
+    # Une piste qui joue encore est arrêtée avant la demande : la voix aurait gardé son volume.
+    due, piste, evenement, attente = etapes
+    assert "alarm_annonce_due" in str(due) and "tab5_reveil_annonce" in str(evenement) and "is_announcing" in str(attente)
+    assert "alarm_piste_en_cours" in str(piste["if"]["condition"]) and "media_player.stop" in piste["if"]["then"][0]
     assert etapes[-1]["wait_until"]["timeout"] == "5s", "HA muet : la sonnerie reprend"
     assert "id(alarm_annonce_due) = false" in str(_script(alarme, "tab5_alarm_ring_start"))
 
@@ -286,7 +289,8 @@ def test_la_voix_ne_reste_pas_au_volume_du_debut_de_la_sonnerie(alarme):
         assert "id(tab5_speaker).set_volume(alarm_voice_gain(" in regle and "speaker_player" not in regle
         # Une piste de plus de 90 s joue encore : ce n'est pas une voix.
         assert "if (!id(alarm_piste_en_cours))" in regle
-    assert "id(alarm_piste_en_cours) = false;" in cycle[0]["lambda"]
+    assert "MEDIA_PLAYER_STATE_ANNOUNCING)\n  id(alarm_piste_en_cours) = false;" in cycle[0]["lambda"]
+    assert "id(alarm_piste_en_cours) = false" in str(_script(alarme, "tab5_alarm_ring_start"))
     url = next(s["then"] for s in _si(cycle) if "media_player.play_media" in str(s["then"]))
     piste = next(s["then"] for s in _si(url) if "'timeout': '90s'" in str(s["then"]))
     assert "id(alarm_piste_en_cours) =" in piste[-1]["lambda"]

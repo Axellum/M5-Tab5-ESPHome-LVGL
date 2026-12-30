@@ -11,7 +11,7 @@ recommencée, fenêtre affichée, écran allumé.
 - L'horloge est celle de libfaketime (paquet `faketime`), relue dans un fichier : elle saute à
   quelques secondes du moment voulu, puis avance normalement. Jamais en arrière : un réveil
   sauté parce que l'horloge recule est un autre sujet.
-- La tablette parle par son journal (lignes ETAT, MELODIE, VOIX et BANDEAU) : elle est donc aussi observée
+- La tablette parle par son journal (lignes ETAT, MELODIE, PISTE, VOIX et BANDEAU) : elle est donc aussi observée
   sans Home Assistant. Un silence compte quand son heure à elle a dépassé l'heure visée.
 - Un redémarrage est un SIGKILL. Les RÉGLAGES sont enregistrés avant, par l'essai (le firmware
   le fait chaque minute) ; la sonnerie, la répétition et l'arrêt, par le firmware seul.
@@ -67,7 +67,7 @@ DUREE_MAX_S = 240
 # Entre deux annonces de rendez-vous (RDV_ECART_S, Tab5/socle/alarm_clock.h).
 ECART_RDV_S = 20
 
-LIGNE = re.compile(r"\[essai:\d+\]: (ETAT|MELODIE|VOIX|BANDEAU) ([^\x1b\r\n]*)")
+LIGNE = re.compile(r"\[essai:\d+\]: (ETAT|MELODIE|PISTE|VOIX|BANDEAU) ([^\x1b\r\n]*)")
 
 
 class Echec(Exception):
@@ -107,7 +107,9 @@ class Tablette:
         self.binaires: dict[int, bool] = {}
         self.etat: dict[str, str] = {}
         self.melodies: list[float] = []
-        self.voix: list[float] = []  # volume du codec pendant une voix, à chaque changement
+        # Volume du codec pendant une voix ou une piste de sonnerie, à chaque changement.
+        self.voix: list[float] = []
+        self.pistes: list[float] = []
         self.annonces: list[str] = []  # phrases confiées à Home Assistant
         self.bandeaux: list[tuple[float, str]] = []  # (instant, texte), vide = refermé
         self._lu = 0
@@ -142,7 +144,7 @@ class Tablette:
     # ─── Marche, arrêt ──────────────────────────────────────────────────────
     async def demarrer(self) -> None:
         self._demarrages += 1
-        self._lu, self.etat, self.melodies, self.voix, self.bandeaux = 0, {}, [], [], []
+        self._lu, self.etat, self.melodies, self.voix, self.pistes, self.bandeaux = 0, {}, [], [], [], []
         self.journal = self.dossier / f"tablette-{self._demarrages}.log"
         env = {**os.environ, "TZ": "Europe/Paris", "LD_PRELOAD": str(libfaketime()),
                "FAKETIME_TIMESTAMP_FILE": str(self.horloge), "FAKETIME_CACHE_DURATION": "1",
@@ -247,8 +249,8 @@ class Tablette:
             champs = dict(c.split("=", 1) for c in reste.split() if "=" in c)
             if sorte == "ETAT":
                 self.etat = champs
-            elif sorte == "VOIX":
-                self.voix.append(float(champs["volume"]))
+            elif sorte in ("VOIX", "PISTE"):
+                (self.voix if sorte == "VOIX" else self.pistes).append(float(champs["volume"]))
             elif "gain" in champs:
                 self.melodies.append(float(champs["gain"]))
 
@@ -344,6 +346,13 @@ async def a_l_heure(t: Tablette) -> None:
         raise Echec(f"volume progressif perdu : {t.melodies}")
 
 
+def _voix_forte(t: Tablette, volume: float) -> None:
+    """Aussi forte que la mélodie à `volume`. ES8388 : 96 dB de course, voix 16 dB plus faible."""
+    ecarts = [96 * (v - volume) - 16 for v in t.voix]
+    if any(abs(e) > 1 for e in ecarts):
+        raise Echec(f"voix à {', '.join(f'{e:+.0f} dB' for e in ecarts)} de la mélodie à plein volume (codec {t.voix})")
+
+
 async def voix_du_reveil(t: Tablette) -> None:
     """L'annonce parlée, au premier passage du crescendo : aussi forte que la mélodie à son plein volume."""
     await t.connecter()
@@ -358,16 +367,34 @@ async def voix_du_reveil(t: Tablette) -> None:
     if t.melodies[-1] >= 0.7:
         raise Echec(f"l'essai ne prouve rien : crescendo déjà fini, {t.melodies}")
     await t.attendre(lambda: len(t.melodies) > chantes, 15, "la mélodie ne reprend pas après la voix")
-    # ES8388 : 96 dB de course. La voix est 16 dB plus faible que la mélodie au même volume.
-    trop_faible = [f"{96 * (v - 0.7) - 16:+.0f} dB" for v in t.voix if abs(96 * (v - 0.7) - 16) > 1]
-    if trop_faible:
-        raise Echec(f"voix à {', '.join(trop_faible)} de la mélodie à plein volume (codec {t.voix})")
+    _voix_forte(t, 0.7)
     if not t.melodies[-2] <= t.melodies[-1] <= 0.7:
         raise Echec(f"la voix change le volume de la mélodie : {t.melodies}")
     await t.toucher(ARRETER)
     await t.se_tait("« Arrêter »")
     if t.etat["codec"] != t.etat["volume"]:
         raise Echec(f"le volume de la tablette n'est pas remis : {t.etat}")
+
+
+async def voix_sur_une_piste(t: Tablette) -> None:
+    """Une chanson de plus de 90 s comme sonnerie : la voix s'entend, la chanson ne monte pas avec elle."""
+    await t.connecter()
+    await t.armer()
+    t.nombre("Réveil : volume", 70)
+    t.client.text_command(t._cle("Text", "Réveil : URL de sonnerie (option)"), "http://127.0.0.1:9/piste-longue.mp3")
+    await asyncio.sleep(0.5)
+    await t.avancer(t.prochain("06:59:57"))
+    await t.attendre(lambda: t.pistes, 20, "la chanson ne joue pas")
+    await t.attendre(lambda: "esphome.tab5_reveil_annonce" in t.evenements, 110, "l'annonce n'est pas demandée")
+    await t.appeler("essai_voix")
+    await t.attendre(lambda: t.voix, 5, "la voix ne s'entend pas")
+    chansons = len(t.pistes)
+    await t.attendre(lambda: len(t.pistes) > chansons, 15, "la chanson ne reprend pas après la voix")
+    _voix_forte(t, 0.7)
+    if max(t.pistes) > 0.7:
+        raise Echec(f"la chanson joue plus fort que le réveil : {t.pistes}")
+    await t.toucher(ARRETER)
+    await t.attendre(lambda: not t.sonne and t.etat["codec"] == t.etat["volume"], 3, "le volume n'est pas remis")
 
 
 async def arreter(t: Tablette) -> None:
@@ -791,6 +818,7 @@ async def erreur_juste_avant(t: Tablette) -> None:
 SCENARIOS = {
     "a-l-heure": (a_l_heure, f"{MARDI} 06:55:00"),
     "voix-du-reveil": (voix_du_reveil, f"{MARDI} 06:55:00"),
+    "voix-sur-une-piste": (voix_sur_une_piste, f"{MARDI} 06:55:00"),
     "arreter": (arreter, f"{MARDI} 06:55:00"),
     "repeter": (repeter, f"{MARDI} 06:55:00"),
     "minuit": (minuit, f"{DIMANCHE} 23:50:00"),
