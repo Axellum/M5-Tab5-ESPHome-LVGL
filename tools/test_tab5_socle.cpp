@@ -1147,6 +1147,24 @@ static void test_un_appui() {
            "pas décimal : arrondi au centième");
 }
 
+static void test_mesure() {
+    const auto ecrit = [](float v, const char* unite) {
+        char b[24];
+        formater_mesure(b, sizeof(b), v, unite);
+        return std::string(b);
+    };
+    const char* degres =
+        "\xC2\xB0"
+        "C";
+    expect(ecrit(-0.04f, degres) == std::string("0 ") + degres, "mesure : -0,04 s'écrit 0, sans signe");
+    expect(ecrit(-0.0f, "%") == "0 %" && ecrit(-0.0f, "") == "0" && ecrit(-0.04f, "") == "0", "mesure : -0 s'écrit 0");
+    expect(ecrit(-0.06f, "") == "-0.1" && ecrit(-0.96f, "") == "-1" && ecrit(-0.5f, "") == "-0.5",
+           "mesure : un vrai négatif garde son signe");
+    expect(ecrit(0.04f, "") == "0" && ecrit(21.4f, degres) == std::string("21.4 ") + degres && ecrit(45.02f, "%") == "45 %" &&
+               ecrit(1250.4f, "W") == "1250 W" && ecrit(-12.0f, "") == "-12" && ecrit(102.5f, "") == "102",
+           "mesure : le reste comme avant");
+}
+
 // ── Le créneau conseillé pour charger au soleil (tab5_creneau.h, ADR-0082) ───
 // La courbe de démonstration du contrat (tab5_maj_energie_soleil) : pic 2,6 kWh à 12 h, donc un seuil à
 // 1,82 kWh (70 %) : 11 h 2,2 · 12 h 2,6 · 13 h 2,5 · 14 h 2,0 y sont, 10 h 1,4 et 15 h 1,3 n'y sont pas.
@@ -1685,6 +1703,7 @@ int main() {
     test_flux_mjpeg();
     test_ordre();
     test_un_appui();
+    test_mesure();
     test_creneau();
     test_plages_charge();
     test_camera_mouvement();

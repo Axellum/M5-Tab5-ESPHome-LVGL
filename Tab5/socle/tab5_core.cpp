@@ -607,6 +607,13 @@ float vitesse_suivante(float v, float pas, int sens) {
     return static_cast<float>(cran * 100 / n);  // division entière, comme Home Assistant
 }
 
+void formater_mesure(char* out, size_t n, float v, const char* unite) {
+    const bool entier = std::fabs(v) >= 100.0f || std::fabs(v - std::round(v)) < 0.05f;
+    if (entier && std::round(v) == 0.0f) v = 0.0f;  // -0,04 et -0 : sans le signe
+    if (unite[0] != '\0') snprintf(out, n, entier ? "%.0f %s" : "%.1f %s", v, unite);
+    else snprintf(out, n, entier ? "%.0f" : "%.1f", v);
+}
+
 int cpu_charge_pct(uint32_t inactif_avant, uint32_t inactif_apres, uint32_t duree_us) {
     if (duree_us == 0) return -1;
     const uint32_t inactif = inactif_apres - inactif_avant;  // non signé : rebouclage compris

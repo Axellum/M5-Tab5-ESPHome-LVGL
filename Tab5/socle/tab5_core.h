@@ -313,6 +313,10 @@ float reglage_suivant(float v, float min, float max, float pas, int sens);
 // vitesses, la voisine du côté de l'appui ; 0 = éteint.
 float vitesse_suivante(float v, float pas, int sens);
 
+// Mesure d'une tuile ou de la rangée sous l'horloge : « 21.4 °C », « 45 % », « 1250 W », une
+// décimale sous 100 si elle compte, jamais « -0 ». Pure, testée par tools/test_tab5_socle.cpp.
+void formater_mesure(char* out, size_t n, float v, const char* unite);
+
 // Charge d'un cœur, en % entier (0 à 100), sur une fenêtre de `duree_us` µs, d'après le
 // compteur de temps de sa tâche inactive (FreeRTOS, en µs) lu au début et à la fin.
 // Compteur de 32 bits qui reboucle en 71 min : seule la différence compte. -1 si la
