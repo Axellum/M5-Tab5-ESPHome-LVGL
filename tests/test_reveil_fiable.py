@@ -448,9 +448,15 @@ def test_une_erreur_vocale_ne_prend_pas_le_bus_au_reveil(voix):
 
 
 def test_une_ecoute_en_attente_ne_s_ouvre_pas_sur_la_sonnerie(alarme, voix):
-    """Les scripts qui ouvrent une écoute après une attente sont arrêtés avant la coupure."""
-    attendent = {s["id"] for s in voix["script"]
-                 if any("delay" in a or "wait_until" in a for a in s["then"]) and "voice_assistant.start" in str(s["then"])}
+    """Les scripts qui ouvrent une écoute après une attente sont arrêtés avant la coupure,
+    même s'ils l'ouvrent par un autre script (tab5_vocal_ecouter)."""
+    ouvrent = {"voice_assistant.start"}
+    while plus := {s["id"] for s in voix["script"] if s["id"] not in ouvrent
+                   and any(repr(o) in str(s["then"]) for o in ouvrent)}:
+        ouvrent |= plus
+    assert "tab5_assist_toggle" in ouvrent, "le toucher du micro : la recherche ne voit plus rien"
+    attendent = {s["id"] for s in voix["script"] if s["id"] in ouvrent
+                 and any("delay" in a or "wait_until" in a for a in s["then"])}
     assert attendent == {"tab5_vocal_interrupt_and_listen"}
     depart = _script(alarme, "tab5_alarm_ring_start")
     for nom in attendent:

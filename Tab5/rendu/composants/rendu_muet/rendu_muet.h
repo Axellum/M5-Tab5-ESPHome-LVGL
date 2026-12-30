@@ -62,11 +62,13 @@ class LecteurMuet : public media_player::MediaPlayer, public Component {
 };
 #endif
 
-// voice_assistant : les lambdas de l'interface lisent seulement ces deux états.
+// voice_assistant : les lambdas de l'interface lisent seulement ces états. Home Assistant y
+// passe pour présent (jamais lu, seulement comparé à nul) : la démo web ne dit pas qu'il manque.
 class AssistantMuet : public Component {
  public:
   bool is_running() const { return false; }
   bool is_continuous() const { return false; }
+  const void* get_api_connection() const { return this; }
 };
 
 // micro_wake_word : rien à lire, seulement un id à référencer.
