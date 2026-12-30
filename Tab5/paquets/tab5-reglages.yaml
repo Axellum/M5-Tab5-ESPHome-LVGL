@@ -83,6 +83,8 @@ script:
             u.wifi_eco[0] = id(reglages_wifi_eco_0);
             u.wifi_eco[1] = id(reglages_wifi_eco_1);
             u.wifi_eco[2] = id(reglages_wifi_eco_2);
+            u.style_meteo[0] = id(reglages_style_meteo_0);
+            u.style_meteo[1] = id(reglages_style_meteo_1);
             u.animations[0] = id(reglages_animations_0);
             u.animations[1] = id(reglages_animations_1);
             u.animations[2] = id(reglages_animations_2);
@@ -147,6 +149,7 @@ script:
           e.mode_charge = (int) id(tab5_mode_charge).active_index().value_or(0);
           e.wifi_eco = (int) id(tab5_wifi_eco).active_index().value_or(0);
           e.animations = (int) id(tab5_animations).active_index().value_or(0);
+          e.style_meteo = (int) id(tab5_style_meteo).active_index().value_or(0);
           e.horloge_fond = id(tab5_horloge_fond).state;
           e.interface = (int) id(tab5_interface).active_index().value_or(0);
           reglages_peindre(e);
@@ -231,6 +234,12 @@ script:
             }
             case REGLAGE_ANIMATIONS: {
               auto call = id(tab5_animations).make_call();
+              call.set_index(valeur);
+              call.perform();
+              break;
+            }
+            case REGLAGE_STYLE_METEO: {
+              auto call = id(tab5_style_meteo).make_call();
               call.set_index(valeur);
               call.perform();
               break;

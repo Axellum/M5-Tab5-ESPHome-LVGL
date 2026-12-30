@@ -66,6 +66,11 @@ APPUIS_LONGS = {
 
 # Fenêtres du rendu que la notice ne montre pas, exprès.
 NON_MONTREES = {
+    # Style « Nuages » des heures (ADR-0088, 27/12/2026) : à décrire dans weather.md une fois le
+    # rendu validé par Axel (images à tirer du rendu de la PR), puis retirer ces lignes.
+    "nuages-meteo": "style Nuages dans le popup Météo ; à décrire, image à tirer du rendu",
+    "nuages-meteo-total": "nuages-meteo avec la couverture totale seule (contrôle du rendu)",
+    "nuages-meteo-sans-donnees": "nuages-meteo sans nuages ni vent reçus (contrôle du rendu)",
     # ADR-0089, 27/12/2026.
     "roue-navigation-agenda-sans-meteo": "roue-navigation-agenda sans « Météo » (contrôle du rendu)",
     # Page « Normale » du popup Météo (ADR-0087, 29/11/2026) : pas encore décrite dans weather.md ;

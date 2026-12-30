@@ -1289,6 +1289,26 @@ _METEO_HEURES_PAYLOADS = _payloads_heures()
 _METEO_JOURS_PAYLOAD = _payload_jours()
 _METEO_PLUIE_1H = ("Temps sec", "Temps sec", "Pluie faible", "Pluie modérée", "Pluie forte", "Pluie très forte",
                    "Pluie modérée", "Pluie faible", "Temps sec")
+# Styles météo (ADR-0088) : les mêmes heures, avec vent, rafale, direction, nuages (total,
+# bas, moyens, hauts) et lumière, inventés ; puis la couverture totale seule (une source
+# sans étages), et enfin rien de plus (le payload d'avant).
+_METEO_CIEL = (
+    (8, 14, 90, 45, 45, 20, 35, 180), (8, 15, 95, 15, 5, 5, 15, 360), (9, 16, 110, 10, 0, 0, 10, 520),
+    (10, 18, 130, 10, 5, 0, 10, 660), (11, 21, 160, 35, 30, 20, 30, 700), (12, 24, 190, 50, 35, 40, 50, 690),
+    (15, 30, 215, 85, 60, 70, 85, 480), (22, 41, 235, 95, 90, 85, 75, 260), (28, 55, 250, 100, 100, 95, 80, 150),
+    (31, 68, 270, 100, 100, 100, 85, 110), (24, 46, 290, 95, 90, 80, 70, 190), (18, 33, 295, 80, 75, 60, 55, 230),
+    (14, 26, 300, 50, 40, 25, 45, 200), (11, 20, 305, 40, 30, 15, 40, 90), (9, 16, 310, 10, 5, 0, 10, 0),
+)
+
+
+def _heures_avec_ciel(ciel) -> tuple:
+    return tuple(Service("tab5_maj_previsions_heures_bulk", (("payload", build_heures_bulk_payload([
+        HeureForecast(i, f"{7 + i:02d}:00", c, t, p, ciel(i)) for i, (c, t, p) in enumerate(_METEO_HEURES)][d:d + 5])),))
+        for d in (0, 5, 10))
+
+
+METEO_CIEL = _heures_avec_ciel(lambda i: _METEO_CIEL[i])
+METEO_CIEL_TOTAL = _heures_avec_ciel(lambda i: _METEO_CIEL[i][:4] + (None,) * 4)
 METEO_DONNEES = (
     Service("tab5_maj_meteo_actuelle", (("condition", "partlycloudy"), ("temperature", "15.3"), ("humidite", "72"))),
     Service("tab5_maj_probabilites", (("uv", "6"), ("gel", "0"), ("neige", "0"))),
@@ -1317,6 +1337,8 @@ METEO_SCENE_3 = (
     Service("tab5_maj_pluie_1h_bulk", (("payload", build_pluie_1h_bulk_payload(_S3.pluie_1h)),)),
     Service("tab5_maj_alerte_meteo_france", (("payload", VIGILANCE_SCENE_3),)),
 )
+STYLE_NUAGES = Choisir("Tab5 Style météo", "Clouds")
+STYLE_CLASSIQUE = Choisir("Tab5 Style météo", "Classic")
 # Retour de la météo après SANS_METEO (accueil-appareils-sans-meteo).
 AVEC_METEO = (Service("tab5_maj_zones", (("absentes", build_zones_absentes(frozenset())),)),) + METEO_SCENE_3
 # Noms des pages en haut (reglages_onglet.yaml, mêmes places que ceux des Réglages) et un
@@ -1919,6 +1941,34 @@ ECRANS: tuple[Ecran, ...] = (
           METEO_SCENE_3),
     Ecran("meteo-sans-normale", METEO_DONNEES + (METEO_SANS_NORMALE, Aller("Weather")),
           METEO_SCENE_3 + (METEO_NORMALE,)),
+    # Style « Nuages » (ADR-0088) : l'accueil (les deux pages d'heures) et la page Météo, avec
+    # tout, avec la couverture totale seule, puis avec le payload d'avant ; et le retour à
+    # « Classique », identique à accueil-previsions-heures-1 aux heures près.
+    Ecran("accueil-nuages-1", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, VERS_LA_DROITE),
+          (VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    Ecran("accueil-nuages-2", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, VERS_LA_DROITE, VERS_LA_DROITE),
+          (VERS_LA_GAUCHE, VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    Ecran("accueil-nuages-total", METEO_DONNEES + METEO_CIEL_TOTAL + (STYLE_NUAGES, VERS_LA_DROITE),
+          (VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    Ecran("accueil-nuages-sans-donnees", METEO_DONNEES + (STYLE_NUAGES, VERS_LA_DROITE),
+          (VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    Ecran("accueil-nuages-retour-classique", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, VERS_LA_DROITE, STYLE_CLASSIQUE),
+          (VERS_LA_GAUCHE,) + METEO_SCENE_3),
+    # Avec les interfaces (ADR-0090) : « Alertes » garde ces tuiles, « Journée » montre les
+    # siennes, et « Nuages » revient en la quittant.
+    Ecran("accueil-nuages-interface-alertes", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, INTERFACE_ALERTES, VERS_LA_DROITE),
+          (VERS_LA_GAUCHE, INTERFACE_CLASSIQUE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    Ecran("accueil-nuages-interface-journee", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, VERS_LA_DROITE, INTERFACE_JOURNEE),
+          (VERS_LA_GAUCHE, INTERFACE_CLASSIQUE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    Ecran("accueil-nuages-retour-journee", METEO_DONNEES + METEO_CIEL_TOTAL
+          + (STYLE_NUAGES, VERS_LA_DROITE, INTERFACE_JOURNEE, VERS_LA_DROITE, INTERFACE_CLASSIQUE),
+          (VERS_LA_GAUCHE, VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    Ecran("nuages-meteo", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, Aller("Weather")),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("nuages-meteo-total", METEO_DONNEES + METEO_CIEL_TOTAL + (STYLE_NUAGES, Aller("Weather")),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("nuages-meteo-sans-donnees", METEO_DONNEES + (STYLE_NUAGES, Aller("Weather")),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
     # Popup Musique (ADR-0050) : vide (« En attente de Home Assistant »), en pause avec ses
     # trois lecteurs, éteint ; la barre « en lecture » de l'accueil, sur le cadre Ok Nabu.
     Ecran("musique-vide", (Aller("Music"),), (LECTEUR_VOILE,)),

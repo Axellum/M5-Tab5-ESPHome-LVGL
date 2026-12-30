@@ -1734,6 +1734,26 @@ static void test_horloge_lisible() {
            "couleurs : un orange foncé pour être lu reste orange");
 }
 
+// Petits textes de pluie et de vent du style « Nuages » (ADR-0088) : la vraie fonction de l'écran,
+// sur les fonds des cartes (page, popup, carte dans un popup), dans chaque thème, sombre et clair.
+static void test_petits_textes_meteo() {
+    int avant = 0, apres = 0;
+    for (const Theme& t : THEMES) {
+        for (const Palette* p : {&t.sombre, &t.clair}) {
+            for (uint32_t f : {p->GLASS_HI_PAGE, p->GLASS_LO_PAGE, p->GLASS_HI_MODAL, p->GLASS_LO_MODAL, p->GLASS_HI, p->GLASS_LO}) {
+                // Un vent faible garde la couleur du texte, telle quelle.
+                if (couleur_contraste(p->TEXT_PRIMARY, f) < kContrasteTexte) apres++;
+                for (uint32_t c : {p->METEO_PRECIP, p->WARNING, p->METEO_THUNDER}) {
+                    if (couleur_contraste(c, f) < kContrasteTexte) avant++;
+                    if (couleur_contraste(couleur_petit_texte(*p, c), f) < kContrasteTexte) apres++;
+                }
+            }
+        }
+    }
+    expect(avant > 0, "petits textes de la météo : certaines couleurs ne se lisent pas telles quelles");
+    expect(apres == 0, "petits textes de la météo : lisibles sur chaque carte de chaque thème");
+}
+
 // La rangée sous l'horloge et les icônes d'état sont posées sur la page. Elle est foncée en
 // clair dans quatre thèmes, dont les couleurs sont faites pour des cartes claires.
 static void test_page_lisible() {
@@ -1783,6 +1803,7 @@ int main() {
     test_palette_claire();
     test_horloge_lisible();
     test_page_lisible();
+    test_petits_textes_meteo();
     test_champ_suivant();
     test_decouper();
     test_nombres();

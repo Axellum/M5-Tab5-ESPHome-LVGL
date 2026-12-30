@@ -106,3 +106,5 @@ namespace MeteoIcon {
 // Tuiles météo de la page courante, icônes comprises (polices du YAML : elles ne sont
 // atteignables que par id()).
 void forecast_rejouer_theme(esphome::font::Font* f_card, esphome::font::Font* f_card_s);
+// Les tuiles des heures seules, au changement de style météo (tab5_style_meteo.cpp).
+void forecast_rejouer_style(esphome::font::Font* f_card, esphome::font::Font* f_card_s);

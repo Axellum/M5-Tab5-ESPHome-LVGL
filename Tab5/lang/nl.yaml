@@ -1658,6 +1658,10 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Station {station}, à {km} km": "Station {station}, op {km} km"
 "Station {station}": "Station {station}"
 "Météo-France, normales 1991-2020": "Météo-France, normalen 1991-2020"
+# --- Style météo (tab5_style_meteo.cpp, Réglages ▸ Apparence, ADR-0088) ---
+"Style météo": "Weerstijl"
+"Nuages": "Wolken"
+"raf. %d": "vlaag %d"
 
 # --- Interface « Alertes » (tab5_interface.cpp, tab5_services.cpp, ADR-0090) ---
 "Interface": "Weergave"

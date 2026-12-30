@@ -59,7 +59,8 @@ enum ReglageId : int {
     REGLAGE_WIFI_ECO = 11,        // select « Tab5 Wi-Fi éco » (index)
     REGLAGE_ANIMATIONS = 12,      // select « Tab5 Animations » (index)
     REGLAGE_HORLOGE_FOND = 13,    // interrupteur « Tab5 Fond de l'horloge » (10/10/2026)
-    // 14 à 17 : réservés à des réglages en cours d'écriture sur d'autres branches.
+    // 14 à 16 : réservés à la caméra (#710), sur une autre branche.
+    REGLAGE_STYLE_METEO = 17,     // select « Tab5 Style météo » (ADR-0088)
     REGLAGE_ACCUEIL = 18,         // select « Tab5 Accueil au démarrage » (ADR-0089)
     REGLAGE_INTERFACE = 19,       // select « Tab5 Interface » (index, ADR-0090)
 };
@@ -74,6 +75,7 @@ constexpr int REGLAGES_NB_LIMITES = 2;   // « 100 % », « 80 % » (LimiteCharg
 constexpr int REGLAGES_NB_ECONOMIE = 3;  // « Jamais », « Sur batterie », « Toujours »
 constexpr int REGLAGES_NB_MODES_CHARGE = 2;  // « Classique », « Rapide » (ModeCharge, tab5_batterie.h)
 constexpr int REGLAGES_NB_WIFI_ECO = 3;      // « Jamais », « Sur batterie », « Toujours »
+constexpr int REGLAGES_NB_STYLES_METEO = 2;  // « Classique », « Nuages »
 constexpr int REGLAGES_NB_INTERFACES = 3;    // « Classique », « Alertes », « Journée » (InterfaceAccueil, tab5_interface.h)
 constexpr int REGLAGES_NB_ANIMATIONS = 3;    // « Complètes », « Essentielles », « Aucune »
 
@@ -105,6 +107,7 @@ struct ReglagesUI {
     lv_obj_t* mode_charge[REGLAGES_NB_MODES_CHARGE] = {};
     lv_obj_t* wifi_eco[REGLAGES_NB_WIFI_ECO] = {};
     // Page Apparence (09/10/2026).
+    lv_obj_t* style_meteo[REGLAGES_NB_STYLES_METEO] = {};
     lv_obj_t* animations[REGLAGES_NB_ANIMATIONS] = {};
     lv_obj_t* batt_etat = nullptr;                    // reglages_batt_etat (« En charge »…)
     lv_obj_t* batt_niveau = nullptr;                  // reglages_batt_niveau
@@ -136,6 +139,7 @@ struct ReglagesEtat {
     bool montee = false;
     int mode_charge = 0;
     int wifi_eco = 0;
+    int style_meteo = 0;
     int animations = 0;
     bool horloge_fond = false;
     int interface = 0;

@@ -1495,6 +1495,9 @@ class HeureForecast:
     condition: str    # cf. update_meteo_icon() : sunny/cloudy/partlycloudy/rainy/pouring/...
     temp: float
     pluvio: float
+    # Styles météo (ADR-0088) : vent et rafale (km/h), direction (°), nuages (%, total, bas,
+    # moyens, hauts), lumière (W/m²) ; vide = le payload d'avant, sans ces champs.
+    ciel: tuple = ()
 
 
 @dataclass
@@ -1523,8 +1526,24 @@ def build_pluie_1h_bulk_payload(intensites) -> str:
     return payload
 
 
+# Nuages (bas, moyens, hauts, en %) inventés pour la démo, par condition.
+_NUAGES_DEMO = {"sunny": (0, 5, 15), "clear-night": (0, 5, 10), "partlycloudy": (30, 25, 45), "cloudy": (75, 60, 50),
+                "rainy": (85, 90, 70), "pouring": (100, 100, 80), "lightning-rainy": (100, 100, 95)}
+
+
+def ciel_demo(i: int, heure: int, condition: str) -> tuple:
+    """Vent, nuages et lumière d'une heure de démo : plausibles, jamais une vraie mesure."""
+    bas, moyens, hauts = _NUAGES_DEMO.get(condition, (60, 50, 40))
+    vent = 8 + (i * 5) % 26
+    soleil = max(0.0, math.sin((heure - 6) / 15 * math.pi)) if 6 <= heure <= 21 else 0.0
+    total = max(bas, moyens, hauts)
+    return (vent, round(vent * 1.8), (230 + i * 12) % 360, total, bas, moyens, hauts,
+            round(850 * soleil * (1 - 0.7 * total / 100)))
+
+
 def build_heures_bulk_payload(records) -> str:
-    parts = [f"{r.idx}|{r.heure_texte}|{r.condition}|{r.temp}|{r.pluvio}" for r in records]
+    parts = [f"{r.idx}|{r.heure_texte}|{r.condition}|{r.temp}|{r.pluvio}"
+             + "".join(f"|{'' if v is None else v}" for v in r.ciel) for r in records]
     payload = ";".join(parts) + ";"
     taille = len(payload.encode("utf-8"))
     assert taille <= BULK_MAX_OCTETS, f"payload heures trop long ({taille} octets, rejeté par le firmware)"
@@ -1560,6 +1579,7 @@ def _heures_depuis_maintenant(condition: str, temp_base: float, pluvio_base: flo
             condition=condition,
             temp=round(temp_base + variation, 1),
             pluvio=pluvio_base,
+            ciel=ciel_demo(i, heure.hour, condition),
         ))
     return tuple(records)
 

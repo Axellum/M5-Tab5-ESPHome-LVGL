@@ -1709,6 +1709,10 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Station {station}, à {km} km": "{station} istasyonu, {km} km uzakta"
 "Station {station}": "{station} istasyonu"
 "Météo-France, normales 1991-2020": "Météo-France, 1991-2020 normalleri"
+# --- Style météo (tab5_style_meteo.cpp, Réglages ▸ Apparence, ADR-0088) ---
+"Style météo": "Hava durumu stili"
+"Nuages": "Bulutlar"
+"raf. %d": "hamle %d"
 
 # --- Interface « Alertes » (tab5_interface.cpp, tab5_services.cpp, ADR-0090) ---
 "Interface": "Arayüz"

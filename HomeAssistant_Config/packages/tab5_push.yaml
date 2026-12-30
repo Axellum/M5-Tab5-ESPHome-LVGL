@@ -551,8 +551,18 @@ automation:
                             {% set coucher = as_timestamp(state_attr('sun.sun', 'next_setting'), none) %}
                             {% set instant = as_timestamp(now()) %}
                             {% set cycle_ok = lever is not none and coucher is not none and lever - instant < 93600 and coucher - instant < 93600 %}
-                            {% set ns = namespace(result="") %}
+                            {# Styles météo (ADR-0088, 27/12/2026) : à la fin de chaque créneau, huit champs
+                               de plus, vides s'ils sont inconnus : vent et rafale en km/h, direction
+                               d'où il vient (degrés), nuages en % (total, bas, moyens, hauts) et
+                               lumière (W/m²). Un firmware d'avant lit les cinq premiers champs et
+                               ignore la suite ; sans aucune de ces données, le créneau est celui
+                               d'avant. Les nuages par étage et la lumière n'ont pas de champ dans les
+                               prévisions de HA : lus sous les noms cloud_coverage_low / _mid / _high
+                               et solar_irradiance si l'intégration météo les donne. #}
+                            {% set vers_kmh = {'km/h': 1, 'm/s': 3.6, 'mph': 1.609344, 'kn': 1.852, 'ft/s': 1.09728}.get(state_attr(meteo, 'wind_speed_unit')) %}
+                            {% set ns = namespace(result="", plus="") %}
                             {% for i in range(base, base + 5) %}
+                              {% set ns.plus = "" %}
                               {% if i < fcasts|length %}
                                 {# as_local : Météo-France date ses créneaux en UTC ; sans conversion,
                                    la tuile affichait l'heure UTC (2 h de retard l'été, vu le
@@ -578,13 +588,21 @@ automation:
                                 {% if de_jour == false %}
                                   {% set condition = variante_nuit.get(condition, condition) %}
                                 {% endif %}
+                                {% for cle in ['wind_speed', 'wind_gust_speed', 'wind_bearing', 'cloud_coverage', 'cloud_coverage_low', 'cloud_coverage_mid', 'cloud_coverage_high', 'solar_irradiance'] %}
+                                  {% set v = fcasts[i].get(cle) | float(none) %}
+                                  {% if v is not none and cle in ['wind_speed', 'wind_gust_speed'] %}
+                                    {% set v = v * vers_kmh if vers_kmh is not none else none %}
+                                  {% endif %}
+                                  {% set ns.plus = ns.plus ~ "|" ~ (v | round(0) | int if v is not none else "") %}
+                                {% endfor %}
+                                {% if ns.plus == "||||||||" %}{% set ns.plus = "" %}{% endif %}
                               {% else %}
                                 {% set heure_texte = '00:00' %}
                                 {% set condition = 'unknown' %}
                                 {% set temp = '' %}
                                 {% set pluvio = 0 %}
                               {% endif %}
-                              {% set ns.result = ns.result ~ i ~ "|" ~ heure_texte ~ "|" ~ condition ~ "|" ~ temp ~ "|" ~ pluvio ~ ";" %}
+                              {% set ns.result = ns.result ~ i ~ "|" ~ heure_texte ~ "|" ~ condition ~ "|" ~ temp ~ "|" ~ pluvio ~ ns.plus ~ ";" %}
                             {% endfor %}
                             {{ ns.result }}
 

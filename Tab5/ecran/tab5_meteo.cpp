@@ -21,6 +21,8 @@
  *         - « Normale » (ADR-0087) : aujourd'hui face aux normales du mois, dessinée par
  *           tab5_meteo_normale.cpp ; seulement avec des normales reçues (tab5_maj_normale) :
  *           sans elles, ni page ni onglet, et le geste tourne sur les trois autres.
+ *       Style « Nuages » (ADR-0088) : la page « Aujourd'hui » pose en plus le tracé commun de
+ *       tab5_style_meteo.cpp (bandes des nuages, voile de pluie, lumière, vent).
  *       Ouvert par « Aller à l'écran → Météo », un geste de l'accueil (code « meteo »,
  *       ADR-0039) ou un appui long sur une tuile de prévision, hors de son appareil
  *       (forecast_hour_card.yaml, forecast_day_body.yaml).
@@ -53,6 +55,7 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
+#include <esp_attr.h>
 
 MeteoUI g_meteo_ui;
 
@@ -258,6 +261,21 @@ constexpr int32_t kCourbeBas = kPluieBase - kPluieH - hauteur_carte(44);  // …
 constexpr int32_t kValeurDy = 36;               // valeur au-dessus de son point
 constexpr int32_t kPoint = 12;
 constexpr float kPluieEchelleMin = 2.0f;        // mm : une bruine reste une petite barre
+// Style « Nuages » (ADR-0088) : trois bandes sous les icônes, le vent sous la pluie. La
+// place vient de la courbe ; sur la 7B (zone de 316 px), bandes serrées et pas de rafale.
+constexpr bool kNuagesRafale = kZoneHeuresH >= 380;
+constexpr int32_t kNuagesBandeY = 91;
+constexpr int32_t kNuagesBandeH = kNuagesRafale ? 8 : 5;
+constexpr int32_t kNuagesBandePas = kNuagesRafale ? 13 : 8;
+constexpr int32_t kNuagesCourbeHaut = kNuagesBandeY + 3 * kNuagesBandePas + kValeurDy;
+constexpr int32_t kNuagesLigne = 24;            // une ligne de vent (roboto_22)
+constexpr int32_t kNuagesPluieH = hauteur_carte(50);
+// Bas de la zone de pluie, puis de la courbe, en « Nuages ».
+constexpr int32_t nuages_base(bool vents) {
+    return kPluieBase - (vents ? (kNuagesRafale ? 2 : 1) * kNuagesLigne - 14 : 0);
+}
+constexpr int32_t nuages_bas(bool vents) { return nuages_base(vents) - kNuagesPluieH - hauteur_carte(24); }
+static_assert(nuages_bas(true) - kNuagesCourbeHaut >= 30, "Nuages : la courbe n'a plus de place");
 
 struct Heures {
     lv_obj_t* colonne = nullptr;                // l'heure en cours, teintée
@@ -271,8 +289,11 @@ struct Heures {
     lv_obj_t* pluie[kHeuresMax] = {};
     lv_obj_t* point[kHeuresMax] = {};
     lv_obj_t* valeur[kHeuresMax] = {};
+    lv_obj_t* vent[kHeuresMax] = {};            // « Nuages » seulement
+    lv_obj_t* rafale[kHeuresMax] = {};
 };
 Heures s_h;
+EXT_RAM_BSS_ATTR TraceHeures s_trace;           // « Nuages » : bandes, pluie, lumière, flèches
 lv_point_precise_t s_courbe_pts[(kHeuresMax - 1) * kLisse + 1];
 
 }  // namespace
@@ -311,6 +332,19 @@ void construire_heures() {
     lv_obj_align(s_h.vide, LV_ALIGN_CENTER, 0, 0);
 }
 
+// Au premier « Nuages » seulement : le tracé, glissé sous la courbe, et les textes du vent.
+void construire_nuages() {
+    if (s_trace.obj != nullptr) return;
+    lv_obj_t* z = g_meteo_ui.zone_heures;
+    trace_creer(s_trace, z, 0, 0, kGraphiqueL, kZoneHeuresH);
+    if (s_trace.obj == nullptr) return;
+    lv_obj_move_to_index(s_trace.obj, lv_obj_get_index(s_h.courbe));
+    for (int k = 0; k < kHeuresMax; k++) {
+        s_h.vent[k] = texte(z, g_meteo_ui.police, 80, LV_TEXT_ALIGN_LEFT);
+        s_h.rafale[k] = texte(z, g_meteo_ui.police, 80, LV_TEXT_ALIGN_CENTER);
+    }
+}
+
 void cacher_heures(int depuis) {
     for (int k = depuis; k < kHeuresMax; k++) {
         ui_hidden(s_h.heure[k], true);
@@ -319,16 +353,54 @@ void cacher_heures(int depuis) {
         ui_hidden(s_h.pluie[k], true);
         ui_hidden(s_h.point[k], true);
         ui_hidden(s_h.valeur[k], true);
+        ui_hidden(s_h.vent[k], true);
+        ui_hidden(s_h.rafale[k], true);
     }
+}
+
+// Vent et rafale d'une heure (« Nuages ») : flèche et valeur, puis « raf. 41 » dessous.
+void peindre_vent(int k, const HourForecastData& d, int32_t cx, int32_t lib, int32_t y) {
+    s_trace.fleche_x[k] = 0;
+    ui_hidden(s_h.vent[k], !std::isfinite(d.vent));
+    ui_hidden(s_h.rafale[k], !kNuagesRafale || !std::isfinite(d.vent) || !std::isfinite(d.rafale));
+    if (!std::isfinite(d.vent)) return;
+    const uint32_t couleur = couleur_vent(d.vent);
+    char buf[24];
+    snprintf(buf, sizeof(buf), "%ld", lroundf(d.vent));
+    ui_text(s_h.vent[k], buf);
+    ui_text_color(s_h.vent[k], couleur);
+    const int32_t l = ui_largeur_texte(s_h.vent[k], buf);
+    const bool fleche = std::isfinite(d.direction);
+    const int32_t gauche = cx - (l + (fleche ? 22 : 0)) / 2;
+    if (fleche) s_trace.fleche_x[k] = gauche + 9;
+    ui_poser(s_h.vent[k], gauche + (fleche ? 22 : 0), y, l + 2, LV_SIZE_CONTENT);
+    if (!kNuagesRafale || !std::isfinite(d.rafale)) return;
+    const int rafale = static_cast<int>(lroundf(d.rafale));
+    snprintf(buf, sizeof(buf), tr("raf. %d"), rafale);
+    if (!tient(s_h.rafale[k], buf, lib)) snprintf(buf, sizeof(buf), "%d", rafale);
+    ui_text(s_h.rafale[k], buf);
+    ui_text_color(s_h.rafale[k], couleur);
+    ui_poser(s_h.rafale[k], cx - lib / 2, y + kNuagesLigne, lib, LV_SIZE_CONTENT);
 }
 
 void peindre_heures(int n) {
     if (s_h.courbe == nullptr) return;
+    // Géométrie du style : « Classique » garde les cotes d'avant ; « Nuages » prend la place
+    // des bandes et du vent seulement si Home Assistant les a envoyés.
+    const bool nuages = n > 0 && style_meteo() == StyleMeteo::NUAGES;
+    const bool bandes = nuages && heures_ont_nuages(0, n);
+    const bool vents = nuages && heures_ont_vent(0, n);
+    const int32_t haut = bandes ? kNuagesCourbeHaut : kCourbeHaut;
+    const int32_t base = nuages_base(vents);
+    const int32_t texte_y = vents ? base + 2 : kPluieTexteY;
+    const int32_t bas = nuages ? nuages_bas(vents) : kCourbeBas;
+    if (nuages) construire_nuages();
+    ui_hidden(s_trace.obj, !nuages);
     ui_hidden(s_h.vide, n > 0);
     if (n == 0) {
         ui_text(s_h.vide, tr("En attente de Home Assistant"));
         ui_text_color(s_h.vide, UIColor.TEXT_DIM);
-        for (lv_obj_t* o : {s_h.colonne, s_h.minuit, s_h.base, s_h.courbe}) ui_hidden(o, true);
+        for (lv_obj_t* o : {s_h.colonne, s_h.minuit, s_h.base, s_h.courbe, s_trace.obj}) ui_hidden(o, true);
         cacher_heures(0);
         ui_text(g_meteo_ui.pluie_titre, "");
         ui_text(g_meteo_ui.pluie_total, "");
@@ -366,7 +438,7 @@ void peindre_heures(int n) {
         if (minuit < 0 && k > 0 && h < hhmm_minutes(cal_heures_data[k - 1].heure_texte) / 60) minuit = k;
         const int32_t cx = static_cast<int32_t>(lroundf((k + 0.5f) * largeur));
         xs[k] = static_cast<float>(cx);
-        ys[k] = kCourbeBas - (ts[k] - lo) / (hi - lo) * (kCourbeBas - kCourbeHaut);
+        ys[k] = bas - (ts[k] - lo) / (hi - lo) * (bas - haut);
         moyenne += ts[k] / n;
         const uint32_t ct = get_temperature_color(d.temp);
         // Heure : « Demain » à minuit, l'heure en cours en couleur d'accent.
@@ -386,23 +458,45 @@ void peindre_heures(int n) {
         ui_text_color(s_h.valeur[k], ct);
         ui_poser(s_h.valeur[k], cx - lib / 2, py - kValeurDy, lib, LV_SIZE_CONTENT);
         // Pluie : une barre et sa hauteur d'eau, rien sous 0,05 mm.
+        // En « Nuages », le voile du tracé remplace la barre.
         const bool pleut = d.pluvio >= 0.05f;
+        if (nuages) {
+            s_trace.cx[k] = cx;
+            peindre_vent(k, d, cx, lib, texte_y + kNuagesLigne);
+        } else {
+            ui_hidden(s_h.vent[k], true);
+            ui_hidden(s_h.rafale[k], true);
+        }
+        ui_hidden(s_h.barre[k], nuages || !pleut);
         if (pleut) {
             int32_t hb = static_cast<int32_t>(lroundf(d.pluvio / mm_max * kPluieH));
             if (hb < 4) hb = 4;
             const int32_t lb = static_cast<int32_t>(largeur * 0.46f);
             ui_style_couleur(s_h.barre[k], LV_STYLE_BG_COLOR, couleur_pluie_mm(d.pluvio));
-            ui_poser(s_h.barre[k], cx - lb / 2, kPluieBase - hb, lb, hb);
+            if (!nuages) ui_poser(s_h.barre[k], cx - lb / 2, kPluieBase - hb, lb, hb);
             millimetres(buf, sizeof(buf), d.pluvio);
             if (!tient(s_h.pluie[k], buf, lib)) snprintf(buf, sizeof(buf), d.pluvio < 9.95f ? "%.1f" : "%.0f", d.pluvio);
             ui_text(s_h.pluie[k], buf);
-            ui_poser(s_h.pluie[k], cx - lib / 2, kPluieTexteY, lib, LV_SIZE_CONTENT);
+            ui_poser(s_h.pluie[k], cx - lib / 2, texte_y, lib, LV_SIZE_CONTENT);
         } else {
-            ui_hidden(s_h.barre[k], true);
             ui_hidden(s_h.pluie[k], true);
         }
     }
     cacher_heures(n);
+    if (nuages) {
+        s_trace.n = n;
+        s_trace.largeur = static_cast<int32_t>(largeur) + 1;  // arrondi au-dessus : jointif
+        s_trace.bande_l = bandes ? static_cast<int32_t>(largeur) - 14 : 0;
+        s_trace.bande_dx = -s_trace.bande_l / 2;
+        s_trace.bande_y = kNuagesBandeY;
+        s_trace.bande_h = kNuagesBandeH;
+        s_trace.bande_pas = kNuagesBandePas;
+        s_trace.base = base;
+        s_trace.pluie_h = kNuagesPluieH;
+        s_trace.lumiere_h = hauteur_carte(70);
+        s_trace.fleche_y = texte_y + kNuagesLigne + 13;
+        trace_remplir(s_trace, 0);
+    }
     // Colonne de l'heure en cours, trait de minuit, pied des barres.
     if (colonne >= 0) {
         ui_poser(s_h.colonne, static_cast<int32_t>(colonne * largeur) + 3, 0, static_cast<int32_t>(largeur) - 6,
@@ -412,7 +506,7 @@ void peindre_heures(int n) {
     }
     if (minuit > 0) ui_poser(s_h.minuit, static_cast<int32_t>(lroundf(minuit * largeur)) - 1, 0, 2, kZoneHeuresH);
     else ui_hidden(s_h.minuit, true);
-    ui_poser(s_h.base, 0, kPluieBase, kGraphiqueL, 1);
+    ui_poser(s_h.base, 0, base, kGraphiqueL, 1);
     // Courbe : couleur de la température moyenne des heures montrées.
     const int np = connues > 0 ? ui_courbe_lisse(xs, ys, n, kLisse, s_courbe_pts) : 0;
     ui_hidden(s_h.courbe, np < 2);

@@ -29,6 +29,7 @@
 #include "tab5_internal.h"
 #include "tab5_geometrie.h"
 #include "tab5_registry.h"
+#include "tab5_style_meteo.h"
 #include "tab5_roue.h"
 #include "lvgl.h"
 #include <algorithm>
@@ -987,6 +988,9 @@ bool interface_appliquer() {
     const bool cartes = interface_journee() || s_choix == InterfaceAccueil::JOURNEE;
     if (interface_grande()) quitter();
     s_montree = s_choix;
+    // Cartes des heures à leur forme classique AVANT que « Journée » note leurs cotes, à celle du
+    // style météo une fois rendues (« Nuages » n'y est pas dessiné, ADR-0088).
+    if (cartes) style_accueil_preparer();
     if (interface_grande() && !entrer()) s_montree = InterfaceAccueil::CLASSIQUE;
     // Les modules dont une cote suit l'interface.
     zones_bandeau_placer();

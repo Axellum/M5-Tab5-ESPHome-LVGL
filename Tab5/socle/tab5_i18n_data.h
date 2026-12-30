@@ -8,9 +8,12 @@
 static const uint8_t kI18nLangCount = 7;
 static const char* const kI18nLangNames[] = {"Français", "English", "Deutsch", "Nederlands", "Español", "Italiano", "Türkçe"};
 static const char* const kI18nLangCodes[] = {"fr", "en", "de", "nl", "es", "it", "tr"};
-static const uint16_t kI18nKeyCount = 1429;
+static const uint16_t kI18nKeyCount = 1432;
 
 static const char* const kI18nCtx[] = {
+    "",
+    "",
+    "",
     "",
     "",
     "",
@@ -2209,6 +2212,7 @@ static const char* const kI18nKeys[] = {
     "Nouvelle partie",
     "Nouvelle partie, 3 billes",
     "Nov",
+    "Nuages",
     "Nuageux",
     "Nudge, sens de l'écran, calibration",
     "Nuit (mode Auto)",
@@ -2525,6 +2529,7 @@ static const char* const kI18nKeys[] = {
     "Station {station}, à {km} km",
     "Statistiques",
     "Stop",
+    "Style météo",
     "Sucre d'orge",
     "Suggestion d'après la prévision du soleil",
     "Suite",
@@ -2767,6 +2772,7 @@ static const char* const kI18nKeys[] = {
     "porte ouverte",
     "porte ouverte ?",
     "puis arrêt automatique",
+    "raf. %d",
     "rapide",
     "record de chaleur",
     "record de chaleur, {date}",
@@ -3642,6 +3648,7 @@ static const char* const kI18n_en[] = {
     "New game",  // "Nouvelle partie"
     "New game, 3 balls",  // "Nouvelle partie, 3 billes"
     "Nov",  // "Nov"
+    "Clouds",  // "Nuages"
     "Cloudy",  // "Nuageux"
     "Nudge, screen flip, calibration",  // "Nudge, sens de l'écran, calibration"
     "Night (Auto mode)",  // "Nuit (mode Auto)"
@@ -3958,6 +3965,7 @@ static const char* const kI18n_en[] = {
     "Station {station}, {km} km away",  // "Station {station}, à {km} km"
     "Statistics",  // "Statistiques"
     "Stop",  // "Stop"
+    "Weather style",  // "Style météo"
     "Candy cane",  // "Sucre d'orge"
     "Suggestion from the solar forecast",  // "Suggestion d'après la prévision du soleil"
     "More",  // "Suite"
@@ -4200,6 +4208,7 @@ static const char* const kI18n_en[] = {
     "door open",  // "porte ouverte"
     "door open?",  // "porte ouverte ?"
     "then stops by itself",  // "puis arrêt automatique"
+    "gust %d",  // "raf. %d"
     "fast",  // "rapide"
     "heat record",  // "record de chaleur"
     "heat record, {date}",  // "record de chaleur, {date}"
@@ -5075,6 +5084,7 @@ static const char* const kI18n_de[] = {
     "Neue Partie",  // "Nouvelle partie"
     "Neues Spiel, 3 Bälle",  // "Nouvelle partie, 3 billes"
     "Nov",  // "Nov"
+    "Wolken",  // "Nuages"
     "Bewölkt",  // "Nuageux"
     "Nudge, Bildausrichtung, Kalibrierung",  // "Nudge, sens de l'écran, calibration"
     "Nacht (Modus Auto)",  // "Nuit (mode Auto)"
@@ -5391,6 +5401,7 @@ static const char* const kI18n_de[] = {
     "Station {station}, {km} km entfernt",  // "Station {station}, à {km} km"
     "Statistik",  // "Statistiques"
     "Stopp",  // "Stop"
+    "Wetterstil",  // "Style météo"
     "Zuckerstange",  // "Sucre d'orge"
     "Vorschlag laut Sonnenprognose",  // "Suggestion d'après la prévision du soleil"
     "Weiter",  // "Suite"
@@ -5633,6 +5644,7 @@ static const char* const kI18n_de[] = {
     "Tür offen",  // "porte ouverte"
     "Tür offen?",  // "porte ouverte ?"
     "dann automatisch aus",  // "puis arrêt automatique"
+    "Böe %d",  // "raf. %d"
     "schnell",  // "rapide"
     "Wärmerekord",  // "record de chaleur"
     "Wärmerekord, {date}",  // "record de chaleur, {date}"
@@ -6508,6 +6520,7 @@ static const char* const kI18n_nl[] = {
     "Nieuwe partij",  // "Nouvelle partie"
     "Nieuw spel, 3 ballen",  // "Nouvelle partie, 3 billes"
     "Nov",  // "Nov"
+    "Wolken",  // "Nuages"
     "Bewolkt",  // "Nuageux"
     "Nudge, schermstand, kalibratie",  // "Nudge, sens de l'écran, calibration"
     "Nacht (modus Auto)",  // "Nuit (mode Auto)"
@@ -6824,6 +6837,7 @@ static const char* const kI18n_nl[] = {
     "Station {station}, op {km} km",  // "Station {station}, à {km} km"
     "Statistieken",  // "Statistiques"
     "Stop",  // "Stop"
+    "Weerstijl",  // "Style météo"
     "Zuurstok",  // "Sucre d'orge"
     "Suggestie o.b.v. zonneprognose",  // "Suggestion d'après la prévision du soleil"
     "Meer",  // "Suite"
@@ -7066,6 +7080,7 @@ static const char* const kI18n_nl[] = {
     "deur open",  // "porte ouverte"
     "deur open?",  // "porte ouverte ?"
     "daarna automatisch uit",  // "puis arrêt automatique"
+    "vlaag %d",  // "raf. %d"
     "snel",  // "rapide"
     "warmterecord",  // "record de chaleur"
     "warmterecord, {date}",  // "record de chaleur, {date}"
@@ -7941,6 +7956,7 @@ static const char* const kI18n_es[] = {
     "Nueva partida",  // "Nouvelle partie"
     "Nueva partida, 3 bolas",  // "Nouvelle partie, 3 billes"
     "Nov",  // "Nov"
+    "Nubes",  // "Nuages"
     "Nublado",  // "Nuageux"
     "Nudge, orientación, calibración",  // "Nudge, sens de l'écran, calibration"
     "Noche (modo Auto)",  // "Nuit (mode Auto)"
@@ -8257,6 +8273,7 @@ static const char* const kI18n_es[] = {
     "Estación {station}, a {km} km",  // "Station {station}, à {km} km"
     "Estadísticas",  // "Statistiques"
     "Parar",  // "Stop"
+    "Estilo del tiempo",  // "Style météo"
     "Bastón dulce",  // "Sucre d'orge"
     "Sugerencia según la previsión solar",  // "Suggestion d'après la prévision du soleil"
     "Más",  // "Suite"
@@ -8499,6 +8516,7 @@ static const char* const kI18n_es[] = {
     "puerta abierta",  // "porte ouverte"
     "¿puerta abierta?",  // "porte ouverte ?"
     "luego se detiene sola",  // "puis arrêt automatique"
+    "racha %d",  // "raf. %d"
     "rápida",  // "rapide"
     "récord de calor",  // "record de chaleur"
     "récord de calor, {date}",  // "record de chaleur, {date}"
@@ -9374,6 +9392,7 @@ static const char* const kI18n_it[] = {
     "Nuova partita",  // "Nouvelle partie"
     "Nuova partita, 3 palle",  // "Nouvelle partie, 3 billes"
     "Nov",  // "Nov"
+    "Nuvole",  // "Nuages"
     "Nuvoloso",  // "Nuageux"
     "Nudge, orientamento, calibrazione",  // "Nudge, sens de l'écran, calibration"
     "Notte (modalità Auto)",  // "Nuit (mode Auto)"
@@ -9690,6 +9709,7 @@ static const char* const kI18n_it[] = {
     "Stazione {station}, a {km} km",  // "Station {station}, à {km} km"
     "Statistiche",  // "Statistiques"
     "Stop",  // "Stop"
+    "Stile meteo",  // "Style météo"
     "Bastoncino dolce",  // "Sucre d'orge"
     "Suggerimento dalla previsione solare",  // "Suggestion d'après la prévision du soleil"
     "Altre",  // "Suite"
@@ -9932,6 +9952,7 @@ static const char* const kI18n_it[] = {
     "porta aperta",  // "porte ouverte"
     "porta aperta?",  // "porte ouverte ?"
     "poi si ferma da sola",  // "puis arrêt automatique"
+    "raff. %d",  // "raf. %d"
     "rapida",  // "rapide"
     "record di caldo",  // "record de chaleur"
     "record di caldo, {date}",  // "record de chaleur, {date}"
@@ -10807,6 +10828,7 @@ static const char* const kI18n_tr[] = {
     "Yeni oyun",  // "Nouvelle partie"
     "Yeni oyun, 3 bilye",  // "Nouvelle partie, 3 billes"
     "Kas",  // "Nov"
+    "Bulutlar",  // "Nuages"
     "Bulutlu",  // "Nuageux"
     "Dürtme, ekran yönü, kalibrasyon",  // "Nudge, sens de l'écran, calibration"
     "Gece (Otomatik mod)",  // "Nuit (mode Auto)"
@@ -11123,6 +11145,7 @@ static const char* const kI18n_tr[] = {
     "{station} istasyonu, {km} km uzakta",  // "Station {station}, à {km} km"
     "İstatistikler",  // "Statistiques"
     "Dur",  // "Stop"
+    "Hava durumu stili",  // "Style météo"
     "Baston şeker",  // "Sucre d'orge"
     "Güneş tahminine göre öneri",  // "Suggestion d'après la prévision du soleil"
     "Devam",  // "Suite"
@@ -11365,6 +11388,7 @@ static const char* const kI18n_tr[] = {
     "kapı açık",  // "porte ouverte"
     "kapı açık mı?",  // "porte ouverte ?"
     "sonra kendiliğinden durur",  // "puis arrêt automatique"
+    "hamle %d",  // "raf. %d"
     "hızlı",  // "rapide"
     "sıcaklık rekoru",  // "record de chaleur"
     "sıcaklık rekoru, {date}",  // "record de chaleur, {date}"

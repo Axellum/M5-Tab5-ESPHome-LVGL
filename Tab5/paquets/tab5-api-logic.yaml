@@ -121,7 +121,7 @@ api:
       variables:
         payload:
           type: string
-          description: "Cinq créneaux « idx|heure|condition|température|pluie » séparés par ; — idx de 0 à 14 (0 à 9 sur les tuiles, tous dans le popup Météo), condition = état météo Home Assistant."
+          description: "Cinq créneaux « idx|heure|condition|température|pluie » séparés par ; — idx de 0 à 14 (0 à 9 sur les tuiles, tous dans le popup Météo), condition = état météo Home Assistant. Huit champs facultatifs à la suite, vides si inconnus : vent, rafale (km/h), direction (°), nuages, nuages bas, moyens, hauts (%), lumière (W/m²)."
           example: "0|14:00|sunny|21.4|0;1|15:00|cloudy|20.8|0.2;"
       then:
         - lambda: |-

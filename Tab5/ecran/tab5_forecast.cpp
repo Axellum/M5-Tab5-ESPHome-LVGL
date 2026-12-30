@@ -175,7 +175,7 @@ uint32_t get_temperature_color(float t, const Palette& p) {
 // « prévisions périmées » dit leur âge dès que l'horloge est réglée.
 // ESPHome n'écrit une préférence que si son contenu a changé (is_changed, à chaque
 // flash_write_interval) : les jours changent quelques fois par jour, les heures chaque
-// heure, l'heure de réception à chaque poussée (16 octets, toutes les 10 min).
+// heure (le vent et les nuages seuls ne comptent pas, garder_heures), l'heure de réception à chaque poussée (16 octets, toutes les 10 min).
 // =============================================================================
 namespace {
 constexpr uint32_t kMagicJours = 0x50524A31;     // « PRJ1 »
@@ -184,7 +184,7 @@ constexpr uint32_t kMagicHeures = 0x50524831;    // « PRH1 »
 constexpr uint32_t kPrefKeyHeures = 0x70726872;  // « prhr »
 constexpr uint32_t kMagicRecues = 0x50525231;    // « PRR1 »
 constexpr uint32_t kPrefKeyRecues = 0x70727272;  // « prrr »
-// Un bloc horaire de HA tient en ~250 octets (cinq « idx|HH:MM|condition|temp|pluie ») ;
+// Un bloc horaire de HA tient en ~350 octets (cinq créneaux, champs facultatifs de l'ADR-0088 compris) ;
 // plus long, il n'est pas gardé (son bloc est vidé : rien de faux à la relecture).
 constexpr size_t kHeuresBlocSauve = 512;
 constexpr int kBlocsHeures = 3;
@@ -242,6 +242,9 @@ void garder_heures(int bloc, const std::string& payload) {
     // Les autres blocs gardent leur dernière valeur, relue ou reçue.
     if (s_heures_nvs.magic != kMagicHeures) s_heures_nvs = HeuresSauvees{};
     s_heures_nvs.magic = kMagicHeures;
+    // Usure de la mémoire : vent, nuages et lumière seuls ne déclenchent pas d'écriture, quel que
+    // soit le style (ADR-0088). Ils sont gardés avec la prochaine heure ou température qui change.
+    if (s_heures_nvs.n[bloc] > 0 && previsions_heures_meme_base(s_heures_nvs.p[bloc], payload.c_str())) return;
     copier_payload(s_heures_nvs.p[bloc], sizeof(s_heures_nvs.p[bloc]), s_heures_nvs.n[bloc], payload);
     if (s_heures_nvs.n[bloc] == 0 && !payload.empty())
         ESP_LOGW("tab5.forecast", "heures : bloc %d de %u octets, trop long pour la NVS (%u) : pas gardé",
@@ -514,10 +517,21 @@ void refresh_daily_forecast(WeatherDaySlot slots[], int page_index,
     // tuiles_peindre_meteo() au changement de page — rien à faire ici.
 }
 
+// Peintes au moins une fois, même sans prévisions (condition vide, « 0° ») : le cache des icônes
+// seul ne le dit pas.
+static bool s_heures_peintes = false;
+
 void refresh_hourly_forecast(WeatherHourSlot slots[], int page_index,
     esphome::font::Font* f_card, esphome::font::Font* f_card_s) {
     
     if (page_index < 0 || page_index > 2) return;
+
+    // Style « Nuages » (ADR-0088) : petites icônes, le reste par style_accueil_peindre().
+    const bool nuages = style_accueil_preparer();
+    if (nuages) {
+        f_card = g_style_meteo_ui.icone;
+        f_card_s = g_style_meteo_ui.icone_petite;
+    }
 
     for (int i = 0; i < 5; i++) {
         // Slot i on screen (left-to-right) corresponds to time index: page_index * 5 + i,
@@ -554,9 +568,20 @@ void refresh_hourly_forecast(WeatherHourSlot slots[], int page_index,
         }
 
         const IconCond ic = icon_cond_update(s_hour_icon_cond[i], data.condition);
-        if (ic != IconCond::SAME) update_meteo_icon(slot.icon_l1, slot.icon_l2, data.condition, f_card, f_card_s);
+        if (ic != IconCond::SAME)
+            update_meteo_icon(slot.icon_l1, slot.icon_l2, data.condition, f_card, f_card_s, nuages ? 40 : 100);
         if (ic == IconCond::CHANGED) animate_icon_roll_in(slot.icon_l1, slot.icon_l2, i * UIAnim::ROLL_STAGGER);
     }
+    s_heures_peintes = true;
+    if (nuages) style_accueil_peindre(page_index * 5);
+}
+
+// Changement de style météo : icônes à repeindre (autre taille), puis les tuiles affichées si
+// elles ont déjà été peintes ; les autres pages se peignent en y allant.
+void forecast_rejouer_style(esphome::font::Font* f_card, esphome::font::Font* f_card_s) {
+    for (auto& c : s_hour_icon_cond) c[0] = '\0';
+    const int fp = g_central_ctx.forecast_page;
+    if (fp < 2 && s_heures_peintes) refresh_hourly_forecast(g_hour_slots, 1 - fp, f_card, f_card_s);
 }
 
 // Thèmes (ADR-0029) : caches d'icônes vidés (la prochaine peinture de chaque tuile les

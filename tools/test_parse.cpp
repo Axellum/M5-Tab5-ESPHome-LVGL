@@ -96,6 +96,40 @@ static void test_previsions_heures() {
     previsions_heures_lire("5|a|b|1|2|x|y|z", h);
     expect(h[5].heure_texte == "a" && h[5].pluvio == 2.0f, "heures : champs en trop ignorés");
 
+    // Styles météo (ADR-0088) : huit champs facultatifs. Vide, absent ou aberrant = inconnu,
+    // jamais 0, sans perdre le créneau ; un vrai 0 reste 0.
+    vider(h);
+    int refuses = previsions_heures_lire(
+        "0|10:00|rainy|15|1.2|22|41|250|95|90|80|0|310;1|11:00|sunny|16|0|12||||||;"
+        "2|12:00|sunny|17|0|-3|900|400|101|nan|x|1e99|-1;3|13:00|sunny|18|0",
+        h);
+    expect(h[0].vent == 22.0f && h[0].rafale == 41.0f && h[0].direction == 250.0f && h[0].nuages == 95.0f &&
+               h[0].nuages_bas == 90.0f && h[0].nuages_moyens == 80.0f && h[0].nuages_hauts == 0.0f &&
+               h[0].lumiere == 310.0f,
+           "heures : vent, nuages et lumière lus, un vrai 0 gardé");
+    expect(h[1].vent == 12.0f && std::isnan(h[1].rafale) && std::isnan(h[1].nuages) && std::isnan(h[1].lumiere),
+           "heures : champ facultatif vide = inconnu");
+    expect(refuses == 0 && h[2].temp == 17.0f && std::isnan(h[2].vent) && std::isnan(h[2].rafale) &&
+               std::isnan(h[2].direction) && std::isnan(h[2].nuages) && std::isnan(h[2].nuages_bas) &&
+               std::isnan(h[2].nuages_moyens) && std::isnan(h[2].nuages_hauts) && std::isnan(h[2].lumiere),
+           "heures : facultatif aberrant = inconnu, créneau gardé");
+    expect(h[3].temp == 18.0f && std::isnan(h[3].vent), "heures : payload d'avant (cinq champs) = inconnu");
+    // Une poussée sans ces champs efface ceux de la poussée d'avant.
+    previsions_heures_lire("0|10:00|rainy|15|1.2", h);
+    expect(std::isnan(h[0].vent) && std::isnan(h[0].lumiere), "heures : champs absents = oubliés");
+
+    // Écriture en mémoire : seuls les cinq premiers champs comptent.
+    expect(previsions_heures_meme_base("0|10:00|rainy|15|1.2|22|41;1|11:00|sunny|16|0|3;",
+                                       "0|10:00|rainy|15|1.2|25|50|9;1|11:00|sunny|16|0;"),
+           "heures : vent et nuages seuls = même base");
+    expect(!previsions_heures_meme_base("0|10:00|rainy|15|1.2|22;", "0|10:00|rainy|15|1.3|22;") &&
+               !previsions_heures_meme_base("0|10:00|rainy|15|1;", "0|10:00|rainy|15|12;") &&
+               !previsions_heures_meme_base("0|10:00|rainy|15|1.2;", "0|11:00|rainy|15|1.2;"),
+           "heures : pluie, heure ou température = autre base");
+    expect(!previsions_heures_meme_base("0|a|b|1|2;1|a|b|1|2;", "0|a|b|1|2;") && !previsions_heures_meme_base("", "0|a|b|1|2;") &&
+               !previsions_heures_meme_base("0|a|b|1", "0|a|b|1|") && previsions_heures_meme_base("", ""),
+           "heures : créneau de plus, vide ou tronqué = autre base");
+
     vider(h);
     previsions_heures_lire("15|a|b|1|2;-1|a|b|1|2;99999999999|a|b|1|2", h);
     bool rien = true;
