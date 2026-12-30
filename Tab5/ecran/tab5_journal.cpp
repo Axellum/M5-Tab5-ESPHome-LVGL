@@ -142,6 +142,7 @@ bool s_session = false;         // .bss : faux à chaque démarrage
 bool s_copie_en_nvs = false;    // une copie non vide attend en NVS
 bool s_ha_vu = false;           // HA joint au moins une fois depuis le démarrage
 bool s_ha_synchro = false;      // client « Home Assistant » synchronisé (on_client_synced)
+bool s_ha_client_venu = false;  // un client « Home Assistant » s'est connecté (ha_injoignable)
 uint32_t s_wifi_absent_depuis = 0;
 uint32_t s_derniere_copie = 0;
 uint16_t s_nb_copie = 0xFFFF;
@@ -485,24 +486,36 @@ void journal_mark_delivered() {
 #endif
 }
 
-void ha_client_synchro(bool synchro) { s_ha_synchro = synchro; }
+void ha_client_synchro(bool synchro) {
+    s_ha_synchro = synchro;
+    s_ha_client_venu = true;
+}
 
-bool ha_evenement_envoyer(const char* evenement) {
-#ifdef USE_API_HOMEASSISTANT_SERVICES
-    if (!s_ha_synchro) return false;
+bool ha_injoignable() {
+    if (esphome::api::global_api_server == nullptr) return false;
+#ifdef USE_HOST
+    if (!s_ha_client_venu) return false;  // démo web, rendu : personne ne viendra
+#endif
+    return !ha_client_present();
+}
+
+bool ha_client_present() {
     auto* api = esphome::api::global_api_server;
     if (api == nullptr) return false;
-    bool ha_present = false;
     for (const auto& client : api->active_clients()) {
         // Nom donné par le client à la connexion : « Home Assistant 2026.x » pour HA,
         // « ESPHome Logs », ou ce que choisit un outil (même filtre que on_client_connected).
         const char* nom = client->get_name();
-        if (nom != nullptr && std::strstr(nom, "Home Assistant") != nullptr) {
-            ha_present = true;
-            break;
-        }
+        if (nom != nullptr && std::strstr(nom, "Home Assistant") != nullptr) return true;
     }
-    if (!ha_present) return false;
+    return false;
+}
+
+bool ha_evenement_envoyer(const char* evenement) {
+#ifdef USE_API_HOMEASSISTANT_SERVICES
+    if (!s_ha_synchro) return false;
+    if (!ha_client_present()) return false;
+    auto* api = esphome::api::global_api_server;
     // En ESPHome 2026.12+, APIConnection::send_homeassistant_action() ne vérifie plus
     // service_call_subscription : c'est APIServer::send_homeassistant_action() qui le fait
     // et retourne false si aucun client n'est abonné aux actions.

@@ -1566,8 +1566,24 @@ void construire_capsules(lv_obj_t* zone_vocal, bool actif) {
         lv_obj_set_style_border_color(c, lv_color_hex(UIColor.GLASS_RIM), LV_PART_MAIN);
         lv_obj_set_style_border_opa(c, LV_OPA_70, LV_PART_MAIN);
     };
+    const bool micro = zone_vocal == nullptr || !lv_obj_is_hidden(zone_vocal);
+    if (interface_journee()) {
+        // « Journée » : devant le fond de la barre de gauche, qui se met au premier rang de la page.
+        lv_obj_move_to_index(s_capsules, 1);
+        if (micro) pill(16, 484, 100, 100, 50);
+        pill(566, 18, 386, 66, 16);
+        ui_hidden(s_capsules, false);
+        return;
+    }
+    if (interface_grande()) {
+        // « Alertes » (ADR-0090) : le micro entre ses deux boutons, les températures sous la date.
+        if (micro) pill(130, 341, 100, 72, 16);
+        pill(20, 194, 405, 52, 16);
+        ui_hidden(s_capsules, false);
+        return;
+    }
     // 1. Micro central dans la colonne vocale (uniquement si zone_vocal visible)
-    if (zone_vocal == nullptr || !lv_obj_is_hidden(zone_vocal)) {
+    if (micro) {
         pill(156, 46, 134, 134, 67);
     }
     // 2. Températures Salon / Serre (carte alignée sur la colonne droite)
@@ -1814,7 +1830,8 @@ void construire_decors(DecorFete decor) {
 void fetes_appliquer(lv_obj_t* page_main, lv_obj_t* ancre_popups, lv_obj_t* zone_vocal, bool decors_actifs) {
     if (page_main == nullptr) return;
     s_page = page_main;
-    s_decors_actifs = decors_actifs;
+    // Les décors sont dessinés autour de l'accueil classique (ADR-0090) ; les capsules suivent l'interface.
+    s_decors_actifs = decors_actifs && !interface_grande();
     const int32_t w = lv_obj_get_width(page_main);
     const int32_t h = lv_obj_get_height(page_main);
     if (w > 0 && h > 0) {

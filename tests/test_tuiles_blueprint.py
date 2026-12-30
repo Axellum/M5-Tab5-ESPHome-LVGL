@@ -274,8 +274,41 @@ class Passage:
             (b.get("alias") or "").startswith("Tuile : basculer") for b in d.get("choose", [])))["choose"]
         for b in branches:
             if self.modele(b["conditions"]):
-                return b["alias"], b["sequence"]
+                return b["alias"], deplier(b["sequence"])
         return None, []
+
+
+def _expression(valeur):
+    """« {{ x }} » → « x » ; un littéral YAML → son écriture Jinja."""
+    m = re.fullmatch(r"\{\{(.*)\}\}", valeur.strip(), re.S) if isinstance(valeur, str) else None
+    return f"({m.group(1)})" if m else repr(valeur)
+
+
+def deplier(sequence):
+    """Une branche du blueprint remplit `ordres` ; packages/tab5_commandes.yaml les exécute.
+    Ici : la même séquence, avec les actions que ces ordres deviennent (`si` / `sauf` → if,
+    « @etat » → l'état de l'entité visée)."""
+    etapes = []
+    for etape in sequence:
+        if "ordres" in etape.get("variables", {}):
+            for ordre in etape["variables"]["ordres"]:
+                action = {k: v for k, v in ordre.items() if k in ("action", "target", "data")}
+                if isinstance(action.get("data"), dict):
+                    action["data"] = {k: "{{ states(" + _expression(ordre["target"]["entity_id"]) + ") }}"
+                                      if v == "@etat" else v for k, v in action["data"].items()}
+                for cle, sens in (("si", "in"), ("sauf", "not in")):
+                    if cle in ordre:
+                        e, etats = (_expression(ordre[cle][k]) for k in ("entite", "etats"))
+                        action = {"if": "{{ states(" + e + f") {sens} {etats}" + " }}", "then": [action]}
+                etapes.append(action)
+        elif "choose" in etape:
+            etapes.append({**etape, "choose": [{**b, "sequence": deplier(b["sequence"])} for b in etape["choose"]],
+                           **({"default": deplier(etape["default"])} if "default" in etape else {})})
+        elif "if" in etape:
+            etapes.append({**etape, **{k: deplier(etape[k]) for k in ("then", "else") if k in etape}})
+        else:
+            etapes.append(etape)
+    return etapes
 
 
 def _defs(texte):

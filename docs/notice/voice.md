@@ -59,6 +59,7 @@ The window does not close by itself while a conversation goes on, even without a
 
 - **Domo** uses the assistant set as *preferred* in *Settings → Voice assistants*. **Discu** uses the one picked in the « Tab5 · chat pipeline » list: any assistant with a conversation agent, an online language model or a local one. Left on « Not set », the Domo and Discu buttons are hidden and the tablet stays in Domo ([the two voice modes](../installation/settings.md#voice-assistant-the-two-modes)).
 - **« Wake screen on Okay Nabu »**, on by default: « Okay Nabu » lights up a screen that is off. Off, the screen stays dark and the answer is only spoken ([tablet settings](../installation/settings.md)).
+- **« Wake word strictness »**, Normal by default: if the tablet starts listening when nobody called it, pick **Strict**. It then misses a few more calls said from far away or over a television: come closer, or go back to Normal.
 - **The language of the voice** that speaks is the one of the pipeline in Home Assistant: give it a voice of the screen's language ([screen languages](../translations.md)).
 
 ## Limits
@@ -70,7 +71,22 @@ The window does not close by itself while a conversation goes on, even without a
 
 ## If something looks wrong
 
-The incident [« STT/TTS broken, dozens of "entity already exists" log lines »](../troubleshooting.md#stttts-broken-dozens-of-entity-already-exists--ignoring-log-lines) concerns a voice pipeline whose speech-to-text seems missing; it only happens with two Home Assistant instances mirrored into each other. Otherwise, check the assistant's own parts in Home Assistant (speech-to-text, conversation agent, text-to-speech) before the tablet.
+### Okay Nabu turns itself off
+
+The Home Assistant files turn the wake word off when nobody has been home for 10 minutes, and back on when someone returns. To know who is home, Home Assistant needs a person linked to a device that tells where they are: a phone with its app, for example. **Without one, it counts nobody at home**, and turns « Ok Nabu » off again at each start of the tablet or of Home Assistant, whatever you chose on the screen. The microphone still works with a tap.
+
+Two ways out:
+
+- **Link a person to their phone**: *Settings → People*, the person, « Select the devices that belong to this person ». To check: the entity `zone.home` must show 1 or more while you are home. Then turn « Ok Nabu » back on, once.
+- **Or turn the automation off**: *Settings → Automations & scenes*, « Tab5 — mute the mic when away ». Then turn « Ok Nabu » back on: it stays on.
+
+### No answer, or an answer without sound
+
+- **Tap the microphone and speak.** It turns green, then orange? The tablet hears you: check the assistant's own parts in Home Assistant (*Settings → Voice assistants*: speech-to-text, conversation agent, text-to-speech). They can be tried there without the tablet.
+- **« Okay Nabu » works only up close**: if « Wake word strictness » (« Exigence du mot de réveil » on a new tablet; after 3.13.0-rc.1) is on Strict or Very strict, go back to **Normal**.
+- **The answer shows but stays silent**: the speaker button and the slider of the window above, then the tablet's media player in Home Assistant (a mute set there stays until you remove it there).
+
+The incident [« STT/TTS broken, dozens of "entity already exists" log lines »](../troubleshooting.md#stttts-broken-dozens-of-entity-already-exists--ignoring-log-lines) concerns a voice pipeline whose speech-to-text seems missing; it only happens with two Home Assistant instances mirrored into each other.
 
 ---
 
@@ -133,6 +149,7 @@ La fenêtre ne se ferme pas seule tant qu'une conversation se poursuit, même sa
 
 - **Domo** utilise l'assistant défini comme *préféré* dans *Paramètres → Assistants vocaux*. **Discu** utilise celui choisi dans la liste « Tab5 · chat pipeline » : n'importe quel assistant avec un agent de conversation, un modèle de langage en ligne ou local. Laissée sur « Not set », les boutons Domo et Discu sont masqués et la tablette reste en Domo ([les deux modes vocaux](../installation/settings.md#assistant-vocal--les-deux-modes)).
 - **« Wake screen on Okay Nabu »**, activé d'origine : « Okay Nabu » rallume un écran éteint. Désactivé, l'écran reste noir et la réponse est seulement dite ([réglages de la tablette](../installation/settings.md#version-française)).
+- **« Wake word strictness »** (exigence du mot de réveil), Normal d'origine : si la tablette se met à écouter alors que personne ne l'a appelée, choisissez **Strict**. Elle rate alors un peu plus d'appels dits de loin ou par-dessus une télé : rapprochez-vous, ou revenez à Normal.
 - **La langue de la voix** qui parle est celle du pipeline dans Home Assistant : donnez-lui une voix de la langue de l'écran ([langues de l'écran](../translations.md#version-française)).
 
 ## Limites
@@ -144,4 +161,19 @@ La fenêtre ne se ferme pas seule tant qu'une conversation se poursuit, même sa
 
 ## Si quelque chose cloche
 
-L'incident [« STT/TTS cassé, dizaines de logs "entity already exists — ignoring" »](../troubleshooting.md#stttts-cassé-dizaines-de-logs-entity-already-exists--ignoring) concerne un pipeline vocal dont la reconnaissance de la parole semble manquer ; il n'arrive qu'avec deux instances de Home Assistant qui se reflètent l'une dans l'autre. Sinon, vérifiez d'abord les éléments de l'assistant dans Home Assistant (reconnaissance de la parole, agent de conversation, synthèse vocale) avant la tablette.
+### Okay Nabu se coupe tout seul
+
+Les fichiers Home Assistant coupent le mot de réveil quand il n'y a personne à la maison depuis 10 minutes, et le remettent au retour de quelqu'un. Pour savoir qui est là, Home Assistant a besoin d'une personne reliée à un appareil qui dit où elle est : un téléphone avec son application, par exemple. **Sans cela, il compte zéro personne à la maison**, et recoupe « Ok Nabu » à chaque démarrage de la tablette ou de Home Assistant, quoi que vous ayez choisi à l'écran. Un toucher sur le micro marche toujours.
+
+Deux solutions :
+
+- **Relier une personne à son téléphone** : *Paramètres → Personnes*, la personne, « Sélectionnez les appareils qui appartiennent à cette personne ». Pour vérifier : l'entité `zone.home` doit afficher 1 ou plus quand vous êtes là. Rallumez ensuite « Ok Nabu », une fois.
+- **Ou couper l'automatisation** : *Paramètres → Automatisations et scènes*, « Tab5 — mute the mic when away ». Rallumez ensuite « Ok Nabu » : il reste allumé.
+
+### Pas de réponse, ou une réponse sans son
+
+- **Touchez le micro et parlez.** Il passe au vert, puis à l'orange ? La tablette vous entend : vérifiez les éléments de l'assistant dans Home Assistant (*Paramètres → Assistants vocaux* : reconnaissance de la parole, agent de conversation, synthèse vocale). Ils s'essaient là, sans la tablette.
+- **« Okay Nabu » ne marche que de tout près** : si « Exigence du mot de réveil » (ou « Wake word strictness », après la 3.13.0-rc.1) est sur Strict ou Very strict, revenez à **Normal**.
+- **La réponse s'affiche mais reste muette** : le bouton du haut-parleur et le curseur de la fenêtre ci-dessus, puis le lecteur multimédia de la tablette dans Home Assistant (un son coupé là le reste tant que vous ne le remettez pas là).
+
+L'incident [« STT/TTS cassé, dizaines de logs "entity already exists — ignoring" »](../troubleshooting.md#stttts-cassé-dizaines-de-logs-entity-already-exists--ignoring) concerne un pipeline vocal dont la reconnaissance de la parole semble manquer ; il n'arrive qu'avec deux instances de Home Assistant qui se reflètent l'une dans l'autre.

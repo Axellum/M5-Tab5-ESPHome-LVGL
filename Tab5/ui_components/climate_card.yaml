@@ -26,7 +26,7 @@
 #                          tab5_piece_climat.cpp (capteurs temp_salon / temp_serre de
 #                          tab5-sensors-domotique.yaml, clé « pR » de tab5_maj_emplacements). `clim_target` est aussi poussé par
 #                          tab5_maj_clim (autoritaire), MAIS mis à jour de façon OPTIMISTE au
-#                          tap ± ci-dessous (21/07) via update_clim_target_ui + débounce.
+#                          tap ± ci-dessous (21/07) via clim_carte_pas() + débounce.
 # @architecture_constraint Tuile − / + au choix (ADR-0033, 06/10/2026) : un appui long sur la
 #                          valeur entre − et + (btn_clim_target_click ; avant le 09/10/2026,
 #                          toucher la température du salon, devenu le carrousel des clims,
@@ -49,7 +49,7 @@
 #                          tab5_piece_climat.cpp seulement (accueil_temperatures_ui).
 # @ai_instruction Les boutons +/- reprennent le mécanisme optimiste+débounce du popup
 #                 (accumulation dans clim_target_temp, un seul set_temperature par geste via
-#                 tab5_debounce_clim_temp). Pas et bornes : clim_consigne_suivante() (réglages
+#                 tab5_debounce_clim_temp). Pas et bornes : clim_carte_pas() (réglages
 #                 de l'appareil, ADR-0026), jamais de 0.5f / 16 / 30 en dur. Le clic sur la
 #                 cible ouvre le popup sur la clim du blueprint (ADR-0027 : il peut aussi
 #                 montrer celle d'une tuile). Conteneur parent = transparent (ids conservés).
@@ -81,6 +81,7 @@ obj:
     # du − et du + (l'icône restée à 45 px laissait 4 px entre le « ° » du salon et la serre,
     # rien selon le thème). tests/test_gestes.py le calcule pour chaque carte et chaque thème.
     - obj:
+        id: rangee_temp_salon
         align: LEFT_MID
         x: ${acc_temp_x}
         y: ${acc_temp_y}
@@ -97,6 +98,7 @@ obj:
           - label: { id: icon_salon, text: "\U000F04B9", text_font: mdi_font_temp, styles: style_text_dim }
           - label: { id: val_temp_salon, text: "-- °", styles: [style_police_date, style_text_temp_max] }
     - obj:
+        id: rangee_temp_serre
         align: RIGHT_MID
         x: -${acc_temp_x}
         y: ${acc_temp_y}
@@ -135,7 +137,7 @@ obj:
         height: ${acc_temp_zone_h}
         styles: style_invisible
         on_short_click:
-          - lambda: 'if (!ui_appui_glisse()) zone_gauche_suivante();'
+          - lambda: 'if (!appui_parti()) zone_gauche_suivante();'
         on_long_press:
           # « serre », rien sans serre ; en mode HA sur une pièce à température déclarée
           # (ADR-0040), la droite montre son humidité : « pR » si elle est déclarée (le
@@ -287,17 +289,13 @@ obj:
                     condition:
                       lambda: 'return reglables_clim_choisie();'
                     then:
-                      - lambda: |-
-                          const float t = clim_consigne_suivante(id(clim_target_temp), -1);
-                          id(clim_target_temp) = t;
-                          update_clim_target_ui(id(clim_target), nullptr, t);
-                      - script.execute: tab5_debounce_clim_temp
+                      - lambda: 'clim_carte_pas(-1);'
                     else:
                       - lambda: 'reglables_pas(-1);'
               widgets:
                 # 56 px sur le Tab5, à la taille de la carte ailleurs (mdi_font_pas, 46 sur
                 # la 7B : à 56 dans le bouton de 40 px, le trait du − en prenait 33).
-                - label: { text: "\U000F0374", align: CENTER, text_font: mdi_font_pas }
+                - label: { id: icon_clim_moins, text: "\U000F0374", align: CENTER, text_font: mdi_font_pas }
 
           - button:
               id: btn_clim_plus
@@ -315,11 +313,7 @@ obj:
                     condition:
                       lambda: 'return reglables_clim_choisie();'
                     then:
-                      - lambda: |-
-                          const float t = clim_consigne_suivante(id(clim_target_temp), +1);
-                          id(clim_target_temp) = t;
-                          update_clim_target_ui(id(clim_target), nullptr, t);
-                      - script.execute: tab5_debounce_clim_temp
+                      - lambda: 'clim_carte_pas(+1);'
                     else:
                       - lambda: 'reglables_pas(+1);'
               widgets:

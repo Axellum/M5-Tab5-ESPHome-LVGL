@@ -163,11 +163,14 @@ switch:
       inverted: true
     restore_mode: ALWAYS_OFF
 
+  # Antenne Wi-Fi : interne au setup, puis commandée par le seul script
+  # tab5_wifi_eco_appliquer (antenne_externe, tab5_economie.h), chaque seconde, d'après « WiFi Antenna ».
   - platform: gpio
     id: wifi_antenna_int_ext
     pin:
       pi4ioe5v6408: pi4ioe1
       number: 0
+    restore_mode: ALWAYS_OFF
 
   - platform: gpio
     id: external_5v_power
@@ -639,21 +642,21 @@ select:
       - script.execute: tab5_wifi_eco_appliquer
       - script.execute: tab5_reglages_sync_ui
 
+  # Antenne Wi-Fi. Gardée en mémoire depuis le 27/12/2026 (elle revenait sur « Internal » à
+  # chaque démarrage) : la tablette garde l'INDEX (ChoixAntenne, tab5_economie.h).
+  # [AI-WARNING] Le select ne commande pas l'antenne lui-même : le script
+  # tab5_wifi_eco_appliquer le fait chaque seconde, et essaie l'autre antenne quand l'externe ne capte rien (absente, débranchée).
   - platform: template
     id: wifi_antenna_select
     name: "WiFi Antenna"
     options:
       - "Internal"
       - "External"
+    initial_option: "Internal"
     optimistic: true
+    restore_value: true
     on_value:
-      - if:
-          condition:
-            lambda: return i == 0;
-          then:
-            - switch.turn_off: wifi_antenna_int_ext
-          else:
-            - switch.turn_on: wifi_antenna_int_ext
+      - lambda: 'antenne_choisie();'
 
 time:
   # Fuseau horaire de Home Assistant (lot 6b, ADR-0020), plus de `tab5_fuseau` : HA
@@ -664,6 +667,7 @@ time:
   # que le réveil sonne à l'heure locale même quand HA manque après une coupure. Avant
   # la toute première connexion à HA, c'est le fuseau du PC qui a compilé (UTC pour
   # un firmware compilé par la CI). SNTP reste la source de l'heure elle-même.
+  # Heure de HA écrite aussi dans l'horloge RX8130 : carte-tab5.yaml (27/12/2026).
   - platform: homeassistant
     id: ha_time
     update_interval: 6h
@@ -706,7 +710,7 @@ time:
   # Horloge matérielle RX8130 (0x32 sur bsp_bus, sauvegardée par un supercondensateur
   # de 70 000 µF) : le Tab5 a l'heure dès le démarrage, même sans réseau (horloge,
   # réveil). Lue une seule fois au démarrage (interval plus bas), écrite à chaque synchro
-  # NTP. Pas de lecture périodique : elle recalerait l'heure système à la seconde près
+  # NTP et à chaque heure reçue de HA (carte-tab5.yaml). Pas de lecture périodique : elle recalerait l'heure système à la seconde près
   # et pourrait faire sauter les déclencheurs « on_time ».
   # Au setup, le composant écrit ses registres de contrôle, dont la charge du
   # supercondensateur (comme M5Unified, la bibliothèque de M5Stack).
@@ -825,9 +829,9 @@ interval:
           condition:
             wifi.connected:
           then:
-            - lambda: 'set_icon_active_ui(id(icon_wifi), true, UIColor.SUCCESS, UIColor.INACTIVE);'
+            - lambda: 'set_icon_page_ui(id(icon_wifi), UIColor.SUCCESS);'
           else:
-            - lambda: 'set_icon_active_ui(id(icon_wifi), false, UIColor.SUCCESS, UIColor.INACTIVE);'
+            - lambda: 'set_icon_page_ui(id(icon_wifi), UIColor.INACTIVE);'
 
   - interval: 2s
     then:
@@ -886,6 +890,16 @@ script:
                             etat == media_player::MEDIA_PLAYER_STATE_ANNOUNCING;
           wifi_eco_appliquer(wifi_eco_voulu(id(tab5_wifi_eco).active_index().value_or(0),
                                             economie_sur_batterie(), flux));
+          // Antenne Wi-Fi (27/12/2026) : « External » sans Wi-Fi pendant 2 min, l'autre est
+          // essayée (antenne_externe_voulue, tab5_economie.h). « WiFi Antenna » montre
+          // toujours le choix ; l'antenne en service se lit dans le journal série.
+          const bool externe = antenne_externe(id(wifi_antenna_select).active_index().value_or(0),
+                                               wifi::global_wifi_component->is_connected(), flux, millis());
+          if (externe != id(wifi_antenna_int_ext).state) {
+            ESP_LOGW("tab5.wifi", "Antenne %s en service", externe ? "externe" : "interne");
+            if (externe) id(wifi_antenna_int_ext).turn_on();
+            else id(wifi_antenna_int_ext).turn_off();
+          }
 
   # Fin de la mesure de consommation : 2 h après l'allumage de l'interrupteur (un test
   # complet dure environ 1 h). Arrêté quand on le coupe ; restart s'il est rallumé.

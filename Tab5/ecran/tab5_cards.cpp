@@ -124,7 +124,7 @@ void moisture_slots_refresh() {
         ui_text(slots[s].icon_lbl, icons_utf8[pot]);
 
         // Couleur colorimetrique (grise hors ligne)
-        ui_text_color(slots[s].icon_lbl, std::isnan(val) ? UIColor.INACTIVE : get_humidity_color(val));
+        set_icon_page_ui(slots[s].icon_lbl, std::isnan(val) ? UIColor.INACTIVE : get_humidity_color(val));
     }
 }
 
@@ -267,11 +267,13 @@ void set_icon_active_ui(lv_obj_t* icon, bool active, uint32_t color_on, uint32_t
     set_icon_color_ui(icon, active ? color_on : color_off);
 }
 
+void set_icon_page_ui(lv_obj_t* icon, uint32_t color) { set_icon_color_ui(icon, couleur_icone_page(color)); }
+
 void update_pc_status_ui(bool active, lv_obj_t* icon_pc) {
     if (icon_pc == nullptr) return;
     s_icone_pc = icon_pc;
     s_pc_actif = active;
-    set_icon_active_ui(icon_pc, active, UIColor.SUCCESS, UIColor.TEXT_PRIMARY);
+    set_icon_page_ui(icon_pc, active ? UIColor.SUCCESS : UIColor.TEXT_PRIMARY);
 }
 
 void cartes_rejouer_theme() {

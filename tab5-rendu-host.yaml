@@ -68,6 +68,7 @@ esphome:
     - Tab5/socle/tab5_flux_mjpeg.h
     - Tab5/socle/tab5_camera_mouvement.h
     - Tab5/socle/tab5_creneau.h
+    - Tab5/socle/tab5_ordre.h
     - Tab5/socle/tab5_geometrie.h
     - Tab5/socle/tab5_decoupe.h
     - Tab5/socle/tab5_disposition.h
@@ -99,6 +100,8 @@ esphome:
     - Tab5/ecran/tab5_piece_climat.h
     - Tab5/ecran/tab5_meteo.h
     - Tab5/ecran/tab5_zone_gauche.h
+    - Tab5/ecran/tab5_interface.h
+    - Tab5/ecran/tab5_interface_priv.h
     - Tab5/ecran/tab5_lecteur.h
     - Tab5/ecran/tab5_musique.h
     - Tab5/ecran/tab5_cameras.h
@@ -159,6 +162,8 @@ esphome:
     - Tab5/ecran/tab5_meteo.cpp
     - Tab5/ecran/tab5_meteo_normale.cpp
     - Tab5/ecran/tab5_zone_gauche.cpp
+    - Tab5/ecran/tab5_interface.cpp
+    - Tab5/ecran/tab5_interface_journee.cpp
     - Tab5/ecran/tab5_lecteur.cpp
     - Tab5/ecran/tab5_musique.cpp
     - Tab5/ecran/tab5_cameras.cpp
@@ -292,6 +297,7 @@ packages:
   tab5_voitures: !include Tab5/paquets/tab5-voitures.yaml
   tab5_telecommande: !include Tab5/paquets/tab5-telecommande.yaml
   tab5_zones: !include Tab5/paquets/tab5-zones.yaml
+  tab5_interface: !include Tab5/paquets/tab5-interface.yaml
   tab5_reglages: !include Tab5/paquets/tab5-reglages.yaml
   # Réglages de la caméra interne (`-s tab5_camera_interne oui`), sans capteur.
   tab5_bouchons_camera: !include Tab5/rendu/bouchons-camera${ '' if (tab5_camera_interne | default('non') | lower) == 'oui' else '-absente' }.yaml

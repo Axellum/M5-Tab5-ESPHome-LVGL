@@ -152,6 +152,8 @@ obj:
                       pad_all: 6
                     on_value:
                       - lambda: 'clim_popup_consigne(x);'
+                    on_release:
+                      - lambda: 'clim_popup_relacher();'
 
                 # Cible au centre de l'arc (couleur pilotée par tab5_maj_clim : bleu/rouge/blanc)
                 - label:

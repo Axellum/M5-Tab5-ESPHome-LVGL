@@ -165,7 +165,7 @@ void ligne_peindre(lv_obj_t* b, int r, int t, bool choisie) {
     lv_obj_t* pastille = lv_obj_get_child(b, 0);
     const TuileWidgets w{pastille, pastille != nullptr ? lv_obj_get_child(pastille, 0) : nullptr,
                          lv_obj_get_child(b, 1), lv_obj_get_child(b, 2)};
-    tuile_peindre_ligne(r, t, w, kLigneTexte);
+    tuile_peindre_ligne(r, t, w, kLigneTexte, kLigneTexte);
     highlight_button_border(b, choisie, UIColor.ACCENT, 3);
 }
 
@@ -455,6 +455,10 @@ int vol_position_dessin(const Etat& e, bool& estompe) {
 const char* vol_etat_mots(const Etat& e, uint32_t& couleur) {
     couleur = UIColor.INACTIVE;
     if (!e.recu) return "--";
+    if (modele_ha::volet_sans_etat(e.brut)) {
+        couleur = UIColor.TEXT_DIM;
+        return tr("Prêt");
+    }
     if (etat_indisponible(e.brut)) return tr("Hors ligne");
     if (vol_mouvement(e.brut)) {
         couleur = UIColor.INFO;
@@ -619,10 +623,15 @@ PagesPopup s_pages_volets{nullptr, volets_nombre, volets_page, volets_afficher};
 // Relâcher après un glissement : « position » + 0-100 à la tuile du popup (événement
 // esphome.tab5_action ; le blueprint la passe à cover / valve.set_…_position de l'entité
 // de CETTE tuile, quand elle sait le faire). Rien sans position connue au relâcher (le
-// volet a pu passer hors ligne pendant le geste) : vrai si la position est partie.
+// volet a pu passer hors ligne pendant le geste) ni sans Home Assistant : vrai si la
+// position est partie.
 bool popup_volet_envoyer_position() {
     const TuilesUI& u = g_tuiles_ui;
     if (!popup_volet_valide() || u.envoyer == nullptr) return false;
+    if (ha_injoignable()) {
+        volet_doigt_oublier();  // une position demandée juste avant la coupure non plus
+        return false;
+    }
     if (!vol_position_connue(s_etats[s_pv.piece][s_pv.tuile])) return false;
     char valeur[8];
     snprintf(valeur, sizeof(valeur), "%d", std::clamp(s_pv.pos, 0, 100));
@@ -821,6 +830,10 @@ void popup_lumiere_choisir(int idx) {
     popup_lumiere_arc();
 }
 
+void popup_lumiere_relacher() {
+    if (ha_injoignable()) popup_lumiere_arc();
+}
+
 void popup_lumiere_page(int onglet) { lumieres_afficher(page_de_onglet(s_pl, onglet)); }
 
 // Toucher de la pastille d'une ligne : le toucher de sa tuile (allumer / éteindre, avec la
@@ -894,4 +907,9 @@ void tuiles_brancher_popup_volet() {
     pages_brancher(&s_pages_lumieres);
 }
 
-void popup_lumiere_tout_eteindre() { tuiles_piece_eteindre(s_pl.piece); }
+void popup_lumiere_tout_eteindre() {
+    // Au bout d'un glissement : rien. Avec une seule pièce, le popup n'a pas de page à
+    // tourner et le bouton gardait son appui (28/12/2026).
+    if (appui_parti()) return;
+    tuiles_piece_eteindre(s_pl.piece);
+}

@@ -21,10 +21,12 @@
  *           n'est coupé : tout élément a sa ligne sur une page. Les widgets sont des places
  *           (colonne C, ligne K) : s_place dit quelle tuile tRT chacune montre sur la page
  *           affichée.
- *         - Une ligne = la carte du mode HA de sa tuile, couchée : pastille ronde de
- *           l'icône dans la couleur de l'état, nom, ligne d'état (tuile_peindre_ligne,
- *           tab5_tuiles.cpp : les mêmes mots et couleurs), et « ⋯ » quand la tuile a un
- *           appui long. Gestes = ceux de la tuile (tuile_appui_maison).
+ *         - Une ligne = la carte du mode HA de sa tuile, en deux étages : le nom sur toute
+ *           la largeur, et dessous la pastille ronde de l'icône dans la couleur de l'état, la
+ *           ligne d'état (tuile_peindre_ligne, tab5_tuiles.cpp : les mêmes mots et couleurs)
+ *           et « ⋯ » quand la tuile a un appui long. Le nom à côté de la pastille et de
+ *           « ⋯ » n'avait que deux ou trois lettres sur la 7B (27/12/2026). Gestes = ceux de
+ *           la tuile (tuile_appui_maison).
  *         - « Éteindre les lumières » dans la barre de titre : « Pièce : tout éteindre »
  *           (pR / eteindre) de chaque pièce qui a des lumières.
  *         - Aucune pièce : « Aucun appareil ».
@@ -72,28 +74,39 @@ constexpr int32_t kLigneEcart = 8;
 constexpr int32_t kLignesY = kCorpsY + kEnteteH + kLigneEcart;
 constexpr int32_t kLigneHMax = (kCarteH - kMarge - kLignesY - (kMaisonLignes - 1) * kLigneEcart) / kMaisonLignes;
 constexpr int32_t kLigneH = kLigneHMax < kLigneHTab5 ? kLigneHMax : kLigneHTab5;
-// Dans une ligne (maison_ligne.yaml) : pastille de 56 px à 12 px du bord, textes à 80 px ;
-// « ⋯ » de 36 px à 12 px du bord droit, 8 px d'air avant lui ; sans lui, 12 px de marge.
-constexpr int32_t kTexteX = 80;
-constexpr int32_t kTexteFin = 12;
-constexpr int32_t kPlusPlace = 36 + 12 + 8;
+// Dans une ligne (maison_ligne.yaml) : le nom en haut, à kNomX des deux bords ; dessous, la
+// pastille (44 px, moins sur une ligne moins haute), l'état après elle, « ⋯ » de 36 px à
+// 8 px du bord droit et 4 px d'air avant lui. Le même espace au-dessus du nom, entre les
+// deux étages et sous la pastille. Comptés depuis le bord extérieur de la ligne : la bordure,
+// qui change avec le thème (2 à 5 px), est retirée (placer_etages), LVGL plaçant après elle.
+constexpr int32_t kTexteH = 26;  // une ligne de roboto_22, qui ne rétrécit pas
+constexpr int32_t kPlusCote = 36;
+constexpr int32_t kPastille = kLigneH - kTexteH - 19 < 44 ? kLigneH - kTexteH - 19 : 44;
+constexpr int32_t kLigneAir = (kLigneH - kTexteH - kPastille) / 3;
+constexpr int32_t kEtageY = 2 * kLigneAir + kTexteH;  // haut de la pastille
+constexpr int32_t kNomX = 14;
+constexpr int32_t kPastilleX = 12;
+constexpr int32_t kEtatX = kPastilleX + kPastille + 8;
+constexpr int32_t kEtatFin = 10;
+constexpr int32_t kPlusX = 8;
+constexpr int32_t kPlusPlace = kPlusCote + kPlusX + 4;
 // Hauteur de la carte (kCarteH) : la dernière ligne y tient, sur toutes les cartes ; une
-// ligne garde la place de sa pastille (56 px) et de ses deux textes.
+// ligne garde la place de ses deux étages.
 static_assert(kLignesY + kMaisonLignes * kLigneH + (kMaisonLignes - 1) * kLigneEcart <= kCarteH - kMarge,
               "les cinq lignes d'une page tiennent dans la carte");
-static_assert(kLigneH >= 72, "une ligne de la Maison garde sa pastille et ses deux textes");
+static_assert(kPastille >= kPlusCote && kLigneAir >= 6, "une ligne de la Maison garde ses deux étages");
 static_assert(!kMiseEnPageTab5 || kLigneH == kLigneHTab5, "Tab5 : lignes de 104 px");
 
 // Onglets des pages (pages_onglet.yaml, ADR-0046) : sur la ligne du titre, à la place des
 // onglets des Réglages (x 318 sur le Tab5, ramenée à la carte par onglet_x), jusqu'au
-// bouton « Éteindre les lumières » (320 px à 100 px du bord droit, maison_popup.yaml) moins
+// bouton « Éteindre les lumières » (260 px à 160 px du bord droit, maison_popup.yaml) moins
 // 10 px ; 200 px au plus, 10 px entre deux, le nom à 8 px des bords. Le bouton garde sa
 // largeur sur une carte plus étroite : quand la place manque (Waveshare 7B, rendu du
 // 18/10/2026 : « Pièces 1 à… »), les onglets commencent plus tôt, jusqu'au début de la zone
 // des onglets (kOngletsDebutTab5, après le titre), au lieu de rétrécir.
 constexpr int32_t kOngletsX = onglet_x(318);
 constexpr int32_t kOngletsXMin = kOngletsDebutTab5;
-constexpr int32_t kOngletsFinMaison = kCarteL - 100 - 320 - 10;
+constexpr int32_t kOngletsFinMaison = kCarteL - 160 - 260 - 10;
 constexpr int32_t kOngletEcart = 10;
 constexpr int32_t kOngletMarge = 8;
 static_assert(kMaisonColonnes == 5 && kMaisonLignes == kPlacesTuiles,
@@ -146,14 +159,44 @@ void cliquable(lv_obj_t* o, bool oui) {
     if (o != nullptr && lv_obj_is_clickable(o) != oui) lv_obj_set_clickable(o, oui);
 }
 
-// La ligne de la tuile tRT, ses gestes déjà lus (tuile_gestes) : « ⋯ » si elle a un appui
-// long, pressable si son toucher fait quelque chose, puis le dessin de sa carte du mode HA.
+// Les deux étages d'une ligne à la hauteur de la carte (le YAML dit ceux du Tab5).
+void placer_etages(lv_obj_t* ligne) {
+    lv_obj_t* pastille = enfant(ligne, 0);
+    if (pastille == nullptr) return;
+    // Ce que LVGL ajoute de chaque côté : la bordure, seulement là où le thème la trace.
+    const int32_t g = lv_obj_get_style_space_left(ligne, LV_PART_MAIN);
+    const int32_t h = lv_obj_get_style_space_top(ligne, LV_PART_MAIN);
+    const int32_t d = lv_obj_get_style_space_right(ligne, LV_PART_MAIN);
+    largeur(pastille, kPastille);
+    hauteur(pastille, kPastille);
+    ui_x(pastille, kPastilleX - g);
+    ui_y(pastille, kEtageY - h);
+    ui_x(enfant(ligne, 1), kNomX - g);
+    ui_y(enfant(ligne, 1), kLigneAir - h);
+    ui_x(enfant(ligne, 2), kEtatX - g);
+    ui_y(enfant(ligne, 2), kEtageY + (kPastille - kTexteH) / 2 - h);
+    ui_x(enfant(ligne, 3), d - kPlusX);
+    ui_y(enfant(ligne, 3), kEtageY + (kPastille - kPlusCote) / 2 - h);
+}
+
+// La ligne de la tuile tRT, ses gestes déjà lus (tuile_gestes) : pressable si son toucher
+// fait quelque chose, le dessin de sa carte du mode HA, puis « ⋯ » si elle a un appui long.
+// Un état trop long pour rester à côté de « ⋯ » (« Hors ligne » sur la 7B) passe avant lui.
+// [AI-WARNING] « ⋯ » devient alors transparent, jamais caché : sa place garde son geste (l'appui
+// long d'un appareil « Hors ligne », par exemple). Un volet à confirmer passe à « Confirmer ? »
+// sous le doigt : l'ordre armé part, qu'on touche « ⋯ » ou le texte (tuile_appui_piece).
 void dessiner_ligne(lv_obj_t* ligne, int r, int t, bool agit, bool appui_long) {
     lv_obj_t* pastille = enfant(ligne, 0);
-    ui_hidden(enfant(ligne, 3), !appui_long);
+    lv_obj_t* etat = enfant(ligne, 2);
     cliquable(ligne, agit);
-    const int32_t texte = s_colonne - kTexteX - (appui_long ? kPlusPlace : kTexteFin);
-    tuile_peindre_ligne(r, t, {pastille, enfant(pastille, 0), enfant(ligne, 1), enfant(ligne, 2)}, texte);
+    tuile_peindre_ligne(r, t, {pastille, enfant(pastille, 0), enfant(ligne, 1), etat}, s_colonne - 2 * kNomX,
+                        s_colonne - kEtatX - kEtatFin);
+    const bool place = etat != nullptr && ui_largeur_texte(etat, lv_label_get_text(etat)) <= s_colonne - kEtatX - kPlusPlace;
+    lv_obj_t* plus = enfant(ligne, 3);
+    if (plus == nullptr) return;
+    ui_hidden(plus, !appui_long);
+    const lv_opa_t opa = place ? LV_OPA_COVER : LV_OPA_TRANSP;
+    if (lv_obj_get_style_opa(plus, LV_PART_MAIN) != opa) lv_obj_set_style_opa(plus, opa, LV_PART_MAIN);
 }
 
 // Un état arrivé : la place qui montre la tuile tRT (s'il y en a une sur la page affichée),
@@ -301,6 +344,7 @@ void disposer() {
                 ui_y(ligne, kLignesY + k * (kLigneH + kLigneEcart));
                 largeur(ligne, s_colonne);
                 hauteur(ligne, kLigneH);
+                placer_etages(ligne);
                 dessiner_ligne(ligne, r, t, agit, appui_long);
             }
         }
@@ -358,11 +402,12 @@ bool maison_titre_appui_valide() {
     if (!g_central_ctx.ha_mode && g_central_ctx.forecast_page < kPagesMeteo) return false;
     // Un tap au bout d'un glissement (swipe des pièces) : rien, comme l'appui long qui
     // ouvre les alertes (alertes_ouvrir).
-    return !ui_appui_glisse();
+    return !appui_parti();
 }
 
 void maison_ligne_appui(int c, int k, bool long_appui) {
     if (c < 0 || c >= kMaisonColonnes || k < 0 || k >= kMaisonLignes) return;
+    if (appui_parti()) return;  // un glissement ne commande rien, un doigt qui roule si
     const Place pl = s_place[c][k];
     if (pl.r < 0) return;
     lv_obj_t* ligne = g_maison_ui.ligne[c][k];
@@ -374,6 +419,7 @@ void maison_page(int onglet) {
 }
 
 void maison_eteindre_lumieres() {
+    if (appui_parti()) return;
     for (int r = 0; r < tuiles_pieces_nombre(); r++)
         if (tuiles_piece_a_lumieres(r)) tuiles_piece_eteindre(r);
 }

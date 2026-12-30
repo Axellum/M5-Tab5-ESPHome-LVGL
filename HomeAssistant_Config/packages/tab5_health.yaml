@@ -2,13 +2,13 @@
 # [AI-CONTEXT]
 # @file packages/tab5_health.yaml
 # @role Package HA de surveillance santé du Tab5 (aucun nom d'entité à adapter
-#       depuis le 28/09/2026 : voir « ENTITÉS DE LA TABLETTE »). Sept gardes : reboot
+#       depuis le 28/09/2026 : voir « ENTITÉS DE LA TABLETTE »). Huit gardes : reboot
 #       inattendu (b, nouvel horodatage de démarrage), API ESPHome
 #       déconnectée (c), erreur de rendu d'un template dans une poussée écran (d),
 #       journal des démarrages et coupures envoyé par le Tab5 (e), fichiers HA plus
 #       anciens que le firmware (f, 29/09/2026), batterie faible quand la tablette
 #       tourne sur sa batterie (g, 08/10/2026), coupure de sécurité du chargeur
-#       (h, 16/10/2026). Et trois capteurs à statistiques
+#       (h, 16/10/2026), mémoire basse (i, 27/12/2026). Et trois capteurs à statistiques
 #       longues (lot K, 09/10/2026) : redémarrages, redémarrages inattendus (comptés
 #       par la garde b) et fonctionnement continu en heures.
 # @architecture_constraint L'écran est push-only (cf. docs/decisions/0001) : si
@@ -561,6 +561,47 @@ automation:
           message: >-
             Chargeur coupé : {{ raison }}.{{ ' Bloqué jusqu’au prochain redémarrage de la tablette.' if verrouille else '' }}
 
+  # ==========================================================================
+  # (i) Mémoire basse (27/12/2026)
+  # --------------------------------------------------------------------------
+  # Sans elle, une mémoire qui se vide peu à peu ne se voit que par un plantage.
+  # « Tab5 · low memory » (plus bas dans ce fichier) porte le seuil et sa raison ; son
+  # attribut `ecrans` liste les écrans restés 30 min sous le seuil. Une alerte par écran
+  # qui y entre, comme la garde (c). Sans ancienne liste (premier relevé, rechargement des
+  # modèles) : rien. Un redémarrage de la tablette rend la mémoire, d'où le conseil.
+  # ==========================================================================
+  - id: tab5_health_memoire_basse
+    alias: "Tab5 — health: low memory"
+    description: >-
+      Prévient quand la mémoire libre de la tablette reste basse 30 minutes : il est
+      temps de la redémarrer, avant qu'elle ne le fasse seule.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.tab5_memoire_basse
+        attribute: ecrans
+    variables:
+      nouveaux: >-
+        {%- set avant = trigger.from_state.attributes.get('ecrans') if trigger.from_state is not none else none -%}
+        {%- set apres = trigger.to_state.attributes.get('ecrans') if trigger.to_state is not none else none -%}
+        {{ (apres or []) | reject('in', avant) | list if avant is not none else [] }}
+    conditions:
+      - condition: template
+        value_template: "{{ nouveaux | count > 0 }}"
+    actions:
+      - repeat:
+          for_each: "{{ nouveaux }}"
+          sequence:
+            - variables:
+                nom: "{% from 'tab5_tablette.jinja' import tab5_nom %}{{ tab5_nom(repeat.item) }}"
+            - action: script.tab5_health_notify
+              data:
+                notification_id: "tab5_health_memoire_{{ repeat.item }}"
+                title: "⚠️ {{ nom }} : mémoire basse"
+                message: >-
+                  La mémoire de l'écran « {{ nom }} » se remplit. Redémarrez-le quand
+                  cela vous arrange.
+
 template:
   # Version de ces fichiers : « dépôt » dans le dépôt, remplacée par la version de la
   # release dans l'archive tab5_home_assistant.zip (tools/publication/archive_ha.py,
@@ -606,6 +647,53 @@ template:
               {%- for e in l -%}{%- set ns.l = ns.l + [e.nom ~ ' ' ~ e.version] -%}{%- endfor -%}
               {{ ns.l | join(' · ') }}
             {%- endif -%}
+
+  # ==========================================================================
+  # Mémoire basse, écran par écran (27/12/2026), lue par la garde (i)
+  # --------------------------------------------------------------------------
+  # Mémoire interne libre (« Tab5 Free Ram », octets) sous 100 000 octets à 7 relevés de
+  # suite, un toutes les 5 min : 30 min. Un relevé au-dessus remet l'écran
+  # à zéro (120 000 une fois signalé : pas d'alerte à chaque oscillation) ; un relevé
+  # illisible (tablette hors ligne, démarrage) garde le compte sans l'avancer : une
+  # tablette à court de mémoire peut perdre sa liaison. Chaque écran a son compte (`releves`, arrêté
+  # à 7 : rien ne s'écrit en base quand rien ne change) ; `ecrans` : ceux qui y sont.
+  # LE SEUIL (docs/performance.md) : 262 Ko libres sur le Tab5 (3.8.0-rc.1, au plus bas
+  # 217 Ko ; 249 à 290 Ko sur 7 jours), 203 Ko sur la Waveshare 7B (au plus bas 194 Ko).
+  # Depuis, la RAM statique du Tab5 a pris 70 à 80 Ko : environ 180 Ko libres attendus en
+  # 3.13, CALCULÉS et non mesurés. 100 Ko reste loin dessous, même avec le plus gros
+  # tampon de jeu connu (dames, 42 Ko ; un jeu ouvert n'a pas été mesuré), et au-dessus des ≈ 64 Ko que peut demander la réception d'une mise à jour.
+  # À revoir si une version change nettement la mémoire au repos.
+  # Ne voit ni la PSRAM ni l'émiettement : la tablette ne les envoie pas.
+  # ==========================================================================
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/5"
+    variables:
+      releves: >-
+        {%- set avant = state_attr('binary_sensor.tab5_memoire_basse', 'releves') or {} -%}
+        {%- set ecrans = state_attr('sensor.tab5_ecrans', 'ecrans') -%}
+        {%- set ns = namespace(r=avant if ecrans is none else {}) -%}
+        {%- for e in ecrans or [] -%}
+          {#- Valeurs lisibles seulement : une ancienne entité restée dans HA ne compte pas. -#}
+          {%- set memoires = device_entities(e.appareil) | select('match', 'sensor[.].*_free_ram(_[0-9]+)?$') | list -%}
+          {%- set lus = memoires | map('states') | map('float', -1) | select('ge', 0) | list -%}
+          {%- set n = avant.get(e.appareil, 0) -%}
+          {%- if lus and lus | min < (120000 if n == 7 else 100000) -%}
+            {%- set ns.r = dict(ns.r, **{e.appareil: [n + 1, 7] | min}) -%}
+          {%- elif memoires and not lus and n > 0 -%}
+            {%- set ns.r = dict(ns.r, **{e.appareil: n}) -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ ns.r }}
+    binary_sensor:
+      - name: "Tab5 · low memory"
+        unique_id: tab5_memoire_basse
+        default_entity_id: binary_sensor.tab5_memoire_basse
+        device_class: problem
+        state: "{{ 7 in releves.values() }}"
+        attributes:
+          releves: "{{ releves }}"
+          ecrans: "{{ releves.items() | selectattr(1, 'eq', 7) | map(attribute=0) | list }}"
 
   # ==========================================================================
   # Statistiques longues de fiabilité (lot K, 09/10/2026)

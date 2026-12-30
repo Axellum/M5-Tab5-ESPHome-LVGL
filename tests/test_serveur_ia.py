@@ -14,11 +14,14 @@ calcul Python écrit à part :
   VRAM, requêtes (/metrics, sinon les slots occupés) ;
 - vitesse de génération : écart des compteurs entre deux relevés, gardée sans génération,
   oubliée quand les compteurs repartent de zéro ou que le serveur change ;
-- capteurs visibles : disponibilité, VRAM en GiB, « aucun » sans modèle.
+- capteurs visibles : disponibilité, VRAM en GiB, « aucun » sans modèle ;
+- deux relevés qui se chevauchent : le second garde le relevé d'avant (27/12/2026) ;
+- serveur éteint : une lecture toutes les 5 min après 10 min, 30 s de nouveau après une action.
 
 Ce n'est pas Home Assistant : seules les fonctions de modèle que le package appelle sont
 imitées. Vérifié à part le 10/10/2026 : GET /api/ps et /api/version d'un vrai Ollama 0.30.6
 (aucun modèle chargé à ce moment-là) ; llama.cpp et LM Studio non testés sur un vrai serveur."""
+import datetime as dt
 import os
 
 import pytest
@@ -31,6 +34,7 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 PACKAGE = os.path.join(REPO, "HomeAssistant_Config", "packages", "tab5_llm.yaml")
 TYPES = ["Ollama", "llama.cpp", "LM Studio"]
 RELEVE = "sensor.tab5_serveur_ia_releve"
+MAINTENANT = dt.datetime(2026, 12, 27, 22, 0, tzinfo=dt.timezone.utc)
 GIB = 1024 ** 3
 
 
@@ -115,6 +119,7 @@ def _attendu(type_ia, adresse_ok, r):
     if sante["status"] not in (200, 503):
         return dict(vide, etat="erreur", raison=f"HTTP {sante['status']} sur /health")
     out = dict(vide, etat="ok" if sante["status"] == 200 else "chargement")
+    out["modeles"] = None          # inconnu tant que /props ne le nomme pas, jamais « aucun »
     props = r.get("r_props")
     if props and props["status"] == 200:
         nom = os.path.basename(props["content"]["model_path"].replace("\\", "/"))
@@ -136,25 +141,36 @@ def _attendu(type_ia, adresse_ok, r):
 # ─── Rendu des modèles du package ────────────────────────────────────────────
 
 class Releve:
-    """Un passage du capteur à déclencheurs : variables, `if` des actions, `releve`, attributs."""
+    """Un passage du capteur à déclencheurs : variables, `if` des actions, `releve`, attributs.
+    `precedent` : l'état du capteur avant ce passage ; `occupe` : un autre relevé est en cours,
+    HA saute les actions (mode single) mais récrit quand même le capteur."""
 
-    def __init__(self, type_ia, adresse, reponses=None, avant=None, plateforme="time_pattern"):
+    def __init__(self, type_ia, adresse, reponses=None, avant=None, plateforme="time_pattern", precedent=None,
+                 occupe=False, maintenant=MAINTENANT, action=None):
         etats = [EtatHA("input_select.tab5_serveur_ia_type", type_ia),
                  EtatHA("input_text.tab5_serveur_ia_adresse", adresse)]
-        self.env = _env(etats, None)
+        if precedent is not None:
+            etats.append(precedent)
+        if action is not None:
+            etats.append(EtatHA("script.tab5_serveur_ia_executer", "off", last_triggered=action))
+        self.env = _env(etats, maintenant)
         bloc = _bloc_releve()
         ctx = {"trigger": {"platform": plateforme}}
-        self.passe = _rendre(self.env, bloc["conditions"][0]["value_template"], ctx) is True
         for cle, valeur in bloc["variables"].items():
             ctx[cle] = _rendre(self.env, valeur, ctx)
         self.vars = dict(ctx)
+        # HA rend `variables:` avant `conditions:` (template/coordinator.py).
+        self.passe = _rendre(self.env, bloc["conditions"][0]["value_template"], ctx) is True
         actions = bloc["actions"]
         self.chemins = []
+        if occupe:
+            actions = []
+        ctx.update({k: v for k, v in (reponses or {}).items() if v is not None})
         for a in actions:
             if "if" in a and _rendre(self.env, a["if"][0]["value_template"], ctx) is True:
                 self.chemins += [x["data"]["chemin"] for x in a["then"]]
-        ctx.update({k: v for k, v in (reponses or {}).items() if v is not None})
-        ctx["releve"] = _rendre(self.env, actions[-1]["variables"]["releve"], ctx)
+        if actions:
+            ctx["releve"] = _rendre(self.env, actions[-1]["variables"]["releve"], ctx)
         if avant is not None:
             ctx["this"] = EtatHA(RELEVE, "ok", **avant)
         capteur = bloc["sensor"][0]
@@ -186,7 +202,9 @@ def test_adresse(saisie, adresse):
 
 def test_requetes_par_type():
     assert Releve("Ollama", "h:11434").chemins == ["/api/ps"]
-    assert Releve("llama.cpp", "h:8080").chemins == ["/health", "/props", "/metrics", "/slots"]
+    assert Releve("llama.cpp", "h:8080", LLAMA).chemins == ["/health", "/props", "/metrics", "/slots"]
+    # Pas de réponse à /health : les trois autres attendraient 5 s chacune pour rien.
+    assert Releve("llama.cpp", "h:8080").chemins == ["/health"]
     assert Releve("LM Studio", "h:1234").chemins == ["/api/v1/models"]
 
 
@@ -198,6 +216,8 @@ def test_requetes_par_type():
     ("llama.cpp", LLAMA),
     ("llama.cpp", dict(LLAMA, r_metriques=_rep(501, {"error": {"code": 501}}))),
     ("llama.cpp", dict(LLAMA, r_sante=_rep(503, {"error": {"code": 503, "message": "Loading model"}}))),
+    ("llama.cpp", dict(LLAMA, r_props=_rep(401, {"error": "Unauthorized"}))),
+    ("llama.cpp", dict(LLAMA, r_props=None)),
     ("llama.cpp", {}),
     ("llama.cpp", {"r_sante": _rep(401, {"error": "Unauthorized"})}),
     ("LM Studio", {"r_modeles": LMSTUDIO}),
@@ -227,6 +247,67 @@ def test_vitesse_de_generation():
     assert Releve("llama.cpp", "h:1", sans, avant=precedent).attributs["debit"] is None
 
 
+def _precedent(etat="ok", depuis=dt.timedelta(0), maintenant=MAINTENANT, **attributs):
+    attributs = {"type": "Ollama", "adresse": "http://h:1", **attributs}
+    e = EtatHA(RELEVE, etat, **attributs)
+    e.last_changed = maintenant - depuis
+    return e
+
+
+def test_releve_pendant_un_autre_garde_le_precedent():
+    """Serveur muet (5 s d'attente) et nouvelle demande : HA ne lance pas les actions mais
+    récrit le capteur. Tout devenait indisponible (« État inconnu »), sans « Décharger »."""
+    attributs = dict(type="Ollama", adresse="http://h:1", raison="", modeles=["gemma4"], instances=[],
+                     vram_octets=5, memoire_octets=6, requetes=None, en_attente=None, slots=None,
+                     tokens_total=None, secondes_total=None, debit=None)
+    r = Releve("Ollama", "h:1", precedent=_precedent(**attributs), avant=attributs, occupe=True)
+    assert r.etat == "ok" and r.attributs == attributs
+    # llama.cpp : la dernière vitesse reste aussi.
+    attributs = dict(attributs, type="llama.cpp", tokens_total=5400.0, secondes_total=120.5, debit=31.0)
+    r = Releve("llama.cpp", "h:1", precedent=_precedent(**attributs), avant=attributs, occupe=True)
+    assert r.attributs == attributs
+
+
+def test_none_choisi_pendant_un_releve_est_rattrape():
+    """Ce relevé-là est perdu et l'ancien se termine après : le passage suivant remet « aucun »,
+    puis plus rien ne s'exécute."""
+    assert Releve("None", "h:1", precedent=_precedent("ok")).passe
+    assert Releve("Ollama", "", precedent=_precedent("hors_ligne")).passe
+    assert not Releve("None", "h:1", precedent=_precedent("aucun")).passe
+
+
+@pytest.mark.parametrize("type_ia, adresse", [("Ollama", "h:2"), ("LM Studio", "h:1")])
+def test_autre_serveur_choisi_pendant_un_releve_est_rattrape(type_ia, adresse):
+    """L'ancien serveur, éteint depuis longtemps, n'est lu que toutes les 5 min ; celui que
+    l'on vient de choisir n'attend pas."""
+    t = MAINTENANT + dt.timedelta(minutes=1)
+    ancien = _precedent("hors_ligne", depuis=dt.timedelta(hours=1), maintenant=t)
+    assert not Releve("Ollama", "h:1", precedent=ancien, maintenant=t).passe
+    assert Releve(type_ia, adresse, precedent=ancien, maintenant=t).passe
+
+
+def _lectures(etat, debut, duree, action=None):
+    """Relevés lancés entre `debut` et `debut + duree` minutes, l'état ayant commencé à 0."""
+    passes = 0
+    for k in range(duree * 2):
+        t = MAINTENANT + dt.timedelta(minutes=debut, seconds=30 * k)
+        p = _precedent(etat, depuis=t - MAINTENANT, maintenant=t)
+        passes += Releve("Ollama", "h:1", precedent=p, maintenant=t, action=action).passe
+    return passes
+
+
+def test_serveur_eteint_ne_remplit_pas_le_journal():
+    """HA écrit une ou deux erreurs par requête sans réponse : 120 lectures par heure pour un
+    PC simplement éteint la nuit."""
+    assert _lectures("hors_ligne", 0, 10) == 20, "une coupure courte : toutes les 30 s"
+    assert _lectures("hors_ligne", 10, 60) == 12, "ensuite : toutes les 5 min"
+    # « Réveiller » ou « Redémarrer » : 30 s pendant 10 min, le retour se voit vite.
+    assert _lectures("hors_ligne", 61, 9, action=MAINTENANT + dt.timedelta(minutes=61)) == 18
+    assert _lectures("hors_ligne", 80, 60, action=MAINTENANT + dt.timedelta(minutes=61)) == 12
+    for etat in ("ok", "chargement", "erreur", "unknown"):
+        assert _lectures(etat, 10, 60) == 120, etat
+
+
 def _visibles(etat, **attributs):
     env = _env([EtatHA(RELEVE, etat, **attributs)], None)
     bloc = _bloc_visibles()
@@ -249,6 +330,8 @@ def test_capteurs_visibles():
     llama = _visibles("ok", modeles=[], vram_octets=None, requetes=2, debit=45.3)
     assert llama["sensor.tab5_serveur_ia_modele"] == "aucun" and llama["sensor.tab5_serveur_ia_vram"] == "unavailable"
     assert llama["sensor.tab5_serveur_ia_vitesse"] == 45.3 and llama["sensor.tab5_serveur_ia_requetes"] == 2
+    # llama.cpp répond sans dire son modèle : inconnu, pas « aucun ».
+    assert _visibles("ok", modeles=None)["sensor.tab5_serveur_ia_modele"] == "unavailable"
     eteint = _visibles("hors_ligne", modeles=[], vram_octets=None)
     assert eteint["binary_sensor.tab5_serveur_ia_en_ligne"] is False
     assert all(v == "unavailable" for k, v in eteint.items() if k.startswith("sensor."))

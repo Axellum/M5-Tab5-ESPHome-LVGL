@@ -63,6 +63,8 @@ enum ReglageId : int {
     REGLAGE_CAMERA = 14,            // interrupteur « Tab5 Caméra »
     REGLAGE_CAMERA_MOUVEMENT = 15,  // interrupteur « Tab5 Caméra Détection mouvement »
     REGLAGE_CAMERA_REVEIL = 16,     // interrupteur « Tab5 Caméra Réveil écran »
+    // 17 et 18 : réservés à des réglages en cours d'écriture sur d'autres branches.
+    REGLAGE_INTERFACE = 19,       // select « Tab5 Interface » (index, ADR-0090)
 };
 
 // Boutons à choix : autant que d'options (Oui/Non : 0 = Oui, 1 = Non). Langues : une
@@ -74,6 +76,7 @@ constexpr int REGLAGES_NB_LIMITES = 2;   // « 100 % », « 80 % » (LimiteCharg
 constexpr int REGLAGES_NB_ECONOMIE = 3;  // « Jamais », « Sur batterie », « Toujours »
 constexpr int REGLAGES_NB_MODES_CHARGE = 2;  // « Classique », « Rapide » (ModeCharge, tab5_batterie.h)
 constexpr int REGLAGES_NB_WIFI_ECO = 3;      // « Jamais », « Sur batterie », « Toujours »
+constexpr int REGLAGES_NB_INTERFACES = 3;    // « Classique », « Alertes », « Journée » (InterfaceAccueil, tab5_interface.h)
 constexpr int REGLAGES_NB_ANIMATIONS = 3;    // « Complètes », « Essentielles », « Aucune »
 
 struct ReglagesEtat;
@@ -86,6 +89,7 @@ struct ReglagesUI {
     lv_obj_t* extinction[REGLAGES_NB_EXTINCTION] = {};
     lv_obj_t* okay_nabu[2] = {};
     lv_obj_t* tape[2] = {};
+    lv_obj_t* interface[REGLAGES_NB_INTERFACES] = {};
     lv_obj_t* theme_nom = nullptr;                    // reglages_theme_nom
     lv_obj_t* mode[REGLAGES_NB_MODES] = {};
     lv_obj_t* nuit[2] = {};
@@ -146,6 +150,7 @@ struct ReglagesEtat {
     bool camera = false;
     bool camera_mouvement = false;
     bool camera_reveil = false;
+    int interface = 0;
 };
 
 // Noms natifs des langues sur leurs pastilles (une fois, à la première ouverture).

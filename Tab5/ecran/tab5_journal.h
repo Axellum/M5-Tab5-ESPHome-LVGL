@@ -44,8 +44,18 @@ void journal_mark_delivered();      // vide le journal (et sa copie NVS)
 // envoyés. Utilisé par ha_evenement_envoyer().
 void ha_client_synchro(bool synchro);
 
+// Un client « Home Assistant » est connecté, prêt à recevoir ou pas encore.
+bool ha_client_present();
+
 // Événement vers Home Assistant SEULEMENT, et seulement quand HA est synchronisé et écoute
 // les actions (2026.12+, on_client_synced + APIServer::send_homeassistant_action()).
 // Retourne faux, sans rien envoyer, tant qu'aucun client « Home Assistant » n'est synchronisé
 // ou abonné aux actions (réessai espacé de 200 ms au plus pour éviter le spam de logs).
 bool ha_evenement_envoyer(const char* evenement);
+
+// Home Assistant n'est pas là (parti, ou pas encore venu : la tablette redémarre seule pendant
+// une longue coupure) : une commande envoyée maintenant serait perdue, son effet ne doit pas se
+// montrer (ni être rejoué plus tard). Hors tablette, faux tant qu'il n'est jamais venu : la démo
+// web et le rendu n'ont pas de client « Home Assistant » et montrent l'effet des appuis. Une
+// coupure du réseau n'est vue que lorsqu'ESPHome ferme la connexion.
+bool ha_injoignable();

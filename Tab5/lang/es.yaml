@@ -1741,3 +1741,17 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Station {station}, à {km} km": "Estación {station}, a {km} km"
 "Station {station}": "Estación {station}"
 "Météo-France, normales 1991-2020": "Météo-France, normales 1991-2020"
+
+# --- Interface « Alertes » (tab5_interface.cpp, tab5_services.cpp, ADR-0090) ---
+"Interface": "Interfaz"
+"Pas de pluie dans l'heure": "Sin lluvia en la próxima hora"
+"Vent violent": "Viento fuerte"
+"Inondation": "Inundación"
+"Orages": "Tormentas"
+"Pluie-inondation": "Lluvia e inundación"
+"Neige-verglas": "Nieve y hielo"
+"Grand froid": "Frío intenso"
+"Vagues-submersion": "Oleaje costero"
+"Canicule": "Ola de calor"
+"Avalanches": "Avalanchas"
+"Feux de forêt": "Incendio forestal"

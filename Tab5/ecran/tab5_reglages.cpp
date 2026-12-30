@@ -141,6 +141,7 @@ void reglages_peindre(const ReglagesEtat& e) {
     peindre_choix(u.extinction, REGLAGES_NB_EXTINCTION, e.extinction);
     peindre_choix(u.okay_nabu, 2, oui_non(e.okay_nabu));
     peindre_choix(u.tape, 2, oui_non(e.tape));
+    peindre_choix(u.interface, REGLAGES_NB_INTERFACES, e.interface);
 
     // Nom du thème dans la langue de l'écran : en anglais, celui du select de HA (`nom_ha`).
     const int theme = (e.theme >= 0 && e.theme < THEME_COUNT) ? e.theme : 0;

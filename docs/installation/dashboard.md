@@ -14,19 +14,19 @@ Every setting of the tablet in one Home Assistant dashboard, written for your ho
 
 1. **Add an empty dashboard.** *Settings → Dashboards → Add dashboard → New dashboard from scratch*, title **Tab5** (its address becomes `/dashboard-tab5`).
 
-2. **Let the macro write it.** *Developer tools → Template*: replace the editor content with this line, then copy the whole *Result*.
+2. **Let the macro write it.** *Settings → Tools → Template*: replace the editor content with this line, then copy the whole *Result*.
 
     ```jinja
     {% from 'tab5_dashboard.jinja' import tab5_dashboard %}{{ tab5_dashboard() }}
     ```
 
-3. **Paste it.** Open the Tab5 dashboard → pencil → ⋮ → *Raw configuration editor*: replace everything with the result, *Save*.
+3. **Paste it.** Open the Tab5 dashboard → pencil → ⋮ → *Raw configuration editor*: replace everything with the result, *Save*. The browser then warns that comments will not be saved: answer **OK**. *Cancel* saves nothing, and does not say so.
 
 </div>
 
 <div class="animation" markdown>
 
-![The line typed in Developer tools → Template, and its Result: the YAML of the dashboard, starting with views:](../images/installation/ha_modele_en.png)
+![The line typed in Settings → Tools → Template, and its Result: the YAML of the dashboard, starting with views:](../images/installation/ha_modele_en.png)
 
 Step 2: the line, and its Result to copy.
 
@@ -36,7 +36,7 @@ Step 2: the line, and its Result to copy.
 
 <div class="reussi" markdown>
 
-**It worked if** the Tab5 dashboard opens with three views: **Tab5**, **Settings** and **Health**.
+**It worked if** the Tab5 dashboard opens on its **Tab5** view, with two shortcuts, **Settings** and **Health**, that open the two others (in the language of the tablet's screen).
 
 </div>
 
@@ -44,6 +44,8 @@ Step 2: the line, and its Result to copy.
 <summary>It does not work?</summary>
 
 - **« TemplateNotFound: tab5_dashboard.jinja »**: the macro is loaded when Home Assistant starts. Restart it, or run the action `homeassistant.reload_custom_templates`.
+- **The result only says « Tablette introuvable… »** (French for “tablet not found”): the tablet is not in Home Assistant yet: [step 4](add-to-home-assistant.md).
+- **The dashboard is still empty after *Save***: *Cancel* was chosen in the message about comments. Paste the result again, *Save*, **OK**.
 
 </details>
 
@@ -64,7 +66,7 @@ Another address: `tab5_dashboard('dashboard-xxx')`. The labels and explanations 
 ## Good to know
 
 - A card only appears when its entity exists (TV, shutter, battery…). The battery entities are disabled by default: enable them if a battery is fitted.
-- The rooms, tiles, sensors and solar panels are set in the blueprint automation of [step 6](devices.md). No template can read its choices, so the Settings view explains each section rather than showing it; the « Hidden zones » sensor says what is missing.
+- The rooms, tiles, sensors and solar panels are set in the blueprint automation of [step 6](devices.md). No template can read its choices, so the Settings view explains each section rather than showing it; the « Hidden zones » sensor (« Zones masquées » on a tablet [without the English names](add-to-home-assistant.md#give-its-entities-their-english-names)) says what is missing.
 - Two settings stay on the tablet only: the text size of the assistant popup, and a custom choice of alarm days.
 - **After an update that adds entities**, do items 2 and 3 again. With the HACS integration, from 3.10.0, you may not have to: when the Home Assistant files are newer than the dashboard, *Settings → System → Repairs* offers « Tab5: the … dashboard can be updated ». One confirmation rewrites it with the same address, language and tablet, and keeps the old one in `config/tab5_sauvegardes/tableaux/` (text to paste back into the raw configuration editor). **What you added to that dashboard by hand is replaced**: keep your own cards in a dashboard of your own. It needs a dashboard created as above (the integration cannot create it) and pasted from files that write its version marker (those of 3.10.0 and later); one pasted before that, so every dashboard made with 3.9.1 files or older, needs items 2 and 3 by hand once more, and a dashboard in YAML mode always does.
 
@@ -84,21 +86,21 @@ Tous les réglages de la tablette dans un tableau de bord Home Assistant, écrit
 
 <div class="etapes" markdown>
 
-1. **Ajoutez un tableau de bord vide.** *Paramètres → Tableaux de bord → Ajouter un tableau de bord → Nouveau tableau de bord à partir de zéro*, titre **Tab5** (son adresse devient `/dashboard-tab5`).
+1. **Ajoutez un tableau de bord vide.** *Paramètres → Tableaux de bord → Ajouter un tableau de bord → Nouveau tableau de bord vide*, titre **Tab5** (son adresse devient `/dashboard-tab5`).
 
-2. **Laissez la macro l'écrire.** *Outils de développement → Modèle* : remplacez le contenu de l'éditeur par cette ligne, puis copiez tout le *Résultat*.
+2. **Laissez la macro l'écrire.** *Paramètres → Outils → Modèle* : remplacez le contenu de l'éditeur par cette ligne, puis copiez tout le *Résultat*.
 
     ```jinja
     {% from 'tab5_dashboard.jinja' import tab5_dashboard %}{{ tab5_dashboard() }}
     ```
 
-3. **Collez-le.** Ouvrez le tableau de bord Tab5 → crayon → ⋮ → *Éditeur de configuration brute* : remplacez tout par le résultat, *Enregistrer*.
+3. **Collez-le.** Ouvrez le tableau de bord Tab5 → crayon → ⋮ → *Éditeur de configuration brute* : remplacez tout par le résultat, *Enregistrer*. Le navigateur prévient alors que les commentaires ne seront pas enregistrés : répondez **OK**. *Annuler* n'enregistre rien, et ne le dit pas.
 
 </div>
 
 <div class="animation" markdown>
 
-![La ligne tapée dans Outils de développement → Modèle, et son Résultat : le YAML du tableau de bord, qui commence par views:](../images/installation/ha_modele_fr.png)
+![La ligne tapée dans Paramètres → Outils → Modèle, et son Résultat : le YAML du tableau de bord, qui commence par views:](../images/installation/ha_modele_fr.png)
 
 Étape 2 : la ligne, et son Résultat à copier.
 
@@ -108,7 +110,7 @@ Tous les réglages de la tablette dans un tableau de bord Home Assistant, écrit
 
 <div class="reussi" markdown>
 
-**C'est bon si** le tableau de bord Tab5 s'ouvre avec trois vues : **Tab5**, **Réglages** et **Santé**.
+**C'est bon si** le tableau de bord Tab5 s'ouvre sur sa vue **Tab5**, avec deux raccourcis, **Réglages** et **Santé**, qui ouvrent les deux autres (dans la langue de l'écran de la tablette).
 
 </div>
 
@@ -116,6 +118,8 @@ Tous les réglages de la tablette dans un tableau de bord Home Assistant, écrit
 <summary>Ça ne marche pas ?</summary>
 
 - **« TemplateNotFound: tab5_dashboard.jinja »** : la macro est chargée au démarrage de Home Assistant. Redémarrez-le, ou lancez l'action `homeassistant.reload_custom_templates`.
+- **Le résultat dit seulement « Tablette introuvable… »** : la tablette n'est pas encore dans Home Assistant : [étape 4](add-to-home-assistant.md#version-française).
+- **Le tableau de bord reste vide après *Enregistrer*** : *Annuler* a été choisi dans le message sur les commentaires. Recollez le résultat, *Enregistrer*, **OK**.
 
 </details>
 
@@ -136,7 +140,7 @@ Autre adresse : `tab5_dashboard('dashboard-xxx')`. Les libellés et les explicat
 ## Bon à savoir
 
 - Une carte n'apparaît que si son entité existe (TV, volet, batterie…). Les entités de la batterie sont désactivées par défaut : activez-les si une batterie est montée.
-- Les pièces, les tuiles, les capteurs et les panneaux solaires se règlent dans l'automatisation du blueprint de l'[étape 6](devices.md#version-française). Aucun modèle ne peut lire ses choix : la vue Réglages explique donc chaque section au lieu de la montrer ; le capteur « Hidden zones » dit ce qui manque.
+- Les pièces, les tuiles, les capteurs et les panneaux solaires se règlent dans l'automatisation du blueprint de l'[étape 6](devices.md#version-française). Aucun modèle ne peut lire ses choix : la vue Réglages explique donc chaque section au lieu de la montrer ; le capteur « Hidden zones » (« Zones masquées » [sans les noms anglais](add-to-home-assistant.md#donner-leurs-noms-anglais-à-ses-entités)) dit ce qui manque.
 - Deux réglages restent sur la tablette seulement : la taille du texte du popup de l'assistant, et un choix personnalisé des jours du réveil.
 - **Après une mise à jour qui ajoute des entités**, refaites les points 2 et 3. Avec l'intégration de HACS, à partir de la 3.10.0, ce n'est peut-être pas nécessaire : quand les fichiers Home Assistant sont plus récents que le tableau de bord, *Paramètres → Système → Corrections* propose « Tab5 : le tableau de bord … peut être mis à jour ». Une confirmation le réécrit avec la même adresse, la même langue et la même tablette, et garde l'ancien dans `config/tab5_sauvegardes/tableaux/` (du texte à recoller dans l'éditeur de configuration brute). **Ce que vous y avez ajouté à la main est remplacé** : gardez vos propres cartes dans un tableau de bord à vous. Il faut un tableau de bord créé comme ci-dessus (l'intégration ne peut pas le créer) et collé depuis des fichiers qui écrivent son marqueur de version (ceux de la 3.10.0 et des suivantes) ; un tableau collé avant, donc tout tableau fait avec les fichiers de la 3.9.1 ou plus anciens, demande les points 2 et 3 à la main une dernière fois, et un tableau en mode YAML toujours.
 

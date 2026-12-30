@@ -1659,3 +1659,17 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Station {station}, à {km} km": "Station {station}, op {km} km"
 "Station {station}": "Station {station}"
 "Météo-France, normales 1991-2020": "Météo-France, normalen 1991-2020"
+
+# --- Interface « Alertes » (tab5_interface.cpp, tab5_services.cpp, ADR-0090) ---
+"Interface": "Weergave"
+"Pas de pluie dans l'heure": "Geen regen binnen het uur"
+"Vent violent": "Harde wind"
+"Inondation": "Overstroming"
+"Orages": "Onweer"
+"Pluie-inondation": "Regen en overstroming"
+"Neige-verglas": "Sneeuw en ijzel"
+"Grand froid": "Strenge kou"
+"Vagues-submersion": "Hoge golven"
+"Canicule": "Hittegolf"
+"Avalanches": "Lawines"
+"Feux de forêt": "Natuurbrand"

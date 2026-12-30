@@ -17,12 +17,12 @@
 #                          (`switch_card_title_tab.yaml`) et état (`switch_card_state_tab.yaml`)
 #                          y sont inclus. `sw_card_N` / `sw_pastille_N` sont lus par
 #                          tab5-tuiles.yaml ; `icon_swN` garde le motif `icon_sw?` de la
-#                          règle 7 (palette des tuiles). Le bouton invisible ne couvre que la
-#                          pastille (130 × 130, comme avant) : un geste parti ailleurs sur la
-#                          carte reste un swipe.
+#                          règle 7 (palette des tuiles). Seule la pastille (130 × 130) se
+#                          presse, et elle s'enfonce : un geste parti ailleurs sur la carte
+#                          reste un swipe.
 # @ai_instruction Icônes, titres, états, couleurs et positions sont écrits par le C++ —
 #                 les textes, glyphes et couleurs d'ici ne sont que ceux d'avant la
-#                 première image. La pastille et le nom ne prennent pas l'appui du bouton.
+#                 première image.
 # ============================================================================
 obj:
   id: layer_switches

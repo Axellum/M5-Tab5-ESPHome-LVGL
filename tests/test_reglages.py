@@ -44,7 +44,8 @@ CHAMPS = {"REGLAGE_EXTINCTION": "extinction", "REGLAGE_OKAY_NABU": "okay_nabu", 
           "REGLAGE_LIMITE_CHARGE": "limite", "REGLAGE_ECONOMIE": "economie",
           "REGLAGE_BATTERIE_MONTEE": "montee", "REGLAGE_MODE_CHARGE": "mode_charge",
           "REGLAGE_WIFI_ECO": "wifi_eco", "REGLAGE_ANIMATIONS": "animations",
-          "REGLAGE_HORLOGE_FOND": "horloge_fond", "REGLAGE_CAMERA": "camera",
+          "REGLAGE_HORLOGE_FOND": "horloge_fond", "REGLAGE_INTERFACE": "interface",
+          "REGLAGE_CAMERA": "camera",
           "REGLAGE_CAMERA_MOUVEMENT": "camera_mouvement", "REGLAGE_CAMERA_REVEIL": "camera_reveil"}
 REGLAGES_CAMERA = {"REGLAGE_CAMERA": "tab5_camera_active", "REGLAGE_CAMERA_MOUVEMENT": "tab5_camera_mouvement_actif",
                    "REGLAGE_CAMERA_REVEIL": "tab5_camera_reveil_ecran"}
@@ -113,6 +114,7 @@ def test_une_pastille_par_option_dans_l_ordre_du_select():
             ("REGLAGE_MODE_CHARGE", "tab5-sensors-diagnostics.yaml", "tab5_mode_charge",
              "REGLAGES_NB_MODES_CHARGE"),
             ("REGLAGE_WIFI_ECO", "tab5-sensors-diagnostics.yaml", "tab5_wifi_eco", "REGLAGES_NB_WIFI_ECO"),
+            ("REGLAGE_INTERFACE", "tab5-interface.yaml", "tab5_interface", "REGLAGES_NB_INTERFACES"),
             ("REGLAGE_ANIMATIONS", "tab5-economie.yaml", "tab5_animations", "REGLAGES_NB_ANIMATIONS")):
         options = _options(fichier, select)
         # Les pastilles sont écrites en français et traduites par tr() ; les options, lues par

@@ -95,7 +95,7 @@
       },
       "agendas": {
         "title": "Assistent · agenda's en personen",
-        "description": "De lijsten “Tab5 · …” (Instellingen → Apparaten & diensten → Entiteiten). Een al gemaakte keuze blijft. Een lijst die nog op “Not set” (geen) staat, krijgt een voorstel als er precies één entiteit past (een agenda waarvan de naam “werk” of “afspraak” zegt, de enige aanwezigheids- of bezettingssensor, de voorkeurspipeline). Er wordt niets ingesteld vóór het overzicht; je kunt alles terugzetten op “Geen”.",
+        "description": "De lijsten “Tab5 · …” (Instellingen → Apparaten en diensten → Entiteiten). Een al gemaakte keuze blijft. Een lijst die nog op “Not set” (geen) staat, krijgt een voorstel als er precies één entiteit past (een agenda waarvan de naam “werk” of “afspraak” zegt, de enige aanwezigheids- of bezettingssensor, de voorkeurspipeline). Er wordt niets ingesteld vóór het overzicht; je kunt alles terugzetten op “Geen”.",
         "data": {
           "agenda_travail": "Werkagenda",
           "agenda_rdv": "Afsprakenagenda",
@@ -125,7 +125,7 @@
       }
     },
     "abort": {
-      "aucune_piece": "Geen enkele Home Assistant-ruimte heeft een apparaat dat de tablet kan tonen: de assistent heeft niets voor te stellen en verandert niets. Wijs je apparaten toe aan ruimtes in Home Assistant en start hem daarna opnieuw (Instellingen → Apparaten & diensten → Tab5 → Configureren, vakje “De configuratie-assistent starten”), of vul de automatisering van de blueprint met de hand in."
+      "aucune_piece": "Geen enkele Home Assistant-ruimte heeft een apparaat dat de tablet kan tonen: de assistent heeft niets voor te stellen en verandert niets. Wijs je apparaten toe aan ruimtes in Home Assistant en start hem daarna opnieuw (Instellingen → Apparaten en diensten → Tab5 → Configureer, vakje “De configuratie-assistent starten”), of vul de automatisering van de blueprint met de hand in."
     },
     "error": {
       "aucune_piece_choisie": "Kies minstens één kamer.",
@@ -140,7 +140,7 @@
     },
     "configuration_invalide": {
       "title": "Tab5: de bestanden {version} zijn niet geïnstalleerd",
-      "description": "De nieuwe Tab5-bestanden konden niet worden geplaatst (de configuratiecontrole vond er een fout mee, of het schrijven mislukte): de vorige bestanden zijn teruggezet, er is niets veranderd. De reden staat in het logboek (Instellingen → Systeem → Logboeken, “tab5”). Na een configuratiefout worden deze bestanden niet bij elke herstart opnieuw geprobeerd: zodra de oorzaak is verholpen, ga je naar Instellingen → Apparaten & diensten → Tab5 → Configureren, “De bestanden van deze versie nu opnieuw installeren”. Als de oorzaak niet in je eigen bestanden ligt, meld die dan: {signaler}"
+      "description": "De nieuwe Tab5-bestanden konden niet worden geplaatst (de configuratiecontrole vond er een fout mee, of het schrijven mislukte): de vorige bestanden zijn teruggezet, er is niets veranderd. De reden staat in het logboek (Instellingen → Systeem → Logboeken, “tab5”). Na een configuratiefout worden deze bestanden niet bij elke herstart opnieuw geprobeerd: zodra de oorzaak is verholpen, ga je naar Instellingen → Apparaten en diensten → Tab5 → Configureer, “De bestanden van deze versie nu opnieuw installeren”. Als de oorzaak niet in je eigen bestanden ligt, meld die dan: {signaler}"
     },
     "packages_absents": {
       "title": "Tab5: Home Assistant laadt de packages niet",
@@ -156,7 +156,7 @@
           }
         },
         "error": {
-          "configuration_invalide": "De configuratie bevat een fout: herstel die eerst (Ontwikkelhulpmiddelen → YAML → Configuratie controleren)."
+          "configuration_invalide": "De configuratie bevat een fout: herstel die eerst (Instellingen → Hulpmiddelen → YAML → Configuratie controleren)."
         }
       }
     },
@@ -170,7 +170,7 @@
           }
         },
         "error": {
-          "configuration_invalide": "De configuratie bevat een fout: herstel die eerst (Ontwikkelhulpmiddelen → YAML → Configuratie controleren)."
+          "configuration_invalide": "De configuratie bevat een fout: herstel die eerst (Instellingen → Hulpmiddelen → YAML → Configuratie controleren)."
         }
       }
     },
@@ -187,7 +187,7 @@
     },
     "firmware_echec": {
       "title": "Tab5: de tablet is niet bijgewerkt naar {version}",
-      "description": "De Tab5-bestanden {version} staan op hun plaats, maar de tablet draait na {essais} updatepogingen nog steeds een andere versie. Installeer haar met de hand: Instellingen → Updates (of de entiteit “Firmware” van de tablet) → Installeren, met de tablet aan en verbonden. De reden van elke poging staat in het logboek (Instellingen → Systeem → Logboeken, “tab5”). Dit bericht verdwijnt zodra de tablet {version} draait."
+      "description": "De Tab5-bestanden {version} staan op hun plaats, maar de tablet draait na {essais} updatepogingen nog steeds een andere versie. Installeer haar met de hand: Instellingen → Updates (of de entiteit “Firmware” van de tablet) → Bijwerken, met de tablet aan en verbonden. De reden van elke poging staat in het logboek (Instellingen → Systeem → Logboeken, “tab5”). Dit bericht verdwijnt zodra de tablet {version} draait."
     },
     "configurer_pieces": {
       "title": "Tab5: de tablet instellen vanuit je ruimtes",
@@ -257,7 +257,7 @@
           },
           "agendas": {
             "title": "Assistent · agenda's en personen",
-            "description": "De lijsten “Tab5 · …” (Instellingen → Apparaten & diensten → Entiteiten). Een al gemaakte keuze blijft. Een lijst die nog op “Not set” (geen) staat, krijgt een voorstel als er precies één entiteit past (een agenda waarvan de naam “werk” of “afspraak” zegt, de enige aanwezigheids- of bezettingssensor, de voorkeurspipeline). Er wordt niets ingesteld vóór het overzicht; je kunt alles terugzetten op “Geen”.",
+            "description": "De lijsten “Tab5 · …” (Instellingen → Apparaten en diensten → Entiteiten). Een al gemaakte keuze blijft. Een lijst die nog op “Not set” (geen) staat, krijgt een voorstel als er precies één entiteit past (een agenda waarvan de naam “werk” of “afspraak” zegt, de enige aanwezigheids- of bezettingssensor, de voorkeurspipeline). Er wordt niets ingesteld vóór het overzicht; je kunt alles terugzetten op “Geen”.",
             "data": {
               "agenda_travail": "Werkagenda",
               "agenda_rdv": "Afsprakenagenda",
@@ -287,7 +287,7 @@
           }
         },
         "abort": {
-          "aucune_piece": "Geen enkele Home Assistant-ruimte heeft een apparaat dat de tablet kan tonen: de assistent heeft niets voor te stellen en verandert niets. Wijs je apparaten toe aan ruimtes in Home Assistant en start hem daarna opnieuw (Instellingen → Apparaten & diensten → Tab5 → Configureren, vakje “De configuratie-assistent starten”), of vul de automatisering van de blueprint met de hand in."
+          "aucune_piece": "Geen enkele Home Assistant-ruimte heeft een apparaat dat de tablet kan tonen: de assistent heeft niets voor te stellen en verandert niets. Wijs je apparaten toe aan ruimtes in Home Assistant en start hem daarna opnieuw (Instellingen → Apparaten en diensten → Tab5 → Configureer, vakje “De configuratie-assistent starten”), of vul de automatisering van de blueprint met de hand in."
         },
         "error": {
           "aucune_piece_choisie": "Kies minstens één kamer.",

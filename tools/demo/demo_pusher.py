@@ -564,6 +564,8 @@ def _gerer_appel_service(interactive: bool, repondre_zones, pieces: dict | None 
             else:
                 logger.info("Commande -> %s", data)
             return
+        if call.service in ("esphome.tab5_connected", "esphome.tab5_journal"):
+            return  # la tablette salue Home Assistant : aucun doigt
         logger.info("Bouton pressé -> %s %s", call.service, dict(call.data))
 
     return _gerer
@@ -575,7 +577,9 @@ async def _run(host: str, key: str | None, interval: float, interactive: bool, a
 
     if not key:
         key = await _donner_une_cle(host)
-    client = aioesphomeapi.APIClient(host, 6053, "", noise_psk=key)
+    # Le nom sous lequel la tablette reconnaît Home Assistant : sans lui elle croit que personne ne
+    # reçoit ses commandes (ha_injoignable), et un appui ne fait rien.
+    client = aioesphomeapi.APIClient(host, 6053, "", noise_psk=key, client_info="Home Assistant (demo Tab5)")
     await client.connect(login=True)
     logger.info("Connecté à %s", host)
 

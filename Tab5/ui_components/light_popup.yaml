@@ -146,6 +146,8 @@ obj:
                           id: tab5_debounce_light_brightness
                           cible: !lambda 'return id(current_light_slot);'
                           valeur: !lambda 'return static_cast<int>(x);'
+                    on_release:
+                      - lambda: 'popup_lumiere_relacher();'
 
                 # Valeur % au centre de l'arc
                 - label:

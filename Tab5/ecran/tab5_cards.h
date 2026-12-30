@@ -42,6 +42,9 @@ uint32_t get_battery_color(float x);
 // Wi-Fi, TV). Tolèrent un widget nullptr (valeur reçue avant le layout).
 void set_icon_color_ui(lv_obj_t* icon, uint32_t color);
 void set_icon_active_ui(lv_obj_t* icon, bool active, uint32_t color_on, uint32_t color_off);
+// Icône posée sur la page nue (état en haut à gauche, plantes) : sa couleur s'y lit dans tous les
+// thèmes (couleur_icone_page, tab5_theme.cpp).
+void set_icon_page_ui(lv_obj_t* icon, uint32_t color);
 
 // PC (text_sensor pc_status) : icône du bandeau d'état. La carte du mode HA est la
 // tuile 0 de la pièce 0 en mode héritage (tuiles_heritage_pc). Ne fait rien sans icon_pc.

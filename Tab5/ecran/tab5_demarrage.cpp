@@ -6,7 +6,8 @@
  *         étapes, le texte et l'état sont dans Tab5/socle/tab5_demarrage.h (purs, testés
  *         sur PC) ; ce fichier n'ajoute que ce qui dépend d'ESP-IDF ;
  *       - LVGL préparé avant les widgets (16/10/2026, demarrage_preparer_lvgl) : ce qui
- *         rendait le setup() d'ESPHome quadratique en nombre de labels (voir plus bas).
+ *         rendait le setup() d'ESPHome quadratique en nombre de labels (voir plus bas) ;
+ *       - le réglage du cache de données des puces v3 (28/12/2026, cache_l1_sans_blocage).
  * @architecture_constraint Rien ici ne journalise ni ne bloque : les marques tombent
  *       pendant setup() et avant main(). L'horloge est esp_timer (remis à zéro par
  *       ESP-IDF à l'étape CORE de son lancement, avant les constructeurs C++ :
@@ -19,9 +20,38 @@
 #include "tab5_geometrie.h"
 
 #if defined(ESP_PLATFORM)
+#include <esp_idf_version.h>
 #include <esp_timer.h>
+#include <sdkconfig.h>
 #else
 #include <chrono>
+#endif
+
+/*
+ * [AI-WARNING] Cache de données L1 en « chacun son tour » (28/12/2026) : ne pas retirer tant
+ * qu'ESP-IDF n'a pas sa correction (espressif/esp-idf#19369).
+ *
+ * Sur les puces v3 (Waveshare 7B), cache_hal_init() d'ESP-IDF 6.1 met l1_dcache_undef_op à 2.
+ * D'après Espressif, toute valeur autre que 0 peut bloquer l'ESP32-P4 : un cœur relit en boucle
+ * une même adresse, l'autre attend le cache, et finit en « Load / Store access fault » à une
+ * adresse pourtant valable. La fréquence dépend de la place du code : un programme sain peut
+ * devenir mauvais à la compilation suivante. Juste après une OTA, le chargeur d'amorçage revient
+ * alors à l'ancien programme. Vu sur la 7B le 28/12/2026, dans prvInitialiseNewTask.
+ *
+ * Remis à 0, la valeur du matériel au départ, avant les autres constructeurs (priorité 101) et
+ * avant l'ordonnanceur. Le cache d'instructions et le L2 restent comme ESP-IDF les règle.
+ * Reste exposé : de cache_hal_init() à ce constructeur, le second cœur tourne déjà.
+ * Avant la v3 (Tab5), ESP-IDF n'écrit pas ce champ : rien n'est compilé ici.
+ * Deux #if imbriqués exprès : hors ESP-IDF (démo web, rendu sur PC), ESP_IDF_VERSION_VAL
+ * n'existe pas et la même ligne ne passerait pas le préprocesseur.
+ */
+#if defined(ESP_PLATFORM) && defined(CONFIG_IDF_TARGET_ESP32P4)
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 1, 0) && CONFIG_ESP32P4_REV_MIN_FULL >= 300
+#include <hal/cache_ll.h>
+__attribute__((constructor(101), used)) static void cache_l1_sans_blocage() {
+    cache_ll_preload_set_strategy(1, CACHE_TYPE_DATA, CACHE_LL_ID_ALL, CACHE_LL_PRELOAD_UNTIL_FETCH_DONE);
+}
+#endif
 #endif
 
 uint32_t demarrage_horloge_ms() {
