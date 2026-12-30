@@ -21,4 +21,5 @@ button:
   # n'est plus « couvrant » — LVGL redessinerait tout le tableau de bord dessous.
   radius: 0
   on_short_click:
-    - lambda: '${ close_lambda | default("animate_popup_close(id(" ~ (popup_id | default("")) ~ "));") }'
+    # Juste au-dessus d'un onglet, c'est l'onglet qui est touché (zones_entete_poser).
+    - lambda: 'if (!voile_onglet_touche()) { ${ close_lambda | default("animate_popup_close(id(" ~ (popup_id | default("")) ~ "));") } }'

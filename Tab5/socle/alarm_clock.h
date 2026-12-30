@@ -215,6 +215,10 @@ uint32_t alarm_melody_passage_notes_ms(int idx);
 // Volume d'un cycle de sonnerie (0..1) : montée progressive jusqu'à `base` si le
 // crescendo est actif, sinon `base` d'emblée. Le crescendo part de 60 % de `base`.
 float alarm_ring_gain(float base, int cycle, bool crescendo);
+// Volume du haut-parleur pour une voix pendant une sonnerie (0..1) : aussi forte que la mélodie
+// au volume réglé `base`, sans attendre la fin du crescendo. `course_db` : l'écart en dB entre
+// les volumes 0 et 1 du codec ; `maxi` : le volume au-delà duquel il sature (carte-*.yaml).
+float alarm_voice_gain(float base, float course_db, float maxi);
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Rendez-vous à venir (annonce « un certain temps avant »)

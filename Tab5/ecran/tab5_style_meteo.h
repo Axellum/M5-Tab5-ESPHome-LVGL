@@ -54,6 +54,7 @@ struct TraceHeures {
     int premier = 0;
     int n_pluie = 0, n_lumiere = 0, n_temp = 0;
     int32_t temp_y[kMax] = {};
+    uint32_t temp_couleur[kMax] = {};  // de la courbe : une heure inconnue suit ses voisines
     uint32_t fleche_couleur[kMax] = {};  // calculée ici : le contraste coûte trop pour un dessin
     lv_point_precise_t pluie[kPoints];
     lv_point_precise_t lumiere[kPoints];

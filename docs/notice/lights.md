@@ -4,7 +4,7 @@
 
 ---
 
-**Opens with** a long press on a light: its card in device mode, or the weather icon of a card that holds it; then **Details** among its [quick actions](tiles.md#quick-actions) (a light set to *confirm* opens it at once). It opens on that light's room, with that light selected. Also with « Go to screen » → *Lights* from Home Assistant, the [navigation wheel](home.md#central-card-12) (*Appareils* → *Lumières*), or a [home page gesture](home.md) set to *Lights of the room shown*: on the room shown on the home page, or the first one that has lights. A tap on a light's card only turns it on or off ([bottom row](tiles.md)).
+**Opens with** a long press on a light: its card in device mode, or the weather icon of a card that holds it; then **Details** among its [quick actions](tiles.md#quick-actions) (a light set to *confirm* opens it at once). It opens on that light's room, with that light selected. Also with « Go to screen » → *Lights* from Home Assistant, the [navigation wheel](home.md#central-card-12) (*Devices* → *Lights*), or a [home page gesture](home.md) set to *Lights of the room shown*: on the room shown on the home page, or the first one that has lights. A tap on a light's card only turns it on or off ([bottom row](tiles.md)).
 
 ![Home Assistant wall screen (ESP32-P4): the lights window: the lights of the room, brightness at 70 %, whites and colours](../images/notice/lumieres-chambre-en.webp)
 

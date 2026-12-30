@@ -11,7 +11,7 @@
 #         rangée du bas. Définitions (tab5_maj_tuiles :
 #         type, icône, options, complément, nom) à la connexion, au rechargement des
 #         automatisations, au démarrage de HA et à la demande des zones ; puis états
-#         « tRT|état|valeur|couleur » par tab5_maj_emplacements : tous après les
+#         « tRT|état|valeur|couleur[|mot] » par tab5_maj_emplacements : tous après les
 #         définitions, une tuile quand son appareil change, les capteurs (cap) avec les
 #         mesures lentes de 5 minutes ;
 #       - pousse l'état des emplacements 3.x (action tab5_maj_emplacements, « clé|état|valeur;… ») :
@@ -4230,9 +4230,9 @@ variables:
     {%- endfor -%}
     {{ ns.l }}
   # Bornes de chacun : clé rN -> [min, max, pas, unité], lues sur l'appareil. Volume,
-  # luminosité, vitesse, humidité et position en % ; une lampe sans variateur, un volet
-  # ou une vanne sans position réglable ne connaissent que 0 et 100 (pas de 100 : − ferme
-  # ou éteint, + ouvre ou allume). Consigne : bornes et pas de l'appareil, unité d'une
+  # luminosité, vitesse, humidité et position en % ; une lampe sans variateur, un
+  # ventilateur sans vitesse, un volet ou une vanne sans position réglable ne connaissent
+  # que 0 et 100 (pas de 100 : − ferme ou éteint, + ouvre ou allume). Consigne : bornes et pas de l'appareil, unité d'une
   # entité weather.* comme pour la clim (ADR-0026). Nombre : ses min, max, step et unité
   # (7 octets au plus). La même table borne la valeur reçue de la tablette.
   # Unités par « '' ~ » : dans HA ce sont des StrEnum, que « | string » laisse telles
@@ -4257,7 +4257,10 @@ variables:
         {%- set b = [a.get('min_humidity') | float(0), a.get('max_humidity') | float(100), 5, '%'] -%}
       {%- elif r.type == 'ven' -%}
         {%- set pas = a.get('percentage_step') | float(0) -%}
-        {%- set b = [0, 100, (pas | round(2)) if pas >= 5 else 10, '%'] -%}
+        {#- supported_features impair : fan.set_percentage est accepté (SET_SPEED). Pas encore
+            connu (HA démarre) : le pas ordinaire. -#}
+        {%- set vitesse = (a.get('supported_features') | int(1)) % 2 == 1 -%}
+        {%- set b = [0, 100, 100 if not vitesse else (pas | round(2)) if pas >= 5 else 10, '%'] -%}
       {%- elif r.type == 'lum' -%}
         {%- set modes = a.get('supported_color_modes') or [] -%}
         {%- set b = [0, 100, 10 if modes | reject('in', ['onoff', 'unknown']) | list | count > 0 else 100, '%'] -%}
@@ -6577,6 +6580,14 @@ actions:
                                     entity_id: "{{ r_entite }}"
                                   data:
                                     brightness_pct: "{{ v | round(0) | int }}"
+                      - alias: "Ventilateur sans vitesse : il s'allume"
+                        conditions: "{{ r_domaine == 'fan' and (state_attr(r_entite, 'supported_features') | int(0)) % 2 == 0 }}"
+                        sequence:
+                          - variables:
+                              ordres:
+                                - action: fan.turn_on
+                                  target:
+                                    entity_id: "{{ r_entite }}"
                       - conditions: "{{ r_domaine == 'fan' }}"
                         sequence:
                           - variables:
@@ -6945,7 +6956,9 @@ actions:
                   continue_on_error: true
   # États : « tRT|état|valeur|couleur; » (ADR-0023). Valeur = luminosité 0-255 (lum),
   # position (vol), la mesure (cap), la température de la pièce (cli), nan sinon ;
-  # couleur = « RRGGBB » d'une lumière allumée qui donne rgb_color. Dans la même
+  # couleur = « RRGGBB » d'une lumière allumée qui donne rgb_color. Un capteur de texte
+  # que HA traduit a un champ de plus, le mot à montrer (« t12|charging|nan||En charge; ») ;
+  # un firmware qui ne le connaît pas l'ignore et montre l'état. Dans la même
   # poussée, les clims des tuiles (crRT avant, ceRT après, ADR-0027) et les éléments de
   # la rangée sous l'horloge (« hLI|état|valeur|couleur; », mêmes champs, ADR-0031) et du
   # panneau Ok Nabu (« nLI|… », ADR-0041).
@@ -6956,6 +6969,7 @@ actions:
             {%- set ns = namespace(r='') -%}
             {%- for t in tuiles + rangee if t.cle in tuiles_a_pousser and states[t.e] is not none -%}
               {%- set st = states[t.e] -%}
+              {%- set mots = namespace(m='') -%}
               {%- if t.e == volet_suivi -%}
                 {%- set etat = {'En_mouvement': 'opening', 'Ouvert': 'open', 'Ferme': 'closed', 'Partiel': 'open'}.get(states('input_text.volet_serre_etat'), st.state) -%}
                 {#- Pas de vraie position (course simulée) : nan au bout de la course, où la
@@ -6972,13 +6986,21 @@ actions:
                           else st.attributes.get('current_temperature') if t.type == 'cli'
                           else none -%}
                 {%- set v = brut | float('nan') -%}
+                {#- Capteur de texte : le mot que HA affiche (« En charge »), à côté du code
+                    (« charging »), qu'un firmware d'avant montre comme avant. Une date n'en
+                    a pas d'autre : la tablette l'écrit. -#}
+                {%- if t.type == 'cap' and etat not in ['unavailable', 'unknown'] and not etat | is_number -%}
+                  {%- set mot = state_translated(t.e) or etat -%}
+                  {%- set mots.m = mot if mot != etat else '' -%}
+                {%- endif -%}
                 {#- Lampe allumée qui annonce une luminosité de 0 (Govee, vu chez l'auteur) :
                     pas de « 0 % » à l'écran, « Allumé ». -#}
                 {%- set v = 'nan' if t.type == 'lum' and not ((v | float(0)) > 0) else v -%}
               {%- endif -%}
               {%- set rgb = st.attributes.get('rgb_color') if t.type == 'lum' and st.state == 'on' else none -%}
               {%- set couleur = ('%02X%02X%02X' | format(rgb[0] | int(0), rgb[1] | int(0), rgb[2] | int(0))) if rgb and rgb | count == 3 else '' -%}
-              {%- set ns.r = ns.r ~ t.cle ~ '|' ~ (etat | string | replace('|', '/') | replace(';', ',')) ~ '|' ~ v ~ '|' ~ couleur ~ ';' -%}
+              {%- set ns.r = ns.r ~ t.cle ~ '|' ~ (etat | string | replace('|', '/') | replace(';', ',')) ~ '|' ~ v ~ '|' ~ couleur
+                                ~ ('|' ~ (mots.m[:40] | replace('|', '/') | replace(';', ',')) if mots.m else '') ~ ';' -%}
             {%- endfor -%}
             {{ ns.r }}
           # Clims des tuiles (ADR-0027), avec leurs tuiles : réglages « crRT|min|max|pas|

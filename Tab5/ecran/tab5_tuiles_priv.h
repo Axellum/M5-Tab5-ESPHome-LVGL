@@ -77,8 +77,12 @@ struct Modele {
 };
 static_assert(sizeof(Modele) == kModeleUtile + sizeof(Modele::fin), "Modele sans bourrage implicite");
 
+// État gardé d'une tuile (octets, zéro final compris) : un état HA, ou le texte d'un capteur,
+// aussi long que sa ligne (Vue::ligne) ; une date entière (« 2026-12-28T06:30:00+00:00 »).
+constexpr size_t kTexteEtat = 40;
+
 struct Etat {
-    char brut[modele_ha::kEtat];  // état HA ("" tant que rien n'est reçu)
+    char brut[kTexteEtat];  // état HA ("" tant que rien n'est reçu)
     float valeur;         // luminosité, position, mesure, température ; NaN sinon
     uint32_t couleur;     // couleur propre d'une lumière (rgb_color)
     bool a_couleur;

@@ -114,3 +114,10 @@ def test_quinze_jours_pleins_tiennent_dans_le_payload():
     payload = _envoi(jours, heures, travail=True)
     assert TRAVAIL in payload
     assert len(payload.encode("utf-8")) <= 2048, "au-delà, la tablette refuse tout le payload (kPrevisionsMax)"
+
+
+def test_temperature_du_jour_inconnue():
+    """Sans plus basse ou plus haute, pas d'échelle : les heures ne partent pas, le jour oui."""
+    vu = _entrees(_envoi([_jour(0, templow=None), _jour(1)], [_heure(0, 14), _heure(1, 14)]))
+    assert vu[0][3:5] == ["", "20.0"] and vu[0][9:] == []
+    assert vu[1][16] == "-" * 14 + "U" + "-" * 9

@@ -51,6 +51,7 @@ obj:
         x: -10
         width: 80
         height: 44
+        adv_hittest: true  # zone sensible plus grande que le dessin : zones_entete_poser()
         styles: style_clim_btn
         on_short_click:
           - lambda: '${ close_lambda | default("animate_popup_close(id(" ~ (popup_id | default("")) ~ "));") }'

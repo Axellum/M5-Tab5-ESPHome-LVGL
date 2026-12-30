@@ -516,13 +516,21 @@ def test_etats_routes_avant_les_emplacements_3x():
     assert corps.index("tuiles_etat_recu(") < corps.index("for (size_t i = 0; i < n; i++)")
     recu = _fonction(_cpp(), "tuiles_etat_recu")
     # « tRT » (ou « hLI » / « nLI », rangée sous l'horloge et panneau Ok Nabu, ADR-0031 et
-    # 0041) : trois caractères, R et T de 0 à 4 ; puis état | valeur | couleur (6 hex), lus
-    # par etat_lire pour les deux.
+    # 0041) : trois caractères, R et T de 0 à 4 ; puis état | valeur | couleur (6 hex)
+    # et, pour un capteur de texte, le mot de HA, lus par etat_lire pour les deux.
     assert "if (n_cle != 3) return false;" in recu and "cle[0] != 't'" in recu
     assert "zone_de_lettre(cle[0])" in recu
     assert recu.count("etat_lire(") == 2
+    # La lecture elle-même (mot écrit, perdu, mutilé, long, absent) est exécutée par
+    # test_tuile_etat, tools/test_parse.cpp ; ici, seulement que l'écran passe par elle.
     lire = _fonction(_cpp(), "etat_lire")
-    assert "decouper(reste, n_reste, f, 3)" in lire and "f[2].n == 6" in lire
+    assert "tuile_etat_lire(reste, n_reste)" in lire
+    # Coupé entre deux caractères, dans une place où tient une date entière : la même que
+    # celle du test.
+    assert "copier_texte(e.brut, sizeof(e.brut), lu.texte.p, lu.texte.n)" in lire
+    assert "constexpr size_t kTexteEtat = 40;" in _lire("Tab5", "ecran", "tab5_tuiles_priv.h")
+    assert "char b[40];" in _lire("tools", "test_parse.cpp").split("void test_tuile_etat()", 1)[1].split("\n}", 1)[0]
+    assert "if (!date_ha_ecrire(v.ligne, sizeof(v.ligne), s))" in _fonction(_cpp(), "vue_def")
     # Découpage champ par champ, champs vides compris (pas de strtok).
     assert "strtok" not in _cpp()
 
