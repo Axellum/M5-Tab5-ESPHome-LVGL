@@ -22,7 +22,7 @@
 // multimédia de Home Assistant choisi : pochette, titre, artiste, album, application,
 // barre de lecture touchable, commandes (aléatoire, précédent, lecture / pause, suivant,
 // répétition), volume et muet ; en bas, une pastille par lecteur de la liste
-// « Tab5 · lecteurs de musique » (packages/tab5_reglages.yaml), l'actif en accent. Une
+// « Tab5 · music players » (packages/tab5_reglages.yaml), l'actif en accent. Une
 // commande que le lecteur n'offre pas (supported_features) est masquée à sa place.
 // Ouvert par l'appui long d'une tuile med sans option t, par la mini-barre « en lecture »
 // de l'accueil, par un geste de l'accueil (code « musique ») ou par « Aller à l'écran →

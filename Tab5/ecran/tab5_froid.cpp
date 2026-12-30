@@ -359,7 +359,7 @@ void peindre_popup() {
     // Le chemin des menus de HA, pour qui n'a pas le tableau de bord du projet (17/10/2026) :
     // « > » et non « → », absent des polices.
     if (s_recu && s_n == 0) {
-        ui_text(u.conseil, tr("Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."));
+        ui_text(u.conseil, tr("Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers »."));
     }
     for (int i = s_n; i < kFroidCartes; i++) ui_hidden(u.carte[i], true);
     if (vide) return;

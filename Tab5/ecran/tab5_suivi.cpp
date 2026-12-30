@@ -233,7 +233,7 @@ void peindre_popup() {
     ui_hidden(u.attente, !vide);
     ui_hidden(u.conseil, !(s_recu && s_n == 0));
     if (vide) ui_text(u.attente, s_recu ? tr("Aucun capteur suivi") : tr("En attente de Home Assistant"));
-    if (s_recu && s_n == 0) ui_text(u.conseil, tr("Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis »."));
+    if (s_recu && s_n == 0) ui_text(u.conseil, tr("Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors »."));
     for (int i = s_n; i < kSuiviCartes; i++) ui_hidden(u.carte[i], true);
     if (vide) return;
     // Grille : une rangée jusqu'à trois capteurs, deux au-delà ; deux colonnes pour quatre.
