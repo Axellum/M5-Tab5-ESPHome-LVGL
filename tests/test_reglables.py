@@ -452,7 +452,7 @@ CARTE = avec_jetons(_lire("Tab5", "ui_components", "climate_card.yaml"))
 
 
 def test_moins_plus_et_valeur_passent_par_le_module():
-    assert CARTE.count("lambda: 'return reglables_clim_choisie();'") == 2
+    assert CARTE.count("lambda: 'return !appui_parti() && reglables_clim_choisie();'") == 2
     assert "reglables_pas(-1);" in CARTE and "reglables_pas(+1);" in CARTE
     assert "if (!reglables_clim_choisie()) {\n                      reglables_valeur_appui();" in CARTE
     # Clim choisie : le chemin d'avant (consigne optimiste, débounce, popup).
