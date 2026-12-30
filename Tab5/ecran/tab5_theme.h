@@ -24,7 +24,7 @@ namespace esphome { namespace font { class Font; } }
 bool theme_selectionner(int theme, int mode, bool nuit);
 // L'horloge a-t-elle un fond (réglage « Fond de l'horloge ») ? Sans fond, l'heure prend la
 // palette du thème qui se lit sur la page. Vrai si l'écran est à repeindre
-// (tab5_theme_repeindre) : sept thèmes, en clair seulement.
+// (tab5_theme_repeindre) : neuf thèmes au plus, en clair seulement.
 bool theme_horloge_fond(bool fond);
 // Formes du thème choisi (`formes:` de Tab5/themes/<thème>.yaml : rayons, bordures,
 // dégradés, ombres) sur les styles partagés `styles` (dans l'ordre des tables générées

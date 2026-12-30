@@ -492,7 +492,10 @@ void ha_client_synchro(bool synchro) {
 }
 
 bool ha_injoignable() {
-    if (!s_ha_client_venu || esphome::api::global_api_server == nullptr) return false;
+    if (esphome::api::global_api_server == nullptr) return false;
+#ifdef USE_HOST
+    if (!s_ha_client_venu) return false;  // démo web, rendu : personne ne viendra
+#endif
     return !ha_client_present();
 }
 

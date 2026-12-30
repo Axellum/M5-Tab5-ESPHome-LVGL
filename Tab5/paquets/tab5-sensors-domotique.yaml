@@ -188,7 +188,7 @@ sensor:
       - lambda: |-
           if (zone_vue(Zone::TELEPHONE)) id(tab5_zones_apply).execute();
           // Echelle de couleur factorisee dans get_battery_color (partagee popup pots)
-          set_icon_color_ui(id(icon_phone), get_battery_color(x));
+          set_icon_page_ui(id(icon_phone), get_battery_color(x));
 
   - platform: template
     id: temp_serre

@@ -75,21 +75,31 @@ def _etapes():
     return sequence[i - 1], sequence[i], sequence[i + 1], sequence[i + 2]
 
 
-@pytest.mark.parametrize("tv, change, demande, lance", [
-    ("off", -3600, APPUI, True),     # éteinte depuis longtemps : on l'allume
-    ("off", 2, APPUI, False),        # éteinte après l'appui (marche/arrêt) : on renonce
-    ("on", 2, APPUI, True),          # allumée par nous
-    ("off", 2, None, True),          # script appelé sans l'heure de l'appui
+@pytest.mark.parametrize("tv, change, demande, precedent, lance", [
+    ("off", -3600, APPUI, -7200, True),    # éteinte depuis longtemps : on l'allume
+    ("off", 2, APPUI, 5, False),           # éteinte pendant le lancement d'avant : on renonce
+    ("off", 2, APPUI, None, False),        # le même, lancement d'avant encore en cours
+    ("off", 5, APPUI, 2, True),            # marche/arrêt passé entre les deux : on la rallume
+    ("on", 2, APPUI, -7200, True),         # allumée par nous
+    ("off", 20, APPUI, -7200, False),      # éteinte pendant ce lancement-ci
+    ("off", 20, None, -7200, False),       # le même, sans l'heure de l'appui
 ])
-def test_une_tv_eteinte_apres_l_appui_n_est_pas_rallumee(tv, change, demande, lance):
+def test_une_tv_eteinte_apres_l_appui_n_est_pas_rallumee(tv, change, demande, precedent, lance):
+    """`change` : la TV éteinte ; `precedent` : fin du lancement d'avant ; début de celui-ci : + 10 s."""
     avant, _, apres, envoi = _etapes()
     assert avant == apres, "relu avant d'allumer la TV, et avant d'envoyer l'application"
     assert "choose" in envoi
     env = _env((TV, tv))
-    env.globals["states"] = {TV: SimpleNamespace(last_changed=APPUI + change)}
+    tele = SimpleNamespace(last_changed=APPUI + (change if change < 10 else -7300))
+    env.globals["states"] = {TV: tele}
+    env.globals["now"] = lambda: SimpleNamespace(timestamp=lambda: APPUI + 10)
     env.globals["is_state"] = lambda e, s: tv == s
     env.globals["as_timestamp"] = lambda v: v
-    assert _rendre(env, avant["value_template"], {"tv": TV, "demande": demande}) is lance
+    appui = _scripts()["tab5_tv_lancement"]["sequence"][0]["variables"]["appui"]
+    ici = {"state": "on" if precedent is None else "off", "last_changed": APPUI + (precedent or 0)}
+    appui = _rendre(env, appui, {"tv": TV, "this": ici, **({} if demande is None else {"demande": demande})})
+    tele.last_changed = APPUI + change
+    assert _rendre(env, avant["value_template"], {"tv": TV, "appui": appui}) is lance
 
 
 def test_le_demarrage_de_la_tv_garde_l_ordre():

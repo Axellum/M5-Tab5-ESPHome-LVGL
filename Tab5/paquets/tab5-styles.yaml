@@ -136,6 +136,7 @@ font:
       - "\U000F07D0"  # home-assistant
       - "\U000F09F1"  # flower-tulip
       - "\U000F0D08"  # flower-poppy
+      - "\U000F0D90"  # monitor-off (tap : éteindre l'écran)
       - "\U000F0E17"  # calendar-month (tap : Calendrier)
       - "\U000F0E66"  # sprout
       - "\U000F0E81"  # bell-alert-outline (tap : Alertes)
@@ -683,6 +684,7 @@ font:
       - "\U000F07C5"  # ear-hearing (mini icône : Ok Nabu)
       - "\U000F07D0"  # home-assistant (mini icône : mode Domo)
       - "\U000F0A72"  # solar-power (mini icône : Énergie choisie dans le blueprint)
+      - "\U000F0D90"  # monitor-off (mini icône : éteindre l'écran)
       - "\U000F0D9B"  # solar-panel (production solaire du bandeau, tous les paliers ; mini icône « auto » de « HA »)
       - "\U000F0E17"  # calendar-month (mini icône : Calendrier)
       - "\U000F0E81"  # bell-alert-outline (mini icône : Alertes)

@@ -119,7 +119,7 @@ constexpr Place kPlacesJournee[] = {
     {IW_LECTEUR_MINI, 576, 106, 300, kG},
     // Sous la bande.
     {IW_PAGINATION, 763, 281, kG, kG},
-    {IW_PERIMEES, kG, 283, kG, kG},
+    {IW_PERIMEES, kG, 281, kG, kG},  // 26 px de haut sur chaque carte : à 283, il mordait sur les cartes de la 7B
     {IW_COURBE, 0, 256, 408, 206},  // dans la grande carte des prévisions (journee_peindre)
 };
 
@@ -603,7 +603,7 @@ void peindre_bande(int i, const Bande& v, int nb, int32_t h, lv_point_t bord, in
     snprintf(titre, sizeof(titre), "%s", v.texte);
     if (fin > 0) titre[fin] = '\0';
     snprintf(suite, sizeof(suite), "%s", fin > 0 ? v.texte + debut : "");
-    majuscule(suite);
+    if (suite[0] != '\0') majuscule(suite);
     const lv_font_t* const essais[][2] = {{grande, moyenne}, {grande, petite}, {moyenne, petite}};
     const int nb_essais = cote_a_cote ? 3 : 1;
     for (int k = 0; k < nb_essais; k++) {

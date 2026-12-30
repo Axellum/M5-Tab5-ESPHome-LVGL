@@ -819,7 +819,7 @@ void reglables_pas(int sens) {
         u.volume_regler(suivante(v, 0.0f, 100.0f, kPasTablette, sens) / 100.0f);
         return;
     }
-    if (en.sorte != Sorte::HA) return;
+    if (en.sorte != Sorte::HA || ha_injoignable()) return;  // sans Home Assistant l'ordre serait perdu
     const Def& d = s_m.d[en.i];
     Etat& e = s_etats[en.i];
     if (hors_ligne(e) || std::isnan(e.valeur)) return;  // valeur inconnue : rien à compter

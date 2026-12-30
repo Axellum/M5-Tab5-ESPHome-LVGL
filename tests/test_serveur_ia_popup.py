@@ -216,9 +216,9 @@ def test_hors_ligne_et_unites_converties():
              "temperature": "sensor.gpu_f", "ram": "sensor.ram_go", "puissance": "sensor.puissance_mw",
              "en_file": "sensor.file"}
     lu = _lire_comme_le_firmware(_payload(etats, choix))
-    # « aucun » n'est pas un modèle ; une RAM qui n'est pas en % reste inconnue ; un
+    # « aucun » n'est pas un modèle, et hors ligne on n'en sait rien : « — » ; une RAM qui n'est pas en % reste inconnue ; un
     # capteur de VRAM en % donne le pourcentage, pas des Go.
-    assert lu == _attendu(nom="Glances", etat="0", file=0, pct=73.6, temp_c=(194 - 32) * 5 / 9, watts=185)
+    assert lu == _attendu(nom="Glances", etat="0", modele="—", file=0, pct=73.6, temp_c=(194 - 32) * 5 / 9, watts=185)
     assert lu["niveau"] == "2" and lu["tps"] == "" and lu["ram"] == ""
 
 
@@ -227,7 +227,21 @@ def test_hors_ligne_et_unites_converties():
 def test_etat_du_serveur(etat, attendu):
     lu = _lire_comme_le_firmware(_payload([EtatHA("binary_sensor.srv", etat)], {"etat": "binary_sensor.srv"}))
     assert lu["etat"] == attendu
-    assert [lu[c] for c in CHAMPS if c != "etat"] == [""] * 13, "rien d'inventé"
+    assert lu["modele"] == "—", "liste du modèle non réglée : inconnu, pas « Aucun modèle chargé »"
+    assert [lu[c] for c in CHAMPS if c not in ("etat", "modele")] == [""] * 12, "rien d'inventé"
+
+
+@pytest.mark.parametrize("serveur, modele, attendu", [
+    # Vide = la tablette écrit « Aucun modèle chargé » : seulement quand le capteur le dit.
+    ("on", "aucun", ""), ("chargement", "none", ""), ("on", "", ""), ("on", "gemma4", "gemma4"),
+    # « — » : on n'en sait rien (serveur hors ligne, capteur illisible).
+    ("off", "aucun", "—"), ("off", "unavailable", "—"), ("on", "unavailable", "—"), ("on", "unknown", "—"),
+    ("unavailable", "unavailable", "—"),
+])
+def test_aucun_modele_seulement_quand_on_le_sait(serveur, modele, attendu):
+    etats = [EtatHA("binary_sensor.srv", serveur), EtatHA("sensor.m", modele)]
+    lu = _lire_comme_le_firmware(_payload(etats, {"etat": "binary_sensor.srv", "modele": "sensor.m"}))
+    assert lu["modele"] == attendu
 
 
 def test_rien_de_choisi_ou_textes_genants():
