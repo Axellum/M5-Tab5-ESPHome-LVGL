@@ -35,12 +35,12 @@ The firmware installs from the [install page](https://axellum.github.io/M5-Tab5-
 
 3. **Pick the channel.** **Stable**, unless you want to try the next version before everyone (**Beta**). [More on channels](#3-pick-the-channel).
 
-4. **Connect and install.** Press *Connect and install*. The browser lists the serial ports: the tablet is « USB JTAG/serial debug unit ». If several ports have that name, unplug the tablet: the one that disappears is hers. Then:
+4. **Connect and install.** Press *Connect and install*. The browser lists the serial ports: the tablet is « USB JTAG/serial debug unit ». If several ports have that name, unplug the tablet: the one that disappears is the tablet's. Then:
 
-    - **A new tablet** (it comes with M5Stack's demo): *Install*, then accept to erase the device.
+    - **A new tablet** (it comes with M5Stack's demo): *Install*, tick « Erase device », *Next*, then *Install* again.
     - **A tablet already installed**: *Update*, without erasing: it keeps its Wi-Fi, its Home Assistant key and its settings. If the page offers *Install* instead (it does not recognise the firmware on the tablet), leave « Erase device » unticked in the box that follows: an erase also takes the Home Assistant key and the screen settings, and Home Assistant then waits for a confirmation ([reinstalled with an erase](../troubleshooting.md#home-assistant-no-longer-connects-after-a-reinstall-with-erase-2026-10-19)).
 
-    Wait for the end of the install. The same window then offers to set the Wi-Fi: that is [step 3](wifi.md).
+    It takes a few minutes: keep the page in front and the cable plugged in until « Installation complete! ». Press *Next*: the same window goes on to the Wi-Fi, that is [step 3](wifi.md). An updated tablet keeps its Wi-Fi: close the window, step 3 is not needed.
 
 </div>
 
@@ -56,7 +56,7 @@ In the animation: **1** your display chip · **2** *Connect and install*, then t
 
 <div class="reussi" markdown>
 
-**It worked if** the install ends and the same window offers to set the Wi-Fi. Closing the window restarts the tablet once: that is normal.
+**It worked if** the window says « Installation complete! », then offers to set the Wi-Fi after *Next*. Closing the window restarts the tablet once: that is normal.
 
 **On the tablet's screen**: a loading bar, then the home screen, in French. It is almost empty for now, and that is normal: the clock needs the Wi-Fi ([step 3](wifi.md)) to know the time, and the weather, the rooms and the tiles come with steps 4 to 6.
 
@@ -78,9 +78,10 @@ You can also change it later in Home Assistant, on the tablet's device page: the
 <details markdown>
 <summary>It does not work?</summary>
 
-- **No port in the list**: a cable that only charges shows no port: try another cable, then another USB port of the computer. Still nothing: put the tablet in download mode (next item). One user got there by unplugging the cable, pressing that button, then plugging the cable back in.
-- **« Failed to initialize… holding the BOOT button »**: the Tab5 has no BOOT button. Hold its reset button for about 2 s, until the internal green LED blinks fast: the tablet is in download mode. Start *Connect and install* again; at the end, a short press on reset restarts it.
+- **No port in the list**: check first that the tablet is on, with its screen lit (if not, press its power button once). A cable that only charges shows no port: try another cable, then another USB port of the computer. Still nothing: put the tablet in download mode (next item). One user got there by unplugging the cable, pressing that button, then plugging the cable back in.
+- **« Failed to initialize… holding the BOOT button »**: the Tab5 has no BOOT button. Hold its only button, the power one, for about 2 s, until the internal green LED blinks fast, then release it: the tablet is in download mode. Start *Connect and install* again; at the end, a short press on that button restarts it.
 - **The same message on the Waveshare 7B**: follow [its own steps](#on-a-waveshare-7b). On 29 Oct 2026 the page never got through on the author's board: « Failed to initialize » on its « USB » port, « Possible serial noise » on « USB TO UART », and the same in download mode (BOOT and RESET).
+- **The install is complete, but the window does not offer the Wi-Fi** (only *Install* and *Logs & Console*): the tablet did not answer in time. Do not install again: close the window, wait for the home screen, then *Connect and install* again and *Connect to Wi-Fi*, or [use a phone](wifi.md#without-a-cable-with-a-phone).
 - **No *Install* button**: the same version is already on the tablet. To start from scratch, « Erase User Data » (in red, at the bottom) erases everything, Wi-Fi, key and settings included (alarm clock, brightness…: note them in Home Assistant first), then installs again; Home Assistant then asks for a confirmation ([reinstalled with an erase](../troubleshooting.md#home-assistant-no-longer-connects-after-a-reinstall-with-erase-2026-10-19)).
 - **« This browser has no Web Serial »**: Chrome or Edge, on a computer.
 - **The screen is not right after the install**: the wrong display chip, maybe: a sticker saying « ST7123 » may hide an ST7121. Install the other one (*Update*, without erasing).
@@ -112,7 +113,7 @@ On the author's board, the browser did not get through on 29 Oct 2026; a small f
     - *Windows*: right-click the Start button, *Device Manager*, unfold *Ports (COM & LPT)*. The name is `COM` and a number, for example `COM10`.
     - *Mac*: type `ls /dev/cu.*` in the terminal, then *Enter*. The name is a whole line, `/dev/cu.` included.
 
-    **Make sure it is the right one**, even if there is only one name: unplug the board and look again, the name that disappears is hers. Plug it back in. No name disappears: [see below](#7b-not-working).
+    **Make sure it is the right one**, even if there is only one name: unplug the board and look again, the name that disappears is the board's. Plug it back in. No name disappears: [see below](#7b-not-working).
 
 5. **Check the board, then install.** Type these lines one at a time, each followed by *Enter*, and wait for the end of each. Put **your port** in place of `COM10`; on a Mac, type `python3` in place of `python`.
 
@@ -159,13 +160,13 @@ On the author's board, the browser did not get through on 29 Oct 2026; a small f
 - **« No such file »** (the file is not found): the terminal is not in the right folder (step 3), or the browser renamed the file, for example with « (1) »: give it back its name.
 - **Home Assistant already knew this board**: after the erase, it asks for a confirmation ([reinstalled with an erase](../troubleshooting.md#home-assistant-no-longer-connects-after-a-reinstall-with-erase-2026-10-19)).
 - **On Linux**: `python3 -m venv esp`, then `esp/bin/pip install esptool`, and `esp/bin/python` in place of `python`. The port is often `/dev/ttyACM0`. « Permission denied »: add yourself to the group that owns the port (`dialout` on Debian and Ubuntu), then log in again.
-- **You want the beta**: its file is in *Assets*, at the bottom of the version marked « Pre-release » on the [releases page](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases), with its `tab5_home_assistant.zip` ([more](#3-pick-the-channel)).
+- **You want the beta**: not 3.13.0-rc.1, whose firmware can crash at startup on this board ([details](../troubleshooting.md#waveshare-7b-crash-at-startup-update-undone-2026-12-28)); 3.12.1 does not have this fault. For another beta, its file is in *Assets*, at the bottom of the version marked « Pre-release » on the [releases page](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases), with its `tab5_home_assistant.zip` ([more](#3-pick-the-channel)).
 
 </details>
 
 ## 3. Pick the channel
 
-**Stable** unless you want to try the next version before everyone (**Beta**, which moves on to the next stable one). The tablet then follows the channel you installed: its updates show up in Home Assistant ([updates](updates.md)). To switch channels later, install again from the page, without erasing. On Beta, also take `tab5_home_assistant.zip` from that pre-release (*Assets* on its [releases page](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases)), or let the HACS integration do it with beta versions switched on: the files of the stable release do not have what the pre-release adds on the Home Assistant side.
+**Stable** unless you want to try the next version before everyone (**Beta**, which moves on to the next stable one). The tablet's updates then show up in Home Assistant ([updates](updates.md)). A tablet on Beta gets the next betas, then the stable version, and stays on Stable from then on: to try another beta after that, install again and pick Beta. To switch channels later, install again from the page, without erasing. On Beta, also take `tab5_home_assistant.zip` from that pre-release (*Assets* on its [releases page](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases)), or let the HACS integration do it with beta versions switched on: the files of the stable release do not have what the pre-release adds on the Home Assistant side. **On a Waveshare 7B, do not take 3.13.0-rc.1**: it can crash at startup there ([details](../troubleshooting.md#waveshare-7b-crash-at-startup-update-undone-2026-12-28)).
 
 ## Check a download (optional)
 
@@ -219,10 +220,10 @@ Le firmware s'installe depuis la [page d'installation](https://axellum.github.io
 
 4. **Connectez et installez.** Appuyez sur *Connecter et installer*. Le navigateur liste les ports série : la tablette s'appelle « USB JTAG/serial debug unit ». Si plusieurs ports portent ce nom, débranchez la tablette : celui qui disparaît est le sien. Ensuite :
 
-    - **Une tablette neuve** (elle porte la démo de M5Stack) : *Install*, puis acceptez d'effacer l'appareil.
+    - **Une tablette neuve** (elle porte la démo de M5Stack) : *Install*, cochez « Erase device » (effacer l'appareil), *Next* (suivant), puis encore *Install*.
     - **Une tablette déjà installée** : *Update*, sans effacer : elle garde son Wi-Fi, sa clé de Home Assistant et ses réglages. Si la page propose *Install* à la place (elle ne reconnaît pas le firmware de la tablette), laissez « Erase device » décoché dans la boîte qui suit : un effacement emporte aussi la clé de Home Assistant et les réglages de l'écran, et Home Assistant attend ensuite une confirmation ([réinstallée avec effacement](../troubleshooting.md#home-assistant-ne-se-reconnecte-plus-après-une-réinstallation-avec-effacement-19102026)).
 
-    Attendez la fin de l'installation. La même fenêtre propose ensuite de régler le Wi-Fi : c'est l'[étape 3](wifi.md#version-française).
+    Comptez quelques minutes : gardez la page au premier plan et le câble branché jusqu'à « Installation complete! » (installation terminée). Appuyez sur *Next* : la même fenêtre passe au Wi-Fi, c'est l'[étape 3](wifi.md#version-française). Une tablette mise à jour garde son Wi-Fi : fermez la fenêtre, l'étape 3 est inutile.
 
 </div>
 
@@ -238,7 +239,7 @@ Dans l'animation : **1** votre puce d'écran · **2** *Connecter et installer*, 
 
 <div class="reussi" markdown>
 
-**C'est bon si** l'installation se termine et que la même fenêtre propose de régler le Wi-Fi. Fermer la fenêtre redémarre la tablette une fois : c'est normal.
+**C'est bon si** la fenêtre dit « Installation complete! », puis propose de régler le Wi-Fi après *Next*. Fermer la fenêtre redémarre la tablette une fois : c'est normal.
 
 **Sur l'écran de la tablette** : une barre de chargement, puis l'accueil, en français. Il est presque vide pour l'instant, et c'est normal : l'horloge attend le Wi-Fi ([étape 3](wifi.md#version-française)) pour avoir l'heure, et la météo, les pièces et les tuiles arrivent avec les étapes 4 à 6.
 
@@ -260,9 +261,10 @@ Elle se change aussi plus tard dans Home Assistant, sur la page de l'appareil de
 <details markdown>
 <summary>Ça ne marche pas ?</summary>
 
-- **Aucun port dans la liste** : un câble qui ne fait que charger ne montre aucun port : essayez un autre câble, puis un autre port USB de l'ordinateur. Toujours rien : mettez la tablette en mode téléchargement (point suivant). Un utilisateur y est arrivé en débranchant le câble, en appuyant sur ce bouton, puis en rebranchant le câble.
-- **« Failed to initialize… holding the BOOT button »** : le Tab5 n'a pas de bouton BOOT. Maintenez son bouton reset environ 2 s, jusqu'à ce que la LED verte interne clignote vite : la tablette est en mode téléchargement. Relancez *Connecter et installer* ; à la fin, un appui court sur reset la redémarre.
+- **Aucun port dans la liste** : vérifiez d'abord que la tablette est allumée, écran éclairé (sinon, appuyez une fois sur son bouton d'alimentation). Un câble qui ne fait que charger ne montre aucun port : essayez un autre câble, puis un autre port USB de l'ordinateur. Toujours rien : mettez la tablette en mode téléchargement (point suivant). Un utilisateur y est arrivé en débranchant le câble, en appuyant sur ce bouton, puis en rebranchant le câble.
+- **« Failed to initialize… holding the BOOT button »** : le Tab5 n'a pas de bouton BOOT. Maintenez son seul bouton, celui d'alimentation, environ 2 s, jusqu'à ce que la LED verte interne clignote vite, puis relâchez-le : la tablette est en mode téléchargement. Relancez *Connecter et installer* ; à la fin, un appui court sur ce bouton la redémarre.
 - **Le même message sur la Waveshare 7B** : suivez [ses propres étapes](#sur-une-waveshare-7b). Le 29/10/2026, la page n'est jamais passée sur la carte de l'auteur : « Failed to initialize » par son port « USB », « Possible serial noise » par « USB TO UART », et pareil en mode téléchargement (BOOT et RESET).
+- **L'installation est terminée, mais la fenêtre ne propose pas le Wi-Fi** (seulement *Install* et *Logs & Console*) : la tablette n'a pas répondu à temps. Ne réinstallez pas : fermez la fenêtre, attendez l'accueil, puis de nouveau *Connecter et installer* et *Connect to Wi-Fi*, ou [passez par un téléphone](wifi.md#sans-câble-avec-un-téléphone).
 - **Pas de bouton *Install*** : la même version est déjà sur la tablette. Pour repartir de zéro, « Erase User Data » (en rouge, en bas) efface tout, Wi-Fi, clé et réglages compris (réveil, luminosité… : notez-les d'abord dans Home Assistant), puis réinstalle ; Home Assistant demande ensuite une confirmation ([réinstallée avec effacement](../troubleshooting.md#home-assistant-ne-se-reconnecte-plus-après-une-réinstallation-avec-effacement-19102026)).
 - **« Ce navigateur ne gère pas Web Serial »** : Chrome ou Edge, sur un ordinateur.
 - **L'écran n'est pas normal après l'installation** : peut-être la mauvaise puce d'écran : un autocollant « ST7123 » peut cacher une ST7121. Installez l'autre (*Update*, sans effacer).
@@ -341,13 +343,13 @@ Sur la carte de l'auteur, le navigateur n'est pas passé le 29/10/2026 ; un peti
 - **« No such file »** (fichier introuvable) : le terminal n'est pas dans le bon dossier (étape 3), ou le navigateur a renommé le fichier, par exemple avec « (1) » : redonnez-lui son nom.
 - **Home Assistant connaissait déjà cette carte** : après l'effacement, il demande une confirmation ([réinstallée avec effacement](../troubleshooting.md#home-assistant-ne-se-reconnecte-plus-après-une-réinstallation-avec-effacement-19102026)).
 - **Sous Linux** : `python3 -m venv esp`, puis `esp/bin/pip install esptool`, et `esp/bin/python` à la place de `python`. Le port est souvent `/dev/ttyACM0`. « Permission denied » : ajoutez-vous au groupe qui possède le port (`dialout` sous Debian et Ubuntu), puis reconnectez-vous.
-- **Vous voulez la bêta** : son fichier est dans *Assets*, en bas de la version marquée « Pre-release » sur la [page des releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases), avec son `tab5_home_assistant.zip` ([plus de détails](#3-choisir-le-canal)).
+- **Vous voulez la bêta** : pas la 3.13.0-rc.1, dont le firmware peut planter au démarrage sur cette carte ([détails](../troubleshooting.md#waveshare-7b--plantage-au-démarrage-mise-à-jour-annulée-28122026)) ; la 3.12.1 n'a pas ce défaut. Pour une autre bêta, son fichier est dans *Assets*, en bas de la version marquée « Pre-release » sur la [page des releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases), avec son `tab5_home_assistant.zip` ([plus de détails](#3-choisir-le-canal)).
 
 </details>
 
 ## 3. Choisir le canal
 
-**Stable**, sauf si vous voulez essayer la prochaine version avant tout le monde (**Bêta**, qui passe à la stable suivante). La tablette suit ensuite le canal installé : ses mises à jour arrivent dans Home Assistant ([mises à jour](updates.md#version-française)). Pour changer de canal plus tard, réinstallez depuis la page, sans effacer. En Bêta, prenez aussi `tab5_home_assistant.zip` de cette pré-release (*Assets* sur la [page des releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases)), ou laissez l'intégration HACS le faire avec les versions bêta activées : les fichiers de la stable n'ont pas ce que la pré-release ajoute côté Home Assistant.
+**Stable**, sauf si vous voulez essayer la prochaine version avant tout le monde (**Bêta**, qui passe à la stable suivante). Les mises à jour de la tablette arrivent ensuite dans Home Assistant ([mises à jour](updates.md#version-française)). Une tablette en Bêta reçoit les bêtas suivantes, puis la stable, et reste ensuite en Stable : pour essayer une autre bêta après cela, réinstallez en choisissant Bêta. Pour changer de canal plus tard, réinstallez depuis la page, sans effacer. En Bêta, prenez aussi `tab5_home_assistant.zip` de cette pré-release (*Assets* sur la [page des releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases)), ou laissez l'intégration HACS le faire avec les versions bêta activées : les fichiers de la stable n'ont pas ce que la pré-release ajoute côté Home Assistant. **Sur une Waveshare 7B, ne prenez pas la 3.13.0-rc.1** : elle peut y planter au démarrage ([détails](../troubleshooting.md#waveshare-7b--plantage-au-démarrage-mise-à-jour-annulée-28122026)).
 
 ## Vérifier un téléchargement (facultatif)
 

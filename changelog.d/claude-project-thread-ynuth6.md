@@ -1,0 +1,3 @@
+### Corrigé
+
+- **Guide d'installation, côté Home Assistant** : suivi mot à mot dans un Home Assistant neuf (2026.12.3), avec une tablette simulée. L'étape 4 nomme le bon bouton (*Ajouter*, et non *Configurer*) et dit comment fermer la fenêtre « Voice Satellite setup » qui s'ouvre ensuite ; l'étape 1 montre le premier écran du Marketplace et ne demande plus un redémarrage inutile ; l'étape 7 prévient du message sur les commentaires, où *Annuler* n'enregistre rien. Pour redémarrer le Tab5, l'étape 4 nomme son bouton d'alimentation. Images du Marketplace et de l'ajout de la tablette, en français et en anglais.

@@ -74,7 +74,7 @@ script:
   # tab5_alertes_tout_lu) : `id()` n'existe que dans une lambda YAML, d'où ce script
   # plutôt qu'une table C++. Même modèle que tab5_modal_registry_init : idempotent,
   # chaque lecteur l'appelle avant de lire, peu importe lequel tourne en premier — le
-  # service HA peut précéder l'on_boot, qui attend HA jusqu'à 30 s. Les cadres
+  # service HA peut précéder l'on_boot, qui attend HA jusqu'à 40 s. Les cadres
   # restent aussi nommés dans l'on_boot (g_central_ctx.ha_wrap, tab5-ha-hmi.yaml et sa
   # copie tab5-rendu-host.yaml), qu'on ne touche pas sans l'accord d'Axel.
   - id: tab5_ha_alert_slots_init

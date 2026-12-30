@@ -21,15 +21,15 @@
 #       « nom|etat|modele|tps|cours|file|vram|vram_total|vram_pct|temp|niveau|ram|puissance|actions ».
 #         nom = nom de l'appareil du premier capteur choisi qui en a un (40 caractères ;
 #           vide : la tablette n'en montre pas) ; etat 1 / 0 / vide (voir `en_ligne` et
-#           `hors_ligne`) ; modele = l'état du capteur du modèle (80 caractères ; « aucun »,
-#           indisponible : vide) ; tps à 0,1 près ; cours et file entiers (file : sans
+#           `hors_ligne`) ; modele = l'état du capteur du modèle (80 caractères ; « aucun » :
+#           vide, la tablette écrit « Aucun modèle chargé » ; inconnu : « — », voir `modele`) ; tps à 0,1 près ; cours et file entiers (file : sans
 #           capteur, l'attribut `en_attente` du capteur des requêtes en cours, comme celui
 #           de packages/tab5_llm.yaml) ; vram et vram_total en Go (base 1024, comme
 #           nvidia-smi : 16384 MiB = 16 Go) à 0,1 près ; vram_pct = utilisée / totale, ou
 #           l'état d'un capteur en % choisi comme « VRAM utilisée » ; temp en °C (°F
 #           converti) et niveau 0 / 1 / 2 (SEUILS ci-dessous) ; ram en % ; puissance en W
 #           (kW, mW convertis). Valeurs arrondies : moins de poussées pour un bruit de
-#           mesure. Un champ inconnu est VIDE (la tablette écrit « — », jamais un zéro).
+#           mesure. Un champ inconnu, sauf `modele`, est VIDE (la tablette écrit « — », jamais un zéro).
 #           Les « | », « ; » et sauts de ligne des textes deviennent « / », « , » et espaces.
 #         actions (ADR-0060) = les boutons d'action du popup : l'état de
 #           sensor.tab5_serveur_ia_actions (packages/tab5_llm.yaml), codes « decharger »,
@@ -374,7 +374,11 @@ template:
               {%- set etat = '1' if s in ['on', 'online', 'ok', 'running', 'connected', 'up', 'true', 'ready', 'chargement', 'loading']
                   else ('0' if s in ['off', 'offline', 'down', 'false', 'stopped', 'disconnected', 'hors_ligne', 'erreur', 'error'] else '') -%}
               {%- set m = (states(e.modele) | string | trim) if e.modele else '' -%}
-              {%- set modele = '' if m | lower in ['', 'unknown', 'unavailable', 'none', 'aucun'] else m -%}
+              {#- Vide = aucun modèle chargé. Quand on ne le sait pas (liste non réglée, capteur
+                  indisponible, serveur hors ligne) : « — », comme les autres valeurs inconnues. -#}
+              {%- set aucun = m | lower in ['', 'none', 'aucun'] -%}
+              {%- set inconnu = not e.modele or m | lower in ['unknown', 'unavailable'] or (aucun and etat == '0') -%}
+              {%- set modele = '—' if inconnu else ('' if aucun else m) -%}
               {%- set tps = n.tps | round(1) if n.tps is number and n.tps >= 0 else '' -%}
               {%- set cours = n.cours | round(0) | int if n.cours is number and n.cours >= 0 else '' -%}
               {%- set f = n.file -%}

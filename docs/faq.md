@@ -4,7 +4,7 @@
 
 ---
 
-Short answers about the Home Assistant wall screen that runs on the M5Stack Tab5 and the Waveshare ESP32-P4 7B. Each one points to the page that has the detail. Not here? Look at the [known incidents](troubleshooting.md), or ask in the [Discussions](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/discussions).
+Short answers about the Home Assistant wall screen that runs on the M5Stack Tab5 and the Waveshare ESP32-P4 7B. Each one points to the page that has the detail. Something does not work? Go to [When something is wrong](#when-something-is-wrong). Not here? Look at the [known incidents](troubleshooting.md), or ask in the [Discussions](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/discussions).
 
 ## The project
 
@@ -36,7 +36,7 @@ No: since 3.0 a ready-made, signed firmware installs from the browser, from the 
 
 ### How do I give the tablet my Wi-Fi?
 
-The firmware holds no Wi-Fi password, so you give it yours in one of two ways: over USB right after the install, from the install page (*Connect to Wi-Fi*), or with a phone on the open « Tab5 Fallback AP » network. That network also comes back whenever the tablet loses its Wi-Fi for a minute, to give it another one. The tablet joins 2.4 GHz networks only ([step 3, Wi-Fi](installation/wifi.md)).
+The firmware holds no Wi-Fi password, so you give it yours in one of two ways: over USB right after the install, from the install page (*Connect to Wi-Fi*), or with a phone on the open « Tab5 Fallback AP » network. That network also comes back whenever the tablet has been without Wi-Fi for a minute and a half, to give it another one. The tablet joins 2.4 GHz networks only ([step 3, Wi-Fi](installation/wifi.md)).
 
 ### Is there a password or a key in the firmware?
 
@@ -58,7 +58,7 @@ First in Home Assistant, where the files stay until you delete them, then on the
 
 ### Does it work without Home Assistant?
 
-Not for your home: the tablet gets what it shows from the Home Assistant files, and without them nothing of your home reaches the screen. If Home Assistant goes down, the last known state stays on screen and the clock, the alarm clock, the games and the diagnostics console stay usable. The tablet restarts by itself only after a full hour without any Home Assistant connection ([ADR-0011](decisions/0011-api-reboot-timeout-60min.md)).
+Not for your home: the tablet gets what it shows from the Home Assistant files, and without them nothing of your home reaches the screen. If Home Assistant goes down, the last known state stays on screen and the clock, the alarm clock, the games and the diagnostics console stay usable. After a full hour without Home Assistant, the tablet restarts by itself, and what it showed of your home is empty until Home Assistant comes back ([why it restarts](#why-does-the-tablet-restart-by-itself), [ADR-0011](decisions/0011-api-reboot-timeout-60min.md)).
 
 ### Can I try it without Home Assistant?
 
@@ -100,13 +100,83 @@ The Tab5 is powered through USB-C. M5Stack gives no input rating: a 5 V / 2 A ch
 
 It is a cheaper and bigger 7-inch screen (1024×600) built around the same ESP32-P4 and ESP32-C6, with less on board: no motion sensor, so the eight games are left out by default, no clock chip, so the time comes from the network at each start, and no battery gauge. The home screen is the Tab5's layout brought to 1024×600. Its firmware is published with each release since 3.9.0 and installs from a computer ([step by step](installation/flash.md#on-a-waveshare-7b); [what changes on screen](waveshare-7b.md#what-changes-on-screen)).
 
+## When something is wrong
+
+### The screen is black: what do I do?
+
+1. Touch it: a screen that is only off comes back on.
+2. Nothing? In Home Assistant, on the tablet's page, turn « Display Backlight » on.
+3. The tablet is unavailable there too? Unplug it for 15 seconds, then plug it back in. With a battery fitted, unplugging is not enough: also switch the tablet off with a double click on its button, then on again with a single click (M5Stack's instructions).
+
+Still black after that, or right after an update: look at the [known incidents](troubleshooting.md#find-your-symptom).
+
+### Why does the screen turn off by itself?
+
+Four settings can do it, and two of them may be on without you having touched anything:
+
+- **« Tab5 · night screen off »**: from midnight to 6 a.m. unless you changed it or picked a presence sensor, the screen goes off after one minute without a touch.
+- **« Tab5 · phone »**: chosen by itself when Home Assistant knows a single phone with its app. The screen goes off when that phone leaves home and comes back on when it returns.
+- **« Tab5 · presence sensor »**: if you chose one, the screen goes off after 15 minutes with nobody in front of it.
+- **« Screen auto-off »** (named « Extinction auto de l'écran » on a new tablet), on the tablet's page: « Never » unless you changed it.
+
+Pick « Not set » in the first three to stop them ([your sources](installation/sources.md#what-each-list-drives)).
+
+### Why does the tablet restart by itself?
+
+Most often it has lost its Wi-Fi or Home Assistant, and restarts to try again:
+
+- **Without Wi-Fi**: every 15 minutes from version 3.13 (the 3.13.0-rc.1 beta included), every hour in 3.12.1. [Give it its network again](installation/wifi.md#when-the-network-changes).
+- **With Wi-Fi but without Home Assistant**: every hour.
+
+A new tablet that Home Assistant has not met yet does not do this. After 30 minutes it stops accepting connections and « Tab5 Fallback AP » disappears: restart it yourself to try again.
+
+If it restarts while both work, look at the [known incidents](troubleshooting.md#find-your-symptom), then tell us what you see.
+
+### Okay Nabu gets no answer: what do I check?
+
+Tap the microphone on the home screen and speak.
+
+- **The tap works, not « Okay Nabu »**: look at the button of the home screen. « Ok Nabu: OFF »? Tap it. « ON »? Come closer and try again without noise. If it goes back to OFF by itself, Home Assistant believes nobody is home: [what to do](notice/voice.md#okay-nabu-turns-itself-off).
+- **The tap does not work either**: most often, the assistant of Home Assistant is missing something. Check that Home Assistant is running, then in *Settings → Voice assistants*, that the assistant has speech-to-text, a conversation agent and text-to-speech ([voice](notice/voice.md)).
+
+### The answer shows but I hear nothing: why?
+
+Press the microphone for a long time: the window that opens has a speaker button and a volume slider. If both look right, look at the tablet's media player in Home Assistant: muted there, it stays silent, even after a restart and whatever the slider says. Turn the sound back on from Home Assistant.
+
+### I tap a card and nothing happens: why?
+
+- **The card shows a sensor, or is set to *read only***: it only displays.
+- **It says « Confirm? »**: tap again within 3 seconds.
+- **It says « Offline »**: Home Assistant cannot reach that device either.
+- **No card works**: check that Home Assistant is connected (long press on the gear button, top right), then that the automation made from the blueprint « Tab5 — emplacements » is on ([your devices](installation/devices.md)).
+
+### The screen shows old data: what do I do?
+
+Press the gear button, top right, for a long time, then tap « Refresh screen ». If nothing changes, check in Home Assistant that two automations are on: « Tab5 — full screen push » for the forecast, the schedule and the alerts, and the one made from the blueprint « Tab5 — emplacements » for your devices. If they are on, restart the tablet: at each connection, Home Assistant sends it everything.
+
+### The alarm clock did not ring: why?
+
+**Up to 3.12.1, and in the 3.13.0-rc.1 beta, it rings off by your time zone**: in France, one hour late in winter, two in summer, while its window shows the right time. West of Greenwich, it rings too early. Until you update, shift the time you set by as much, then put the real time back.
+
+In those same versions, muting the tablet's media player in Home Assistant also silences the alarm.
+
+Otherwise, know that it is off on a new tablet. Look at the bell at the top left of the home screen: green, it will ring; amber, it is on but no day fits; struck through, it is off. A long press on the time opens its window, which says when it will ring next, or why it will not. It has its own volume, apart from the tablet's ([alarm clock](notice/alarm.md)).
+
+### The time is wrong: what do I do?
+
+The tablet takes its time zone from Home Assistant: check « Time zone » in *Settings → System*, page « Home information ». Before its first contact with Home Assistant, a new tablet does not know your time zone, so its time can be off by an hour or more. A Waveshare 7B has no clock of its own: it needs the network to know the time.
+
+### How do I ask for help?
+
+[Open an issue](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/issues/new/choose) or ask in the [Discussions](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/discussions), in English or in French. Say which board and display chip you have, the version of the firmware and of Home Assistant, what you did and what you saw; a photo helps. Remove passwords, addresses and names before you post. This is one person's project: an answer can take a few days.
+
 ---
 
 ## Version Française
 
 ---
 
-Des réponses courtes sur l'écran mural Home Assistant qui tourne sur le M5Stack Tab5 et sur la Waveshare ESP32-P4 7B. Chacune renvoie à la page qui détaille. Pas ici ? Regardez les [incidents connus](troubleshooting.md#version-française), ou posez la question dans les [Discussions](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/discussions).
+Des réponses courtes sur l'écran mural Home Assistant qui tourne sur le M5Stack Tab5 et sur la Waveshare ESP32-P4 7B. Chacune renvoie à la page qui détaille. Quelque chose ne marche pas ? Allez à [Quand quelque chose ne va pas](#quand-quelque-chose-ne-va-pas). Pas ici ? Regardez les [incidents connus](troubleshooting.md#version-française), ou posez la question dans les [Discussions](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/discussions).
 
 ## Le projet
 
@@ -138,7 +208,7 @@ Non : depuis la 3.0, un firmware prêt à l'emploi et signé s'installe depuis l
 
 ### Comment donner mon Wi-Fi à la tablette ?
 
-Le firmware ne contient aucun mot de passe Wi-Fi : vous lui donnez le vôtre de deux façons, par l'USB juste après l'installation, depuis la page d'installation (*Connect to Wi-Fi*), ou avec un téléphone sur le réseau ouvert « Tab5 Fallback AP ». Ce réseau revient aussi dès que la tablette perd son Wi-Fi une minute, pour lui en donner un autre. La tablette ne rejoint que des réseaux en 2,4 GHz ([étape 3, Wi-Fi](installation/wifi.md#version-française)).
+Le firmware ne contient aucun mot de passe Wi-Fi : vous lui donnez le vôtre de deux façons, par l'USB juste après l'installation, depuis la page d'installation (*Connect to Wi-Fi*), ou avec un téléphone sur le réseau ouvert « Tab5 Fallback AP ». Ce réseau revient aussi quand la tablette est sans Wi-Fi depuis une minute et demie, pour lui en donner un autre. La tablette ne rejoint que des réseaux en 2,4 GHz ([étape 3, Wi-Fi](installation/wifi.md#version-française)).
 
 ### Y a-t-il un mot de passe ou une clé dans le firmware ?
 
@@ -160,7 +230,7 @@ D'abord dans Home Assistant, où les fichiers restent tant que vous ne les suppr
 
 ### Marche-t-il sans Home Assistant ?
 
-Pas pour votre maison : la tablette reçoit ce qu'elle montre des fichiers Home Assistant, et sans eux rien de votre maison n'arrive à l'écran. Si Home Assistant tombe, le dernier état connu reste affiché et l'horloge, le réveil, les jeux et la console de diagnostic restent utilisables. La tablette ne redémarre d'elle-même qu'après une heure entière sans aucune connexion à Home Assistant ([ADR-0011](decisions/0011-api-reboot-timeout-60min.md), en anglais).
+Pas pour votre maison : la tablette reçoit ce qu'elle montre des fichiers Home Assistant, et sans eux rien de votre maison n'arrive à l'écran. Si Home Assistant tombe, le dernier état connu reste affiché et l'horloge, le réveil, les jeux et la console de diagnostic restent utilisables. Après une heure entière sans Home Assistant, la tablette redémarre d'elle-même, et ce qu'elle montrait de votre maison est vide jusqu'au retour de Home Assistant ([pourquoi elle redémarre](#pourquoi-la-tablette-redémarre-t-elle-toute-seule-), [ADR-0011](decisions/0011-api-reboot-timeout-60min.md), en anglais).
 
 ### Puis-je l'essayer sans Home Assistant ?
 
@@ -201,3 +271,73 @@ Le Tab5 est alimenté par l'USB-C. M5Stack ne donne aucune valeur d'entrée : un
 ### Qu'est-ce qui change sur la Waveshare 7B ?
 
 C'est un écran de 7 pouces (1024×600) moins cher et plus grand, construit autour du même ESP32-P4 et du même ESP32-C6, avec moins de choses à bord : pas de capteur de mouvement, donc les huit jeux sont écartés par défaut, pas de puce d'horloge, donc l'heure vient du réseau à chaque démarrage, et pas de jauge de batterie. L'écran d'accueil est la disposition du Tab5 ramenée à 1024×600. Son firmware est publié à chaque release depuis la 3.9.0 et s'installe depuis un ordinateur ([pas à pas](installation/flash.md#sur-une-waveshare-7b) ; [ce qui change à l'écran](waveshare-7b.md#ce-qui-change-à-lécran)).
+
+## Quand quelque chose ne va pas
+
+### L'écran est noir : que faire ?
+
+1. Touchez-le : un écran seulement éteint se rallume.
+2. Rien ? Dans Home Assistant, sur la page de la tablette, allumez « Display Backlight » (le rétroéclairage).
+3. La tablette y est indisponible aussi ? Débranchez-la 15 secondes, puis rebranchez-la. Avec une batterie montée, débrancher ne suffit pas : éteignez aussi la tablette par un double clic sur son bouton, puis rallumez-la d'un seul clic (consignes de M5Stack).
+
+Toujours noir après cela, ou juste après une mise à jour : regardez les [incidents connus](troubleshooting.md#retrouver-votre-symptôme).
+
+### Pourquoi l'écran s'éteint-il tout seul ?
+
+Quatre réglages peuvent le faire, et deux d'entre eux peuvent être actifs sans que vous ayez touché à rien :
+
+- **« Tab5 · night screen off »** (la nuit) : de minuit à 6 h, sauf si vous l'avez changé ou avez choisi un capteur de présence, l'écran s'éteint après une minute sans toucher.
+- **« Tab5 · phone »** (le téléphone) : choisi tout seul quand Home Assistant ne connaît qu'un téléphone avec son application. L'écran s'éteint quand ce téléphone quitte la maison et se rallume à son retour.
+- **« Tab5 · presence sensor »** (le capteur de présence) : si vous en avez choisi un, l'écran s'éteint après 15 minutes sans personne devant.
+- **« Extinction auto de l'écran »** (ou « Screen auto-off »), sur la page de la tablette : « Never » (jamais) si vous ne l'avez pas changé.
+
+Choisissez « Not set » dans les trois premiers pour les arrêter ([vos sources](installation/sources.md#ce-que-règle-chaque-liste)).
+
+### Pourquoi la tablette redémarre-t-elle toute seule ?
+
+Le plus souvent, elle a perdu son Wi-Fi ou Home Assistant, et redémarre pour réessayer :
+
+- **Sans Wi-Fi** : toutes les 15 minutes à partir de la version 3.13 (bêta 3.13.0-rc.1 comprise), toutes les heures en 3.12.1. [Redonnez-lui son réseau](installation/wifi.md#quand-le-réseau-change).
+- **Avec le Wi-Fi mais sans Home Assistant** : toutes les heures.
+
+Une tablette neuve, que Home Assistant n'a pas encore rencontrée, ne le fait pas. Après 30 minutes, elle n'accepte plus de connexion et « Tab5 Fallback AP » disparaît : redémarrez-la vous-même pour réessayer.
+
+Si elle redémarre alors que les deux marchent, regardez les [incidents connus](troubleshooting.md#retrouver-votre-symptôme), puis dites-nous ce que vous voyez.
+
+### Okay Nabu ne répond pas : que vérifier ?
+
+Touchez le micro de l'écran d'accueil et parlez.
+
+- **Le toucher marche, pas « Okay Nabu »** : regardez le bouton de l'accueil. « Ok Nabu : OFF » ? Touchez-le. « ON » ? Rapprochez-vous et réessayez sans bruit. S'il repasse à OFF tout seul, Home Assistant croit que personne n'est à la maison : [que faire](notice/voice.md#okay-nabu-se-coupe-tout-seul).
+- **Le toucher ne marche pas non plus** : le plus souvent, il manque quelque chose à l'assistant de Home Assistant. Vérifiez que Home Assistant marche, puis, dans *Paramètres → Assistants vocaux*, que l'assistant a la reconnaissance de la parole, un agent de conversation et la synthèse vocale ([voix](notice/voice.md#version-française)).
+
+### La réponse s'affiche mais je n'entends rien : pourquoi ?
+
+Appuyez longtemps sur le micro : la fenêtre qui s'ouvre a un bouton de haut-parleur et un curseur de volume. Si les deux semblent bons, regardez le lecteur multimédia de la tablette dans Home Assistant : coupé là, il reste muet, même après un redémarrage et quel que soit le curseur. Remettez le son depuis Home Assistant.
+
+### Je touche une carte et rien ne se passe : pourquoi ?
+
+- **La carte montre un capteur, ou est réglée sur *lecture seule*** : elle affiche seulement.
+- **Elle dit « Confirmer ? »** : touchez-la encore dans les 3 secondes.
+- **Elle dit « Hors ligne »** : Home Assistant ne joint pas cet appareil non plus.
+- **Aucune carte ne marche** : vérifiez que Home Assistant est connecté (appui long sur le bouton engrenage, en haut à droite), puis que l'automatisation créée depuis le blueprint « Tab5 — emplacements » est activée ([vos appareils](installation/devices.md#version-française)).
+
+### L'écran montre d'anciennes données : que faire ?
+
+Appuyez longtemps sur le bouton engrenage, en haut à droite, puis touchez « MAJ Écran ». Si rien ne change, vérifiez dans Home Assistant que deux automatisations sont activées : « Tab5 — full screen push » pour les prévisions, le planning et les alertes, et celle créée depuis le blueprint « Tab5 — emplacements » pour vos appareils. Si elles le sont, redémarrez la tablette : à chaque connexion, Home Assistant lui envoie tout.
+
+### Le réveil n'a pas sonné : pourquoi ?
+
+**Jusqu'à la 3.12.1, et dans la bêta 3.13.0-rc.1, il sonne décalé de votre fuseau horaire** : en France, une heure trop tard en hiver, deux en été, alors que sa fenêtre affiche la bonne heure. À l'ouest de Greenwich, il sonne trop tôt. En attendant la mise à jour, décalez d'autant l'heure réglée, puis remettez la vraie heure.
+
+Dans ces mêmes versions, couper le son du lecteur multimédia de la tablette dans Home Assistant rend aussi le réveil muet.
+
+Sinon, sachez qu'il est éteint sur une tablette neuve. Regardez la cloche en haut à gauche de l'accueil : verte, il sonnera ; ambre, il est activé mais aucun jour ne convient ; barrée, il est éteint. Un appui long sur l'heure ouvre sa fenêtre, qui dit quand il sonnera, ou pourquoi il ne sonnera pas. Il a son propre volume, à part de celui de la tablette ([réveil](notice/alarm.md#version-française)).
+
+### L'heure est fausse : que faire ?
+
+La tablette prend son fuseau horaire dans Home Assistant : vérifiez « Fuseau horaire » dans *Paramètres → Système*, page « Informations sur la maison ». Avant son premier contact avec Home Assistant, une tablette neuve ne connaît pas votre fuseau : son heure peut être décalée d'une heure ou plus. Une Waveshare 7B n'a pas d'horloge à elle : il lui faut le réseau pour avoir l'heure.
+
+### Comment demander de l'aide ?
+
+[Ouvrez un ticket](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/issues/new/choose) ou posez la question dans les [Discussions](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/discussions), en français ou en anglais. Dites quelle carte et quelle puce d'écran vous avez, la version du firmware et celle de Home Assistant, ce que vous avez fait et ce que vous avez vu ; une photo aide. Retirez mots de passe, adresses et noms avant de publier. C'est le projet d'une seule personne : une réponse peut prendre quelques jours.

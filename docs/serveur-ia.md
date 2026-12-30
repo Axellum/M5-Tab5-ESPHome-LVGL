@@ -15,7 +15,7 @@ Follow a local inference server — **Ollama**, **llama.cpp** (`llama-server`) o
 3. Home Assistant must reach the server over the network: see [Server side](#server-side).
 4. To see a number on the tablet, pick its sensor in « Tab5 · tracked sensors ».
 
-Every 30 seconds, and only when a server is chosen, Home Assistant asks the server (5 s at most per request). The tablet asks nothing: it stays push-only.
+Every 30 seconds, and only when a server is chosen, Home Assistant asks the server (5 s at most per request). The tablet asks nothing: it stays push-only. When the server has been off for 10 minutes, Home Assistant asks only every 5 minutes, so that a PC switched off for the night does not fill its log; back to every 30 seconds for 10 minutes after « Réveiller » or « Redémarrer », and once a reading succeeds. A PC you switch on by hand can therefore stay « Hors ligne » for up to 5 minutes.
 
 ## The sensors
 
@@ -102,7 +102,7 @@ Suivre un serveur d'inférence local — **Ollama**, **llama.cpp** (`llama-serve
 3. Home Assistant doit joindre le serveur sur le réseau : voir [Côté serveur](#côté-serveur).
 4. Pour voir une valeur sur la tablette, choisir son capteur dans « Tab5 · tracked sensors ».
 
-Toutes les 30 secondes, et seulement quand un serveur est choisi, Home Assistant interroge le serveur (5 s au plus par requête). La tablette ne demande rien : elle reste en push-only.
+Toutes les 30 secondes, et seulement quand un serveur est choisi, Home Assistant interroge le serveur (5 s au plus par requête). La tablette ne demande rien : elle reste en push-only. Serveur éteint depuis 10 minutes : Home Assistant ne l'interroge plus que toutes les 5 minutes, pour qu'un PC coupé la nuit ne remplisse pas son journal ; de nouveau toutes les 30 secondes pendant 10 minutes après « Réveiller » ou « Redémarrer », et dès qu'une lecture réussit. Un PC allumé à la main peut donc rester « Hors ligne » jusqu'à 5 minutes.
 
 ## Les capteurs
 

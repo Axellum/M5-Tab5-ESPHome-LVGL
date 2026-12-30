@@ -4,15 +4,19 @@
 
 ---
 
-Home Assistant gives the tablet its encryption key, and keeps it: nothing to copy. It can only do so during the tablet's **pairing window, the 30 minutes after it starts**. Two clicks are enough.
+Home Assistant gives the tablet its encryption key, and keeps it: nothing to copy. It can only do so during the tablet's **pairing window, the 30 minutes after it starts**. Two clicks add the tablet; a voice window then opens, which you can close.
 
 <div class="etapes" markdown>
 
 1. **Open the discovered device.** Within 30 minutes of the tablet's start: *Settings → Devices & services*. The tablet shows up as discovered, ESPHome integration, under the name « M5Stack Tab5 Home Assistant HMI » (the Waveshare 7B too).
 
-2. **Configure, then Submit.** *Configure*, then *Submit*. Home Assistant creates the key, gives it to the tablet and keeps it.
+2. **Add, then Submit.** *Add* on its card, then *Submit*. Home Assistant creates the key, gives it to the tablet and keeps it.
+
+3. **Close the voice window.** « Voice Satellite setup » opens by itself and looks for updates for a few seconds; if it is updating the tablet, let it finish. When it says « Say 'Okay Nabu' to wake the device up », close it with the ✕ at the top left: the tablet is already added, and its voice is set [later](settings.md). *Skip* leads to more pages, and those have no ✕: if you are there, go back with the arrow at the top left until the ✕ returns.
 
 </div>
+
+![On the left, the discovered tablet in Home Assistant with its Add button. On the right, the Voice Satellite setup window, « Say 'Okay Nabu' to wake the device up », with the ✕ at the top left and Skip at the top right](../images/installation/ha_ajouter_tablette_en.png)
 
 A tablet Home Assistant already knows, installed again with an erase (« Erase device » ticked, or « Erase User Data »), shows up under « Discovered » with a *Reconfigure* button: Home Assistant waits for that confirmation before it gives the tablet back its key ([reinstalled with an erase](../troubleshooting.md#home-assistant-no-longer-connects-after-a-reinstall-with-erase-2026-10-19)).
 
@@ -27,7 +31,7 @@ A tablet Home Assistant already knows, installed again with an erase (« Erase d
 <details markdown>
 <summary>It does not work?</summary>
 
-- **The 30 minutes are over**: restart the tablet (a short press on its reset button, or unplug it): the window opens again for 30 minutes. Once the tablet has its key, it never opens again.
+- **The 30 minutes are over**: restart the tablet (on the Tab5, a short press on its power button; or unplug it): the window opens again for 30 minutes. Once the tablet has its key, it never opens again.
 - **The tablet was already in Home Assistant, and was erased**: Home Assistant waits for a confirmation and no longer connects: [reinstalled with an erase](../troubleshooting.md#home-assistant-no-longer-connects-after-a-reinstall-with-erase-2026-10-19).
 - **The tablet is not discovered**: *Settings → Devices & services → Add integration → ESPHome*, then type the tablet's IP address ([step 3](wifi.md#good-to-know)) and port 6053. Same result: Home Assistant gives it its key. The fresh-install test of the project adds the tablet this way.
 
@@ -51,15 +55,19 @@ Only a firmware 3.1 or older still needs it ticked (*ESPHome → Configure*): vo
 
 ---
 
-Home Assistant donne sa clé de chiffrement à la tablette, et la garde : rien à recopier. Il ne peut le faire que pendant la **fenêtre d'appairage de la tablette, les 30 minutes qui suivent son démarrage**. Deux clics suffisent.
+Home Assistant donne sa clé de chiffrement à la tablette, et la garde : rien à recopier. Il ne peut le faire que pendant la **fenêtre d'appairage de la tablette, les 30 minutes qui suivent son démarrage**. Deux clics ajoutent la tablette ; une fenêtre sur la voix s'ouvre ensuite, que vous pouvez fermer.
 
 <div class="etapes" markdown>
 
 1. **Ouvrez l'appareil découvert.** Dans les 30 minutes qui suivent le démarrage de la tablette : *Paramètres → Appareils et services*. La tablette apparaît comme découverte, intégration ESPHome, sous le nom « M5Stack Tab5 Home Assistant HMI » (la Waveshare 7B aussi).
 
-2. **Configurer, puis Valider.** *Configurer*, puis *Valider*. Home Assistant crée la clé, la donne à la tablette et la garde.
+2. **Ajouter, puis Valider.** *Ajouter* sur sa carte, puis *Valider*. Home Assistant crée la clé, la donne à la tablette et la garde.
+
+3. **Fermez la fenêtre de la voix.** « Voice Satellite setup » s'ouvre toute seule et cherche des mises à jour pendant quelques secondes ; si elle met la tablette à jour, laissez-la finir. Quand elle affiche « Dire « Okay Nabu » pour réveiller l'appareil », fermez-la avec la ✕ en haut à gauche : la tablette est déjà ajoutée, et sa voix se règle [plus tard](settings.md#version-française). *Ignorer* mène à d'autres pages, qui n'ont pas de ✕ : si vous y êtes, revenez en arrière avec la flèche en haut à gauche jusqu'à retrouver la ✕.
 
 </div>
+
+![À gauche, la tablette découverte dans Home Assistant, avec son bouton Ajouter. À droite, la fenêtre Voice Satellite setup, « Dire « Okay Nabu » pour réveiller l'appareil », avec la ✕ en haut à gauche et Ignorer en haut à droite](../images/installation/ha_ajouter_tablette_fr.png)
 
 Une tablette que Home Assistant connaît déjà, réinstallée avec effacement (« Erase device » coché, ou « Erase User Data »), apparaît sous « Découvertes » avec un bouton *Reconfigurer* : Home Assistant attend cette confirmation avant de lui redonner sa clé ([réinstallée avec effacement](../troubleshooting.md#home-assistant-ne-se-reconnecte-plus-après-une-réinstallation-avec-effacement-19102026)).
 
@@ -74,7 +82,7 @@ Une tablette que Home Assistant connaît déjà, réinstallée avec effacement (
 <details markdown>
 <summary>Ça ne marche pas ?</summary>
 
-- **Les 30 minutes sont passées** : redémarrez la tablette (un appui court sur son bouton reset, ou débranchez-la) : la fenêtre se rouvre pour 30 minutes. Une fois sa clé reçue, elle ne s'ouvre plus.
+- **Les 30 minutes sont passées** : redémarrez la tablette (sur le Tab5, un appui court sur son bouton d'alimentation ; ou débranchez-la) : la fenêtre se rouvre pour 30 minutes. Une fois sa clé reçue, elle ne s'ouvre plus.
 - **La tablette était déjà dans Home Assistant, et a été effacée** : Home Assistant attend une confirmation et ne se connecte plus : [réinstallée avec effacement](../troubleshooting.md#home-assistant-ne-se-reconnecte-plus-après-une-réinstallation-avec-effacement-19102026).
 - **La tablette n'est pas découverte** : *Paramètres → Appareils et services → Ajouter une intégration → ESPHome*, puis tapez l'adresse IP de la tablette ([étape 3](wifi.md#bon-à-savoir)) et le port 6053. Même résultat : Home Assistant lui donne sa clé. Le test d'installation à neuf du projet ajoute la tablette de cette façon.
 

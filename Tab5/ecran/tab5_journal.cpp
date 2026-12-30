@@ -492,31 +492,30 @@ void ha_client_synchro(bool synchro) {
 }
 
 bool ha_injoignable() {
+    if (esphome::api::global_api_server == nullptr) return false;
+#ifdef USE_HOST
+    if (!s_ha_client_venu) return false;  // démo web, rendu : personne ne viendra
+#endif
+    return !ha_client_present();
+}
+
+bool ha_client_present() {
     auto* api = esphome::api::global_api_server;
-    if (!s_ha_client_venu || api == nullptr) return false;
+    if (api == nullptr) return false;
     for (const auto& client : api->active_clients()) {
-        const char* nom = client->get_name();  // même filtre que ha_evenement_envoyer()
-        if (nom != nullptr && std::strstr(nom, "Home Assistant") != nullptr) return false;
+        // Nom donné par le client à la connexion : « Home Assistant 2026.x » pour HA,
+        // « ESPHome Logs », ou ce que choisit un outil (même filtre que on_client_connected).
+        const char* nom = client->get_name();
+        if (nom != nullptr && std::strstr(nom, "Home Assistant") != nullptr) return true;
     }
-    return true;
+    return false;
 }
 
 bool ha_evenement_envoyer(const char* evenement) {
 #ifdef USE_API_HOMEASSISTANT_SERVICES
     if (!s_ha_synchro) return false;
+    if (!ha_client_present()) return false;
     auto* api = esphome::api::global_api_server;
-    if (api == nullptr) return false;
-    bool ha_present = false;
-    for (const auto& client : api->active_clients()) {
-        // Nom donné par le client à la connexion : « Home Assistant 2026.x » pour HA,
-        // « ESPHome Logs », ou ce que choisit un outil (même filtre que on_client_connected).
-        const char* nom = client->get_name();
-        if (nom != nullptr && std::strstr(nom, "Home Assistant") != nullptr) {
-            ha_present = true;
-            break;
-        }
-    }
-    if (!ha_present) return false;
     // En ESPHome 2026.12+, APIConnection::send_homeassistant_action() ne vérifie plus
     // service_call_subscription : c'est APIServer::send_homeassistant_action() qui le fait
     // et retourne false si aucun client n'est abonné aux actions.

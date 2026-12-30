@@ -173,13 +173,13 @@ def test_un_ordre_sans_confirmation_ne_reste_pas_a_l_ecran():
     for geste in ("clim_popup_mode", "clim_popup_preset", "clim_popup_silence", "clim_popup_oscillation",
                   "clim_popup_brise"):
         assert "ordre_vue(" in _corps_fonction(cpp, geste), geste
-    assert "blueprint_consigne_ordre(target)" in _corps_fonction(cpp, "update_clim_target_ui")
+    assert "blueprint_consigne_ordre(t)" in _corps_fonction(cpp, "clim_carte_pas")
     # Les deux chemins de retour de HA passent par la même règle.
     for retour in ("clim_blueprint_recu", "clim_tuile_recu"):
         assert "ordres_recevoir(" in _corps_fonction(cpp, retour), retour
     # Hors ligne : ni « Éteint » allumé, ni ordre montré.
     assert 'const bool eteint = mode == "off";' in _corps_fonction(cpp, "clim_recolorer")
-    assert "if (vue_hors_ligne()) return;" in _corps_fonction(cpp, "ordre_vue")
+    assert "if (vue_sans_ordre()) return;" in _corps_fonction(cpp, "ordre_vue")
     for geste in ("ordre_vue", "clim_ref_pas", "consigne_geste", "blueprint_consigne_ordre"):
         assert "ordre_donner(" in _corps_fonction(cpp, geste), geste
     reglables = _lire("Tab5", "ecran", "tab5_reglables.cpp")
@@ -235,8 +235,9 @@ def test_plus_de_pas_ni_de_bornes_en_dur_dans_les_boutons():
     # La carte : la clim du blueprint (clim_target_temp, ses réglages) ; le popup : la clim
     # affichée (clim_popup_pas compte sur ses réglages, ADR-0027).
     carte = _sans_commentaires("Tab5", "ui_components", "climate_card.yaml")
-    assert carte.count("clim_consigne_suivante(id(clim_target_temp), -1)") == 1
-    assert carte.count("clim_consigne_suivante(id(clim_target_temp), +1)") == 1
+    assert carte.count("clim_carte_pas(-1)") == 1 and carte.count("clim_carte_pas(+1)") == 1
+    assert "consigne_suivante(s_clim, s_clim_consigne, sens)" in \
+        _corps_fonction(_lire("Tab5", "ecran", "tab5_clim.cpp"), "clim_carte_pas")
     popup = _sans_commentaires("Tab5", "ui_components", "climate_popup.yaml")
     assert popup.count("clim_popup_pas(-1)") == 1 and popup.count("clim_popup_pas(+1)") == 1
     assert "clim_target_temp" not in popup and "consigne_suivante(vue_reglages(), base, sens)" in \
@@ -596,7 +597,7 @@ def test_popup_commande_la_clim_affichee():
         assert {e for e, _ in envois} == {"!lambda 'return clim_affichee_cle();'"}, (nom, envois)
     # La carte de l'accueil : la clim du blueprint, par son débounce (emplacement clim).
     carte = _sans_commentaires("Tab5", "ui_components", "climate_card.yaml")
-    assert carte.count("- script.execute: tab5_debounce_clim_temp") == 2 and "clim_popup" not in carte
+    assert carte.count("- lambda: 'clim_carte_pas(") == 2 and "clim_popup" not in carte
     scripts = _lire("Tab5", "paquets", "tab5-scripts.yaml")
     bp = scripts.split("- id: tab5_debounce_clim_temp", 1)[1].split("\n  - id: ", 1)[0]
     assert "emplacement: clim\n" in bp and "clim_consigne_texte(id(clim_target_temp))" in bp
@@ -641,7 +642,7 @@ def test_la_consigne_de_la_tuile_moins_plus_a_son_degre_pour_toutes_les_clims():
     assert "clim_format_consigne(r, buf, n, t);" in zone
     assert "if (std::isnan(t)) return;" in zone  # « -- » reste « -- »
     assert 'snprintf(buf + k, n - k, " \\xC2\\xB0");' in zone
-    for f in ("carte_consigne_ui", "update_clim_target_ui", "clim_carte_valeur", "clim_ref_carte"):
+    for f in ("carte_consigne_ui", "clim_carte_valeur", "clim_ref_carte"):
         corps = _corps_fonction(cartes, f)
         assert "clim_consigne_zone(" in corps and "clim_format_consigne(" not in corps, f
     reglables = _lire("Tab5", "ecran", "tab5_reglables.cpp")
