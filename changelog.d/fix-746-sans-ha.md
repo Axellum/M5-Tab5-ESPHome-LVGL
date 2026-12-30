@@ -10,3 +10,5 @@
   courant, réseau), la tablette ne le sait qu'au bout de 2 à 3 minutes.
 - **Icône de liaison** : quand le Wi-Fi marche mais que Home Assistant ne répond plus, l'icône en haut à
   gauche devient orange avec un « ! », au lieu de rester verte.
+- **Serveur IA hors ligne** : la dernière courbe passe en gris, au lieu de rester en couleur comme une
+  mesure en cours.
