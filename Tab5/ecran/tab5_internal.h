@@ -81,16 +81,19 @@ inline bool ui_appui_glisse() {
     lv_indev_t* indev = lv_indev_active();
     return indev != nullptr && (lv_indev_get_press_moved(indev) || lv_indev_get_gesture_dir(indev) != LV_DIR_NONE);
 }
+// Les quatre aides suivantes : définies dans tab5_anim.cpp, pas `inline` (recopiées à chaque
+// appel, elles grossissent le firmware).
 // Largeur en px de `txt` sur une ligne, dans la police et l'espacement du label (0 sans
 // label, police ou texte) : la largeur naturelle d'un nom, avant texte_ha_coupe().
-inline int32_t ui_largeur_texte(lv_obj_t* lbl, const char* txt) {
-    const lv_font_t* f = lbl != nullptr ? lv_obj_get_style_text_font(lbl, LV_PART_MAIN) : nullptr;
-    if (f == nullptr || txt == nullptr) return 0;
-    lv_point_t p;
-    lv_text_get_size(&p, txt, f, lv_obj_get_style_text_letter_space(lbl, LV_PART_MAIN), 0, LV_COORD_MAX,
-                     LV_TEXT_FLAG_NONE);
-    return p.x;
-}
+int32_t ui_largeur_texte(lv_obj_t* lbl, const char* txt);
+// Hauteur en px d'une ligne dans la police du label (26 sans label ni police).
+int32_t ui_hauteur_ligne(lv_obj_t* lbl);
+// Place un objet et le montre, sans toucher à sa taille (ui_poser(), plus bas, la fixe).
+void ui_placer(lv_obj_t* obj, int32_t x, int32_t y);
+// Taille utile d'une carte : sa largeur ou sa hauteur moins bordure et padding (LVGL 9
+// place les enfants dans la bordure et le padding). Lue dans les styles, donc pour une carte
+// dont la largeur et la hauteur sont posées en px (ui_poser), pas en % ni « contenu ».
+int32_t ui_taille_utile(lv_obj_t* carte, bool largeur);
 
 // --- Tracés construits en C++ (tab5_anim.cpp, 09/10/2026) ---
 // Briques d'un tracé (popups Température et Météo) : un rectangle sans style (opacité,
@@ -153,7 +156,7 @@ void animate_alert_enter(lv_obj_t* alert_wrap);
 // delay_ms permet d'échelonner les 5 tuiles (effet vague).
 void animate_icon_roll_in(lv_obj_t* l1, lv_obj_t* l2, uint32_t delay_ms);
 
-uint32_t get_temperature_color(float t);
+uint32_t get_temperature_color(float t, const Palette& p = UIColor);
 
 bool tab5_dismiss_local_has(const std::string& store, const std::string& id);
 
@@ -485,8 +488,8 @@ void tuiles_piece_eteindre(int r);
 // elle a un appui long (bouton « ⋯ » de sa ligne).
 bool tuile_gestes(int r, int t, bool& agit, bool& appui_long);
 // La tuile tRT sur les widgets `w` (mots et couleurs de sa carte du mode HA), textes coupés
-// à `largeur` px. Faux si elle est vide.
-bool tuile_peindre_ligne(int r, int t, const TuileWidgets& w, int32_t largeur);
+// à `largeur` px (le nom) et `largeur_etat` px (l'état). Faux si elle est vide.
+bool tuile_peindre_ligne(int r, int t, const TuileWidgets& w, int32_t largeur, int32_t largeur_etat);
 // Geste d'une ligne : celui de la tuile (toucher, ou appui long : la roue d'actions rapides
 // autour de `ancre`, la pastille de la ligne, sinon le popup de la tuile).
 void tuile_appui_maison(int r, int t, bool long_appui, lv_obj_t* ancre);
@@ -513,15 +516,14 @@ struct PagesPopup {
 void pages_brancher(PagesPopup* p);
 // Onglets d'en-tête (pages_onglet.yaml) : les `n` premiers montrés quand il y a au moins
 // deux pages (aucun sinon), collés à la croix, `noms[i]` coupé avec « … », celui de
-// `courante` en accent ; les autres masqués. `max` : onglets posés par le YAML.
+// `courante` en accent ; les autres masqués. `max` : onglets posés par le YAML. Largeur d'un
+// onglet : 200 px au plus, 158 à cinq pages.
 // `suffixes[i]` (facultatif) reste entier après le nom coupé (« Salon 2/3 », ADR-0066).
 // `titre_court` : le titre du popup laisse de la place (Énergie) ; à cinq pages ou plus, sur une
 // carte plus étroite que celle du Tab5, la bande commence à x 196 au lieu de 318 (sinon les noms
 // y sont coupés, vu sur la 7B). Sur le Tab5 et jusqu'à quatre pages : sans effet.
 void pages_onglets(lv_obj_t* const* onglets, int max, const char* const* noms, int n, int courante,
                    const char* const* suffixes = nullptr, bool titre_court = false);
-// Largeur d'un onglet pour `n` pages (200 px au plus, 158 à cinq).
-int32_t pages_onglet_largeur(int n);
 // Une rangée de boutons à choix : celui d'index `actif` en accent (bordure et texte, premier
 // enfant), les autres au style du bouton. Onglets des pages, options des Réglages.
 void choix_peindre(lv_obj_t* const* boutons, int n, int actif);
@@ -606,6 +608,10 @@ bool clim_ref_choisir(ClimRef& out);
 // passe par clim_target) : un pas de plus (sens > 0) ou de moins, borné ; affichage tout de
 // suite, envoi par tab5_debounce_clim_tuile (« tRT » ou « cpR »). Consigne inconnue : rien.
 void clim_ref_pas(const ClimRef& c, int sens);
+// tab5_tuiles_roue.cpp, une commande part de la roue : les ordres du popup encore sans réponse
+// ne comptent plus, l'écran montre l'état réel (la roue n'affiche que ce que HA confirme), sauf
+// les options d'une clim de tuile ou de pièce, gardées jusqu'au prochain état reçu.
+void clim_ordres_oublier(const ClimRef& c);
 // tab5_reglables.cpp, la tuile − / + et sa liste : consigne d'une clim de tuile ou de pièce
 // écrite comme sur la carte (« 21.5 ° », « -- » ; clim_consigne_zone) et sa couleur ; renvoie la couleur de
 // l'icône (comme clim_carte_valeur).
@@ -648,7 +654,18 @@ const char* pluie_phrase_lue(int& niveau);
 // horaires lisibles depuis le premier (cal_heures_data : heure « HH:MM » et condition
 // connue), et couleur d'une pluie horaire en mm (rôles RAIN_* de la palette).
 int previsions_heures_lisibles();
-uint32_t couleur_pluie_mm(float mm);
+uint32_t couleur_pluie_mm(float mm, const Palette& p = UIColor);
+// Couleur `c` de la date, lisible sur la page quand l'heure y a pris l'autre palette du thème
+// (theme_horloge_fond) ; telle quelle sinon. Code dans tab5_theme.cpp.
+uint32_t couleur_lisible_horloge(uint32_t c);
+// Couleur `c` d'un texte ou d'une icône posés sur la page nue (rangée sous l'horloge, icônes
+// d'état en haut à gauche) : éclaircie dans les quatre thèmes dont la page est foncée en clair,
+// telle quelle ailleurs. Une icône l'est moins, pour garder sa teinte, et moins encore éteinte
+// ou hors ligne (couleur_icone_sur_page, tab5_core.h). Et celle de l'alerte de froid, dans le
+// coin de l'horloge. Code dans tab5_theme.cpp.
+uint32_t couleur_lisible_page(uint32_t c, float cible = kContrasteTexte);
+uint32_t couleur_icone_page(uint32_t c);
+uint32_t couleur_alerte_horloge();
 
 // --- Zone à gauche de l'horloge (tab5_zone_gauche.cpp, ADR-0051) ---
 // tab5_zones.cpp : la clé « gauche|défaut|c1|… » de tab5_maj_emplacements (lue par
@@ -751,6 +768,8 @@ void vigilance_rejouer();
 void rain_bars_rejouer();
 void rain_predict_rejouer();
 void tuiles_rejouer_theme();
+// Interface de l'accueil changée (tab5_interface_journee.cpp) : cartes et cases à leur place.
+void tuiles_replacer();
 void rangee_rejouer_theme();
 // Mesures des capteurs (températures, pots, carte PC), clim et plantes de l'accueil.
 void cartes_rejouer_theme();
@@ -766,6 +785,60 @@ bool batterie_en_charge_lue();
 void historique_rejouer_theme();
 void meteo_rejouer_theme();
 void zone_gauche_rejouer_theme();
+// tab5_interface.cpp : la zone de la courbe a changé de taille (l'interface « Alertes » l'étale
+// sur la grande carte, ADR-0090) : tampon du dégradé à sa mesure, courbe à repeindre.
+void zone_gauche_redimensionnee();
+
+// --- Interfaces de l'accueil au choix (tab5_interface.cpp, ADR-0090) ---
+// La courbe des heures est-elle à l'écran (« Alertes » : sans alerte ; « Journée » : sur la
+// grande carte des prévisions, sauf celles des jours 5 à 14) ?
+bool interface_courbe();
+// Page de la météo ou pièce changée (tab5_central.cpp) : tout de suite, sans attendre la
+// relecture. Sans effet dans l'interface classique.
+void interface_page_changee();
+// Interface « Journée » : la place `p` (0 la grande carte) dans son calque. `q` garde les cotes
+// de l'appelant dans les autres ; une grande carte coupée laisse le nom de la pièce au-dessus.
+struct CartePlace {
+    int32_t x, y, l, h;
+};
+void interface_carte(int p, bool coupee, CartePlace& q);
+// Largeur du nom et de l'état d'une carte d'appareil : `classique`, ou celle de « Journée ».
+int32_t interface_carte_texte(int p, int32_t classique);
+// Le doigt est-il sur la grande carte ? Un glissé y change de page ou de pièce, comme sur la
+// carte centrale. Faux dans l'interface classique.
+bool interface_sous_le_doigt();
+// Son ancre pour la roue de navigation : la grande carte, ou nullptr (interface classique).
+lv_obj_t* interface_ancre();
+// theme_rejouer_ui (tab5_theme.cpp).
+void interface_rejouer_theme();
+// tab5_central.cpp : ce que montre la grande carte, relu dans les bandeaux de la carte
+// centrale. Alertes de HA à lire (niveau 3 rouge, 2 orange, 1 le reste ; le texte vit dans
+// le label du bandeau) et combien attendent derrière elles dans HA.
+struct CentraleAlerte {
+    int slot;           // tab5_dismiss_ha_alert
+    int niveau;
+    bool froid;         // suivi du froid (ADR-0055)
+    const char* texte;
+};
+int central_alertes(CentraleAlerte out[kHaAlertSlotCount]);
+int central_alertes_en_attente();
+// Vigilance du bandeau info, pas encore lue : 3 rouge, 2 orange, 1 jaune, 0 aucune ; et le
+// reste de ce bandeau (« 1 MAJ · … »), "" s'il n'a rien d'autre.
+int central_vigilance_a_lire();
+const char* central_info_reste();
+// tab5_services.cpp : les phénomènes en vigilance, les plus graves d'abord, dans la langue de
+// la tablette (« Orages, Vent violent »), le glyphe et le niveau (1 à 3) du premier. Faux
+// sans phénomène.
+struct VigilanceResume {
+    const char* glyphe;
+    int niveau;
+    char noms[96];
+};
+bool vigilance_resume(VigilanceResume& r);
+// tab5_zones.cpp : le bandeau d'état à la place que lui donne l'interface.
+void zones_bandeau_placer();
+// tab5_anim.cpp : le fond de l'horloge choisi, sauf dans « Alertes » (pas de tuile).
+void horloge_fond_rejouer();
 void alertes_rejouer_theme();
 void zones_rejouer_theme();
 void assist_rejouer_theme();

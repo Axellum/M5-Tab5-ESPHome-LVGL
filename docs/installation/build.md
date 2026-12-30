@@ -11,16 +11,22 @@ Instead of [step 2](flash.md) (the install page), you can compile the firmware y
 
 ## Prerequisites
 
-- **ESPHome 2026.12.2 or newer** to build `main` (the 3.12.1 release still builds with 2026.9.0): the ESPHome add-on, or the command line (`pip install esphome`). It is enforced by `min_version:` in `tab5-ha-hmi.yaml`, so an older ESPHome refuses to compile. 2026.7.0 brought the official `st7123` touchscreen platform (no more `external_components`), zero-copy audio, VAD and PSRAM-over-SDIO; the floor was raised to 2026.8.1 on 2026-08-26 for the API, voice-assistant and crash-handler fixes this project exercises daily, to 2026.9.0 on 2026-09-16 (the pairing window, the key given by Home Assistant and signed firmware of 3.0), then to 2026.12.2, which brings LVGL 9.6 (reasoning in the comment above `min_version:`).
+- **ESPHome 2026.12.2 or newer** to build `main` (the 3.12.1 release still builds with 2026.9.0): the ESPHome app (« add-on » in older versions), or the command line (`pip install esphome`; for 3.12.1, `pip install esphome==2026.9.0`). It is enforced by `min_version:` in `tab5-ha-hmi.yaml`, so an older ESPHome refuses to compile. 2026.7.0 brought the official `st7123` touchscreen platform (no more `external_components`), zero-copy audio, VAD and PSRAM-over-SDIO; the floor was raised to 2026.8.1 on 2026-08-26 for the API, voice-assistant and crash-handler fixes this project exercises daily, to 2026.9.0 on 2026-09-16 (the pairing window, the key given by Home Assistant and signed firmware of 3.0), then to 2026.12.2, which brings LVGL 9.6 (reasoning in the comment above `min_version:`).
 - **Home Assistant 2026.9 or newer**, updated [before the tablet](updates.md#home-assistant-first) (it gives the tablet its encryption key, see [step 4](add-to-home-assistant.md)).
 - A M5Stack Tab5 and the name of its display chip ([hardware revisions](../hardware.md#hardware-revisions)).
 
 ## 1. Clone and locate the entry point
 
+**Take a published version**, the one of your [Home Assistant files](home-assistant-files.md), so that both speak the same language. Here 3.12.1; the others are on the [releases page](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases):
+
 ```bash
-git clone https://github.com/Axellum/M5-Tab5-ESPHome-LVGL.git
+git clone --branch v3.12.1 https://github.com/Axellum/M5-Tab5-ESPHome-LVGL.git
 cd M5-Tab5-ESPHome-LVGL
 ```
+
+Git then speaks of a « detached HEAD »: that is normal. Each version is published with a given ESPHome (2026.9.0 for the Tab5 in 3.12.1, 2026.12.2 from 3.13.0-rc.1): with the command line, `pip install esphome==2026.9.0` takes the same one.
+
+Without `--branch v3.12.1`, you get `main`, the work in progress: take the Home Assistant files from the same folder (`HomeAssistant_Config/`), not from a release. A firmware you build says « 3.12.1-dev » in Home Assistant: on `main`, that number is the last stable version, even when the code is already newer.
 
 The main file is `tab5-ha-hmi.yaml` at the repository root. All other YAML files in `Tab5/` are included as packages by this entry point.
 
@@ -40,7 +46,7 @@ cp Tab5/user_entities.example.yaml Tab5/user_entities.yaml
 
 **Tab5 revision:** if the display chip on your sticker is not the ST7123, add `tab5_ecran: st7121` or `tab5_ecran: ili9881c` to this file (see [hardware revisions](../hardware.md#hardware-revisions)). Leave it out for the ST7123.
 
-**Several screens:** keep the default name (`tab5-ha-hmi`) for the first one and give each other screen its own, `tab5_nom: salon-7b` (lower case, digits and dashes; `tab5_nom_affiche` for the name shown in Home Assistant), or `-s tab5_nom salon-7b` on the command line. Home Assistant pushes the same display to every connected screen, nothing to set there ([ADR-0063](../decisions/0063-several-screens.md)). Each screen follows presence, the day / night theme, the night screen off and « Okay Nabu » when away on its own, and its health alerts and alarm briefing are its own; « Tab5 · screens » lists them ([ADR-0071](../decisions/0071-screen-registry.md)). The presence sensor, the night range and the music players are still chosen once for the home. Do not rename a tablet already installed.
+**Several screens:** keep the default name (`tab5-ha-hmi`) for the first one and give each other screen its own, `tab5_nom: salon-7b` (lower case, digits and dashes; `tab5_nom_affiche` for the name shown in Home Assistant), or `-s tab5_nom salon-7b` on the command line. Home Assistant pushes the same display to every connected screen, nothing to set there ([ADR-0063](../decisions/0063-several-screens.md)). Each screen follows presence, the day / night theme, the night screen off and « Okay Nabu » when away on its own, and its health alerts and alarm briefing are its own; « Tab5 · screens » lists them ([ADR-0071](../decisions/0071-screen-registry.md)). The presence sensor, the night range and the music players are still chosen once for the home. Do not rename a tablet already installed, with one exception: **a different display on each screen** (one blueprint automation per screen, the tablet's name written in its « Avancé · Advanced » section, with « _ » instead of « - ») needs a name of its own on every screen, the first one included. An automation left at the default name serves every screen, taps included. Compile the firmware of the screen still called `tab5-ha-hmi` with a `tab5_nom`; Home Assistant usually follows it by its MAC address, and a command-line update needs its IP address or its new name. With a single screen, there is nothing to do.
 
 **Your devices (lights, climate, plants, TV…) are not set here any more (since 3.0)**: you pick them in Home Assistant with the mouse, see [step 6](devices.md) and [adapt to your home](adapt-to-your-home.md); old `entity_light_…` keys in an existing file are simply ignored. The entry point `tab5-ha-hmi.yaml` includes this file via `substitutions: !include Tab5/user_entities.yaml`. No entity key is left: Home Assistant finds the tablet's own entities (voice satellite, media player, pipeline select) and those of the « MAJ Écran » button by itself ([ADR-0025](../decisions/0025-events-only.md)); old `entity_tab5_…`, `entity_primary_active` and `entity_push_automation` lines are ignored.
 
@@ -95,16 +101,22 @@ The transfer is not encrypted any more (there is no key in the YAML); the tablet
 
 ## Prérequis
 
-- **ESPHome 2026.12.2 ou plus récent** pour compiler `main` (la release 3.12.1 se compile encore avec la 2026.9.0) : le module ESPHome, ou la ligne de commande (`pip install esphome`). C'est imposé par le `min_version:` de `tab5-ha-hmi.yaml` : une version antérieure refuse de compiler. La 2026.7.0 a apporté la plateforme tactile `st7123` officielle (plus besoin d'`external_components`), l'audio zero-copy, le VAD et la PSRAM via SDIO ; le plancher est passé à 2026.8.1 le 26/08/2026 pour les correctifs API, assistant vocal et handler de crash que ce projet exerce tous les jours, à 2026.9.0 le 16/09/2026 (la fenêtre d'appairage, la clé donnée par Home Assistant et les firmwares signés de la 3.0), puis à 2026.12.2, qui apporte LVGL 9.6 (raisons dans le commentaire au-dessus de `min_version:`).
+- **ESPHome 2026.12.2 ou plus récent** pour compiler `main` (la release 3.12.1 se compile encore avec la 2026.9.0) : l'application ESPHome (« module complémentaire » dans les versions plus anciennes), ou la ligne de commande (`pip install esphome` ; pour la 3.12.1, `pip install esphome==2026.9.0`). C'est imposé par le `min_version:` de `tab5-ha-hmi.yaml` : une version antérieure refuse de compiler. La 2026.7.0 a apporté la plateforme tactile `st7123` officielle (plus besoin d'`external_components`), l'audio zero-copy, le VAD et la PSRAM via SDIO ; le plancher est passé à 2026.8.1 le 26/08/2026 pour les correctifs API, assistant vocal et handler de crash que ce projet exerce tous les jours, à 2026.9.0 le 16/09/2026 (la fenêtre d'appairage, la clé donnée par Home Assistant et les firmwares signés de la 3.0), puis à 2026.12.2, qui apporte LVGL 9.6 (raisons dans le commentaire au-dessus de `min_version:`).
 - **Home Assistant 2026.9 ou plus récent**, mis à jour [avant la tablette](updates.md#home-assistant-dabord) (c'est lui qui donne sa clé de chiffrement à la tablette, voir l'[étape 4](add-to-home-assistant.md#version-française)).
 - Un M5Stack Tab5 et le nom de sa puce d'écran ([révisions matérielles](../hardware.md#révisions-matérielles)).
 
 ## 1. Cloner et localiser le point d'entrée
 
+**Prenez une version publiée**, celle de vos [fichiers Home Assistant](home-assistant-files.md#version-française), pour que les deux se comprennent. Ici la 3.12.1 ; les autres sont sur la [page des releases](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/releases) :
+
 ```bash
-git clone https://github.com/Axellum/M5-Tab5-ESPHome-LVGL.git
+git clone --branch v3.12.1 https://github.com/Axellum/M5-Tab5-ESPHome-LVGL.git
 cd M5-Tab5-ESPHome-LVGL
 ```
+
+Git parle alors de « detached HEAD » : c'est normal. Chaque version est publiée avec un ESPHome donné (2026.9.0 pour le Tab5 en 3.12.1, 2026.12.2 à partir de la 3.13.0-rc.1) : en ligne de commande, `pip install esphome==2026.9.0` prend le même.
+
+Sans `--branch v3.12.1`, vous obtenez `main`, le travail en cours : prenez alors les fichiers Home Assistant du même dossier (`HomeAssistant_Config/`), pas ceux d'une release. Un firmware compilé chez vous s'annonce « 3.12.1-dev » dans Home Assistant : sur `main`, ce numéro est celui de la dernière stable, même quand le code est déjà plus récent.
 
 Le fichier principal est `tab5-ha-hmi.yaml` à la racine du dépôt. Tous les autres fichiers YAML dans `Tab5/` sont inclus comme packages par ce point d'entrée.
 
@@ -124,7 +136,7 @@ cp Tab5/user_entities.example.yaml Tab5/user_entities.yaml
 
 **Révision du Tab5 :** si la puce écran de votre autocollant n'est pas la ST7123, ajoutez `tab5_ecran: st7121` ou `tab5_ecran: ili9881c` dans ce fichier (voir [révisions matérielles](../hardware.md#révisions-matérielles)). Pour la ST7123, ne mettez rien.
 
-**Plusieurs écrans :** gardez le nom par défaut (`tab5-ha-hmi`) pour le premier et donnez le sien à chaque autre écran, `tab5_nom: salon-7b` (minuscules, chiffres et tirets ; `tab5_nom_affiche` pour le nom montré dans Home Assistant), ou `-s tab5_nom salon-7b` sur la ligne de commande. Home Assistant pousse le même affichage à chaque écran connecté, rien à y régler ([ADR-0063](../decisions/0063-several-screens.md)). Chaque écran suit seul la présence, le thème jour / nuit, l'extinction de nuit et « Ok Nabu » en absence, et ses alertes de santé et le briefing de son réveil sont les siens ; « Tab5 · screens » les liste ([ADR-0071](../decisions/0071-screen-registry.md)). Le capteur de présence, la plage de nuit et les lecteurs de musique se choisissent encore une fois pour la maison. Ne renommez pas une tablette déjà installée.
+**Plusieurs écrans :** gardez le nom par défaut (`tab5-ha-hmi`) pour le premier et donnez le sien à chaque autre écran, `tab5_nom: salon-7b` (minuscules, chiffres et tirets ; `tab5_nom_affiche` pour le nom montré dans Home Assistant), ou `-s tab5_nom salon-7b` sur la ligne de commande. Home Assistant pousse le même affichage à chaque écran connecté, rien à y régler ([ADR-0063](../decisions/0063-several-screens.md)). Chaque écran suit seul la présence, le thème jour / nuit, l'extinction de nuit et « Ok Nabu » en absence, et ses alertes de santé et le briefing de son réveil sont les siens ; « Tab5 · screens » les liste ([ADR-0071](../decisions/0071-screen-registry.md)). Le capteur de présence, la plage de nuit et les lecteurs de musique se choisissent encore une fois pour la maison. Ne renommez pas une tablette déjà installée, sauf dans un cas : **un affichage différent sur chaque écran** (une automatisation du blueprint par écran, le nom de la tablette écrit dans sa section « Avancé · Advanced », avec des « _ » à la place des « - ») demande un nom propre à chaque écran, le premier compris. Une automatisation laissée au nom par défaut sert tous les écrans, appuis compris. Compilez avec un `tab5_nom` le firmware de l'écran qui s'appelle encore `tab5-ha-hmi` ; Home Assistant le suit en général par son adresse MAC, et une mise à jour en ligne de commande demande son adresse IP ou son nouveau nom. Avec un seul écran, il n'y a rien à faire.
 
 **Vos appareils (lumières, clim, plantes, TV…) ne se règlent plus ici (depuis la 3.0)** : vous les choisissez dans Home Assistant, à la souris, voir l'[étape 6](devices.md#version-française) et [adapter à sa maison](adapt-to-your-home.md#version-française) ; les anciennes clés `entity_light_…` d'un fichier existant sont simplement ignorées. Le point d'entrée `tab5-ha-hmi.yaml` les charge via `substitutions: !include Tab5/user_entities.yaml`. Il ne reste aucune clé d'entité : Home Assistant retrouve seul les entités de la tablette (satellite vocal, lecteur média, select de pipeline) et celles du bouton « MAJ Écran » ([ADR-0025](../decisions/0025-events-only.md)) ; d'anciennes lignes `entity_tab5_…`, `entity_primary_active` et `entity_push_automation` sont ignorées.
 

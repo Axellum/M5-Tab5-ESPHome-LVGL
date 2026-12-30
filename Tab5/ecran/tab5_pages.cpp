@@ -37,6 +37,7 @@
  *       pages (vu sur le carrousel des clims dans le rendu du 09/10/2026).
  */
 #include "tab5_internal.h"
+#include "tab5_registry.h"
 #include "tab5_geometrie.h"
 #include "lvgl.h"
 
@@ -81,6 +82,8 @@ void geste_rappel(lv_event_t* e) {
     // biais y donne aussi un geste gauche / droite.
     for (lv_obj_t* o = lv_indev_get_active_obj(); o != nullptr && o != p->popup; o = lv_obj_get_parent(o)) {
         if (lv_obj_check_type(o, &lv_slider_class) || lv_obj_check_type(o, &lv_arc_class)) return;
+        // Une confirmation ouverte dans le popup : son bouton garde son appui, la page reste.
+        if (ModalRegistry::est_fenetre(o)) return;
 #if LV_USE_ROLLER
         if (lv_obj_check_type(o, &lv_roller_class)) return;
 #endif
@@ -119,8 +122,6 @@ void choix_peindre(lv_obj_t* const* boutons, int n, int actif) {
         ui_text_color(lv_obj_get_child(b, 0), on ? UIColor.ACCENT : UIColor.TEXT_SOFT);
     }
 }
-
-int32_t pages_onglet_largeur(int n) { return onglet_echelle(largeur_tab5(n, kOngletsDebut)); }
 
 void pages_onglets(lv_obj_t* const* onglets, int max, const char* const* noms, int n, int courante,
                    const char* const* suffixes, bool titre_court) {

@@ -8,7 +8,7 @@ This is a log of real symptoms hit on this exact device/firmware, with the confi
 
 Format: **Symptom → Root cause → Fix**. Entries are chronological, most recent last within each topic isn't guaranteed — read the whole thing, it's short.
 
-Each incident says whether it applies to **any ESPHome + LVGL screen** (11 of the 20: Home Assistant side, ESPHome's API, LVGL schema or build) or is **specific to the Tab5 / ESP32-P4** (9 of the 20: the Tab5's hardware, the P4's Wi-Fi co-processor, this project's « Tab5 » integration). Building your own screen from this project: [Start your own screen from this project](reuse.md).
+Each incident says whether it applies to **any ESPHome + LVGL screen** (11 of the 22: Home Assistant side, ESPHome's API, LVGL schema or build) or is **specific to the Tab5 / ESP32-P4** (11 of the 22: the Tab5's hardware, the P4's Wi-Fi co-processor, this project's « Tab5 » integration). Building your own screen from this project: [Start your own screen from this project](reuse.md).
 
 ---
 
@@ -29,6 +29,8 @@ Pick the line that looks like what you see; each one links to the incident, with
 | The tablet reboots by itself every 15–20 minutes while Home Assistant is down | Any screen | [Device reboots on its own every ~15–20 min while Home Assistant is unreachable](#device-reboots-on-its-own-every-1520-min-while-home-assistant-is-unreachable) |
 | Black screen, no entities, no API after an OTA that said « OTA successful » | Tab5 / P4 | [Black screen + device off the network after an OTA — the Wi-Fi co-processor never came up](#black-screen--device-off-the-network-after-an-ota--the-wi-fi-co-processor-never-came-up) |
 | Waveshare 7B restarts every ~17 s after a software reboot and never reaches Wi-Fi | Tab5 / P4 | [Waveshare 7B: boot loop after a software reboot, Wi-Fi link down (2026-10-16)](#waveshare-7b-boot-loop-after-a-software-reboot-wi-fi-link-down-2026-10-16) |
+| The screen freezes for about 15 s, then the tablet restarts by itself, after hours of use | Tab5 / P4 | [Screen frozen for 15 s, then a restart (2026-12-24)](#screen-frozen-for-15-s-then-a-restart-2026-12-24) |
+| Waveshare 7B crashes while starting, or comes back to the old version after an update | Tab5 / P4 | [Waveshare 7B: crash at startup, update undone (2026-12-28)](#waveshare-7b-crash-at-startup-update-undone-2026-12-28) |
 | `Tab5 Uptime` stays `unavailable` after updating the firmware | Any screen | [`Tab5 Uptime` stuck at `unavailable` after the update to the boot-time firmware (2026-09-26)](#tab5-uptime-stuck-at-unavailable-after-the-update-to-the-boot-time-firmware-2026-09-26) |
 | A short press on the power button reboots the tablet and Home Assistant sends a crash notification | Tab5 / P4 | [Crash alert after a press on the power button (2026-10-06)](#crash-alert-after-a-press-on-the-power-button-2026-10-06) |
 | Adding Tab5 to HACS fails with « Repository not found », or its box is empty | Tab5 / P4 | [Adding Tab5 to HACS: « Repository not found », or an empty box (2026-10-07)](#adding-tab5-to-hacs--repository-not-found--or-an-empty-box-2026-10-07) |
@@ -209,6 +211,34 @@ rst:0xc (SW_CPU_RESET),boot:0xf (SPI_FAST_FLASH_BOOT)
 
 **If it happens anyway:** a reset over USB from a PC (`esptool --port COM<n> --before default-reset --after hard-reset chip-id`), or unplugging the board for a few seconds.
 
+### Screen frozen for 15 s, then a restart (2026-12-24)
+
+**Applies to:** specific to the Tab5 / ESP32-P4 (the P4's hardware image rotation, with ESP-IDF 6.1.1).
+
+**Symptom:** after hours of normal use, the screen freezes for about 15 s, then the tablet restarts by itself (« task watchdog »). No message comes before it. Seen four times on the author's Tab5 with 3.13 test builds (ESPHome 2026.12).
+
+**Where it stops (proven):** a trace taken over USB shows the main task waiting forever for the P4's hardware image rotation (`ppa_do_scale_rotate_mirror`).
+
+**Cause (probable, not proven):** a hardware fault of the P4 that ESP-IDF 6.1.1 works around only in part ([esp-idf#19462](https://github.com/espressif/esp-idf/issues/19462)): some sizes of redrawn area may never finish. The trace does not give the size of the area.
+
+**Fix (firmware, since 3.13.0-rc.1):** redrawn areas are multiples of 8 pixels (`draw_rounding: 8`), which avoids those sizes ([#702](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/702)). It seems fixed: 4 freezes in 58 h with the screen on before, none in 50 h with the screen on after (89 h of running time). By chance alone, seeing none would happen about 3 times in 100.
+
+**If it happens anyway:** open an issue with the version and how long the tablet had been running.
+
+### Waveshare 7B: crash at startup, update undone (2026-12-28)
+
+**Applies to:** specific to the Tab5 / ESP32-P4 (ESP-IDF 6.1 on version 3 P4 chips, the ones on the Waveshare 7B).
+
+**Symptom:** the board crashes before showing anything, then restarts. Right after an update, it goes back to the old version by itself, although the update said « successful ». The serial console shows `Store access fault` in `prvInitialiseNewTask`.
+
+**Cause (proven on the author's 7B):** a cache setting that ESP-IDF 6.1 changes on these chips. Espressif confirmed that it can block the P4 ([esp-idf#19369](https://github.com/espressif/esp-idf/issues/19369)). The same test program was started with one value, then the other: 36 crashes in 139 starts with the ESP-IDF 6.1 value, none in 138 with the starting value. Whether it shows depends on where the code lands in memory, so one build can be fine and the next one not.
+
+**Versions:** the 7B firmware of 3.13.0-rc.1 has this setting; 3.12.1 does not. The Tab5 firmware of 3.13.0-rc.1 does not either. Seen on the author's 7B with a later test build: 5 crashes in 269 starts. Another build with the same setting had none in 244: that does not make it safe.
+
+**Fix:** the setting is put back to its starting value, as Espressif advises. The firmware with this fix is not released yet. On the author's 7B, it started 203 times without a crash, 29 of them right after an update. A very short moment at startup, before the fix applies, stays exposed.
+
+**Until then:** if the update did not hold, stay on 3.12.1 on the 7B.
+
 ### `Tab5 Uptime` stuck at `unavailable` after the update to the boot-time firmware (2026-09-26)
 
 **Applies to:** any ESPHome + LVGL screen (Home Assistant keeps the old unit of an ESPHome sensor whose class changes).
@@ -283,11 +313,11 @@ rst:0xc (SW_CPU_RESET),boot:0xf (SPI_FAST_FLASH_BOOT)
 
 - **« Tab5: no Home Assistant files in the integration »**: the integration was copied from the repository, which holds its code but not the files. Install it through HACS ([with HACS](installation/home-assistant-files.md#with-hacs)), which downloads `tab5_hacs.zip` from the release, then restart.
 - **« Tab5: Home Assistant does not load the packages »**: the files are in `config/packages/`, but `configuration.yaml` has no `packages:` line. Add it ([part B](installation/home-assistant-files.md#b-one-line-in-configurationyaml)), check the configuration, then restart.
-- **« Tab5: restart Home Assistant to finish »**: the files are in place, but a reload was not enough (a part that only loads at start, a reload that failed, or a configuration that already had an error). Open the message and submit: the integration checks the configuration, then restarts Home Assistant. If it answers that the configuration has an error, fix it first (*Developer tools → YAML → Check configuration*). With « Then update the tablet » ticked, the firmware of this version starts after this restart, once the tablet's « Firmware » entity offers it.
+- **« Tab5: restart Home Assistant to finish »**: the files are in place, but a reload was not enough (a part that only loads at start, a reload that failed, or a configuration that already had an error). Open the message and submit: the integration checks the configuration, then restarts Home Assistant. If it answers that the configuration has an error, fix it first (*Settings → Tools → YAML → Check configuration*). With « Then update the tablet » ticked, the firmware of this version starts after this restart, once the tablet's « Firmware » entity offers it.
 - **« Tab5: restart Home Assistant to install files X »**: HACS or the Home Assistant Marketplace has downloaded version X of the integration, while Home Assistant is still running the previous one. Open the message and submit to check the configuration and restart Home Assistant: the new version then loads and puts the files of X in place.
 - **« Tab5: the files X were not installed »**: the configuration check found a new error or warning with the new files, or writing them failed. The previous files were put back: nothing changed, and the firmware of this version is not started. The reason is in the log (*Settings → System → Logs*, search « tab5 »). If it is in one of your own files, fix it; otherwise please report it ([issues](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/issues)). After a configuration error, the same files are not tried again at each start of Home Assistant (the message comes back, nothing else happens): once the cause is fixed, *Settings → Devices & services → Tab5 → Configure*, « Install the files of this version again now ». A write failure (disk full…) is tried again at the next start.
 - **« Tab5: files already there were replaced »**: some Tab5 files were already in `config/` without coming from the integration (copied by hand from an archive, most likely) and differed from those of the release. They were replaced anyway; the message lists them and names the backup folder that holds the old ones. If you had changed one on purpose, copy your change back from there, then submit the message to close it.
-- **« Tab5: the tablet did not update to X »**: with « Then update the tablet » ticked, the integration started the firmware update 3 times, 15 minutes apart, and the tablet still runs another version (an update that failed on the tablet, or a tablet off or disconnected). Install it by hand: *Settings → Updates*, or the tablet's « Firmware » entity → *Install*, tablet on and connected. The message goes away once the tablet runs that version.
+- **« Tab5: the tablet did not update to X »**: with « Then update the tablet » ticked, the integration started the firmware update 3 times, 15 minutes apart, and the tablet still runs another version (an update that failed on the tablet, or a tablet off or disconnected). Install it by hand: *Settings → Updates*, or the tablet's « Firmware » entity → *Update*, tablet on and connected. The message goes away once the tablet runs that version.
 
 To go back to older files by hand: [putting older files back](installation/updates.md#putting-older-files-back-by-hand).
 
@@ -375,7 +405,7 @@ Journal d'incidents réels rencontrés sur ce firmware précis, avec la cause ra
 
 Format : **Symptôme → Cause racine → Correctif**.
 
-Chaque incident dit s'il vaut pour **tout écran ESPHome + LVGL** (11 sur 20 : côté Home Assistant, API, schéma LVGL ou compilation d'ESPHome) ou s'il est **propre au Tab5 / à l'ESP32-P4** (9 sur 20 : matériel du Tab5, co-processeur Wi-Fi du P4, intégration « Tab5 » de ce projet). Pour bâtir votre propre écran à partir de ce projet : [Partir de ce projet pour son propre écran](reuse.md#version-française).
+Chaque incident dit s'il vaut pour **tout écran ESPHome + LVGL** (11 sur 22 : côté Home Assistant, API, schéma LVGL ou compilation d'ESPHome) ou s'il est **propre au Tab5 / à l'ESP32-P4** (11 sur 22 : matériel du Tab5, co-processeur Wi-Fi du P4, intégration « Tab5 » de ce projet). Pour bâtir votre propre écran à partir de ce projet : [Partir de ce projet pour son propre écran](reuse.md#version-française).
 
 ### Retrouver votre symptôme
 
@@ -394,6 +424,8 @@ Prenez la ligne qui ressemble à ce que vous voyez ; chacune renvoie à l'incide
 | La tablette redémarre toute seule toutes les 15 à 20 minutes quand Home Assistant est injoignable | Tout écran | [L'appareil redémarre tout seul toutes les ~15-20 min quand Home Assistant est injoignable](#lappareil-redémarre-tout-seul-toutes-les-15-20-min-quand-home-assistant-est-injoignable) |
 | Écran noir, aucune entité, aucune API après une OTA qui annonçait « OTA successful » | Tab5 / P4 | [Écran noir + appareil absent du réseau après une OTA — le co-processeur WiFi n'est pas remonté](#écran-noir--appareil-absent-du-réseau-après-une-ota--le-co-processeur-wifi-nest-pas-remonté) |
 | La Waveshare 7B redémarre toutes les ~17 s après un redémarrage logiciel et n'atteint jamais le Wi-Fi | Tab5 / P4 | [Waveshare 7B : boucle de redémarrages après un redémarrage logiciel, lien Wi-Fi absent (16/10/2026)](#waveshare-7b--boucle-de-redémarrages-après-un-redémarrage-logiciel-lien-wi-fi-absent-16102026) |
+| L'écran se fige environ 15 s, puis la tablette redémarre toute seule, après des heures de marche | Tab5 / P4 | [Écran figé 15 s, puis redémarrage (24/12/2026)](#écran-figé-15-s-puis-redémarrage-24122026) |
+| La Waveshare 7B plante au démarrage, ou revient à l'ancienne version après une mise à jour | Tab5 / P4 | [Waveshare 7B : plantage au démarrage, mise à jour annulée (28/12/2026)](#waveshare-7b--plantage-au-démarrage-mise-à-jour-annulée-28122026) |
 | `Tab5 Uptime` reste `unavailable` après la mise à jour du firmware | Tout écran | [`Tab5 Uptime` bloqué à `unavailable` après la mise à jour vers le firmware à heure de démarrage (26/09/2026)](#tab5-uptime-bloqué-à-unavailable-après-la-mise-à-jour-vers-le-firmware-à-heure-de-démarrage-26092026) |
 | Un appui bref sur le bouton d'alimentation redémarre la tablette et Home Assistant envoie une notification de plantage | Tab5 / P4 | [Alerte de plantage après un appui sur le bouton d'alimentation (06/10/2026)](#alerte-de-plantage-après-un-appui-sur-le-bouton-dalimentation-06102026) |
 | L'ajout de Tab5 dans HACS échoue avec « Dépôt introuvable », ou sa boîte est vide | Tab5 / P4 | [Ajout de Tab5 dans HACS : « Dépôt introuvable », ou une boîte vide (07/10/2026)](#ajout-de-tab5-dans-hacs---dépôt-introuvable--ou-une-boîte-vide-07102026) |
@@ -543,6 +575,34 @@ rst:0xc (SW_CPU_RESET),boot:0xf (SPI_FAST_FLASH_BOOT)
 
 **Si ça arrive quand même :** un reset par l'USB depuis un PC (`esptool --port COM<n> --before default-reset --after hard-reset chip-id`), ou débrancher la carte quelques secondes.
 
+### Écran figé 15 s, puis redémarrage (24/12/2026)
+
+**Vaut pour :** propre au Tab5 / à l’ESP32-P4 (la rotation matérielle de l'image du P4, avec ESP-IDF 6.1.1).
+
+**Symptôme :** après des heures d'usage normal, l'écran se fige environ 15 s, puis la tablette redémarre toute seule (« task watchdog »). Aucun message avant. Vu quatre fois sur le Tab5 de l'auteur, avec des versions d'essai de la 3.13 (ESPHome 2026.12).
+
+**Où ça s'arrête (prouvé) :** un relevé par l'USB montre la tâche principale qui attend sans fin la rotation matérielle de l'image (`ppa_do_scale_rotate_mirror`).
+
+**Cause (probable, pas prouvée) :** un défaut matériel du P4 qu'ESP-IDF 6.1.1 ne contourne qu'en partie ([esp-idf#19462](https://github.com/espressif/esp-idf/issues/19462)) : certaines tailles de zone redessinée peuvent ne jamais finir. Le relevé ne donne pas la taille de la zone.
+
+**Correctif (firmware, depuis la 3.13.0-rc.1) :** les zones redessinées sont des multiples de 8 pixels (`draw_rounding: 8`), ce qui évite ces tailles ([#702](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/pull/702)). Ça semble corrigé : 4 blocages en 58 h d'écran allumé avant, aucun en 50 h d'écran allumé après (89 h de marche). Par simple hasard, n'en voir aucun arriverait environ 3 fois sur 100.
+
+**Si ça arrive quand même :** ouvrez un ticket avec la version et la durée de marche de la tablette.
+
+### Waveshare 7B : plantage au démarrage, mise à jour annulée (28/12/2026)
+
+**Vaut pour :** propre au Tab5 / à l’ESP32-P4 (ESP-IDF 6.1 sur les puces P4 de version 3, celles de la Waveshare 7B).
+
+**Symptôme :** la carte plante avant d'afficher quoi que ce soit, puis redémarre. Juste après une mise à jour, elle revient seule à l'ancienne version, alors que la mise à jour s'est dite « réussie ». La console série montre `Store access fault` dans `prvInitialiseNewTask`.
+
+**Cause (prouvée sur la 7B de l'auteur) :** un réglage du cache qu'ESP-IDF 6.1 change sur ces puces. Espressif a confirmé qu'il peut bloquer le P4 ([esp-idf#19369](https://github.com/espressif/esp-idf/issues/19369)). Le même programme d'essai a démarré avec une valeur, puis avec l'autre : 36 plantages sur 139 démarrages avec celle d'ESP-IDF 6.1, aucun sur 138 avec la valeur de départ. Le défaut se montre ou non selon la place du code en mémoire : une version peut aller bien et la suivante non.
+
+**Versions :** le firmware 7B de la 3.13.0-rc.1 a ce réglage ; celui de la 3.12.1 ne l'a pas. Le firmware Tab5 de la 3.13.0-rc.1 non plus. Vu sur la 7B de l'auteur avec une version d'essai plus récente : 5 plantages sur 269 démarrages. Une autre version, avec le même réglage, n'en a eu aucun sur 244 : elle n'est pas sûre pour autant.
+
+**Correctif :** le réglage est remis à sa valeur de départ, comme Espressif le conseille. Le firmware corrigé n'est pas encore publié. Sur la 7B de l'auteur, il a démarré 203 fois sans plantage, dont 29 juste après une mise à jour. Un très court moment du démarrage, avant le correctif, reste exposé.
+
+**En attendant :** si la mise à jour n'a pas tenu, restez en 3.12.1 sur la 7B.
+
 ### `Tab5 Uptime` bloqué à `unavailable` après la mise à jour vers le firmware à heure de démarrage (26/09/2026)
 
 **Vaut pour :** tout écran ESPHome + LVGL (Home Assistant garde l'ancienne unité d'un capteur ESPHome dont la classe change).
@@ -607,11 +667,11 @@ rst:0xc (SW_CPU_RESET),boot:0xf (SPI_FAST_FLASH_BOOT)
 
 - **« Tab5 : aucun fichier Home Assistant dans l'intégration »** : l'intégration a été copiée depuis le dépôt, qui a son code mais pas les fichiers. Installez-la par HACS ([avec HACS](installation/home-assistant-files.md#avec-hacs)), qui télécharge `tab5_hacs.zip` de la release, puis redémarrez.
 - **« Tab5 : Home Assistant ne charge pas les packages »** : les fichiers sont dans `config/packages/`, mais `configuration.yaml` n'a pas de ligne `packages:`. Ajoutez-la ([partie B](installation/home-assistant-files.md#b-une-ligne-dans-configurationyaml)), vérifiez la configuration, puis redémarrez.
-- **« Tab5 : redémarrez Home Assistant pour finir »** : les fichiers sont en place, mais un rechargement n'a pas suffi (une partie qui ne se charge qu'au démarrage, un rechargement qui a échoué, ou une configuration qui avait déjà une erreur). Ouvrez le message et validez : l'intégration vérifie la configuration, puis redémarre Home Assistant. Si elle répond que la configuration a une erreur, corrigez-la d'abord (*Outils de développement → YAML → Vérifier la configuration*). Avec « Mettre ensuite la tablette à jour » coché, le firmware de cette version part après ce redémarrage, dès que l'entité « Firmware » de la tablette le propose.
+- **« Tab5 : redémarrez Home Assistant pour finir »** : les fichiers sont en place, mais un rechargement n'a pas suffi (une partie qui ne se charge qu'au démarrage, un rechargement qui a échoué, ou une configuration qui avait déjà une erreur). Ouvrez le message et validez : l'intégration vérifie la configuration, puis redémarre Home Assistant. Si elle répond que la configuration a une erreur, corrigez-la d'abord (*Paramètres → Outils → YAML → Vérifier la configuration*). Avec « Mettre ensuite la tablette à jour » coché, le firmware de cette version part après ce redémarrage, dès que l'entité « Firmware » de la tablette le propose.
 - **« Tab5 : redémarrez Home Assistant pour installer les fichiers X »** : HACS ou le Marketplace de Home Assistant a téléchargé la version X de l'intégration pendant que Home Assistant tourne encore sur la précédente. Ouvrez le message et validez pour vérifier la configuration et redémarrer Home Assistant : la nouvelle version se charge alors et pose les fichiers de la X.
 - **« Tab5 : les fichiers X n'ont pas été installés »** : la vérification de la configuration a trouvé une nouvelle erreur ou un nouvel avertissement avec les nouveaux fichiers, ou leur écriture a échoué. Les fichiers précédents ont été remis : rien n'a changé, et le firmware de cette version n'est pas lancé. La raison est dans le journal (*Paramètres → Système → Journaux*, cherchez « tab5 »). Si elle est dans un de vos propres fichiers, corrigez-le ; sinon, merci de la signaler ([issues](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/issues)). Après une erreur de configuration, les mêmes fichiers ne sont pas réessayés à chaque démarrage de Home Assistant (le message revient, rien d'autre ne se passe) : une fois la cause corrigée, *Paramètres → Appareils et services → Tab5 → Configurer*, « Réinstaller maintenant les fichiers de cette version ». Une écriture ratée (disque plein…) est réessayée au démarrage suivant.
 - **« Tab5 : des fichiers déjà là ont été remplacés »** : des fichiers du Tab5 étaient déjà dans `config/` sans venir de l'intégration (copiés à la main depuis une archive, sans doute) et différaient de ceux de la release. Ils ont été remplacés quand même ; le message les liste et nomme le dossier de sauvegarde qui garde les anciens. Si vous en aviez modifié un exprès, recopiez votre changement depuis là, puis validez le message pour le fermer.
-- **« Tab5 : la tablette n'est pas passée en X »** : avec « Mettre ensuite la tablette à jour » coché, l'intégration a lancé la mise à jour du firmware 3 fois, à 15 minutes d'écart, et la tablette tourne toujours une autre version (mise à jour ratée sur la tablette, ou tablette éteinte ou déconnectée). Installez-la à la main : *Paramètres → Mises à jour*, ou l'entité « Firmware » de la tablette → *Installer*, tablette allumée et connectée. Le message disparaît dès que la tablette tourne cette version.
+- **« Tab5 : la tablette n'est pas passée en X »** : avec « Mettre ensuite la tablette à jour » coché, l'intégration a lancé la mise à jour du firmware 3 fois, à 15 minutes d'écart, et la tablette tourne toujours une autre version (mise à jour ratée sur la tablette, ou tablette éteinte ou déconnectée). Installez-la à la main : *Paramètres → Mises à jour*, ou l'entité « Firmware » de la tablette → *Mettre à jour*, tablette allumée et connectée. Le message disparaît dès que la tablette tourne cette version.
 
 Pour revenir à la main à des fichiers plus anciens : [remettre des fichiers plus anciens](installation/updates.md#remettre-à-la-main-des-fichiers-plus-anciens).
 

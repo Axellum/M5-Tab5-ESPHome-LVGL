@@ -136,6 +136,7 @@ font:
       - "\U000F07D0"  # home-assistant
       - "\U000F09F1"  # flower-tulip
       - "\U000F0D08"  # flower-poppy
+      - "\U000F0D90"  # monitor-off (tap : éteindre l'écran)
       - "\U000F0E17"  # calendar-month (tap : Calendrier)
       - "\U000F0E66"  # sprout
       - "\U000F0E81"  # bell-alert-outline (tap : Alertes)
@@ -428,6 +429,7 @@ font:
     size: ${ (56 * (carte_police_echelle | float)) | round | int }
     bpp: 1
     glyphs:
+      - "\U000F012C"  # check (interface « Alertes », ADR-0090 : le rond qui marque une alerte lue)
       - "\U000F0374"  # minus
       - "\U000F0415"  # plus
 
@@ -682,6 +684,7 @@ font:
       - "\U000F07C5"  # ear-hearing (mini icône : Ok Nabu)
       - "\U000F07D0"  # home-assistant (mini icône : mode Domo)
       - "\U000F0A72"  # solar-power (mini icône : Énergie choisie dans le blueprint)
+      - "\U000F0D90"  # monitor-off (mini icône : éteindre l'écran)
       - "\U000F0D9B"  # solar-panel (production solaire du bandeau, tous les paliers ; mini icône « auto » de « HA »)
       - "\U000F0E17"  # calendar-month (mini icône : Calendrier)
       - "\U000F0E81"  # bell-alert-outline (mini icône : Alertes)
@@ -937,7 +940,8 @@ lvgl:
     # de Tab5/themes/<thème>.yaml) : horloge, bandeau central, carte de la clim et les
     # deux onglets des prévisions des jours. L'horloge et le bandeau lisent la palette
     # de leur zone (UIHorloge, UIBandeau : égale à UIColor, sauf en mode clair d'un
-    # thème qui garde la zone sombre, `zones_sombres:`).
+    # thème qui garde la zone sombre, `zones_sombres:` ; sans fond, l'horloge prend celle
+    # qui se lit sur la page, palette_horloge()).
     - id: style_horloge_page
       bg_color: !lambda 'return lv_color_hex(UIHorloge.GLASS_HI_PAGE);'
       bg_grad_color: !lambda 'return lv_color_hex(UIHorloge.GLASS_LO_PAGE);'

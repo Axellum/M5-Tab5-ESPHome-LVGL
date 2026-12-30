@@ -14,7 +14,7 @@ Seven steps, in this order: nothing to compile, the firmware installs from the b
 
 ## What you need
 
-- An **M5Stack Tab5**, and the name of its **display chip**: it is printed on the sticker on the back, above the Espressif logo (ST7123, ST7121 or ILI9881C, see [hardware revisions](../hardware.md#hardware-revisions)). The 7-inch **Waveshare ESP32-P4 7B** also runs it: its firmware installs from the same page from 3.9.0, or you build it on your computer ([Waveshare 7B](../waveshare-7b.md)).
+- An **M5Stack Tab5**, and the name of its **display chip**: it is printed on the sticker on the back, above the Espressif logo (ST7123, ST7121 or ILI9881C, see [hardware revisions](../hardware.md#hardware-revisions)). The 7-inch **Waveshare ESP32-P4 7B** also runs it: in step 2, it has [its own steps](flash.md#on-a-waveshare-7b) ([about this board](../waveshare-7b.md)).
 - A **computer with Chrome or Edge** (the install page talks to the tablet through Web Serial) and a **USB-C cable that carries data**: with a charge-only cable, no port shows up.
 - **Home Assistant 2026.9 or newer**, any installation method. If yours is older, or if your tablet already runs an older firmware of this project, [update Home Assistant first](updates.md#home-assistant-first).
 - **A way into Home Assistant's `config` folder**, the one that holds the file `configuration.yaml` ([how to reach it](#where-is-the-config-folder)). With the Marketplace or [HACS](home-assistant-files.md#with-hacs), you only add one line to that file: the « Tab5 » integration puts the other files in place, then updates them in one click at each release.
@@ -29,6 +29,14 @@ Seven steps, in this order: nothing to compile, the firmware installs from the b
     - *File editor* or *Studio Code Server* open the files in the browser: enough to add one line to `configuration.yaml`.
 - **Home Assistant Container** has no apps: `config` is the folder of your computer that you gave to the container.
 - Not sure? *Settings → System → Repairs → ⋮ → System information*, « Configuration directory » ([Home Assistant's own page](https://www.home-assistant.io/docs/configuration/)).
+
+### Which version does this guide describe?
+
+This site follows the project day by day: it may describe a function that is in the beta, or not published yet, while the install page gives you the latest stable version. Something described here is not on your screen? Compare the versions before looking for a fault:
+
+- **yours**: in Home Assistant, the tablet's « Firmware » entity, and « Tab5 · HA files version » for the files;
+- **what came after it**: the [changelog](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/blob/main/CHANGELOG.md) (in French), newest first; « Unreleased » is not in a stable version yet, but may already be in the beta;
+- **the guide as it was for your version** (3.7.0 or later): put your version in this address, for example 3.12.1: `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/tree/v3.12.1/docs/installation`
 
 ## The seven steps
 
@@ -54,6 +62,8 @@ Everything else is set in Home Assistant, with the mouse: the « Tab5 · » list
 - [Adapt to your home](adapt-to-your-home.md): rooms, solar energy, what disappears when you don't have it.
 - [Weather providers](weather.md): outside France, or another rain or warning source.
 - [Updates](updates.md): firmware from Home Assistant, Home Assistant files, coming from an older version.
+- [Going back to the previous version](going-back.md), when an update goes wrong.
+- [Removing everything](uninstall.md): a clean Home Assistant, and the tablet as it came.
 - [Build your own firmware](build.md), instead of step 2.
 
 ## First installation: nothing shows up?
@@ -83,7 +93,7 @@ Sept étapes, dans cet ordre : rien à compiler, le firmware s'installe depuis l
 
 ## Ce qu'il faut
 
-- Un **M5Stack Tab5**, et le nom de sa **puce d'écran** : il est écrit sur l'autocollant au dos, au-dessus du logo Espressif (ST7123, ST7121 ou ILI9881C, voir les [révisions matérielles](../hardware.md#révisions-matérielles)). La **Waveshare ESP32-P4 7B** de 7 pouces le fait tourner aussi : son firmware s'installe depuis la même page dès la 3.9.0, ou se compile sur votre ordinateur ([Waveshare 7B](../waveshare-7b.md#version-française)).
+- Un **M5Stack Tab5**, et le nom de sa **puce d'écran** : il est écrit sur l'autocollant au dos, au-dessus du logo Espressif (ST7123, ST7121 ou ILI9881C, voir les [révisions matérielles](../hardware.md#révisions-matérielles)). La **Waveshare ESP32-P4 7B** de 7 pouces le fait tourner aussi : à l'étape 2, elle a [ses propres étapes](flash.md#sur-une-waveshare-7b) ([tout sur cette carte](../waveshare-7b.md#version-française)).
 - Un **ordinateur avec Chrome ou Edge** (la page d'installation parle à la tablette par Web Serial) et un **câble USB-C qui transmet les données** : avec un câble de charge seule, aucun port n'apparaît.
 - **Home Assistant 2026.9 ou plus récent**, toute méthode d'installation. Si le vôtre est plus ancien, ou si votre tablette a déjà un ancien firmware de ce projet, [mettez d'abord Home Assistant à jour](updates.md#home-assistant-dabord).
 - **Un accès au dossier `config` de Home Assistant**, celui qui contient le fichier `configuration.yaml` ([comment y accéder](#où-trouver-le-dossier-config)). Avec le Marketplace ou [HACS](home-assistant-files.md#avec-hacs), vous n'ajoutez qu'une ligne à ce fichier : l'intégration « Tab5 » pose les autres, puis les met à jour en un clic à chaque release.
@@ -93,11 +103,19 @@ Sept étapes, dans cet ordre : rien à compiler, le firmware s'installe depuis l
 
 ### Où trouver le dossier config
 
-- **Home Assistant OS** (Home Assistant Green, Raspberry Pi, machine virtuelle…) : installez une de ses applications (*Apps*), appelées « modules complémentaires » dans les versions plus anciennes.
-    - *Samba share* montre le dossier sur votre ordinateur, le plus simple pour y décompresser une archive. *Paramètres → Apps → Samba share → Install* (installer) ; donnez-lui un nom d'utilisateur et un mot de passe dans son onglet *Configuration*, puis *Start* (démarrer). Sous Windows, tapez `\\` et le nom de votre Home Assistant (*Paramètres → Système → Réseau*) dans la barre d'adresse de l'explorateur de fichiers ; sur un Mac, *Finder → Se connecter au serveur*, `smb://` et ce nom. Ouvrez le dossier `config`.
+- **Home Assistant OS** (Home Assistant Green, Raspberry Pi, machine virtuelle…) : installez une de ses applications, appelées « modules complémentaires » dans les versions plus anciennes.
+    - *Samba share* montre le dossier sur votre ordinateur, le plus simple pour y décompresser une archive. *Paramètres → Applications → Samba share → Installer* ; donnez-lui un nom d'utilisateur et un mot de passe dans son onglet *Configuration*, puis *Démarrer*. Sous Windows, tapez `\\` et le nom de votre Home Assistant (*Paramètres → Système → Réseau*) dans la barre d'adresse de l'explorateur de fichiers ; sur un Mac, *Finder → Se connecter au serveur*, `smb://` et ce nom. Ouvrez le dossier `config`.
     - *File editor* ou *Studio Code Server* ouvrent les fichiers dans le navigateur : assez pour ajouter une ligne à `configuration.yaml`.
 - **Home Assistant Container** n'a pas d'applications : `config` est le dossier de votre ordinateur que vous avez donné au conteneur.
 - Un doute ? *Paramètres → Système → Corrections → ⋮ → Informations système*, « Configuration directory » (dossier de configuration) ([la page de Home Assistant](https://www.home-assistant.io/docs/configuration/), en anglais).
+
+### Quelle version ce guide décrit-il ?
+
+Ce site suit le projet au jour le jour : il peut décrire une fonction qui est dans la bêta, ou pas encore publiée, alors que la page d'installation vous donne la dernière version stable. Une chose décrite ici n'est pas sur votre écran ? Comparez les versions avant de chercher une panne :
+
+- **la vôtre** : dans Home Assistant, l'entité « Firmware » de la tablette, et « Tab5 · HA files version » pour les fichiers ;
+- **ce qui est venu après** : le [journal des changements](https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/blob/main/CHANGELOG.md), le plus récent d'abord ; « Unreleased » n'est pas encore dans une version stable, mais peut déjà être dans la bêta ;
+- **le guide tel qu'il était pour votre version** (à partir de la 3.7.0) : mettez votre version dans cette adresse, par exemple 3.12.1 : `https://github.com/Axellum/M5-Tab5-ESPHome-LVGL/tree/v3.12.1/docs/installation`
 
 ## Les sept étapes
 
@@ -123,6 +141,8 @@ Tout le reste se règle dans Home Assistant, à la souris : les listes « Tab5 �
 - [Adapter à sa maison](adapt-to-your-home.md#version-française) : pièces, énergie solaire, ce qui disparaît quand on ne l'a pas.
 - [Fournisseurs météo](weather.md#version-française) : hors de France, ou une autre source de pluie ou de vigilances.
 - [Mises à jour](updates.md#version-française) : le firmware depuis Home Assistant, les fichiers Home Assistant, depuis une ancienne version.
+- [Revenir à la version précédente](going-back.md#version-française), quand une mise à jour se passe mal.
+- [Tout retirer](uninstall.md#version-française) : un Home Assistant propre, et la tablette comme à l'achat.
 - [Compiler son propre firmware](build.md#version-française), à la place de l'étape 2.
 
 ## Première installation : rien n'apparaît ?

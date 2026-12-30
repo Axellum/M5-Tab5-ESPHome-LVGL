@@ -87,7 +87,7 @@ script:
             message: !lambda 'return message;'
 
   # Tap sur la carte volet — même geste sur les deux vues (btn_j1_action de
-  # forecast_daily.yaml, btn_sw1_action de switches_card.yaml), recopié à
+  # forecast_daily.yaml, sw_pastille_1 de switches_card.yaml), recopié à
   # l'identique dans les deux fichiers jusqu'au lot 7.3 de l'audit (26/09/2026).
   # Volet en mouvement → stop ; sinon ouvre ou ferme selon la flèche de la carte
   # (volet_target_open, basculée par btn_j1_dir). Aucun état optimiste : l'écran
@@ -327,6 +327,7 @@ script:
               - lambda: 'return !ModalRegistry::any_popup_visible();'
           then:
             - lambda: 'rangee_tour();'
+            - lambda: 'interface_tour();'
       - delay: 200ms
       - if:
           condition:
@@ -356,7 +357,8 @@ script:
     then:
       - if:
           condition:
-            lambda: 'return g_central_ctx.forecast_page == 2 && !temp_planning_active() && g_central_ctx.has_info;'
+            # Interface « Alertes » (ADR-0090) : la vigilance y reste montrée, donc lisible, sur toutes les pages.
+            lambda: 'return g_central_ctx.has_info && (interface_grande() || (g_central_ctx.forecast_page == 2 && !temp_planning_active()));'
           then:
             - if:
                 condition:
