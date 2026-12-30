@@ -28,27 +28,38 @@ public:
             ESP_LOGI("essai", "MELODIE illisible");
             return;
         }
-        this->jouer_(true);
-        this->debut_ = millis();
-        ESP_LOGI("essai", "MELODIE gain=%.3f", this->gain_);
+        this->joue_ = true;
+        this->bus_.essayer_des(millis());
     }
-    void stop() { this->jouer_(false); }
+    void stop() {
+        this->joue_ = false;
+        this->bus_.rendre();
+        son_essai::HautParleur::en_marche = false;
+    }
     bool is_playing() const { return this->joue_; }
+    // La ligne du journal s'écrit quand elle s'entend : le haut-parleur attend que le micro
+    // rende le bus, et rtttl « joue » pendant ce temps, sans un son.
     void loop() override {
-        if (this->joue_ && millis() - this->debut_ >= DUREE_MS)
-            this->jouer_(false);
+        if (!this->joue_)
+            return;
+        const uint32_t t = millis();
+        if (this->bus_.tenu()) {
+            if (t - this->debut_ >= DUREE_MS)
+                this->stop();
+        } else if (this->bus_.prendre(t)) {
+            this->debut_ = t;
+            son_essai::HautParleur::en_marche = true;
+            ESP_LOGI("essai", "MELODIE gain=%.3f", this->gain_);
+        }
     }
 
 protected:
-    void jouer_(bool joue) {
-        this->joue_ = joue;
-        son_essai::HautParleur::en_marche = joue;
-    }
     // Plus long que ce que se_tait() laisse à « Arrêter » pour la couper.
     static constexpr uint32_t DUREE_MS = 3000;
     float gain_{0};
     bool joue_{false};
     uint32_t debut_{0};
+    son_essai::Bus bus_;
 };
 
 template <typename... Ts>

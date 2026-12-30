@@ -3,8 +3,9 @@
 # @file tools/reveil/tablette.yaml
 # @role Tablette virtuelle de l'essai du réveil : celle du rendu hors tablette
 #       (tab5-rendu-host.yaml, les vrais packages et les vraies sources), plus une mélodie
-#       qui dure (composants/rtttl), une sourdine qui coupe (composants/son_essai) et une sonde qui écrit dans le journal ce que voit et
-#       entend quelqu'un devant l'écran. Ne se flashe nulle part.
+#       qui dure (composants/rtttl), une sourdine qui coupe et un micro qui prend le bus du
+#       haut-parleur (composants/son_essai), et une sonde qui écrit dans le journal ce que voit
+#       et entend quelqu'un devant l'écran. Ne se flashe nulle part.
 # @ai_instruction ESPHome lit les chemins depuis le dossier du fichier compilé :
 #       tools/reveil/essai_reveil.py --preparer le copie à la racine (tab5-reveil.yaml, gitignoré).
 # ============================================================================
@@ -22,6 +23,10 @@ speaker:
   - id: !extend tab5_speaker
     platform: son_essai
 
+microphone:
+  - id: !extend tab5_microphone
+    platform: son_essai
+
 media_player:
   - id: !extend speaker_player
     platform: son_essai
@@ -37,10 +42,10 @@ interval:
       - lambda: |-
           static char avant[128] = "";
           char etat[128];
-          snprintf(etat, sizeof etat, "ETAT heure=%lld melodie=%d fenetre=%d ecran=%d volume=%.2f sourdine=%d",
+          snprintf(etat, sizeof etat, "ETAT heure=%lld melodie=%d fenetre=%d ecran=%d volume=%.2f sourdine=%d ecoute=%d",
                    (long long) id(sntp_time)->now().timestamp, id(alarm_rtttl)->is_playing(),
                    !lv_obj_is_hidden(id(alarm_ring_layer)), id(backlight)->remote_values.is_on(),
-                   id(speaker_player)->volume, id(tab5_speaker)->get_mute_state());
+                   id(speaker_player)->volume, id(tab5_speaker)->get_mute_state(), id(mww)->entend());
           if (strcmp(etat, avant) == 0) return;
           strcpy(avant, etat);
           ESP_LOGI("essai", "%s", etat);
@@ -69,3 +74,33 @@ api:
     - service: essai_apercu
       then:
         - script.execute: tab5_alarm_preview
+    # La voix juste avant la sonnerie, au moment où le micro pouvait lui prendre le bus.
+    # L'horloge de l'essai n'est juste qu'à la seconde : la sonnerie part d'ici.
+    - service: essai_ecoute_puis_sonnerie
+      then:
+        - voice_assistant.start: { id: va }
+        - wait_until:
+            condition:
+              lambda: 'return id(va)->ouvre_le_micro();'
+        - script.execute: tab5_alarm_ring_start
+    # Le micro touché : l'écoute attend 500 ms avant de s'ouvrir.
+    - service: essai_toucher_puis_sonnerie
+      then:
+        - script.execute: tab5_vocal_interrupt_and_listen
+        - delay: 400ms
+        - script.execute: tab5_alarm_ring_start
+    # Une erreur de l'assistant : le mot de réveil repart 2 s après.
+    - service: essai_erreur_puis_sonnerie
+      then:
+        - lambda: 'id(va)->erreur();'
+        - delay: 1900ms
+        - script.execute: tab5_alarm_ring_start
+    # Une écoute coupée pendant qu'elle s'ouvre, sonnerie en cours ou non (Home Assistant
+    # déconnecté fait la même chose).
+    - service: essai_ecoute_coupee
+      then:
+        - voice_assistant.start: { id: va }
+        - wait_until:
+            condition:
+              lambda: 'return id(va)->ouvre_le_micro();'
+        - voice_assistant.stop: { id: va }

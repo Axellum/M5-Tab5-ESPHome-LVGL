@@ -32,7 +32,8 @@ def test_les_scenarios_demandes_sont_la():
     assert {"a-l-heure", "arreter", "repeter", "minuit", "repeter-a-minuit", "redemarrer-avant", "redemarrer-pendant",
             "redemarrer-repetition", "redemarrer-arrete", "coupure-a-l-heure", "sourdine-de-ha",
             "arreter-une-repetition", "tester-pendant-une-repetition", "arreter-un-apercu",
-            "repeter-un-essai"} <= set(essai.SCENARIOS)
+            "repeter-un-essai", "ecoute-juste-avant", "ecoute-coupee-pendant", "toucher-juste-avant",
+            "erreur-juste-avant"} <= set(essai.SCENARIOS)
     assert set(essai.DEFAUTS_CONNUS) <= set(essai.SCENARIOS)
 
 

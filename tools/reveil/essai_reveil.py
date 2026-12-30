@@ -17,8 +17,11 @@ recommencée, fenêtre affichée, écran allumé.
   le fait chaque minute) ; la sonnerie, la répétition et l'arrêt, par le firmware seul.
 - Chaque scénario a sa tablette neuve et son réseau (`unshare`, l'API écoute toujours sur 6053).
 
-Ce qu'il ne voit pas : le vrai haut-parleur et sa puce (leur sourdine est simulée), le bus I2S partagé avec le
-micro, une adresse de sonnerie qui joue vraiment, le démarrage propre à tab5-ha-hmi.yaml.
+- Le micro et le haut-parleur se partagent un bus simulé, comme sur la tablette : une mélodie
+  n'est écrite dans le journal que si le micro l'a laissée passer.
+
+Ce qu'il ne voit pas : le vrai haut-parleur et sa puce (leur sourdine est simulée), les vrais délais du bus
+I2S, une adresse de sonnerie qui joue vraiment, le démarrage propre à tab5-ha-hmi.yaml.
 
 DEFAUTS_CONNUS : un défaut du firmware que l'essai montre et qui attend sa correction. Il est
 affiché sans faire échouer ; corrigé, il fait échouer jusqu'à ce qu'on le retire de la liste.
@@ -707,6 +710,55 @@ async def arreter_une_repetition(t: Tablette) -> None:
     await t.sonne_a(t.prochain("07:00"), "réveil du lendemain, répétition annulée")
 
 
+async def _sonne_malgre_la_voix(t: Tablette, quoi: str) -> None:
+    """Entendue dans les 10 s : un passage muet en dure 40, le micro garde le bus."""
+    await t.attendre(lambda: t.sonne, 5, f"{quoi} : pas de fenêtre de sonnerie")
+    await t.attendre(lambda: t.melodies, 10, f"{quoi} : la fenêtre s'affiche sans un son")
+    await t.attendre(lambda: t.etat["ecoute"] == "0", 2, f"{quoi} : le micro écoute pendant la mélodie")
+    await t.attendre(lambda: t.etat["ecoute"] == "1", 6, f"{quoi} : « Stop » ne s'entendrait pas entre deux passages")
+    await t.attendre(lambda: len(t.melodies) >= 2, 9, f"{quoi} : la mélodie ne recommence pas")
+
+
+async def ecoute_juste_avant(t: Tablette) -> None:
+    """Une écoute s'ouvre à l'instant où elle sonne : elle s'entend, et « Stop » aussi."""
+    await t.connecter()
+    # « Ok Nabu » éteint, comme la nuit : allumé, le micro est déjà ouvert.
+    t.interrupteur("Tab5 Wake Word Active", False)
+    await t.attendre(lambda: t.etat["ecoute"] == "0", 3, "« Ok Nabu » ne s'éteint pas")
+    await asyncio.sleep(0.5)
+    await t.appeler("essai_ecoute_puis_sonnerie")
+    await _sonne_malgre_la_voix(t, "écoute juste avant")
+    await t.toucher(ARRETER)
+    await t.se_tait("« Arrêter »")
+
+
+async def ecoute_coupee_pendant(t: Tablette) -> None:
+    """Une écoute coupée pendant qu'elle sonne : le passage suivant s'entend."""
+    await t.connecter()
+    t.bouton("Réveil : tester")
+    await t.sonne_maintenant("« Tester »", 0)
+    await t.appeler("essai_ecoute_coupee")
+    avant = len(t.melodies)
+    await t.attendre(lambda: len(t.melodies) >= avant + 2, 20, "écoute coupée : la mélodie ne recommence pas")
+
+
+async def toucher_juste_avant(t: Tablette) -> None:
+    """Le micro touché une demi-seconde avant : l'écoute ne s'ouvre pas sur la sonnerie."""
+    await t.connecter()
+    await t.appeler("essai_toucher_puis_sonnerie")
+    await _sonne_malgre_la_voix(t, "micro touché juste avant")
+
+
+async def erreur_juste_avant(t: Tablette) -> None:
+    """Une erreur de l'assistant deux secondes avant : le mot de réveil ne prend pas le bus."""
+    await t.connecter()
+    await t.appeler("essai_erreur_puis_sonnerie")
+    await _sonne_malgre_la_voix(t, "erreur juste avant")
+    await t.toucher(ARRETER)
+    await t.se_tait("« Arrêter »")
+    await t.attendre(lambda: t.etat["ecoute"] == "1", 12, "« Ok Nabu » n'écoute plus après la sonnerie")
+
+
 SCENARIOS = {
     "a-l-heure": (a_l_heure, f"{MARDI} 06:55:00"),
     "arreter": (arreter, f"{MARDI} 06:55:00"),
@@ -729,6 +781,10 @@ SCENARIOS = {
     "tester-pendant-une-repetition": (tester_pendant_une_repetition, f"{MARDI} 06:55:00"),
     "arreter-un-apercu": (arreter_un_apercu, f"{MARDI} 06:55:00"),
     "arreter-une-repetition": (arreter_une_repetition, f"{MARDI} 06:55:00"),
+    "ecoute-juste-avant": (ecoute_juste_avant, f"{MARDI} 06:55:00"),
+    "ecoute-coupee-pendant": (ecoute_coupee_pendant, f"{MARDI} 06:55:00"),
+    "toucher-juste-avant": (toucher_juste_avant, f"{MARDI} 06:55:00"),
+    "erreur-juste-avant": (erreur_juste_avant, f"{MARDI} 06:55:00"),
 }
 
 # Scénario → ce qui ne va pas dans le firmware. Corrigé ? Retirer la ligne.
