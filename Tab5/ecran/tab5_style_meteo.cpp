@@ -25,6 +25,79 @@
 
 StyleMeteoUI g_style_meteo_ui;
 
+// ─── Outils de dessin communs aux heures et aux jours ───
+
+bool hors_decoupe(const lv_layer_t* layer, int32_t x, int32_t y, int32_t w, int32_t h) {
+    const lv_area_t& c = layer->_clip_area;
+    return x > c.x2 || y > c.y2 || x + w <= c.x1 || y + h <= c.y1;
+}
+
+lv_opa_t fondu(const lv_layer_t* layer, int32_t opa) { return LV_OPA_MIX2(opa, layer->opa); }
+
+void rectangle(lv_layer_t* layer, const lv_draw_rect_dsc_t& d, int32_t x, int32_t y, int32_t w, int32_t h) {
+    // LVGL crée une tâche même hors du morceau d'écran à repeindre : on s'arrête avant.
+    if (hors_decoupe(layer, x, y, w, h)) return;
+    const lv_area_t a = {x, y, x + w - 1, y + h - 1};
+    lv_draw_rect(layer, &d, &a);
+}
+
+lv_opa_t opacite_nuage(float pct) { return static_cast<lv_opa_t>(26 + lroundf(pct * 2.29f)); }
+
+void fleche_vent(lv_layer_t* layer, int32_t cx, int32_t cy, float direction, uint32_t couleur) {
+    if (hors_decoupe(layer, cx - 11, cy - 11, 23, 23)) return;
+    const float a = direction * static_cast<float>(M_PI) / 180.0f;
+    // Vecteur vers où va le vent, écran : y vers le bas.
+    const float dx = -std::sin(a), dy = std::cos(a);
+    const float x = static_cast<float>(cx), y = static_cast<float>(cy);
+    const auto point = [&](float av, float cote) {
+        return lv_point_precise_t{static_cast<lv_value_precise_t>(lroundf(x + av * dx - cote * dy)),
+                                  static_cast<lv_value_precise_t>(lroundf(y + av * dy + cote * dx))};
+    };
+    lv_draw_triangle_dsc_t d;
+    lv_draw_triangle_dsc_init(&d);
+    d.color = lv_color_hex(couleur);
+    d.opa = fondu(layer, LV_OPA_COVER);
+    for (float cote : {-6.0f, 6.0f}) {
+        d.p[0] = point(8.0f, 0.0f);
+        d.p[1] = point(-7.0f, cote);
+        d.p[2] = point(-3.0f, 0.0f);
+        lv_draw_triangle(layer, &d);
+    }
+}
+
+lv_obj_t* style_etiquette(lv_obj_t* parent, esphome::font::Font* police) {
+    lv_obj_t* l = lv_label_create(parent);
+    if (police != nullptr) esphome::lvgl::lv_obj_set_style_text_font(l, police, LV_PART_MAIN);
+    lv_label_set_text(l, "");
+    lv_obj_set_clickable(l, false);
+    lv_obj_set_hidden(l, true);
+    return l;
+}
+
+void style_texte(lv_obj_t* l, const char* txt, uint32_t couleur, int32_t x, int32_t y) {
+    ui_text(l, txt);
+    ui_text_color(l, couleur);
+    ui_x(l, x);
+    ui_y(l, y);
+    ui_hidden(l, false);
+}
+
+lv_obj_t* style_teinte_creer(lv_obj_t* carte) {
+    lv_obj_t* t = ui_rectangle(carte, LV_OPA_COVER, 0);
+    lv_obj_move_to_index(t, 0);
+    lv_obj_set_style_bg_grad_dir(t, LV_GRAD_DIR_VER, LV_PART_MAIN);
+    lv_obj_set_style_bg_grad_opa(t, LV_OPA_TRANSP, LV_PART_MAIN);
+    return t;
+}
+
+void style_teinte(lv_obj_t* teinte, lv_opa_t opa, int32_t h) {
+    ui_style_couleur(teinte, LV_STYLE_BG_COLOR, UIColor.METEO_CELESTIAL);
+    ui_style_couleur(teinte, LV_STYLE_BG_GRAD_COLOR, UIColor.METEO_CELESTIAL);
+    ui_style_num(teinte, LV_STYLE_BG_MAIN_OPA, opa);
+    ui_style_num(teinte, LV_STYLE_RADIUS, lv_obj_get_style_radius(lv_obj_get_parent(teinte), LV_PART_MAIN));
+    ui_poser(teinte, 0, 0, lv_pct(100), h);
+}
+
 namespace {
 
 StyleMeteo s_style = StyleMeteo::CLASSIQUE;
@@ -45,14 +118,6 @@ int32_t courbe_y(const lv_point_precise_t* p, int n, int32_t x, int& i) {
     return static_cast<int32_t>(lroundf(x1 > x0 ? y0 + (y1 - y0) * (x - x0) / (x1 - x0) : y1));
 }
 
-bool hors_decoupe(const lv_layer_t* layer, int32_t x, int32_t y, int32_t w, int32_t h) {
-    const lv_area_t& c = layer->_clip_area;
-    return x > c.x2 || y > c.y2 || x + w <= c.x1 || y + h <= c.y1;
-}
-
-// Opacité des parents (fondu d'une page de tuiles) : un tracé à la main doit la prendre.
-lv_opa_t fondu(const lv_layer_t* layer, int32_t opa) { return LV_OPA_MIX2(opa, layer->opa); }
-
 // Bords d'une heure : jamais au-delà du début de la suivante (le voile, translucide, y
 // ferait un trait plus foncé).
 int32_t gauche_heure(const TraceHeures& t, int k) { return t.cx[k] - t.largeur / 2; }
@@ -60,15 +125,6 @@ int32_t droite_heure(const TraceHeures& t, int k) {
     const int32_t x = gauche_heure(t, k) + t.largeur;
     return k + 1 < t.n ? std::min(x, gauche_heure(t, k + 1)) : x;
 }
-
-void rectangle(lv_layer_t* layer, const lv_draw_rect_dsc_t& d, int32_t x, int32_t y, int32_t w, int32_t h) {
-    // LVGL crée une tâche même hors du morceau d'écran à repeindre : on s'arrête avant.
-    if (hors_decoupe(layer, x, y, w, h)) return;
-    const lv_area_t a = {x, y, x + w - 1, y + h - 1};
-    lv_draw_rect(layer, &d, &a);
-}
-
-lv_opa_t opacite_nuage(float pct) { return static_cast<lv_opa_t>(26 + lroundf(pct * 2.29f)); }  // 10 à 100 %
 
 void dessiner_bandes(const TraceHeures& t, lv_layer_t* layer, int32_t ox, int32_t oy) {
     lv_draw_rect_dsc_t d;
@@ -162,30 +218,11 @@ void dessiner_temperatures(const TraceHeures& t, lv_layer_t* layer, int32_t ox, 
     }
 }
 
-// Flèche pleine, dans le sens où va le vent (direction = d'où il vient).
 void dessiner_fleches(const TraceHeures& t, lv_layer_t* layer, int32_t ox, int32_t oy) {
     for (int k = 0; k < t.n; k++) {
         const HourForecastData& h = cal_heures_data[t.premier + k];
         if (!std::isfinite(h.vent) || !std::isfinite(h.direction) || t.fleche_x[k] <= 0) continue;
-        if (hors_decoupe(layer, ox + t.fleche_x[k] - 11, oy + t.fleche_y - 11, 23, 23)) continue;
-        const float a = h.direction * static_cast<float>(M_PI) / 180.0f;
-        // Vecteur vers où va le vent, écran : y vers le bas.
-        const float dx = -std::sin(a), dy = std::cos(a);
-        const float x = static_cast<float>(ox + t.fleche_x[k]), y = static_cast<float>(oy + t.fleche_y);
-        const auto point = [&](float av, float cote) {
-            return lv_point_precise_t{static_cast<lv_value_precise_t>(lroundf(x + av * dx - cote * dy)),
-                                      static_cast<lv_value_precise_t>(lroundf(y + av * dy + cote * dx))};
-        };
-        lv_draw_triangle_dsc_t d;
-        lv_draw_triangle_dsc_init(&d);
-        d.color = lv_color_hex(t.fleche_couleur[k]);
-        d.opa = fondu(layer, LV_OPA_COVER);
-        for (float cote : {-6.0f, 6.0f}) {
-            d.p[0] = point(8.0f, 0.0f);
-            d.p[1] = point(-7.0f, cote);
-            d.p[2] = point(-3.0f, 0.0f);
-            lv_draw_triangle(layer, &d);
-        }
+        fleche_vent(layer, ox + t.fleche_x[k], oy + t.fleche_y, h.direction, t.fleche_couleur[k]);
     }
 }
 
@@ -317,15 +354,6 @@ EXT_RAM_BSS_ATTR TraceHeures s_trace;
 Tuile s_tuiles[kTuiles];
 StyleMeteo s_forme = StyleMeteo::CLASSIQUE;      // forme actuelle des tuiles
 
-lv_obj_t* etiquette(lv_obj_t* parent, esphome::font::Font* police) {
-    lv_obj_t* l = lv_label_create(parent);
-    if (police != nullptr) esphome::lvgl::lv_obj_set_style_text_font(l, police, LV_PART_MAIN);
-    lv_label_set_text(l, "");
-    lv_obj_set_clickable(l, false);
-    lv_obj_set_hidden(l, true);
-    return l;
-}
-
 // Une fois : la teinte sous l'icône, puis le tracé et les textes par-dessus les tuiles.
 bool construire(lv_obj_t* calque) {
     if (s_trace.obj != nullptr) return true;
@@ -338,30 +366,18 @@ bool construire(lv_obj_t* calque) {
         u.carte = lv_obj_get_parent(g_hour_slots[i].icon_l1);
         u.onglet_bas = lv_obj_get_parent(g_hour_slots[i].prob_lbl);
         u.carte_h = lv_obj_get_style_height(u.carte, LV_PART_MAIN);
-        u.teinte = ui_rectangle(u.carte, LV_OPA_COVER, 0);
-        lv_obj_move_to_index(u.teinte, 0);
-        lv_obj_set_style_bg_grad_dir(u.teinte, LV_GRAD_DIR_VER, LV_PART_MAIN);
-        lv_obj_set_style_bg_grad_opa(u.teinte, LV_OPA_TRANSP, LV_PART_MAIN);
+        u.teinte = style_teinte_creer(u.carte);
         u.point = ui_rectangle(calque, LV_OPA_COVER, LV_RADIUS_CIRCLE);
-        u.temp = etiquette(calque, g_style_meteo_ui.police_grasse);
-        u.pluie = etiquette(calque, g_style_meteo_ui.police);
-        u.vent = etiquette(calque, g_style_meteo_ui.police);
-        u.rafale = etiquette(calque, g_style_meteo_ui.police);
+        u.temp = style_etiquette(calque, g_style_meteo_ui.police_grasse);
+        u.pluie = style_etiquette(calque, g_style_meteo_ui.police);
+        u.vent = style_etiquette(calque, g_style_meteo_ui.police);
+        u.rafale = style_etiquette(calque, g_style_meteo_ui.police);
     }
     return true;
 }
 
 void cacher(Tuile& u) {
     for (lv_obj_t* o : {u.teinte, u.point, u.temp, u.pluie, u.vent, u.rafale}) ui_hidden(o, true);
-}
-
-// Texte posé à (x, y), à sa largeur naturelle.
-void poser_texte(lv_obj_t* l, const char* txt, uint32_t couleur, int32_t x, int32_t y) {
-    ui_text(l, txt);
-    ui_text_color(l, couleur);
-    ui_x(l, x);
-    ui_y(l, y);
-    ui_hidden(l, false);
 }
 
 // La ligne du bas : pluie à gauche, vent et rafale à droite ; la rafale cède la place si les
@@ -375,7 +391,7 @@ void peindre_bas(int i, const HourForecastData& h) {
     int32_t libre = gauche;
     if (h.pluvio >= 0.05f) {
         snprintf(buf, sizeof(buf), h.pluvio < 9.95f ? "%.1fmm" : "%.0fmm", h.pluvio);
-        poser_texte(u.pluie, buf, couleur_petit_texte(UIColor, UIColor.METEO_PRECIP), gauche, kTexteY);
+        style_texte(u.pluie, buf, couleur_petit_texte(UIColor, UIColor.METEO_PRECIP), gauche, kTexteY);
         libre += ui_largeur_texte(u.pluie, buf) + kEcart;
     } else {
         ui_hidden(u.pluie, true);
@@ -398,13 +414,13 @@ void peindre_bas(int i, const HourForecastData& h) {
         rafale = droite - lr - kEcart - lv - kFleche >= libre;
         if (rafale) {
             x -= lr;
-            poser_texte(u.rafale, buf, couleur, x, kTexteY);
+            style_texte(u.rafale, buf, couleur, x, kTexteY);
             x -= kEcart;
         }
     }
     if (!rafale) ui_hidden(u.rafale, true);
     x -= lv;
-    poser_texte(u.vent, vent, couleur, x, kTexteY);
+    style_texte(u.vent, vent, couleur, x, kTexteY);
     if (std::isfinite(h.direction)) s_trace.fleche_x[i] = x - kFleche / 2 - 2;
 }
 
@@ -468,7 +484,7 @@ void style_accueil_peindre(int premier) {
         char buf[16];
         snprintf(buf, sizeof(buf), "%ld\xC2\xB0", lroundf(h.temp));
         // Centré sur les chiffres : le « ° » dépasse à droite.
-        poser_texte(u.temp, buf, ct, t.cx[i] - ui_largeur_texte(u.temp, buf) / 2, t.temp_y[i] - kValeurH - 4);
+        style_texte(u.temp, buf, ct, t.cx[i] - ui_largeur_texte(u.temp, buf) / 2, t.temp_y[i] - kValeurH - 4);
         ui_style_couleur(u.point, LV_STYLE_BG_COLOR, ct);
         ui_style_num(u.point, LV_STYLE_BORDER_WIDTH, 2);
         ui_style_couleur(u.point, LV_STYLE_BORDER_COLOR, UIColor.BG);
@@ -477,11 +493,7 @@ void style_accueil_peindre(int premier) {
         // Teinte : la lumière de l'heure, du haut de la tuile à sa moitié.
         if (std::isfinite(h.lumiere) && h.lumiere >= 1.0f) {
             const lv_opa_t opa = static_cast<lv_opa_t>(std::fmin(h.lumiere / kLumierePleine, 1.0f) * static_cast<float>(LV_OPA_40));
-            ui_style_couleur(u.teinte, LV_STYLE_BG_COLOR, UIColor.METEO_CELESTIAL);
-            ui_style_couleur(u.teinte, LV_STYLE_BG_GRAD_COLOR, UIColor.METEO_CELESTIAL);
-            ui_style_num(u.teinte, LV_STYLE_BG_MAIN_OPA, opa);
-            ui_style_num(u.teinte, LV_STYLE_RADIUS, lv_obj_get_style_radius(u.carte, LV_PART_MAIN));
-            ui_poser(u.teinte, 0, 0, lv_pct(100), (kAccTuileH - kCarteY) / 2);
+            style_teinte(u.teinte, opa, (kAccTuileH - kCarteY) / 2);
         } else {
             ui_hidden(u.teinte, true);
         }

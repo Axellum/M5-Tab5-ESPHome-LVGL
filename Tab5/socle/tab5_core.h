@@ -38,6 +38,13 @@ struct DayForecastData {
     bool est_dimanche = false;
     bool est_passe = false;
     std::string heures_ouverture;
+    // Style « Nuages » (ADR-0088), inconnus par défaut : vent (km/h), d'où il vient (degrés), pluie
+    // du jour (mm), puis par tranche de 3 h : nuages hauts, moyens, bas (0 à 9) et force de la
+    // pluie (0 à 4) ; -1 = inconnu.
+    static constexpr int kTranches = 8;
+    float vent = NAN, direction = NAN, pluie = NAN;
+    int8_t nuages[3][kTranches] = {{-1, -1, -1, -1, -1, -1, -1, -1}, {-1, -1, -1, -1, -1, -1, -1, -1}, {-1, -1, -1, -1, -1, -1, -1, -1}};
+    int8_t averses[kTranches] = {-1, -1, -1, -1, -1, -1, -1, -1};
 };
 
 struct HourForecastData {

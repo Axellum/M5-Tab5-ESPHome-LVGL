@@ -84,6 +84,9 @@ LIMITES = [
     ("I", "normale_trop", "above_normal|11|||||15.4|7.9||||||||x|2.4|9|9|9|9|9"),
     ("0", "heures_illisibles", "abc|10:00|sunny|nan|inf;|11:00|rainy|1e99|-1e99;2|12:00|sunny|-100.5|1000.5;"),
     ("1", "jours_illisibles", "x|Auj|rainy|inf|nan|0|0|0|;0|Auj|a|1|1e99|0|0|0|08:00-16:00;"),
+    # Style « Nuages » des jours (ADR-0088) : champs trop courts, trop longs, hors bornes, en trop.
+    ("1", "jours_ciel_bornes", "0|Auj|rainy|1|2|0|0|0|h|-1|400|1e99|0123|0123456789|:/*-+ab9|99999999;"
+                               "1|Mar|sunny|1|2|0|0|0||22|250|3.4|01239999|--------|0000000-|--012349|x|y|z;"),
     ("2", "vigilance_champs_vides", "@-1,0|Jaune||Orange||||Rouge|||||"),
     ("9", "solaire_long", "solaire|000000000000000099;solaire|" + "9" * 40 + ";"),
     # Humidité (ADR-0047) hors de 0 à 100, déclarée inconnue, champs de trop.

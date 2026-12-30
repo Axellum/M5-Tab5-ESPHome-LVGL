@@ -1,0 +1,4 @@
+### Ajouté
+
+- **Style « Nuages » sur les cartes des jours** : avec « Tab5 Style météo » sur « Nuages », les cartes des jours n'ont plus d'icône : les nuages par étage de minuit à minuit, des gouttes ou des flocons au moment où il pleut, un éclair pour l'orage, deux courbes de températures, la pluie du jour et le vent. Un jour sans nuages par étage montre une seule bande, dorée pour le soleil, grise pour les nuages. « Classique », au départ, ne change pas, ni l'interface « Journée ». [ADR-0088](docs/decisions/0088-weather-styles.md).
+- **Vent, pluie et nuages par jour** : le package `tab5_push.yaml` les ajoute à la fin de chaque jour envoyé, tirés des prévisions du jour et de celles des heures, quand la source météo les donne. Un firmware d'avant les ignore : la tablette et Home Assistant se mettent à jour dans l'ordre qu'on veut.

@@ -23,7 +23,7 @@ The page names sit at the top, next to the title: the page shown is lit. Tap a n
 - **Theme**: the two arrows go to the previous or the next theme; the screen repaints at once. The name stays the same in every language.
 - **Light or dark**: **Dark**, **Light** or **Auto**: light by day, dark at night.
 - **Night (Auto mode)**: what Auto follows. Home Assistant sets it from the sun, at sunset, at sunrise and each time the tablet connects: a change made here lasts until then.
-- **Weather style**: **Classic** (the default) or **Clouds**: on the hour cards and the « Today » page of the weather, the clouds by level, the light, the rain and the wind. What your weather source does not give is not drawn.
+- **Weather style**: **Classic** (the default) or **Clouds**: on the hour and day cards and the « Today » page of the weather, the clouds by level, the light, the rain and the wind. The day cards have no icon any more: three strips of clouds from midnight to midnight, drops (or flakes) when it rains, a bolt for a storm. On far days, a single strip: gold for the sun, grey for the clouds. What your weather source does not give is not drawn.
 - **Animations**: **Full** (the default), **Essential**: only the central card still turns, or **None**: everything is instant. While power saving is on, it is **None**.
 - **Language**: one button per language, written in that language. The tablet asks first, because it restarts in the new language: **Cancel** or **Confirm**.
 
@@ -75,7 +75,7 @@ Les noms des pages sont en haut, à côté du titre : la page affichée est allu
 - **Thème** : les deux flèches passent au thème précédent ou suivant ; l'écran se repeint aussitôt. Le nom reste le même dans toutes les langues.
 - **Clair ou sombre** : **Sombre**, **Clair** ou **Auto** : clair le jour, sombre la nuit.
 - **Nuit (mode Auto)** : ce que suit Auto. Home Assistant le règle d'après le soleil, au coucher, au lever et à chaque connexion de la tablette : un changement fait ici dure jusque-là.
-- **Style météo** : **Classique** (d'origine) ou **Nuages** : sur les cartes des heures et la page « Aujourd'hui » de la météo, les nuages par étage, la lumière, la pluie et le vent. Ce que votre source météo ne donne pas n'est pas dessiné.
+- **Style météo** : **Classique** (d'origine) ou **Nuages** : sur les cartes des heures et des jours et la page « Aujourd'hui » de la météo, les nuages par étage, la lumière, la pluie et le vent. Les cartes des jours n'ont plus d'icône : trois bandes de nuages de minuit à minuit, des gouttes (ou des flocons) au moment où il pleut, un éclair pour l'orage. Sur les jours lointains, une seule bande : dorée pour le soleil, grise pour les nuages. Ce que votre source météo ne donne pas n'est pas dessiné.
 - **Animations** : **Complètes** (d'origine), **Essentielles** : seule la carte du centre tourne encore, ou **Aucune** : tout est instantané. Quand l'économie d'énergie est active, c'est **Aucune**.
 - **Langue** : un bouton par langue, écrite dans sa langue. La tablette demande d'abord, parce qu'elle redémarre dans la nouvelle langue : **Annuler** ou **Confirmer**.
 

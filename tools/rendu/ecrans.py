@@ -1242,6 +1242,34 @@ def _heures_avec_ciel(ciel) -> tuple:
 
 METEO_CIEL = _heures_avec_ciel(lambda i: _METEO_CIEL[i])
 METEO_CIEL_TOTAL = _heures_avec_ciel(lambda i: _METEO_CIEL[i][:4] + (None,) * 4)
+# Les cartes des jours en « Nuages » (30/12/2026), inventées : orage, soleil, neige, brouillard et
+# pluie, puis deux jours sans nuages par étage (la bande unique), la fin du dernier jour connu et une
+# semaine de plus ; ensuite les mêmes jours sans étages, et enfin rien de plus (le payload d'avant).
+_JOURS_CIEL = (
+    ("lightning-rainy", 12.1, 24.3, (28, 200, 14.0, "--789999", "--368998", "--135886", "--000342")),
+    ("sunny", 14.0, 27.5, (8, 90, 0.0, "11000112", "00000000", "00000000", "00000000")),
+    ("snowy", -3.0, 1.2, (14, 30, 9.0, "99999999", "99999999", "89999998", "11223210")),
+    ("fog", 2.4, 8.1, (3, 120, 0.0, "0000----", "0000----", "9999----", "00000000")),
+    ("pouring", 7.0, 11.8, (36, 270, 32.0, "88999999", "78999988", "68999987", "01344431")),
+    ("partlycloudy", 5.2, 13.0, (12, 300, 0.0, *["-" * 8] * 3, "00000000")),
+    ("lightning-rainy", 9.0, 21.0, (22, 210, 16.0, *["-" * 8] * 3, "22222222")),
+    ("cloudy", 8.0, 14.0, (15, 240, 1.0, *["-" * 8] * 3, "01010101")),
+    ("snowy-rainy", 0.4, 4.0, (None, None, 5.0, *["-" * 8] * 3, "11111111")),
+    ("sunny", 1.0, 9.0, (9, 40, None, *["-" * 8] * 4)),
+)
+
+
+def _jours_avec_ciel(ciel) -> Service:
+    jours = [MOMENT_DES_CAPTURES + _dt.timedelta(days=i) for i in range(len(_JOURS_CIEL))]
+    return Service("tab5_maj_previsions_jours_bulk", (("payload", build_jours_bulk_payload([
+        JourForecast(i, "Auj" if i == 0 else JOURS_FR[(j.weekday() + 1) % 7], c, tmin, tmax, j.weekday() >= 5,
+                     j.weekday() == 6, ciel=ciel(plus))
+        for i, (j, (c, tmin, tmax, plus)) in enumerate(zip(jours, _JOURS_CIEL))])),))
+
+
+METEO_JOURS_CIEL = _jours_avec_ciel(lambda plus: plus)
+METEO_JOURS_SANS_ETAGES = _jours_avec_ciel(lambda plus: (*plus[:3], *["-" * 8] * 3, plus[6]))
+METEO_JOURS_D_AVANT = _jours_avec_ciel(lambda plus: ())
 METEO_DONNEES = (
     Service("tab5_maj_meteo_actuelle", (("condition", "partlycloudy"), ("temperature", "15.3"), ("humidite", "72"))),
     Service("tab5_maj_probabilites", (("uv", "6"), ("gel", "0"), ("neige", "0"))),
@@ -1860,6 +1888,19 @@ ECRANS: tuple[Ecran, ...] = (
     Ecran("accueil-nuages-retour-journee", METEO_DONNEES + METEO_CIEL_TOTAL
           + (STYLE_NUAGES, VERS_LA_DROITE, INTERFACE_JOURNEE, VERS_LA_DROITE, INTERFACE_CLASSIQUE),
           (VERS_LA_GAUCHE, VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    # Les cartes des jours : tout, la page suivante, sans nuages par étage, avec le payload d'avant,
+    # puis le retour à « Classique » et l'interface « Journée », qui gardent les leurs.
+    Ecran("accueil-nuages-jours-1", METEO_DONNEES + (METEO_JOURS_CIEL, STYLE_NUAGES), (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("accueil-nuages-jours-2", METEO_DONNEES + (METEO_JOURS_CIEL, STYLE_NUAGES, VERS_LA_GAUCHE),
+          (VERS_LA_DROITE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    Ecran("accueil-nuages-jours-sans-etages", METEO_DONNEES + (METEO_JOURS_SANS_ETAGES, STYLE_NUAGES),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("accueil-nuages-jours-sans-donnees", METEO_DONNEES + (METEO_JOURS_D_AVANT, STYLE_NUAGES),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("accueil-nuages-jours-retour-classique", METEO_DONNEES + (METEO_JOURS_CIEL, STYLE_NUAGES, STYLE_CLASSIQUE),
+          METEO_SCENE_3),
+    Ecran("accueil-nuages-jours-journee", METEO_DONNEES + (METEO_JOURS_CIEL, STYLE_NUAGES, INTERFACE_JOURNEE),
+          (INTERFACE_CLASSIQUE, STYLE_CLASSIQUE) + METEO_SCENE_3),
     Ecran("nuages-meteo", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, Aller("Weather")),
           (STYLE_CLASSIQUE,) + METEO_SCENE_3),
     Ecran("nuages-meteo-total", METEO_DONNEES + METEO_CIEL_TOTAL + (STYLE_NUAGES, Aller("Weather")),
