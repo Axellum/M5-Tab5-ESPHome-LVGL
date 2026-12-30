@@ -189,6 +189,7 @@ def _environnement(etats, tablettes):
         return tablettes.get(entity_id, {}).get(nom)
 
     env.globals.update(
+        state_translated=lambda e: etats.attr(e, "_mot") or etats(e),  # le mot affiché par HA
         states=etats, state_attr=etats.attr, area_name=etats.aire, device_attr=device_attr,
         integration_entities=lambda domaine: list(tablettes) if domaine == "esphome" else [],
         now=lambda: MAINTENANT, device_id=lambda e: None, device_entities=lambda d: [],
@@ -898,6 +899,25 @@ def test_un_changement_visible_pousse_sa_tuile_une_fois():
     tiede = Etat("light.chevet", "on", "Chambre", **{**chevet.attributes, "color_temp_kelvin": 3000})
     p = _passage(_changement("light.chevet", chevet, tiede, "piece_1"))
     assert p["tuiles_a_pousser"] == [] and not p.conditions()
+
+
+def test_un_capteur_de_texte_part_avec_le_mot_de_ha():
+    """Le mot que HA affiche, dans un champ de plus : le code reste à sa place pour les
+    firmwares d'avant, qui n'en gardent que quinze octets et ignorent ce champ."""
+    def pousse(etat, **attributs):
+        etats = _maison() + [Etat("sensor.lave_linge", etat, friendly_name="Lave-linge", **attributs)]
+        p = _passage(entrees={**ENTREES, "piece_1_tuiles": ["sensor.lave_linge"]}, etats=etats)
+        return _defs(p.etats_tuiles())[0][1:]
+
+    assert pousse("charging", _mot="En charge") == ["charging", "nan", "", "En charge"]
+    assert pousse("a", _mot="b|c;d") == ["a", "nan", "", "b/c,d"], "le mot ne casse pas le format"
+    assert pousse("a", _mot="é" * 60) == ["a", "nan", "", "é" * 40]
+    # Rien à traduire : les trois champs d'avant. Une date, la tablette l'écrit.
+    assert pousse("texte libre") == ["texte libre", "nan", ""]
+    assert pousse("2026-12-28T05:30:00+00:00", device_class="timestamp") == ["2026-12-28T05:30:00+00:00", "nan", ""]
+    assert pousse("21.4", _mot="faux") == ["21.4", "21.4", ""]
+    assert pousse("unavailable", _mot="Indisponible") == ["unavailable", "nan", ""]
+    assert pousse("unknown", _mot="Inconnu") == ["unknown", "nan", ""]
 
 
 def test_un_capteur_ne_part_qu_avec_les_mesures():

@@ -677,7 +677,7 @@ int emplacements_appliquer(const std::string& payload, const EmplacementCible* c
     EmplacementLu e;
     while (emplacement_suivant(payload, debut, e)) {
         if (!e.a_cle) continue;
-        // Tuiles de pièce (ADR-0023) : « tRT|état|valeur|couleur », quatre champs, avant
+        // Tuiles de pièce (ADR-0023) : « tRT|état|valeur|couleur[|mot] », avant
         // la table des emplacements 3.x (tab5_tuiles.cpp).
         if (tuiles_etat_recu(e.cle.p, e.cle.n, e.reste.p, e.reste.n)) {
             appliquees++;

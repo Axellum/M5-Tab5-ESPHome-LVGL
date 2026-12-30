@@ -159,6 +159,65 @@ int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_
     return ignores;
 }
 
+// ─── 1 bis. Date d'un capteur ───
+
+bool date_ha_ecrire(char* out, size_t n, const char* iso) {
+    // Lit `nb` chiffres exactement (strtol accepterait un signe ou un blanc).
+    const auto chiffres = [](const char*& p, int nb, int& v) {
+        v = 0;
+        for (int i = 0; i < nb; i++, p++) {
+            if (*p < '0' || *p > '9') return false;
+            v = v * 10 + (*p - '0');
+        }
+        return true;
+    };
+    const char* p = iso;
+    int a = 0, mo = 0, j = 0, h = 0, mi = 0, s = 0;
+    if (!chiffres(p, 4, a) || *p++ != '-' || !chiffres(p, 2, mo) || *p++ != '-' || !chiffres(p, 2, j)) return false;
+    if (a < 1970 || mo < 1 || mo > 12 || j < 1 || j > jours_du_mois(a, mo)) return false;
+    const bool heure = *p == 'T' || *p == ' ';
+    if (heure) {
+        p++;
+        if (!chiffres(p, 2, h) || *p++ != ':' || !chiffres(p, 2, mi) || h > 23 || mi > 59) return false;
+        if (*p == ':' && (!chiffres(++p, 2, s) || s > 59)) return false;
+        if (*p == '.')
+            for (p++; *p >= '0' && *p <= '9'; p++) {}
+        int decalage = 0;
+        const bool fuseau = *p == 'Z' || *p == '+' || *p == '-';
+        if (*p == 'Z') {
+            p++;
+        } else if (fuseau) {
+            const int signe = *p++ == '-' ? -1 : 1;
+            int dh = 0, dm = 0;
+            if (!chiffres(p, 2, dh) || *p++ != ':' || !chiffres(p, 2, dm)) return false;
+            decalage = signe * (dh * 60 + dm);
+        }
+        if (fuseau) {  // sans fuseau, l'heure est déjà locale
+            const time_t t = static_cast<time_t>(jour_civil(a, mo, j)) * 86400 + h * 3600 + (mi - decalage) * 60 + s;
+            struct tm l;
+            if (localtime_r(&t, &l) == nullptr) return false;
+            a = l.tm_year + 1900;
+            mo = l.tm_mon + 1;
+            j = l.tm_mday;
+            h = l.tm_hour;
+            mi = l.tm_min;
+        }
+    }
+    if (*p != '\0') return false;
+    const int32_t aujourdhui = local_day_number_today();
+    const int32_t ecart = jour_civil(a, mo, j) - aujourdhui;
+    if (aujourdhui >= 0 && (ecart > 300 || ecart < -300)) {
+        snprintf(out, n, "%d %s %d", j, month_short_utf8(mo), a);
+    } else if (heure) {
+        char hm[16];
+        snprintf(hm, sizeof(hm), tr("%d h %02d"), h, mi);
+        snprintf(out, n, "%d %s, %s", j, month_short_utf8(mo), hm);
+    } else {
+        snprintf(out, n, "%d %s", j, month_short_utf8(mo));
+    }
+    return true;
+}
+
 // ─── 2. Vigilance ───
 // Avant : le début de parse_and_update_vigilance(), Tab5/ecran/tab5_services.cpp.
 

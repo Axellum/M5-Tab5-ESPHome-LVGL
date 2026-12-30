@@ -79,6 +79,14 @@ int temperatures_courbe(const HourForecastData* heures, int n, float* t);
 // heures ; même valeur de retour (un jour 0 refusé ne touche pas l'ancre).
 int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_t& ancre);
 
+// ─── 1 bis. Date d'un capteur (tuiles, 27/12/2026) ───
+// État d'un capteur de date ou d'horodatage de HA écrit en clair, dans la langue de l'écran :
+// « 2026-12-28T05:30:00+00:00 » → « 28 Déc, 6 h 30 » (heure locale), « 2026-12-28 » →
+// « 28 Déc ». À plus de 300 jours, l'année remplace l'heure. Jamais « demain » : la tuile n'est
+// pas repeinte à minuit. Faux, `out` intact, si `iso` n'est pas exactement une date : c'est
+// alors un texte comme un autre.
+bool date_ha_ecrire(char* out, size_t n, const char* iso);
+
 // ─── 2. Vigilance (tab5_maj_alerte_meteo_france) ───
 // « phrase pluie|globale|vent|inondation|orages|pluie-inondation|neige-verglas|grand froid|
 //   vagues-submersion|canicule|avalanches[|brouillard|feux de forêt] » : 11 champs pour

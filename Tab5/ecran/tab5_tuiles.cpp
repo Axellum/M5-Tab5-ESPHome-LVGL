@@ -15,7 +15,7 @@
  *           (disposition_piece → Tab5/socle/tab5_disposition.h). Une place entière garde sa
  *           carte du mode HA et ses épaules en mode météo ; une place coupée a ses cases
  *           (tab5_tuiles_cases.cpp), sans épaules en mode météo.
- *         - États : clés « tRT|état|valeur|couleur » de tab5_maj_emplacements, routées par
+ *         - États : clés « tRT|état|valeur|couleur[|mot] » de tab5_maj_emplacements, routées par
  *           emplacements_appliquer() (tab5_zones.cpp) avant la table des emplacements 3.x.
  *           Pas gardés : « -- » grisé jusqu'à la première poussée.
  *         - Mode héritage : tant qu'aucune définition n'est arrivée (drapeau en NVS), la
@@ -68,6 +68,7 @@
 #include "tab5_tuiles_priv.h"
 #include "tab5_geometrie.h"
 #include "tab5_modele_ha.h"
+#include "tab5_parse.h"
 #include "tab5_tuiles_icones.h"
 #include "lvgl.h"
 #include <esp_attr.h>
@@ -688,8 +689,10 @@ void vue_def(const Def& d, const Etat& e, int r, int t, Vue& v) {
         case Type::CAP:
             actif = true;
             // Option e : W / kW, kWh / MWh en unités courtes (« 3.45 kW »), comme le popup.
-            if (std::isnan(e.valeur)) snprintf(v.ligne, sizeof(v.ligne), "%s", s);
-            else if (!((d.options & OPT_E) && energie_formater(v.ligne, sizeof(v.ligne), e.valeur, d.complement)))
+            // Un texte : une date écrite en clair, sinon tel que HA l'a donné.
+            if (std::isnan(e.valeur)) {
+                if (!date_ha_ecrire(v.ligne, sizeof(v.ligne), s)) snprintf(v.ligne, sizeof(v.ligne), "%s", s);
+            } else if (!((d.options & OPT_E) && energie_formater(v.ligne, sizeof(v.ligne), e.valeur, d.complement)))
                 formater_mesure(v.ligne, sizeof(v.ligne), e.valeur, d.complement);
             c = (d.complement[0] != '\0' && std::strncmp(d.complement, "\xC2\xB0", 2) == 0 && !std::isnan(e.valeur))
                     ? get_temperature_color(e.valeur) : UIColor.INFO;
@@ -1180,13 +1183,15 @@ bool rangee_definir(int z, const ModeleRangee& neuf) {
     return true;
 }
 
-// « état|valeur|couleur » (le reste d'une entrée tRT ou hLI de tab5_maj_emplacements).
+// « état|valeur|couleur[|mot] » (le reste d'une entrée tRT ou hLI de tab5_maj_emplacements).
+// `mot` : l'état d'un capteur de texte dans la langue de HA (« En charge »), gardé à la place
+// de son code. Des fichiers HA d'avant n'en envoient pas : le code reste.
 void etat_lire(Etat& e, const char* reste, size_t n_reste) {
-    Champ f[3];
-    const int nf = decouper(reste, n_reste, f, 3);
-    const size_t n = nf > 0 ? std::min(f[0].n, kEtat - 1) : 0;
-    std::memset(e.brut, 0, sizeof(e.brut));
-    if (n > 0) std::memcpy(e.brut, f[0].p, n);
+    Champ f[4];
+    const int nf = decouper(reste, n_reste, f, 4);
+    const Champ t = nf > 3 && f[3].n > 0 ? f[3] : f[0];  // au moins un champ, vide peut-être
+    // Coupé entre deux caractères, jamais au milieu d'un accent.
+    copier_texte(e.brut, sizeof(e.brut), t.p, t.n);
     // Inconnue (NaN) si vide, illisible ou non finie (« nan », « inf »).
     e.valeur = nf > 1 ? champ_nombre(f[1], NAN) : NAN;
     e.a_couleur = false;

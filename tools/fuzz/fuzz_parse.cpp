@@ -115,6 +115,8 @@ void emplacements(const std::string& p) {
         Champ etat, valeur;
         emplacement_etat_valeur(e.reste, etat, valeur);
         emplacement_nombre(std::string(valeur.p, valeur.n));
+        char date[32];
+        date_ha_ecrire(date, sizeof(date), std::string(etat.p, etat.n).c_str());  // capteur texte (tuiles)
         ClimReglages r;
         Champ nom;
         if (clim_reglages_lire(e.reste.p, e.reste.n, r, nom) == 6) {

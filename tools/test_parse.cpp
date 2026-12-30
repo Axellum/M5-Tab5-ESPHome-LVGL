@@ -257,6 +257,38 @@ static void test_temperatures_ecrites() {
     expect(std::isnan(h[2].temp), "courbe : les données restent inconnues");
 }
 
+static void test_date_capteur() {
+    setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+    tzset();
+    g_now = 1798390000;  // 27 décembre 2026
+    const auto ecrit = [](const char* iso) {
+        char b[40] = "intact";
+        const bool lu = date_ha_ecrire(b, sizeof(b), iso);
+        return (lu ? std::string() : std::string("non:")) + b;
+    };
+    expect(ecrit("2026-12-28T05:30:00+00:00") ==
+               "28 D\xC3\xA9"
+               "c, 6 h 30",
+           "date : UTC ramenée à l'heure locale");
+    expect(ecrit("2026-12-28T23:30:00.123456Z") ==
+               "29 D\xC3\xA9"
+               "c, 0 h 30",
+           "date : fractions, Z, jour suivant");
+    expect(ecrit("2026-07-01T10:05:00-04:00") == "1 Juil, 16 h 05", "date : décalage négatif, heure d'été");
+    expect(ecrit("2026-12-28 06:30:00") ==
+               "28 D\xC3\xA9"
+               "c, 6 h 30",
+           "date : sans fuseau, déjà locale");
+    expect(ecrit("2026-12-28") ==
+               "28 D\xC3\xA9"
+               "c",
+           "date : jour seul");
+    expect(ecrit("2031-05-01T10:00:00+00:00") == "1 Mai 2031", "date : lointaine, l'année");
+    for (const char* t : {"", "En charge", "2026", "2026-13-01", "2026-02-30", "2026-12-28 au soir", "2026-12-28T06:3",
+                          "2026-12-28T25:00:00", "2026-12-28T06:30:00+0", "+026-12-28", "12-28-2026"})
+        expect(ecrit(t) == "non:intact", "date : un autre texte reste tel quel");
+}
+
 // ════════════════════════════════════════════════════════════════════════════
 // 2. Vigilance
 // ════════════════════════════════════════════════════════════════════════════
@@ -2832,6 +2864,7 @@ int main() {
     test_previsions_heures();
     test_previsions_jours();
     test_temperatures_ecrites();
+    test_date_capteur();
     test_vigilance();
     test_alertes_ha();
     test_alerte_texte();
