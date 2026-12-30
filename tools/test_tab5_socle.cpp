@@ -1090,6 +1090,81 @@ static void test_ordre() {
     expect(consigne.expirer(t, 0xFFFFFF00u + kOrdreMs) && t == 20.0f, "ordre : le délai tient à travers la remise à zéro");
 }
 
+// ── Un appui sur − ou + (tuile − / +, ADR-0033) ───
+// Ce que fait Home Assistant (util/percentage.py, 2026.10.2) d'un ventilateur à `n` vitesses :
+// il montre l'entier du dessous et prend la vitesse par excès.
+static int ha_montre(int vitesse, int n) { return vitesse * 100 / n; }
+static int ha_vitesse(int pct, int n) { return (pct * n + 99) / 100; }
+
+static void test_un_appui() {
+    // Tous les nombres de vitesses que le blueprint donne tels quels (pas de 5 ou plus, envoyé
+    // au centième) : chaque appui change d'une vitesse, dans les deux sens, bouts compris.
+    for (int n = 1; n <= 20; n++) {
+        const float pas = std::round(10000.0f / static_cast<float>(n)) / 100.0f;
+        bool juste = true;
+        for (int k = 0; k <= n; k++) {
+            const float ici = static_cast<float>(ha_montre(k, n));
+            const float plus = vitesse_suivante(ici, pas, +1), moins = vitesse_suivante(ici, pas, -1);
+            juste = juste && plus == std::floor(plus) && moins == std::floor(moins);  // entiers : rien à arrondir
+            juste = juste && ha_vitesse(static_cast<int>(plus), n) == (k < n ? k + 1 : n);
+            juste = juste && ha_vitesse(static_cast<int>(moins), n) == (k > 0 ? k - 1 : 0);
+            // Ce que HA montrera ensuite est la valeur demandée : l'ordre est confirmé tel quel.
+            juste = juste && ha_montre(ha_vitesse(static_cast<int>(plus), n), n) == static_cast<int>(plus);
+        }
+        char quoi[80];
+        snprintf(quoi, sizeof(quoi), "ventilateur : %d vitesse(s), une par appui dans les deux sens", n);
+        expect(juste, quoi);
+    }
+    expect(vitesse_suivante(33, 33.33f, +1) == 66 && vitesse_suivante(66, 33.33f, +1) == 100 &&
+               vitesse_suivante(100, 33.33f, -1) == 66 && vitesse_suivante(33, 33.33f, -1) == 0,
+           "ventilateur : trois vitesses, 0 33 66 100");
+    // Un appareil qui arrondit au plus près (67) est sur la même vitesse ; entre deux, la voisine.
+    expect(vitesse_suivante(67, 33.33f, +1) == 100 && vitesse_suivante(67, 33.33f, -1) == 33,
+           "ventilateur : 67 est la deuxième sur trois");
+    expect(vitesse_suivante(45, 33.33f, +1) == 66 && vitesse_suivante(45, 33.33f, -1) == 33,
+           "ventilateur : entre deux vitesses, la voisine");
+    // Cent vitesses (pas de 10 du blueprint), et les nombres de vitesses qui tombent juste :
+    // exactement comme avant, pour chaque valeur entière.
+    for (const float pas : {50.0f, 25.0f, 20.0f, 10.0f, 5.0f}) {
+        bool pareil = true;
+        for (int v = 0; v <= 100; v++)
+            for (const int sens : {-1, +1})
+                pareil = pareil && vitesse_suivante(v, pas, sens) == reglage_suivant(v, 0, 100, pas, sens);
+        expect(pareil, "ventilateur : pas entier, rien ne change");
+    }
+    expect(vitesse_suivante(37, 0, +1) == 38 && std::isnan(vitesse_suivante(NAN, 33.33f, +1)),
+           "ventilateur : pas absurde, de 1 en 1 ; valeur inconnue, inconnue");
+
+    // Les autres appareils : la grille du pas. Humidificateur (30 à 80, pas 5), volume (pas 5),
+    // consigne au demi-degré.
+    expect(reglage_suivant(45, 30, 80, 5, +1) == 50 && reglage_suivant(47, 30, 80, 5, -1) == 45 &&
+               reglage_suivant(80, 30, 80, 5, +1) == 80 && reglage_suivant(30, 30, 80, 5, -1) == 30,
+           "humidificateur : de 5 en 5, borné");
+    expect(reglage_suivant(33, 0, 100, 5, +1) == 35 && reglage_suivant(33, 0, 100, 5, -1) == 30 &&
+               reglage_suivant(100, 0, 100, 5, +1) == 100,
+           "volume : de 5 en 5, borné");
+    expect(reglage_suivant(21.5f, 16, 30, 0.5f, +1) == 22 && reglage_suivant(0.3f, 0, 1, 0.1f, +1) == 0.4f,
+           "pas décimal : arrondi au centième");
+}
+
+static void test_mesure() {
+    const auto ecrit = [](float v, const char* unite) {
+        char b[24];
+        formater_mesure(b, sizeof(b), v, unite);
+        return std::string(b);
+    };
+    const char* degres =
+        "\xC2\xB0"
+        "C";
+    expect(ecrit(-0.04f, degres) == std::string("0 ") + degres, "mesure : -0,04 s'écrit 0, sans signe");
+    expect(ecrit(-0.0f, "%") == "0 %" && ecrit(-0.0f, "") == "0" && ecrit(-0.04f, "") == "0", "mesure : -0 s'écrit 0");
+    expect(ecrit(-0.06f, "") == "-0.1" && ecrit(-0.96f, "") == "-1" && ecrit(-0.5f, "") == "-0.5",
+           "mesure : un vrai négatif garde son signe");
+    expect(ecrit(0.04f, "") == "0" && ecrit(21.4f, degres) == std::string("21.4 ") + degres && ecrit(45.02f, "%") == "45 %" &&
+               ecrit(1250.4f, "W") == "1250 W" && ecrit(-12.0f, "") == "-12" && ecrit(102.5f, "") == "102",
+           "mesure : le reste comme avant");
+}
+
 // ── Le créneau conseillé pour charger au soleil (tab5_creneau.h, ADR-0082) ───
 // La courbe de démonstration du contrat (tab5_maj_energie_soleil) : pic 2,6 kWh à 12 h, donc un seuil à
 // 1,82 kWh (70 %) : 11 h 2,2 · 12 h 2,6 · 13 h 2,5 · 14 h 2,0 y sont, 10 h 1,4 et 15 h 1,3 n'y sont pas.
@@ -1627,6 +1702,8 @@ int main() {
     test_disposition();
     test_flux_mjpeg();
     test_ordre();
+    test_un_appui();
+    test_mesure();
     test_creneau();
     test_plages_charge();
     test_camera_mouvement();

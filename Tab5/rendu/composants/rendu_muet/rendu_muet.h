@@ -37,6 +37,7 @@ template<typename... Ts> class FauxCondition : public Condition<Ts...> {
 class HautParleurMuet : public Component {
  public:
   bool is_running() const { return false; }
+  void set_volume(float volume) {}
 };
 
 class MicroMuet : public Component {};
@@ -76,6 +77,12 @@ class ModeleMuet {
 public:
     uint8_t get_default_probability_cutoff() const { return 247; }
     void set_probability_cutoff(uint8_t seuil) {}
+};
+
+// La prise de voice_assistant sur le micro : la sonnerie du réveil la rend de force.
+class PriseMuette {
+public:
+    void stop() {}
 };
 
 #ifdef USE_IMAGE

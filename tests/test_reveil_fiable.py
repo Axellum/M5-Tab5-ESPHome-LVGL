@@ -9,6 +9,7 @@ ce que le moteur pur (tools/test_alarm_clock.cpp) ne voit pas, dans les scripts 
 - La sourdine de Home Assistant ne rend pas le réveil muet, et revient après lui.
 - « Arrêter » annule une répétition en attente.
 - L'annonce parlée ne coupe pas la mélodie (29/12/2026).
+- La voix, juste avant ou pendant, ne lui prend pas le bus du haut-parleur (30/12/2026).
 """
 import re
 
@@ -190,10 +191,10 @@ def _micro_reprend_a(son, annonce, fin=600):
             return (all if nom == "and" else any)(vrai(x, t) for x in valeur)
         if nom == "not":
             return not vrai(valeur, t)
-        # Ni réveil, ni conversation, « Ok Nabu » activé, micro coupé.
+        # Ni réveil, ni conversation, ni mélodie écoutée, « Ok Nabu » activé, micro coupé.
         return {"speaker.is_playing": lambda: son(t), "media_player.is_announcing": lambda: annonce(t),
                 "switch.is_on": lambda: True, "lambda": lambda: True, "micro_wake_word.is_running": lambda: False,
-                "voice_assistant.is_running": lambda: False}[nom]()
+                "voice_assistant.is_running": lambda: False, "script.is_running": lambda: False}[nom]()
 
     t, file = 0, list(actions)
     while file:
@@ -243,7 +244,10 @@ def test_l_annonce_parlee_attend_la_fin_du_passage(alarme):
     # Une annonce qui arrive pendant l'écoute y met fin.
     assert "media_player.is_announcing" in cycle[ecoute]["wait_until"]["condition"]
     etapes = cycle[demande]["if"]["then"]
-    assert _rang(etapes, "alarm_annonce_due") < _rang(etapes, "tab5_reveil_annonce") < _rang(etapes, "is_announcing")
+    # Une piste qui joue encore est arrêtée avant la demande : la voix aurait gardé son volume.
+    due, piste, evenement, attente = etapes
+    assert "alarm_annonce_due" in str(due) and "tab5_reveil_annonce" in str(evenement) and "is_announcing" in str(attente)
+    assert "alarm_piste_en_cours" in str(piste["if"]["condition"]) and "media_player.stop" in piste["if"]["then"][0]
     assert etapes[-1]["wait_until"]["timeout"] == "5s", "HA muet : la sonnerie reprend"
     assert "id(alarm_annonce_due) = false" in str(_script(alarme, "tab5_alarm_ring_start"))
 
@@ -252,13 +256,13 @@ def test_une_voix_qui_n_arrive_pas_ne_fait_pas_taire_le_reveil(alarme):
     """« En annonce » dès l'adresse reçue, même sans un son (35 s, Internet coupé) : au plus 8 s de
     silence, puis l'annonce est arrêtée. Le micro rend le bus avant, même en train de démarrer."""
     for bloc in [a["if"]["then"] for a in _cycle(alarme) if "if" in a and "is_announcing" in str(a["if"]["condition"])]:
-        assert "micro_wake_word.stop" in bloc[0]
-        fin, silence = bloc[1]["wait_until"]["condition"]["or"]
+        assert "micro_wake_word.stop" in bloc[1]
+        fin, silence = bloc[2]["wait_until"]["condition"]["or"]
         assert "is_announcing" in str(fin["not"])
         assert silence["for"]["time"] == "8s"
         annonce, muet = silence["for"]["condition"]["and"]
         assert "media_player.is_announcing" in annonce and "speaker.is_playing" in muet["not"]
-        abandon = bloc[2]["if"]
+        abandon = bloc[3]["if"]
         assert "speaker.is_playing" in str(abandon["condition"]["and"][1]["not"])
         assert abandon["then"][1]["media_player.stop"]["announcement"] in (True, "true")
     # Aucune attente de la boucle sans délai de garde.
@@ -271,6 +275,29 @@ def test_une_voix_qui_n_arrive_pas_ne_fait_pas_taire_le_reveil(alarme):
             for v in noeud:
                 yield from attentes(v)
     assert all("timeout" in a for a in attentes(_cycle(alarme)))
+
+
+def test_la_voix_ne_reste_pas_au_volume_du_debut_de_la_sonnerie(alarme):
+    """30/12/2026 : elle sortait au volume laissé par la mélodie, le bas du crescendo : 50 dB sous une
+    réponse ordinaire. Le banc (tools/reveil) mesure le niveau ; ici, ce qu'il ne joue pas."""
+    cycle = _cycle(alarme)
+    voix = [a["if"]["then"] for a in cycle if "if" in a and "is_announcing" in str(a["if"]["condition"])]
+    assert len(voix) == 2
+    for bloc in voix:
+        regle = bloc[0]["lambda"]
+        # Sur le haut-parleur : par le lecteur, il deviendrait le volume de la tablette.
+        assert "id(tab5_speaker).set_volume(alarm_voice_gain(" in regle and "speaker_player" not in regle
+        # Une piste de plus de 90 s joue encore : ce n'est pas une voix.
+        assert "if (!id(alarm_piste_en_cours))" in regle
+    assert "MEDIA_PLAYER_STATE_ANNOUNCING)\n  id(alarm_piste_en_cours) = false;" in cycle[0]["lambda"]
+    assert "id(alarm_piste_en_cours) = false" in str(_script(alarme, "tab5_alarm_ring_start"))
+    url = next(s["then"] for s in _si(cycle) if "media_player.play_media" in str(s["then"]))
+    piste = next(s["then"] for s in _si(url) if "'timeout': '90s'" in str(s["then"]))
+    assert "id(alarm_piste_en_cours) =" in piste[-1]["lambda"]
+    # Chaque carte dit ce que son codec supporte : au-dessus de 75 %, celui de la 7B sature.
+    for carte, course, maxi in (("carte-tab5.yaml", "96.0", "1.0"), ("carte-waveshare-7b.yaml", "127.5", "0.75")):
+        texte = lire("Tab5", "paquets", carte)
+        assert f'carte_volume_course_db: "{course}"' in texte and f'carte_volume_max: "{maxi}"' in texte, carte
 
 
 def test_l_ampli_est_eteint_quand_la_sortie_son_s_ouvre_et_se_ferme(alarme):
@@ -405,3 +432,75 @@ def test_aucune_heure_ne_vient_de_mktime():
         "alarm_clock.cpp": ["return mktime(&t) != static_cast<time_t>(-1);"],
         "tab5_core.cpp": ["return mktime(&out) != static_cast<time_t>(-1);"],
     }
+
+
+@pytest.fixture(scope="module")
+def voix():
+    return yaml.load(lire("Tab5", "paquets", "tab5-assist.yaml"), Loader=_Chargeur)
+
+
+def test_une_erreur_vocale_ne_prend_pas_le_bus_au_reveil(voix):
+    """Le micro repartait 2 s après l'erreur sans rien regarder : un réveil parti entre-temps
+    perdait son premier passage (40 s de silence)."""
+    erreur = voix["voice_assistant"]["on_error"]
+    assert "micro_wake_word.start" not in str(erreur)
+    assert _rang(erreur, "delay") < _rang(erreur, "tab5_micro_apres_le_son")
+
+
+def test_une_ecoute_en_attente_ne_s_ouvre_pas_sur_la_sonnerie(alarme, voix):
+    """Les scripts qui ouvrent une écoute après une attente sont arrêtés avant la coupure."""
+    attendent = {s["id"] for s in voix["script"]
+                 if any("delay" in a or "wait_until" in a for a in s["then"]) and "voice_assistant.start" in str(s["then"])}
+    assert attendent == {"tab5_vocal_interrupt_and_listen"}
+    depart = _script(alarme, "tab5_alarm_ring_start")
+    for nom in attendent:
+        assert depart.index({"script.stop": nom}) < depart.index({"script.execute": "tab5_vocal_couper"})
+
+
+def test_la_sonnerie_rend_le_micro_que_l_assistant_oublie(alarme, voix):
+    """ESPHome 2026.12.2 : arrêté pendant que le micro s'ouvre, voice_assistant garde sa prise, et
+    le micro garde le bus du haut-parleur jusqu'à la durée maximale."""
+    prise = voix["voice_assistant"]["microphone"]["id"]
+    rendre = f"id({prise})->stop();"
+    # Au départ : dans la foulée de l'arrêt de l'assistant, jamais avant lui.
+    depart = _script(alarme, "tab5_alarm_ring_start")
+    assert depart[depart.index({"script.execute": "tab5_vocal_couper"}) + 1] == {"lambda": rendre}
+    assert "voice_assistant.stop" in str(_script(voix, "tab5_vocal_couper"))
+    # À chaque passage, avant les deux chemins (adresse de Home Assistant, mélodie), et
+    # seulement si l'assistant ne s'en sert pas.
+    cycle = _cycle(alarme)
+    passage = cycle.index({"lambda": f"if (!id(va)->is_running()) {rendre}"})
+    assert passage < next(i for i, a in enumerate(cycle) if "if" in a)
+    # « Stop » écoute avec une autre prise.
+    assert voix["micro_wake_word"]["microphone"].get("id") != prise
+
+
+def test_le_filet_du_micro_ne_coupe_pas_une_ecoute_de_melodie(alarme):
+    """L'aperçu coupe le micro, puis attend 250 ms avant de jouer : le filet de 10 s, tombé dans ce
+    trou, rouvrait le micro et la mélodie restait muette (banc virtuel, 30/12/2026)."""
+    filet = next(i for i in alarme["interval"] if "Filet I2S" in str(i))["then"][0]["if"]
+    assert "micro_wake_word.start" in str(filet["then"])
+    assert {"not": {"script.is_running": "tab5_alarm_preview"}} in filet["condition"]["and"]
+
+
+def test_la_fin_d_une_voix_ne_coupe_pas_une_ecoute_de_melodie(voix):
+    """Même trou de 250 ms : une voix ou une conversation qui finit là rouvrait le micro. L'écoute
+    le rend elle-même. Le Tab5, la 7B, et les deux relances de tab5-assist.yaml."""
+    garde = {"not": {"script.is_running": "tab5_alarm_preview"}}
+    for carte in ("tab5-hardware.yaml", "carte-waveshare-7b.yaml"):
+        lecteurs = yaml.load(lire("Tab5", "paquets", carte), Loader=_Chargeur)["media_player"]
+        fin = next(m for m in lecteurs if "on_idle" in m)["on_idle"][0]["if"]
+        assert "micro_wake_word.start" in str(fin["then"])
+        assert garde in fin["condition"][0]["and"], carte
+    fin = next(i for i in _si(voix["voice_assistant"]["on_end"]) if "micro_wake_word.start" in str(i["then"]))
+    assert garde in fin["condition"]["and"]
+    assert garde in _script(voix, "tab5_micro_apres_le_son")[-1]["if"]["else"][0]["if"]["condition"]["and"]
+
+
+def test_la_sonnerie_arrete_une_ecoute_de_melodie(alarme):
+    """Sinon la fin de l'écoute remet le volume de la tablette et rouvre le micro en pleine sonnerie."""
+    depart = _script(alarme, "tab5_alarm_ring_start")
+    arret = next(i for i, a in enumerate(depart) if "tab5_alarm_preview" in str(a))
+    assert depart[arret]["if"] == {"condition": {"script.is_running": "tab5_alarm_preview"},
+                                   "then": [{"script.stop": "tab5_alarm_preview"}, {"rtttl.stop": {"id": "alarm_rtttl"}}]}
+    assert arret < depart.index({"script.execute": "tab5_alarm_ring_loop"})
