@@ -4,13 +4,13 @@
 
 ---
 
-**Opens with** the « AI server » entry of the tablet's « Go to screen » list in Home Assistant, « Serveur IA » in the Agenda family of the navigation wheel (long press on the central card; offered only once Home Assistant has sent a server), or a tap or a long press of the clock or of a button top right when the blueprint gives it « Serveur IA (LLM local) · AI server (local LLM) » ([home screen](home.md#the-three-buttons-top-right-6-to-8)).
+**Opens with** the « AI server » entry of the tablet's « Go to screen » list in Home Assistant, « AI server » in the Agenda family of the navigation wheel (long press on the central card; offered only once Home Assistant has sent a server), or a tap or a long press of the clock or of a button top right when the blueprint gives it « Serveur IA (LLM local) · AI server (local LLM) » ([home screen](home.md#the-three-buttons-top-right-6-to-8)).
 
 ![Home Assistant wall screen (ESP32-P4): the AI server window: online, loaded model, tokens per second, memory and the graphics card](../images/notice/serveur-ia-en.webp)
 
-The window « Serveur IA » is the dashboard of a local LLM server (Ollama, llama.cpp, LM Studio, vLLM…):
+The window « AI server » is the dashboard of a local LLM server (Ollama, llama.cpp, LM Studio, vLLM…):
 
-- **Top band**: a dot, green when the server is online, grey when it is offline or unknown, with « En ligne », « Hors ligne » or « État inconnu »; the server's name (its device in Home Assistant); on the right, the loaded model, cut with « … » when it is too long, or « Aucun modèle chargé »; « — » when Home Assistant does not know (server offline, no model sensor picked).
+- **Top band**: a dot, green when the server is online, grey when it is offline or unknown, with « Online », « Offline » or « Status unknown »; the server's name (its device in Home Assistant); on the right, the loaded model, cut with « … » when it is too long, or « No model loaded »; « — » when Home Assistant does not know (server offline, no model sensor picked).
 - **Tokens per second**, large, and their curve: one point each time Home Assistant sends the server (two seconds apart at least), the last 24 — about the last minute while the server works. The curve is kept by the tablet and starts again after a restart. Below: requests running and queued.
 - **VRAM**: used, « of » total and the percentage, with a bar.
 - **GPU**: its temperature, in green when normal, orange when high, red when critical (thresholds in Home Assistant, 80 and 90 °C by default).
@@ -21,11 +21,11 @@ A value Home Assistant does not know shows « — », never a made-up 0.
 
 **Buttons** in the top band, right of the model, when Home Assistant offers them (each one is set up in Home Assistant, see [Local AI server](../serveur-ia.md#actions-from-the-tablet)):
 
-- **Décharger** (eject icon): unloads the loaded model, which frees the VRAM. Ollama and LM Studio only; greyed when no model is loaded.
-- **Réveiller** (power icon): wakes the PC by Wake-on-LAN. Greyed while the server answers.
-- **Redémarrer** (restart icon): runs the script or presses the button you picked in Home Assistant to restart the AI service.
+- **Unload** (eject icon): unloads the loaded model, which frees the VRAM. Ollama and LM Studio only; greyed when no model is loaded.
+- **Wake up** (power icon): wakes the PC by Wake-on-LAN. Greyed while the server answers.
+- **Restart** (restart icon): runs the script or presses the button you picked in Home Assistant to restart the AI service.
 
-« Décharger » and « Redémarrer » cut an answer in progress, so they ask a second tap: the first turns the button orange with « Confirmer ? » for 4 s; tap again within that time to send, or do nothing and it comes back. « Réveiller » leaves at the first tap. Once sent, the button says « Envoyé » in green for 5 s, and no other button sends during that time. A greyed button does nothing. With nothing set up in Home Assistant, there is no button and the band is as before.
+« Unload » and « Restart » cut an answer in progress, so they ask a second tap: the first turns the button orange with « Confirm? » for 4 s; tap again within that time to send, or do nothing and it comes back. « Wake up » leaves at the first tap. Once sent, the button says « Sent » in green for 5 s, and no other button sends during that time. A greyed button does nothing. With nothing set up in Home Assistant, there is no button and the band is as before.
 
 **Setting up** in Home Assistant: the `tab5_serveur_ia.yaml` package of this version, then a sensor in each list « Tab5 · AI server, … » (status, model, tokens per second, running and queued requests, VRAM used and total, GPU temperature, RAM, power). Each list offers only the sensors that fit (a temperature for the GPU, a power for the power…); leave « Not set » for what you do not have. The sensors can come from anywhere: the `tab5_llm.yaml` package for the server itself, Glances or System Monitor for the machine, a metered plug for the power. With every list on « Not set », the window says where to choose them.
 

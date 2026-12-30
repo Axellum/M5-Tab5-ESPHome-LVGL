@@ -4,18 +4,18 @@
 
 ---
 
-**Opens with** a tap on the icon that blinks in the clock's top-right corner, the « Fridges » entry of the tablet's « Go to screen » list in Home Assistant, « Frigos » in the Agenda family of the navigation wheel (long press on the central card), or a tap or a long press of the clock or of a button top right when the blueprint gives it « Froid (réfrigérateurs, congélateurs) · Cold (fridges, freezers) » ([home screen](home.md#the-three-buttons-top-right-6-to-8)).
+**Opens with** a tap on the icon that blinks in the clock's top-right corner, the « Fridges » entry of the tablet's « Go to screen » list in Home Assistant, « Fridges » in the Agenda family of the navigation wheel (long press on the central card), or a tap or a long press of the clock or of a button top right when the blueprint gives it « Froid (réfrigérateurs, congélateurs) · Cold (fridges, freezers) » ([home screen](home.md#the-three-buttons-top-right-6-to-8)).
 
 ![Home Assistant wall screen (ESP32-P4): the fridges and freezers window: one card per appliance, its temperature coloured against its norm, its state and its 24-hour minimum and maximum](../images/notice/froid-en.webp)
 
-The window « Frigos et congélateurs » shows your fridges and freezers, one card each, up to four:
+The window « Fridges and freezers » shows your fridges and freezers, one card each, up to four:
 
 - **Icon and name**: a fridge or a snowflake (freezer), the sensor's name cut with « … » when it is too long.
 - **Temperature**, in green within the norm, in orange for attention, in red for a serious problem.
-- **Status**: « Conforme », « Trop chaud depuis 14 h 32 », « Coup de chaud », « Trop froid », « Porte ouverte ? », « Porte mal fermée », « Capteur muet »…
+- **Status**: « Within norm », « Heat spike », « Too cold », « Door open? », « Door not closed », « Sensor silent »…
 - **Lowest and highest** of the last 24 hours, and the norm (fridge 0 to 5 °C, freezer -18 °C at most).
 - **Curve** of the last 24 hours, one point per hour and the current value, between the dashed lines of the norm.
-- **Last incident**: its cause, when it started, how long it lasted and the temperature it reached — or « Aucun incident ».
+- **Last incident**: its cause, when it started, how long it lasted and the temperature it reached — or « No incident ».
 
 One or two appliances sit on one row; three or four on two rows of two.
 
