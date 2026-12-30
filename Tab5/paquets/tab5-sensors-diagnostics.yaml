@@ -829,9 +829,9 @@ interval:
           condition:
             wifi.connected:
           then:
-            - lambda: 'set_icon_active_ui(id(icon_wifi), true, UIColor.SUCCESS, UIColor.INACTIVE);'
+            - lambda: 'set_icon_page_ui(id(icon_wifi), UIColor.SUCCESS);'
           else:
-            - lambda: 'set_icon_active_ui(id(icon_wifi), false, UIColor.SUCCESS, UIColor.INACTIVE);'
+            - lambda: 'set_icon_page_ui(id(icon_wifi), UIColor.INACTIVE);'
 
   - interval: 2s
     then:

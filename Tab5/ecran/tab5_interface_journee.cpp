@@ -113,6 +113,7 @@ constexpr int kEcritures = 3 * 2 + kEcrituresJours + kEcrituresHeures + kEcritur
 
 lv_obj_t* s_barre = nullptr;  // fond de la barre de gauche
 lv_obj_t* s_piece = nullptr;  // nom de la pièce, sur le calque des appareils
+bool s_piece_page = false;    // sur la page nue, au-dessus de la grande carte coupée
 
 lv_obj_t* parent(lv_obj_t* o) { return o != nullptr ? lv_obj_get_parent(o) : nullptr; }
 lv_obj_t* enfant(lv_obj_t* o, int32_t i) { return o != nullptr ? lv_obj_get_child(o, i) : nullptr; }
@@ -284,11 +285,15 @@ void journee_quitter() {
     }
 }
 
+void couleur_piece() {
+    ui_text_color(s_piece, s_piece_page ? couleur_lisible_page(UIColor.INFO, kContrasteGros) : UIColor.INFO);
+}
+
 void journee_theme() {
     // Le fond du thème, un peu plus sombre : une couleur pleine, sans mélange à chaque dessin.
     const lv_opa_t noir = theme_est_clair() ? LV_OPA_10 : LV_OPA_20;
     ui_style_couleur(s_barre, LV_STYLE_BG_COLOR, lv_color_mix(lv_color_black(), lv_color_hex(UIColor.BG), noir));
-    ui_text_color(s_piece, UIColor.INFO);
+    couleur_piece();
 }
 
 void journee_cartes() {
@@ -329,6 +334,9 @@ void interface_carte(int p, bool coupee, CartePlace& q) {
     if (!interface_journee() || p < 0 || p >= kPlacesTuiles) return;
     const Rect& r = p == 0 && coupee ? kGrandeCoupee : kCartes[p];
     q = CartePlace{cote_x(r.x), cote_y(r.y), cote_x(r.l), cote_y(r.h)};
+    if (p != 0 || coupee == s_piece_page) return;
+    s_piece_page = coupee;
+    couleur_piece();
 }
 
 int32_t interface_carte_texte(int p, int32_t classique) {

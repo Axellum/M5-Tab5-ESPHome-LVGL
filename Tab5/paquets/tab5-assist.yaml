@@ -396,7 +396,7 @@ script:
                 condition:
                   and:
                     - switch.is_on: tab5_ecran_okay_nabu
-                    - light.is_off: backlight
+                    - lambda: 'return !id(backlight).remote_values.is_on();'
                 then:
                   - light.turn_on: backlight
             - voice_assistant.start:

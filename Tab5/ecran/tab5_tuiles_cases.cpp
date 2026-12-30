@@ -9,7 +9,9 @@
  *           de 45 px à gauche, le nom en 22 px et la valeur en 32 px à droite (en 22 px si elle
  *           ne tient pas, coupée avec « … » au-delà) ;
  *         - un quart (113 × 135) : l'icône de 32 px, la valeur en 22 px dessous, et le nom
- *           sous elle s'il tient en hauteur (coupé avec « … » en largeur).
+ *           sous elle s'il tient en hauteur (coupé avec « … » en largeur) ;
+ *         - un quart de « Journée » (ADR-0090), couché : l'icône à gauche, la valeur puis le nom
+ *           à droite. Une valeur trop longue passe au-dessus d'eux, sur toute la largeur.
  *       Pas de pastille : un élément montre son état par la couleur de son icône, celle de la
  *       pastille d'une carte (vue_def) ; la valeur prend la couleur de la ligne d'état.
  *       Appui court et appui long : ceux d'une tuile entière du même type (tuile_appui_piece :
@@ -191,16 +193,26 @@ void peindre(const Case& c, const Mise& m, int32_t w, int32_t h, int r, int t) {
     ui_text_color(c.nom, UIColor.TEXT_SOFT);
     ui_text_color(c.valeur, v.couleur_ligne);
     const int32_t l_texte = w - (m.couchee ? x_texte(m) : m.marge) - m.marge;
-    esphome::font::Font* fv = largeur(v.ligne, m.valeur) <= l_texte ? m.valeur : m.petite_valeur;
+    const bool tient = largeur(v.ligne, m.valeur) <= l_texte;
+    esphome::font::Font* fv = tient ? m.valeur : m.petite_valeur;
     police(c.valeur, fv);
     const int32_t hi = hauteur(m.icone, 45), hn = hauteur(m.nom, 26), hv = hauteur(fv, 26);
     bool avec_nom = true;
+    int32_t l_valeur = l_texte;
     if (m.couchee) {
-        // L'icône à gauche, au milieu ; à droite les deux textes, centrés ensemble.
-        const int32_t y = (h - (hn + kInterligne + hv)) / 2;
-        ui_y(c.icone, (h - hi) / 2);
-        ui_y(c.nom, m.valeur_dabord ? y + hv + kInterligne : y);
+        // L'icône à gauche, au milieu ; à droite les deux textes, centrés ensemble. Une valeur
+        // trop longue pour un quart (« Schließen », « Confirmer ? » sur la 7B) prend toute la
+        // largeur, au-dessus de l'icône et du nom.
+        const bool seule = m.valeur_dabord && !tient && hv + kInterligne + hi <= h;
+        const int32_t bas = seule ? LV_MAX(hi, hn) : hn;  // hauteur de la ligne du nom
+        const int32_t y = (h - (bas + kInterligne + hv)) / 2;
+        const int32_t y_bas = y + hv + kInterligne;
+        ui_y(c.icone, seule ? y_bas + (bas - hi) / 2 : (h - hi) / 2);
+        ui_y(c.nom, m.valeur_dabord ? y_bas + (bas - hn) / 2 : y);
         ui_y(c.valeur, m.valeur_dabord ? y : y + hn + kInterligne);
+        ui_x(c.valeur, seule ? m.marge : x_texte(m));
+        if (seule) l_valeur = w - 2 * m.marge;
+        lv_obj_set_width(c.valeur, l_valeur);  // LVGL compare lui-même
     } else {
         // L'icône, la valeur, et le nom s'il tient en hauteur ; le tout centré.
         const int32_t sans_nom = hi + m.ecart + hv;
@@ -212,7 +224,7 @@ void peindre(const Case& c, const Mise& m, int32_t w, int32_t h, int r, int t) {
     }
     ui_hidden(c.nom, !avec_nom);
     if (avec_nom) ui_texte_coupe(c.nom, v.nom, l_texte);
-    ui_texte_coupe(c.valeur, v.ligne, l_texte);
+    ui_texte_coupe(c.valeur, v.ligne, l_valeur);
 }
 
 disposition::Rect rect_case(const PlaceCases& pc, int k) {
