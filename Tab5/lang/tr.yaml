@@ -1373,7 +1373,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Heure": "Saat"
 "Annonces": "Duyurular"
 "HEURE DU RÉVEIL": "ALARM SAATİ"
-"Glisser les chiffres vers le haut ou vers le bas.": "Rakamları yukarı veya aşağı kaydırın."
+"Glisser les chiffres pour régler l'heure.": "Saati ayarlamak için rakamları kaydırın."
 "Sonne à l'heure fixe, les jours cochés ci-dessous.": "Aşağıda işaretli günlerde sabit saatte çalar."
 "Jours de l'heure fixe": "Sabit saat günleri"
 "Tous les jours": "Her gün"
@@ -1547,6 +1547,9 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Température normale": "Sıcaklık normal"
 "Température élevée": "Sıcaklık yüksek"
 "Température critique": "Sıcaklık kritik"
+"temp|Normale": "Normal"
+"temp|Élevée": "Yüksek"
+"temp|Critique": "Kritik"
 "Aucun serveur choisi": "Sunucu seçilmedi"
 "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA ».": "Sensörlerini Home Assistant'ta seçin: “Tab5 · serveur IA · AI server” listeleri."
 # Serveur IA, boutons d'action (tab5_serveur_ia.cpp, ADR-0060).

@@ -49,6 +49,10 @@ substitutions:
   corps_h: ${ modal_card_h | int - 92 }
   # Zone d'un graphique dans une carte pleine largeur, 18 px de marge de chaque côté (1166).
   graphique_l: ${ corps_w | int - 36 }
+  # Télécommande : décalage de l'icône et du mot des deux colonnes de touches. Sur une carte plus
+  # petite que le Tab5, ils reprennent la marge du thème : « Marche / Arrêt » (144 px) tient alors
+  # sur une ligne dans les 231 px de la 7B, à 14 px des bords.
+  tv_commande_dx: ${ 0 if (corps_w | int) >= 1202 else -24 }
   # Deux demi-cartes côte à côte, 24 px entre elles : largeur (589) et x de la seconde (637).
   demi_w: ${ (corps_w | int - 24) // 2 }
   demi_x: ${ 24 + (corps_w | int - 24) // 2 + 24 }
@@ -87,6 +91,9 @@ substitutions:
   # Largeur d'une ligne (342) : la carte de gauche de ces popups (386 sur le Tab5, ramenée
   # au corps : kPieceLigneL) moins 22 px de marge de chaque côté (lot 4 du portage).
   piece_ligne_l: ${ 386 * (corps_w | int) // 1202 - 44 }
+  # Début du nom et de l'état dans la ligne : 86 ; sur une ligne plus basse, 10 px après la
+  # pastille (12 + piece_ligne_h − 8 + 10), comme kPieceLigneTexteX.
+  piece_ligne_texte_x: ${ 86 if (piece_ligne_h | int) >= 84 else 14 + (piece_ligne_h | int) }
   # Tout ouvrir / Tout fermer du popup Volets (volet_popup.yaml) : côte à côte sous les lignes,
   # à leurs bords (163 px, 16 px entre eux, x 22 sur le Tab5). Le mot (roboto_22, qui ne
   # rétrécit pas : « Tout fermer » 118 px) veut 134 px de bouton ; sur une carte trop étroite,

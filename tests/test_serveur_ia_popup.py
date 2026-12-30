@@ -27,8 +27,9 @@ import re
 import pytest
 import yaml
 
-from tests.commun import envoi_tablettes, lire as _lire
+from tests.commun import CARTES, charger, constantes_cpp, envoi_tablettes, lire as _lire
 from tests.test_appuis import _fonction
+from tests.test_geometrie_partagee import _largeur_roboto_22
 from tests.test_historique import EtatHA, _env as _env_historique, _rendre
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -374,6 +375,23 @@ def test_couleurs_de_la_palette():
 
 
 # ─── Actions (ADR-0060) : le 14e champ ─────────────────────────────────────────
+
+@pytest.mark.parametrize("carte", CARTES)
+def test_detail_court_dans_les_petites_cartes(carte):
+    """VRAM et GPU : dans chaque langue, la forme courte tient dans la carte quand la longue n'y
+    tient pas (« Température no… » et « sur 16.0 Go · 70… » sur la 7B jusqu'au 27/12/2026)."""
+    kpetite = constantes_cpp(_lire(CPP), carte)["kPetiteL"] - 2 * 22 - 4
+    for langue in ("fr", "de", "en", "es", "it", "nl", "tr"):
+        table = {} if langue == "fr" else charger("Tab5", "lang", f"{langue}.yaml")
+        for cle in ("temp|Normale", "temp|Élevée", "temp|Critique", "sur %s Go"):
+            mot = table.get(cle, cle.split("|")[-1]).replace("%s", "128.0")
+            assert _largeur_roboto_22(mot) <= kpetite, (langue, mot, kpetite, carte)
+    carte_cpp = _fonction(_lire(CPP), "void peindre_carte(")
+    assert re.search(r"ui_largeur_texte\(u\.detail\[i\], detail\) > cw - 2 \* kMarge\) detail = court;", carte_cpp)
+    assert carte_cpp.index("detail = court;") < carte_cpp.index("texte_ha_coupe(u.detail[i], detail")
+    peindre = _fonction(_lire(CPP), "void peindre_cartes(")
+    assert peindre.count("snprintf(court,") == 2 and peindre.count("detail, court,") == 2
+
 
 @pytest.mark.parametrize("etat_capteur, attendu", [
     ("decharger,-reveiller,redemarrer", "decharger,-reveiller,redemarrer"),

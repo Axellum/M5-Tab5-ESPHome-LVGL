@@ -170,6 +170,9 @@ constexpr int32_t kPieceLigneH = kPieceLignePas - 8;
 // Largeur d'une ligne (jeton piece_ligne_l, lot 4) : la carte de gauche de ces popups (386
 // sur le Tab5) ramenée au corps, moins 22 px de marge de chaque côté ; 342 sur le Tab5.
 constexpr int32_t kPieceLigneL = largeur_carte(386) - 44;
+// Début du nom et de l'état dans une ligne (jeton piece_ligne_texte_x) : 86 sur le Tab5 ; 10 px
+// après la pastille quand la ligne est plus basse (75 sur la 7B, « Volet du salon » y tient).
+constexpr int32_t kPieceLigneTexteX = kPieceLigneH >= 84 ? 86 : 14 + kPieceLigneH;
 
 // ─── Accueil (lot 3 du portage 1024×600, ADR-0061 ; jetons acc_* de tab5-ui-tokens.yaml) ───
 // La mise en page du Tab5 ramenée à l'écran de la carte : un x ou une largeur v du Tab5

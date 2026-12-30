@@ -8,7 +8,7 @@
 static const uint8_t kI18nLangCount = 7;
 static const char* const kI18nLangNames[] = {"Français", "English", "Deutsch", "Nederlands", "Español", "Italiano", "Türkçe"};
 static const char* const kI18nLangCodes[] = {"fr", "en", "de", "nl", "es", "it", "tr"};
-static const uint16_t kI18nKeyCount = 1425;
+static const uint16_t kI18nKeyCount = 1428;
 
 static const char* const kI18nCtx[] = {
     "",
@@ -1431,6 +1431,9 @@ static const char* const kI18nCtx[] = {
     "san",
     "san",
     "san",
+    "temp",
+    "temp",
+    "temp",
     "uv",
     "uv",
     "uv",
@@ -1955,7 +1958,7 @@ static const char* const kI18nKeys[] = {
     "Gestes, règle des 50 coups, évaluation, vitesse de démo",
     "Gestes, règles, affichage",
     "Givre",
-    "Glisser les chiffres vers le haut ou vers le bas.",
+    "Glisser les chiffres pour régler l'heure.",
     "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5",
     "Grand froid",
     "Graphite",
@@ -2859,6 +2862,9 @@ static const char* const kI18nKeys[] = {
     "F",
     "R",
     "T",
+    "Critique",
+    "Normale",
+    "Élevée",
     "Extrême",
     "Faible",
     "Modéré",
@@ -3384,7 +3390,7 @@ static const char* const kI18n_en[] = {
     "Gestures, 50-move rule, evaluation, demo speed",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Gestures, rules, display",  // "Gestes, règles, affichage"
     "Frost",  // "Givre"
-    "Slide the digits up or down.",  // "Glisser les chiffres vers le haut ou vers le bas."
+    "Slide the digits to set the time.",  // "Glisser les chiffres pour régler l'heure."
     "Go 9×9 / 13×13 / 19×19\nChinese scoring · komi 6.5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Extreme cold",  // "Grand froid"
     "Graphite",  // "Graphite"
@@ -4288,6 +4294,9 @@ static const char* const kI18n_en[] = {
     "B",  // "san|F"
     "K",  // "san|R"
     "R",  // "san|T"
+    "Critical",  // "temp|Critique"
+    "Normal",  // "temp|Normale"
+    "High",  // "temp|Élevée"
     "Extreme",  // "uv|Extrême"
     "Low",  // "uv|Faible"
     "Moderate",  // "uv|Modéré"
@@ -4813,7 +4822,7 @@ static const char* const kI18n_de[] = {
     "Gesten, 50-Züge-Regel, Bewertung, Demo-Tempo",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Gesten, Regeln, Anzeige",  // "Gestes, règles, affichage"
     "Frost",  // "Givre"
-    "Ziffern nach oben oder unten schieben.",  // "Glisser les chiffres vers le haut ou vers le bas."
+    "Zum Einstellen die Ziffern schieben.",  // "Glisser les chiffres pour régler l'heure."
     "Go 9×9 / 13×13 / 19×19\nChin. Zählung · Komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Strenge Kälte",  // "Grand froid"
     "Graphit",  // "Graphite"
@@ -5717,6 +5726,9 @@ static const char* const kI18n_de[] = {
     "L",  // "san|F"
     "K",  // "san|R"
     "T",  // "san|T"
+    "Kritisch",  // "temp|Critique"
+    "Normal",  // "temp|Normale"
+    "Erhöht",  // "temp|Élevée"
     "Extrem",  // "uv|Extrême"
     "Niedrig",  // "uv|Faible"
     "Mäßig",  // "uv|Modéré"
@@ -6242,7 +6254,7 @@ static const char* const kI18n_nl[] = {
     "Gebaren, 50-zettenregel, evaluatie, demosnelheid",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Gebaren, regels, weergave",  // "Gestes, règles, affichage"
     "Vorst",  // "Givre"
-    "Schuif de cijfers omhoog of omlaag.",  // "Glisser les chiffres vers le haut ou vers le bas."
+    "Schuif de cijfers om de tijd in te stellen.",  // "Glisser les chiffres pour régler l'heure."
     "Go 9×9 / 13×13 / 19×19\nChinese telling · komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Strenge kou",  // "Grand froid"
     "Grafiet",  // "Graphite"
@@ -7146,6 +7158,9 @@ static const char* const kI18n_nl[] = {
     "L",  // "san|F"
     "K",  // "san|R"
     "T",  // "san|T"
+    "Kritiek",  // "temp|Critique"
+    "Normaal",  // "temp|Normale"
+    "Verhoogd",  // "temp|Élevée"
     "Extreem",  // "uv|Extrême"
     "Laag",  // "uv|Faible"
     "Matig",  // "uv|Modéré"
@@ -7671,7 +7686,7 @@ static const char* const kI18n_es[] = {
     "Gestos, regla de 50 jugadas, evaluación, velocidad de demo",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Gestos, reglas, pantalla",  // "Gestes, règles, affichage"
     "Escarcha",  // "Givre"
-    "Desliza los números hacia arriba o abajo.",  // "Glisser les chiffres vers le haut ou vers le bas."
+    "Desliza los números para ajustar la hora.",  // "Glisser les chiffres pour régler l'heure."
     "Go 9×9 / 13×13 / 19×19\nConteo chino · komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Frío intenso",  // "Grand froid"
     "Grafito",  // "Graphite"
@@ -8575,6 +8590,9 @@ static const char* const kI18n_es[] = {
     "A",  // "san|F"
     "R",  // "san|R"
     "T",  // "san|T"
+    "Crítica",  // "temp|Critique"
+    "Normal",  // "temp|Normale"
+    "Elevada",  // "temp|Élevée"
     "Extremo",  // "uv|Extrême"
     "Bajo",  // "uv|Faible"
     "Moderado",  // "uv|Modéré"
@@ -9100,7 +9118,7 @@ static const char* const kI18n_it[] = {
     "Gesti, regola delle 50 mosse, valutazione, velocità demo",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Gesti, regole, schermo",  // "Gestes, règles, affichage"
     "Brina",  // "Givre"
-    "Scorri le cifre in su o in giù.",  // "Glisser les chiffres vers le haut ou vers le bas."
+    "Scorri le cifre per regolare l'ora.",  // "Glisser les chiffres pour régler l'heure."
     "Go 9×9 / 13×13 / 19×19\nRegole cinesi · komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Freddo intenso",  // "Grand froid"
     "Grafite",  // "Graphite"
@@ -10004,6 +10022,9 @@ static const char* const kI18n_it[] = {
     "A",  // "san|F"
     "R",  // "san|R"
     "T",  // "san|T"
+    "Critica",  // "temp|Critique"
+    "Normale",  // "temp|Normale"
+    "Elevata",  // "temp|Élevée"
     "Estremo",  // "uv|Extrême"
     "Basso",  // "uv|Faible"
     "Moderato",  // "uv|Modéré"
@@ -10529,7 +10550,7 @@ static const char* const kI18n_tr[] = {
     "Hareketler, 50 hamle kuralı, değerlendirme, demo hızı",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Hareketler, kurallar, görünüm",  // "Gestes, règles, affichage"
     "Kırağı",  // "Givre"
-    "Rakamları yukarı veya aşağı kaydırın.",  // "Glisser les chiffres vers le haut ou vers le bas."
+    "Saati ayarlamak için rakamları kaydırın.",  // "Glisser les chiffres pour régler l'heure."
     "Go 9×9 / 13×13 / 19×19\nÇin sayımı · komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Aşırı soğuk",  // "Grand froid"
     "Grafit",  // "Graphite"
@@ -11433,6 +11454,9 @@ static const char* const kI18n_tr[] = {
     "F",  // "san|F"
     "Ş",  // "san|R"
     "K",  // "san|T"
+    "Kritik",  // "temp|Critique"
+    "Normal",  // "temp|Normale"
+    "Yüksek",  // "temp|Élevée"
     "Aşırı",  // "uv|Extrême"
     "Düşük",  // "uv|Faible"
     "Orta",  // "uv|Modéré"

@@ -158,8 +158,9 @@ bool pieces_calculer(P& p, bool (*garde)(int, int), int r, int t) {
 // Une ligne (piece_ligne.yaml) : la tuile tRT avec les mots, l'icône et les couleurs de sa
 // carte du mode HA, la ligne choisie entourée d'accent. Enfants lus ici : 0 la pastille
 // (son enfant 0 : l'icône), 1 le nom, 2 l'état. Texte : la ligne (kPieceLigneL, 342 sur le
-// Tab5) − 86 (pastille) − 12 de marge.
-constexpr int32_t kLigneTexte = kPieceLigneL - 98;
+// Tab5) − kPieceLigneTexteX (86 : pastille) − 12 de marge (8 sur une ligne plus basse).
+constexpr int32_t kLigneMarge = kPieceLigneH >= 84 ? 12 : 8;
+constexpr int32_t kLigneTexte = kPieceLigneL - kPieceLigneTexteX - kLigneMarge;
 void ligne_peindre(lv_obj_t* b, int r, int t, bool choisie) {
     if (b == nullptr) return;
     lv_obj_t* pastille = lv_obj_get_child(b, 0);

@@ -1325,7 +1325,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Heure": "Tijd"
 "Annonces": "Meldingen"
 "HEURE DU RÉVEIL": "WEKTIJD"
-"Glisser les chiffres vers le haut ou vers le bas.": "Schuif de cijfers omhoog of omlaag."
+"Glisser les chiffres pour régler l'heure.": "Schuif de cijfers om de tijd in te stellen."
 "Sonne à l'heure fixe, les jours cochés ci-dessous.": "Gaat af op de vaste tijd, op de dagen hieronder."
 "Jours de l'heure fixe": "Dagen voor de vaste tijd"
 "Tous les jours": "Elke dag"
@@ -1497,6 +1497,9 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Température normale": "Normale temperatuur"
 "Température élevée": "Verhoogde temperatuur"
 "Température critique": "Kritieke temperatuur"
+"temp|Normale": "Normaal"
+"temp|Élevée": "Verhoogd"
+"temp|Critique": "Kritiek"
 "Aucun serveur choisi": "Geen server gekozen"
 "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA ».": "Kies de sensoren in Home Assistant: lijsten „Tab5 · serveur IA · AI server”."
 # Serveur IA, boutons d'action (tab5_serveur_ia.cpp, ADR-0060).

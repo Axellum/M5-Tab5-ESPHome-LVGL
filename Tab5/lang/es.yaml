@@ -1407,7 +1407,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Heure": "Hora"
 "Annonces": "Avisos"
 "HEURE DU RÉVEIL": "HORA DE LA ALARMA"
-"Glisser les chiffres vers le haut ou vers le bas.": "Desliza los números hacia arriba o abajo."
+"Glisser les chiffres pour régler l'heure.": "Desliza los números para ajustar la hora."
 "Sonne à l'heure fixe, les jours cochés ci-dessous.": "Suena a la hora fija, los días marcados abajo."
 "Jours de l'heure fixe": "Días de la hora fija"
 "Tous les jours": "Todos los días"
@@ -1579,6 +1579,9 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Température normale": "Temperatura normal"
 "Température élevée": "Temperatura elevada"
 "Température critique": "Temperatura crítica"
+"temp|Normale": "Normal"
+"temp|Élevée": "Elevada"
+"temp|Critique": "Crítica"
 "Aucun serveur choisi": "Ningún servidor elegido"
 "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA ».": "Elige sus sensores en Home Assistant: listas «Tab5 · serveur IA · AI server»."
 # Serveur IA, boutons d'action (tab5_serveur_ia.cpp, ADR-0060).

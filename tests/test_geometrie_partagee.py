@@ -24,7 +24,8 @@ import re
 import yaml
 import pytest
 from tests.commun import (CARTES, DRAPEAUX_CARTE, ChargeurSansBalises as _Chargeur, _jetons as jetons_resolus,
-                          charger, geometrie, geometrie_cpp, jeton, lire as _lire, resoudre, source)
+                          charger, constantes_cpp, geometrie, geometrie_cpp, jeton, lire as _lire, resoudre,
+                          source, taille_police)
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 LANGUES = ("fr", "de", "en", "es", "it", "nl", "tr")
@@ -44,13 +45,13 @@ GEOMETRIE_NOMS = ("kEcranL", "kEcranH", "kCarteL", "kCarteH", "kCorpsY", "kCorps
                   "kPlacesTuiles", "kAccCaseEcart",
                   "kLecteurCarteL", "kLecteurCarteH", "kOngletsFin", "kCalColPas", "kCalColW", "kCalColX0",
                   "kPieceLignePas", "kPieceLigneH", "kCentralCarteL", "kPanneauCentralL",
-                  "kCorpsWTab5", "kCorpsHTab5", "kPieceLigneL")
+                  "kCorpsWTab5", "kCorpsHTab5", "kPieceLigneL", "kPieceLigneTexteX")
 # Le même nombre, jeton YAML (tab5-ui-tokens.yaml) ↔ constante C++, sur chaque carte.
 JETONS_CPP = {"corps_w": "kCorpsW", "corps_h": "kCorpsH", "graphique_l": "kGraphiqueL", "demi_w": "kDemiL",
               "demi_x": "kDemiX", "onglets_fin": "kOngletsFin", "cal_col_pas": "kCalColPas",
               "cal_col_w": "kCalColW", "cal_col_x0": "kCalColX0", "piece_ligne_pas": "kPieceLignePas",
               "piece_ligne_h": "kPieceLigneH", "central_carte_w": "kCentralCarteL", "central_w": "kPanneauCentralL",
-              "piece_ligne_l": "kPieceLigneL",
+              "piece_ligne_l": "kPieceLigneL", "piece_ligne_texte_x": "kPieceLigneTexteX",
               # Accueil (lot 3 du portage).
               "acc_marge": "kAccMarge", "acc_col_l": "kAccColL", "acc_horloge_l": "kAccHorlogeL",
               "acc_horloge_h": "kAccHorlogeH", "acc_ligne_l": "kAccLigneL", "acc_centrale_y": "kAccCentraleY",
@@ -61,7 +62,7 @@ JETONS_CPP = {"corps_w": "kCorpsW", "corps_h": "kCorpsH", "graphique_l": "kGraph
 TAB5_AVANT = {"kCorpsW": 1202, "kCorpsH": 598, "kGraphiqueL": 1166, "kDemiL": 589, "kDemiX": 637,
               "kOngletsFin": 1148, "kCalColPas": 172, "kCalColW": 168, "kCalColX0": 25, "kPieceLignePas": 92,
               "kPieceLigneH": 84, "kCentralCarteL": 1240, "kPanneauCentralL": 1180,
-              "kPieceLigneL": 342}
+              "kPieceLigneL": 342, "kPieceLigneTexteX": 86}
 # Fichiers qui s'en servent : aucun ne doit les redéfinir.
 GEOMETRIE_UTILISATEURS = ("tab5_energie.cpp", "tab5_historique.cpp", "tab5_maison.cpp", "tab5_zones.cpp",
                           "tab5_tuiles.cpp", "tab5_tuiles_popups.cpp", "tab5_tuiles_roue.cpp", "tab5_tuiles_cases.cpp",
@@ -170,6 +171,21 @@ def test_mots_des_boutons_des_volets_entiers(carte):
                 assert _largeur_roboto_22(table.get(mot, mot)) + 6 <= int(j[jeton_l]), (langue, mot, carte)
     if carte == "tab5":
         assert (int(j["volet_btn_l"]), int(j["volet_btn_pas"]), int(j["volet_cadre_l"])) == (120, 132, 336)
+
+
+@pytest.mark.parametrize("carte", CARTES)
+def test_volet_du_salon_entier_dans_la_liste(carte):
+    """Lignes des Lumières et des Volets : « Volet du salon » (roboto_32_b, qui suit la carte) en
+    entier, coupé avant son dernier mot sur la 7B jusqu'au 28/12/2026. Sur le Tab5, 244 px de texte
+    comme avant."""
+    g = _geometrie(carte)
+    popups = constantes_cpp(_lire(source("tab5_tuiles_popups.cpp")), carte)
+    assert popups["kLigneTexte"] == g["kPieceLigneL"] - g["kPieceLigneTexteX"] - (12 if carte == "tab5" else 8)
+    assert _lire("Tab5", "ui_components", "piece_ligne.yaml").count('x: "${piece_ligne_texte_x}"') == 2
+    taille = taille_police("${ (32 * (carte_police_echelle | float)) | round | int }", carte)
+    assert _largeur_roboto_22("Volet du salon") * taille / 22 <= popups["kLigneTexte"], carte
+    if carte == "tab5":
+        assert popups["kLigneTexte"] == 244
 
 
 @pytest.mark.parametrize("carte", CARTES)
@@ -311,6 +327,22 @@ def test_grille_du_calendrier_centree_dans_la_carte(carte):
     assert abs(droite - x0) <= 1, f"grille décentrée : {x0} px à gauche, {droite} px à droite ({carte})"
     if carte == "tab5":
         assert droite == x0
+
+
+@pytest.mark.parametrize("carte", CARTES)
+def test_phrase_du_reveil_dans_sa_carte(carte):
+    """Réveil, sous les chiffres : une ligne, à 22 px des bords et dans la hauteur de la carte,
+    dans les sept langues (sur la 7B, la phrase touchait les deux bords jusqu'au 27/12/2026)."""
+    j = jetons_resolus(carte)
+    ligne = next(li for li in _lire("Tab5", "ui_components", "alarm_popup.yaml").splitlines() if '"Glisser les chiffres' in li)
+    phrase = re.search(r'text: "([^"]+)"', ligne).group(1)
+    champ = {c: _resolu(re.search(rf'\b{c}: (?:"([^"]+)"|(\d+))', ligne).group(1) or "22", carte) for c in ("y", "width")}
+    assert champ["width"] == int(j["demi_w"]) - 44 and " x: 22," in ligne
+    for langue in LANGUES:
+        texte = phrase if langue == "fr" else charger("Tab5", "lang", f"{langue}.yaml")[phrase]
+        assert _largeur_roboto_22(texte) + 8 <= champ["width"], (langue, texte, carte)
+    chiffres = 60 * int(j["corps_h"]) // 598 + 3 * int(j["ligne_roboto_130_b"])
+    assert champ["y"] >= chiffres and champ["y"] + 27 <= int(j["corps_h"]) - 8, (champ, chiffres, carte)
 
 
 # ─── Géométrie partagée du C++ (lot L5) ──────────────────────────────────────
