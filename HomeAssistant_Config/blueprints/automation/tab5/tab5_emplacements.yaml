@@ -4230,9 +4230,9 @@ variables:
     {%- endfor -%}
     {{ ns.l }}
   # Bornes de chacun : clé rN -> [min, max, pas, unité], lues sur l'appareil. Volume,
-  # luminosité, vitesse, humidité et position en % ; une lampe sans variateur, un volet
-  # ou une vanne sans position réglable ne connaissent que 0 et 100 (pas de 100 : − ferme
-  # ou éteint, + ouvre ou allume). Consigne : bornes et pas de l'appareil, unité d'une
+  # luminosité, vitesse, humidité et position en % ; une lampe sans variateur, un
+  # ventilateur sans vitesse, un volet ou une vanne sans position réglable ne connaissent
+  # que 0 et 100 (pas de 100 : − ferme ou éteint, + ouvre ou allume). Consigne : bornes et pas de l'appareil, unité d'une
   # entité weather.* comme pour la clim (ADR-0026). Nombre : ses min, max, step et unité
   # (7 octets au plus). La même table borne la valeur reçue de la tablette.
   # Unités par « '' ~ » : dans HA ce sont des StrEnum, que « | string » laisse telles
@@ -4257,7 +4257,10 @@ variables:
         {%- set b = [a.get('min_humidity') | float(0), a.get('max_humidity') | float(100), 5, '%'] -%}
       {%- elif r.type == 'ven' -%}
         {%- set pas = a.get('percentage_step') | float(0) -%}
-        {%- set b = [0, 100, (pas | round(2)) if pas >= 5 else 10, '%'] -%}
+        {#- supported_features impair : fan.set_percentage est accepté (SET_SPEED). Pas encore
+            connu (HA démarre) : le pas ordinaire. -#}
+        {%- set vitesse = (a.get('supported_features') | int(1)) % 2 == 1 -%}
+        {%- set b = [0, 100, 100 if not vitesse else (pas | round(2)) if pas >= 5 else 10, '%'] -%}
       {%- elif r.type == 'lum' -%}
         {%- set modes = a.get('supported_color_modes') or [] -%}
         {%- set b = [0, 100, 10 if modes | reject('in', ['onoff', 'unknown']) | list | count > 0 else 100, '%'] -%}
@@ -6577,6 +6580,14 @@ actions:
                                     entity_id: "{{ r_entite }}"
                                   data:
                                     brightness_pct: "{{ v | round(0) | int }}"
+                      - alias: "Ventilateur sans vitesse : il s'allume"
+                        conditions: "{{ r_domaine == 'fan' and (state_attr(r_entite, 'supported_features') | int(0)) % 2 == 0 }}"
+                        sequence:
+                          - variables:
+                              ordres:
+                                - action: fan.turn_on
+                                  target:
+                                    entity_id: "{{ r_entite }}"
                       - conditions: "{{ r_domaine == 'fan' }}"
                         sequence:
                           - variables:
