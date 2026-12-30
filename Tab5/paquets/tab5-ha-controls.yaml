@@ -8,8 +8,9 @@
 #       l'écran à Okay Nabu », lu par tab5-assist.yaml), qui passent chacun par une
 #       fonction C++ nommée (règle 2), rechargement du calendrier, et l'extinction
 #       automatique de l'écran (select « Tab5 Extinction auto de l'écran » + son
-#       interval de 10 s : réveil, assistant vocal, jeu et OTA l'empêchent), et sa nuit
-#       (« Tab5 Nuit (écran éteint) », tenu par HA d'après « Tab5 · extinction de nuit »).
+#       interval de 10 s : réveil, assistant vocal, jeu et OTA l'empêchent), sa nuit
+#       (« Tab5 Nuit (écran éteint) », tenu par HA d'après « Tab5 · extinction de nuit »),
+#       et l'extinction par un geste de l'accueil (script tab5_ecran_eteindre).
 # @architecture_constraint Ce fichier ne construit AUCUN widget LVGL. La navigation
 #       (« Écran courant », « Aller à l'écran », tab5_ecran_ouvrir, registre des
 #       fenêtres) est dans tab5-navigation.yaml depuis le 08/10/2026.
@@ -238,6 +239,40 @@ button:
       - script.execute:
           id: tab5_cal_prefetch
           force: true
+
+script:
+  # « Éteindre l'écran », au choix sur un bouton du haut ou sur l'horloge (28/12/2026 ;
+  # code « eteindre_ecran » de kCodesGestes, lancé par tab5_geste). La même extinction
+  # que l'extinction auto (plus bas) et que HA : `backlight` s'éteint, le reste suit. Un toucher
+  # le rallume sans rien actionner (LVGL en pause ne le lit pas), et rien ne coupe ce
+  # rallumage : « Tab5 Tap-to-Wake » ne règle que la tape sur le boîtier.
+  # [AI-WARNING] Attendre le doigt levé : un appui LONG arrive ici doigt posé, et l'`on_release`
+  # de la dalle (tab5-hardware.yaml) rallume tout écran éteint ; éteindre tout de suite le
+  # rallumerait au lever. Les 20 ms d'abord : sortir de l'événement LVGL, que `lvgl.pause`
+  # figerait en plein traitement. Un nouvel appui repart du début (restart).
+  # Une fenêtre arrivée pendant l'attente (réveil, sonnette) garde l'écran allumé. Au bout de
+  # 10 s doigt posé, on renonce : l'écran ne doit pas s'éteindre plus tard, à contretemps.
+  - id: tab5_ecran_eteindre
+    mode: restart
+    then:
+      - delay: 20ms
+      - wait_until:
+          condition:
+            lambda: 'return !ui_doigt_pose();'
+          timeout: 10s
+      - if:
+          condition:
+            lambda: |-
+              return !ui_doigt_pose() && id(backlight).remote_values.is_on() &&
+                     !id(alarm_ringing) && !ModalRegistry::any_popup_visible();
+          then:
+            # [AI-DEBUG] « Pourquoi l'écran s'est éteint ? » : cette ligne le dit.
+            - logger.log:
+                level: INFO
+                format: "Extinction de l'ecran par un geste"
+            # Pendant la nuit, comme l'extinction auto : il se rallumera quand elle finit.
+            - lambda: 'if (id(tab5_nuit_ecran).state) id(ecran_eteint_par_nuit) = true;'
+            - light.turn_off: backlight
 
 interval:
   # Rattrapage du volume changé côté HA directement sur le media_player (slider

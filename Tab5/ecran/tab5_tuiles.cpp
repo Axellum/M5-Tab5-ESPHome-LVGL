@@ -1122,6 +1122,7 @@ void envoyer(const char* emplacement, const char* action) {
 }
 
 void envoyer_tuile(int r, int t, const char* action) {
+    if (ha_injoignable()) return;  // ordre perdu : le sens du volet ne change pas
     envoyer(tuile_cle(r, t).s, action);
     // Volet sans retour d'état : aucun état ne viendra retourner son sens (vol_sens_suivre),
     // l'appui suivant part donc dans l'autre sens que la commande envoyée. Sans cela, un
@@ -1721,6 +1722,8 @@ void tuiles::tuile_appui_piece(int r, int t, bool long_appui) {
         return;
     }
     if (vol_ordre_affiche(r, t)) return;
+    // Sans Home Assistant la commande serait perdue : ni « Confirmer ? » ni « OK ».
+    if (ha_injoignable()) return;
     // Option k : un second appui dans les 3 s envoie ; la ligne d'état le demande.
     // [AI-WARNING] C'est la commande ARMÉE qui part, pas celle du second geste : sur un volet,
     // armer par un appui long (ou « ⋯ ») puis confirmer d'un appui court enverrait l'autre sens.

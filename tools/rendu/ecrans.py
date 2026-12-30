@@ -656,10 +656,10 @@ REGLAGES_ANNULER = (510, 446)
 # Gestes dans le popup : vers la gauche = page suivante, en boucle. Le premier part du
 # bouton « Non » de « Rallumer l'écran d'une tape » (x 606-1185, y 523-579 de la carte) :
 # la page change et le bouton ne se déclenche pas au relâché (« reglages », capturé
-# ensuite, montre toujours « Oui »). Le second glisse le curseur de luminosité (y 205-225
-# à l'écran) : son réglage, pas une page ; le dernier le remet à 100 %.
+# ensuite, montre toujours « Oui »). Le second glisse le curseur de luminosité (x 69-719,
+# y 205-225 à l'écran) : son réglage, pas une page ; le dernier le remet à 100 %.
 REGLAGES_GLISSER_DEPUIS_UN_BOUTON = Glisser(1100, 638, 500, 638, dans_popup=True)
-REGLAGES_GLISSER_CURSEUR = Glisser(740, 215, 400, 215, dans_popup=True)
+REGLAGES_GLISSER_CURSEUR = Glisser(640, 215, 400, 215, dans_popup=True)
 REGLAGES_CURSEUR_A_100 = Glisser(400, 215, 1270, 215, dans_popup=True)
 
 # Popup Température (ADR-0032, historique_popup.yaml) : appui long sur la température de
@@ -1510,6 +1510,10 @@ ECRANS: tuple[Ecran, ...] = (
           (_gestes("auto", "auto", "auto", "auto", "auto", "auto",
                    "calendrier", "mode_domo", "ecoute", "appareil_suivant", "rangee_suivante", "reveil"),),
           GESTES_AUTO),
+    # « Éteindre l'écran » (28/12/2026) : le tap de l'engrenage (icône centrale) et l'appui
+    # long du bouton maison (mini icône).
+    Ecran("accueil-bouton-eteindre",
+          (_gestes(*["auto"] * 7, "eteindre_ecran", "eteindre_ecran", "auto", "auto", "auto"),), GESTES_AUTO),
     # Tap sur la date (« auto ») : la ligne suivante de la rangée, comme un tap sur elle.
     Ecran("accueil-date-rangee-ligne-2", (Toucher(*DATE),), (Toucher(*SOUS_HORLOGE), Toucher(*SOUS_HORLOGE))),
     # Rangée sous l'horloge (ADR-0031) : trois lignes dans la démo (plantes, climat,

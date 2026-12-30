@@ -542,7 +542,8 @@ void serveur_ia_action_touchee(int i) {
     if (i < 0 || i >= kServeurIaBoutons || !popup_ouvert()) return;
     // Absent ou grisé : rien. Une action partie il y a moins de kEnvoyeMs : rien non plus
     // (HA en ignorerait une autre, mode single et 5 s d'attente).
-    if (!actif(i) || s_envoye.timer != nullptr) return;
+    // Sans Home Assistant : rien, la commande serait perdue.
+    if (!actif(i) || s_envoye.timer != nullptr || ha_injoignable()) return;
     if (a_confirmer(i) && s_confirmation.i != i) {
         delai_armer(s_confirmation, i, kConfirmationMs);  // un autre bouton armé : remplacé
         peindre_bandeau();

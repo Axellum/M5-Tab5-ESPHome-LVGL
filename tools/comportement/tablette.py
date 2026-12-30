@@ -116,14 +116,14 @@ class Tablette:
         # Les pièces et les zones de la démo, comme Home Assistant à la connexion.
         await self.evenement("esphome.tab5_connected", 15)
 
-    async def connecter(self) -> None:
+    async def connecter(self, nom: str = "Home Assistant (essai)") -> None:
         """Comme Home Assistant : le firmware ne traite que ce nom, et n'envoie d'événement qu'à un abonné."""
         import demo_pusher
         from aioesphomeapi import APIClient
 
         demo_pusher.FICHIER_CLE_DEMO = self.dossier / "cle.txt"
         cle = demo_pusher._lire_cle_demo() or await demo_pusher._donner_une_cle("127.0.0.1")
-        self.client = APIClient("127.0.0.1", 6053, "", noise_psk=cle, client_info="Home Assistant (essai)")
+        self.client = APIClient("127.0.0.1", 6053, "", noise_psk=cle, client_info=nom)
         await self.client.connect(login=True)
         entites, services = await self.client.list_entities_services()
         self.entites = {e.name: e for e in entites}
@@ -135,6 +135,13 @@ class Tablette:
 
     async def deconnecter(self) -> None:
         await self.client.disconnect()
+
+    async def relayer(self, nom: str) -> None:
+        """Un autre client prend le doigt, l'ancien s'en va : « Doigt », et Home Assistant n'est plus là."""
+        ancien = self.client
+        await self.connecter(nom)
+        await ancien.disconnect()
+        await asyncio.sleep(0.5)
 
     def tuer(self) -> None:
         if getattr(self, "processus", None) is not None and self.processus.poll() is None:

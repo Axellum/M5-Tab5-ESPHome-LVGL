@@ -414,6 +414,9 @@ void previsions_fraicheur_tick(lv_obj_t* zone, lv_obj_t* lbl) {
         else if (jours == 1) snprintf(buf, sizeof(buf), tr("Prévisions d'hier %d h %02d"), r.tm_hour, r.tm_min);
         else snprintf(buf, sizeof(buf), tr("Prévisions vieilles de %d jours"), (int) jours);
         ui_text(lbl, buf);  // le texte d'abord : jamais une image avec l'ancien texte
+        // L'icône et le texte sont posés sur la page nue.
+        ui_text_color(lv_obj_get_child(zone, 0), couleur_icone_page(UIColor.WARNING));
+        ui_text_color(lbl, couleur_lisible_page(UIColor.TEXT_DIM));
     }
     ui_hidden(zone, !perimees);
 }

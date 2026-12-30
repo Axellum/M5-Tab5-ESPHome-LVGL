@@ -74,6 +74,12 @@ constexpr float kContrasteTexte = 4.5f;
 constexpr float kContrasteGros = 3.2f;  // 3 (WCAG), et la marge de l'arrondi en 16 bits
 float couleur_contraste(uint32_t a, uint32_t b);
 uint32_t couleur_lisible_sur(uint32_t c, const uint32_t* fonds, int n, float cible = kContrasteTexte);
+// Couleur d'une icône posée sur la page d'un thème clair à page foncée. Trois niveaux, sinon
+// une plante à arroser ressemble à une plante hors ligne (Saint-Nicolas), un capteur ouvert à
+// un capteur fermé (Chalet d'hiver) : une couleur d'état se lit, un appareil éteint ou fermé
+// (TEXT_DIM) moins, un appareil hors ligne (INACTIVE) s'efface, comme dans les autres thèmes.
+struct Palette;
+uint32_t couleur_icone_sur_page(const Palette& p, uint32_t c);
 // Palette de l'horloge en mode clair. Avec un fond, celle que le thème a choisie
 // (`zones_sombres:`). Sans fond, l'heure est posée sur la page : la même si elle s'y lit
 // (kContrasteTexte), sinon celle des deux qui s'y lit le mieux. L'heure blanche d'une horloge
