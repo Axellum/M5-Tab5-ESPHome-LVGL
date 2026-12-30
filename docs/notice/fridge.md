@@ -4,18 +4,18 @@
 
 ---
 
-**Opens with** a tap on the icon that blinks in the clock's top-right corner, the « Fridges » entry of the tablet's « Go to screen » list in Home Assistant, « Frigos » in the Agenda family of the navigation wheel (long press on the central card), or a tap or a long press of the clock or of a button top right when the blueprint gives it « Froid (réfrigérateurs, congélateurs) · Cold (fridges, freezers) » ([home screen](home.md#the-three-buttons-top-right-6-to-8)).
+**Opens with** a tap on the icon that blinks in the clock's top-right corner, the « Fridges » entry of the tablet's « Go to screen » list in Home Assistant, « Fridges » in the Agenda family of the navigation wheel (long press on the central card), or a tap or a long press of the clock or of a button top right when the blueprint gives it « Froid (réfrigérateurs, congélateurs) · Cold (fridges, freezers) » ([home screen](home.md#the-three-buttons-top-right-6-to-8)).
 
 ![Home Assistant wall screen (ESP32-P4): the fridges and freezers window: one card per appliance, its temperature coloured against its norm, its state and its 24-hour minimum and maximum](../images/notice/froid-en.webp)
 
-The window « Frigos et congélateurs » shows your fridges and freezers, one card each, up to four:
+The window « Fridges and freezers » shows your fridges and freezers, one card each, up to four:
 
 - **Icon and name**: a fridge or a snowflake (freezer), the sensor's name cut with « … » when it is too long.
 - **Temperature**, in green within the norm, in orange for attention, in red for a serious problem.
-- **Status**: « Conforme », « Trop chaud depuis 14 h 32 », « Coup de chaud », « Trop froid », « Porte ouverte ? », « Porte mal fermée », « Capteur muet »…
+- **Status**: « Within norm », « Too warm since 14:32 », « Heat spike », « Too cold », « Door open? », « Door not closed », « Sensor silent »…
 - **Lowest and highest** of the last 24 hours, and the norm (fridge 0 to 5 °C, freezer -18 °C at most).
 - **Curve** of the last 24 hours, one point per hour and the current value, between the dashed lines of the norm.
-- **Last incident**: its cause, when it started, how long it lasted and the temperature it reached — or « Aucun incident ».
+- **Last incident**: its cause, when it started, how long it lasted and the temperature it reached — or « No incident ».
 
 One or two appliances sit on one row; three or four on two rows of two.
 
@@ -29,7 +29,7 @@ One or two appliances sit on one row; three or four on two rows of two.
 | Door not closed (red) | the same rise still there after 20 minutes, without cooling down | |
 | Sensor silent (orange, or still red if it was serious) | no reading for 30 minutes, or a reading stuck for 24 hours (see below) | |
 
-**Dead battery**: many sensors leave their last temperature in Home Assistant when their battery dies. After 24 hours without any sign from the sensor (same temperature, and nothing new from its battery or humidity either), the window says « Capteur muet » and no longer shows the old temperature. Not earlier, because a sensor in good order can stay silent while nothing changes; if its temperature does not move by a tenth of a degree for a whole day, it is announced silent too, until the value changes. Not seen: a sensor that only gives whole or half degrees (some connected fridges), one whose last value is written again by an online service, and one whose device has other live readings (an ESPHome board, a gateway with several probes).
+**Dead battery**: many sensors leave their last temperature in Home Assistant when their battery dies. After 24 hours without any sign from the sensor (same temperature, and nothing new from its battery or humidity either), the window says « Sensor silent » and no longer shows the old temperature. Not earlier, because a sensor in good order can stay silent while nothing changes; if its temperature does not move by a tenth of a degree for a whole day, it is announced silent too, until the value changes. Not seen: a sensor that only gives whole or half degrees (some connected fridges), one whose last value is written again by an online service, and one whose device has other live readings (an ESPHome board, a gateway with several probes).
 
 **On the home screen**, each problem is an alert of the central card (orange or red), like the others: a tap marks it as read; it comes back only if it gets worse: from orange to red, another kind of problem (too cold, silent sensor), red for 2 hours without a break, or red again after 12 hours without red. A problem that ends for more than 5 minutes, then starts again, is a new alert. A serious problem also makes a red fridge icon blink in the clock's top-right corner, as long as it lasts; a tap on it opens this window.
 

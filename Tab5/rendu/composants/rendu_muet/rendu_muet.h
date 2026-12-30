@@ -37,6 +37,7 @@ template<typename... Ts> class FauxCondition : public Condition<Ts...> {
 class HautParleurMuet : public Component {
  public:
   bool is_running() const { return false; }
+  void set_volume(float volume) {}
 };
 
 class MicroMuet : public Component {};

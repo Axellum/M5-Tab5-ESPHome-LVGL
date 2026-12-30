@@ -32,6 +32,21 @@ media_player:
     platform: son_essai
     haut_parleur: tab5_speaker
     internal: false
+    # Comme tab5-hardware.yaml, condition comprise : un micro en train de s'ouvrir garde le bus.
+    on_announcement:
+      - if:
+          condition:
+            lambda: 'return id(alarm_ringing);'
+          then:
+            - globals.set:
+                id: alarm_voix_passage
+                value: 'true'
+            - switch.turn_on: speaker_enable
+      - if:
+          condition:
+            - microphone.is_capturing: tab5_microphone
+          then:
+            - micro_wake_word.stop:
 
 # Ce que l'essai lit, sans passer par l'API : le réveil doit sonner sans Home Assistant.
 # Une ligne à chaque changement, et une par seconde : une tablette figée se tait aussi, c'est
@@ -42,13 +57,22 @@ interval:
       - lambda: |-
           static char avant[128] = "";
           char etat[128];
-          snprintf(etat, sizeof etat, "ETAT heure=%lld melodie=%d fenetre=%d ecran=%d volume=%.2f sourdine=%d ecoute=%d",
+          snprintf(etat, sizeof etat, "ETAT heure=%lld melodie=%d fenetre=%d ecran=%d volume=%.2f codec=%.2f sourdine=%d ecoute=%d",
                    (long long) id(sntp_time)->now().timestamp, id(alarm_rtttl)->is_playing(),
                    !lv_obj_is_hidden(id(alarm_ring_layer)), id(backlight)->remote_values.is_on(),
-                   id(speaker_player)->volume, id(tab5_speaker)->get_mute_state(), id(mww)->entend());
+                   id(speaker_player)->volume, id(tab5_speaker)->volume, id(tab5_speaker)->get_mute_state(), id(mww)->entend());
           if (strcmp(etat, avant) == 0) return;
           strcpy(avant, etat);
           ESP_LOGI("essai", "%s", etat);
+  # Le bandeau de la carte centrale (rendez-vous, réponse vocale), vide quand il se ferme.
+  - interval: 100ms
+    then:
+      - lambda: |-
+          static std::string avant;
+          const std::string texte = id(is_showing_vocal_response) ? lv_label_get_text(id(lbl_vocal_text)) : "";
+          if (texte == avant) return;
+          avant = texte;
+          ESP_LOGI("essai", "BANDEAU %s", texte.c_str());
 
 # millis() compte ici depuis l'allumage de la MACHINE : au bout de 30 min, une tablette neuve
 # refuserait déjà sa première clé. Fenêtre d'appairage allongée, pour l'essai seulement.
@@ -65,6 +89,10 @@ api:
     - service: essai_apercu
       then:
         - script.execute: tab5_alarm_preview
+    # La réponse de Home Assistant à esphome.tab5_reveil_annonce : une voix.
+    - service: essai_voix
+      then:
+        - lambda: 'id(speaker_player)->parler();'
     # La voix juste avant la sonnerie, au moment où le micro pouvait lui prendre le bus.
     # L'horloge de l'essai n'est juste qu'à la seconde : la sonnerie part d'ici.
     - service: essai_ecoute_puis_sonnerie
@@ -73,6 +101,12 @@ api:
         - wait_until:
             condition:
               lambda: 'return id(va)->ouvre_le_micro();'
+        - script.execute: tab5_alarm_ring_start
+    # Une mélodie s'écoute dans les réglages (3 s, essai_apercu), et la sonnerie part au milieu.
+    - service: essai_apercu_puis_sonnerie
+      then:
+        - script.execute: tab5_alarm_preview
+        - delay: 1500ms
         - script.execute: tab5_alarm_ring_start
     # Le micro touché : l'écoute attend 500 ms avant de s'ouvrir.
     - service: essai_toucher_puis_sonnerie

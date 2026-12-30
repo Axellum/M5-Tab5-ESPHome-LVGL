@@ -37,6 +37,11 @@ def test_les_scenarios_demandes_sont_la():
     assert set(essai.DEFAUTS_CONNUS) <= set(essai.SCENARIOS)
 
 
+def test_les_rendez_vous_sont_essayes_a_l_ecart_du_firmware():
+    assert {"rendez-vous-ensemble", "rendez-vous-redemarrage"} <= set(essai.SCENARIOS)
+    assert f"constexpr int RDV_ECART_S = {essai.ECART_RDV_S};" in lire("Tab5", "socle", "alarm_clock.h")
+
+
 def test_les_boutons_touches_sont_ceux_de_la_fenetre():
     fenetre = lire("Tab5", "ui_components", "alarm_ring_overlay.yaml")
     for bouton, point in (("btn_alarm_ring_stop", essai.ARRETER), ("btn_alarm_ring_snooze", essai.REPETER)):
