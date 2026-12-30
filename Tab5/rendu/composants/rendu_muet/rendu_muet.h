@@ -80,6 +80,12 @@ public:
     void set_probability_cutoff(uint8_t seuil) {}
 };
 
+// La prise de voice_assistant sur le micro : la sonnerie du réveil la rend de force.
+class PriseMuette {
+public:
+    void stop() {}
+};
+
 #ifdef USE_IMAGE
 // Image téléchargée (online_image) : un pixel noir, jamais remplacé.
 class ImageMuette : public image::Image {

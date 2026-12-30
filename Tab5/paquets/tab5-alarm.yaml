@@ -699,10 +699,18 @@ script:
           id: alarm_ringing
           value: 'true'
       - script.stop: tab5_alarm_ampli_rendre
+      # Micro touché juste avant : l'écoute attend 500 ms, puis s'ouvrirait sur la sonnerie.
+      - script.stop: tab5_vocal_interrupt_and_listen
       # Libérer le haut-parleur AVANT de sonner : rtttl attend que le
       # haut-parleur soit à l'arrêt (état INIT), donc une réponse vocale en cours
       # retarderait la sonnerie de toute sa durée.
       - script.execute: tab5_vocal_couper
+      # [AI-WARNING][I2S-BUS] Pas en double de voice_assistant.stop, que tab5_vocal_couper vient
+      # de faire : arrêté pendant que le micro s'ouvre, ESPHome (2026.12.2, STOP_MICROPHONE) ne
+      # rend pas sa prise. Le micro s'ouvrait ensuite pour personne et gardait le bus : réveil
+      # muet jusqu'à la durée maximale. APRÈS l'arrêt : avant, l'assistant attendrait sans fin
+      # un micro qu'on lui a retiré.
+      - lambda: 'id(va_prise_micro)->stop();'
       # Crescendo : remis à 0 seulement pour une NOUVELLE sonnerie. Un retour de
       # snooze (snooze_count > 0) reprend au volume déjà atteint — c'est le
       # contrat documenté sur alarm_ring_cycle.
@@ -768,6 +776,10 @@ script:
             # s'entend (27/12/2026). À chaque passage, comme le volume : elle peut arriver
             # pendant la sonnerie. Remise par tab5_alarm_restore_volume.
             - speaker.mute_off: tab5_speaker
+            # [AI-WARNING][I2S-BUS] La même prise oubliée peut arriver pendant la sonnerie (Home
+            # Assistant déconnecté pendant que l'écoute s'ouvre). Seulement assistant au repos :
+            # sinon le micro est vraiment à lui. « Stop » a sa propre prise, elle n'y perd rien.
+            - lambda: 'if (!id(va)->is_running()) id(va_prise_micro)->stop();'
             - script.execute: { id: tab5_alarm_overlay, montrer: false }
             - if:
                 condition:

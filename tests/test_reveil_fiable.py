@@ -9,6 +9,7 @@ ce que le moteur pur (tools/test_alarm_clock.cpp) ne voit pas, dans les scripts 
 - La sourdine de Home Assistant ne rend pas le réveil muet, et revient après lui.
 - « Arrêter » annule une répétition en attente.
 - L'annonce parlée ne coupe pas la mélodie (29/12/2026).
+- La voix, juste avant ou pendant, ne lui prend pas le bus du haut-parleur (30/12/2026).
 """
 import re
 
@@ -405,3 +406,50 @@ def test_aucune_heure_ne_vient_de_mktime():
         "alarm_clock.cpp": ["return mktime(&t) != static_cast<time_t>(-1);"],
         "tab5_core.cpp": ["return mktime(&out) != static_cast<time_t>(-1);"],
     }
+
+
+@pytest.fixture(scope="module")
+def voix():
+    return yaml.load(lire("Tab5", "paquets", "tab5-assist.yaml"), Loader=_Chargeur)
+
+
+def test_une_erreur_vocale_ne_prend_pas_le_bus_au_reveil(voix):
+    """Le micro repartait 2 s après l'erreur sans rien regarder : un réveil parti entre-temps
+    perdait son premier passage (40 s de silence)."""
+    erreur = voix["voice_assistant"]["on_error"]
+    assert "micro_wake_word.start" not in str(erreur)
+    assert _rang(erreur, "delay") < _rang(erreur, "tab5_micro_apres_le_son")
+
+
+def test_une_ecoute_en_attente_ne_s_ouvre_pas_sur_la_sonnerie(alarme, voix):
+    """Les scripts qui ouvrent une écoute après une attente sont arrêtés avant la coupure,
+    même s'ils l'ouvrent par un autre script (tab5_vocal_ecouter)."""
+    ouvrent = {"voice_assistant.start"}
+    while plus := {s["id"] for s in voix["script"] if s["id"] not in ouvrent
+                   and any(repr(o) in str(s["then"]) for o in ouvrent)}:
+        ouvrent |= plus
+    assert "tab5_assist_toggle" in ouvrent, "le toucher du micro : la recherche ne voit plus rien"
+    attendent = {s["id"] for s in voix["script"] if s["id"] in ouvrent
+                 and any("delay" in a or "wait_until" in a for a in s["then"])}
+    assert attendent == {"tab5_vocal_interrupt_and_listen"}
+    depart = _script(alarme, "tab5_alarm_ring_start")
+    for nom in attendent:
+        assert depart.index({"script.stop": nom}) < depart.index({"script.execute": "tab5_vocal_couper"})
+
+
+def test_la_sonnerie_rend_le_micro_que_l_assistant_oublie(alarme, voix):
+    """ESPHome 2026.12.2 : arrêté pendant que le micro s'ouvre, voice_assistant garde sa prise, et
+    le micro garde le bus du haut-parleur jusqu'à la durée maximale."""
+    prise = voix["voice_assistant"]["microphone"]["id"]
+    rendre = f"id({prise})->stop();"
+    # Au départ : dans la foulée de l'arrêt de l'assistant, jamais avant lui.
+    depart = _script(alarme, "tab5_alarm_ring_start")
+    assert depart[depart.index({"script.execute": "tab5_vocal_couper"}) + 1] == {"lambda": rendre}
+    assert "voice_assistant.stop" in str(_script(voix, "tab5_vocal_couper"))
+    # À chaque passage, avant les deux chemins (adresse de Home Assistant, mélodie), et
+    # seulement si l'assistant ne s'en sert pas.
+    cycle = _cycle(alarme)
+    passage = cycle.index({"lambda": f"if (!id(va)->is_running()) {rendre}"})
+    assert passage < next(i for i, a in enumerate(cycle) if "if" in a)
+    # « Stop » écoute avec une autre prise.
+    assert voix["micro_wake_word"]["microphone"].get("id") != prise
