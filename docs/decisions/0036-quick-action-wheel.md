@@ -26,6 +26,10 @@ The link to the tile's full popup was called « Réglages », the name of the ta
 
 The author, trying the wheel on the tablet: the translucent veil behind it (60 %, the popups' veil colour) took too long to appear. **The veil is gone**: the wheel is drawn on the page as it is. The full-screen button of `modal_scrim.yaml` stays at 0 %, invisible, only to receive the touch outside the buttons (it folds the second ring, or closes the wheel, as before). Nothing else changes: the glass bands under the rings, the buttons, the hub and the words are the same.
 
+### Update (2026-12-27, words on a glass pill)
+
+Without the veil, the words fell straight on what is behind the wheel: « Musique » over the clock, « Détails » over a weather card. **Each word, and the device's name under the hub, now has its own opaque glass pill**, as wide as the word (`legende()`, `roue_legende.yaml`). The veil does not come back: only the words' own area is drawn. Not yet tried on a tablet. When the wheel opens below its anchor, the word of a link sits above its button instead of under it (`lien_mot_y()`, 2026-12-30): under it, the opaque pill would cover part of the next button.
+
 ## Decision
 
 - **First ring, left to right**: « Maison » (the House popup, `Ecran::MAISON` through the single screen routine `tab5_ecran_ouvrir`; absent when the wheel is opened from a row of that popup), the tile's commands and its **families** (a button with a dot: touching it unfolds the second ring), then « Détails » (the tile's full popup, `tuile_ouvrir_popup`, the former « ⋯ »; « Réglages » until the rename below). The two links are glass outlines with their word under them.

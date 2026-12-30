@@ -447,7 +447,7 @@ std::string alarm_next_detail(time_t now) {
              s_snooze_count);
     return std::string(buf);
   }
-  if (!g_alarm_cfg.enabled) return tr("Touchez l'interrupteur pour l'armer");
+  if (!g_alarm_cfg.enabled) return tr("Touchez \xC2\xAB R\xC3\xA9veil \xC3\xA9teint \xC2\xBB pour l'activer");
   if (alarm_next_ring(now) == 0) return tr("Aucun jour retenu dans les 8 prochains");
 
   // « jeudi 1er octobre » : même libellé que les titres de jours (tab5_core.cpp),

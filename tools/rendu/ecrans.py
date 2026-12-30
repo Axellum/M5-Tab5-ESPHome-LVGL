@@ -275,8 +275,8 @@ VOLET_DE_LA_DEMO = Service("tab5_maj_emplacements", (("payload", "t01|opening|45
 # de 456 px, de 45 % à 13 % (volet_cadre_rappel, tab5_tuiles_popups.cpp). Vertical, au-dessus
 # des tuiles : ni swipe de page ni bouton sous le doigt. Le relâcher envoie « position »,
 # que personne n'applique ici : la capture montre le volet là où le doigt l'a laissé.
-# Depuis l'ADR-0046 le volet dessiné est dans la carte de droite (x 426 + 56 dans la carte
-# modale) : écran x 497 à 833.
+# Depuis l'ADR-0046 le volet dessiné est dans la carte de droite (x 426 + 22 dans la carte
+# modale) : écran x 463 à 799.
 VOLET_TIRE = Glisser(665, 250, 665, 400)
 # Popups Lumières et Volets, une page par pièce (ADR-0046, 09/10/2026). La démo a des
 # lumières au Salon, dans la Chambre d'amis et au Jardin (l'Applique de l'Entrée est en
