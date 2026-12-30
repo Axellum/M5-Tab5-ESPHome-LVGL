@@ -1984,7 +1984,8 @@ ECRANS: tuple[Ecran, ...] = (
           (STYLE_CLASSIQUE,) + METEO_SCENE_3),
     # Style « Ciel dessiné » (ADR-0091) : la page Météo avec tout, une heure choisie au doigt,
     # la couverture totale seule, le payload d'avant, une nuit de neige ; l'accueil, qui
-    # prend les tuiles de « Nuages » ; et le retour à « Classique ».
+    # prend les tuiles de « Nuages » ; et le retour à « Classique » (la nuit de neige : avec
+    # les heures d'avant, l'image serait celle de meteo-aujourdhui, prise pour un écran fermé).
     Ecran("ciel-meteo", METEO_DONNEES + METEO_SOLEIL + (STYLE_CIEL, Aller("Weather"), Attendre(2.0)),
           (STYLE_CLASSIQUE,) + METEO_SCENE_3),
     Ecran("ciel-meteo-heure", METEO_DONNEES + METEO_SOLEIL + (STYLE_CIEL, Aller("Weather"), Attendre(2.0), CIEL_HEURE_9),
@@ -1995,7 +1996,7 @@ ECRANS: tuple[Ecran, ...] = (
           (STYLE_CLASSIQUE,) + METEO_SCENE_3),
     Ecran("ciel-meteo-neige", METEO_DONNEES + METEO_NEIGE + (STYLE_CIEL, Aller("Weather"), Attendre(2.0)),
           (STYLE_CLASSIQUE,) + METEO_SCENE_3),
-    Ecran("ciel-meteo-retour-classique", METEO_DONNEES + METEO_SOLEIL + (STYLE_CIEL, Aller("Weather"), Attendre(2.0),
+    Ecran("ciel-meteo-retour-classique", METEO_DONNEES + METEO_NEIGE + (STYLE_CIEL, Aller("Weather"), Attendre(2.0),
           STYLE_CLASSIQUE), METEO_SCENE_3),
     Ecran("accueil-ciel", METEO_DONNEES + METEO_SOLEIL + (STYLE_CIEL, VERS_LA_DROITE),
           (VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
