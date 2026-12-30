@@ -37,7 +37,7 @@ from scenarios import (ENERGIE_INSTANTANE_VOITURES, ENERGIE_INSTANTANE_VOITURES_
                        build_charges_payload, build_conso_jour, build_energie_soleil, build_trajets_payload,
                        build_voiture_payload, build_zones_absentes, code_pluie,
                        CONSO_JOUR_RANGS, TRAJETS, VOITURE_BILAN, build_voiture_bilan,
-                       NORMALE_BIARRITZ, build_normale_payload)
+                       NORMALE_BIARRITZ, build_normale_payload, temperatures_jour)
 
 
 @dataclass(frozen=True)
@@ -1259,17 +1259,23 @@ _JOURS_CIEL = (
 )
 
 
+# Températures heure par heure (de, à) : le premier jour commence à 8 h, le cinquième s'arrête à
+# 11 h ; après, rien : la courbe continue en pointillé.
+_JOURS_HEURES = ((8, 24), (0, 24), (0, 24), (0, 24), (0, 11))
+
+
 def _jours_avec_ciel(ciel) -> Service:
     jours = [MOMENT_DES_CAPTURES + _dt.timedelta(days=i) for i in range(len(_JOURS_CIEL))]
     return Service("tab5_maj_previsions_jours_bulk", (("payload", build_jours_bulk_payload([
         JourForecast(i, "Auj" if i == 0 else JOURS_FR[(j.weekday() + 1) % 7], c, tmin, tmax, j.weekday() >= 5,
-                     j.weekday() == 6, ciel=ciel(plus))
+                     j.weekday() == 6, ciel=ciel(i, plus))
         for i, (j, (c, tmin, tmax, plus)) in enumerate(zip(jours, _JOURS_CIEL))])),))
 
 
-METEO_JOURS_CIEL = _jours_avec_ciel(lambda plus: plus)
-METEO_JOURS_SANS_ETAGES = _jours_avec_ciel(lambda plus: (*plus[:3], *["-" * 8] * 3, plus[6]))
-METEO_JOURS_D_AVANT = _jours_avec_ciel(lambda plus: ())
+METEO_JOURS_CIEL = _jours_avec_ciel(
+    lambda i, plus: (*plus, *([temperatures_jour(*_JOURS_CIEL[i][1:3], *_JOURS_HEURES[i])] if i < len(_JOURS_HEURES) else [])))
+METEO_JOURS_SANS_ETAGES = _jours_avec_ciel(lambda i, plus: (*plus[:3], *["-" * 8] * 3, plus[6]))
+METEO_JOURS_D_AVANT = _jours_avec_ciel(lambda i, plus: ())
 METEO_DONNEES = (
     Service("tab5_maj_meteo_actuelle", (("condition", "partlycloudy"), ("temperature", "15.3"), ("humidite", "72"))),
     Service("tab5_maj_probabilites", (("uv", "6"), ("gel", "0"), ("neige", "0"))),

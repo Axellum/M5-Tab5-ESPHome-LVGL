@@ -1,6 +1,6 @@
-"""Style « Nuages » des jours (ADR-0088, 30/12/2026) : les sept champs que tab5_push.yaml ajoute à
+"""Style « Nuages » des jours (ADR-0088, 30/12/2026) : les huit champs que tab5_push.yaml ajoute à
 la fin de chaque jour (vent, direction, pluie, nuages par étage et force de la pluie par tranche de
-3 h). Données inventées."""
+3 h, température de chaque heure). Données inventées."""
 import datetime as dt
 
 import pytest
@@ -54,9 +54,9 @@ def test_nuages_et_pluie_par_tranche():
                                (13, 1.5, 0), (21, 0.0, 0)]]
     vu = _plus([_jour(0, precipitation=0.0), _jour(1, precipitation=10.8)], heures)
     # Aujourd'hui : les tranches passées sont inconnues ; celle de 12 h commence à 13 h.
-    assert vu[0] == ["", "", "0.0", "----9999", "----4444", "----0000", "----0000"]
+    assert vu[0][:7] == ["", "", "0.0", "----9999", "----4444", "----0000", "----0000"]
     # Demain : 0 à 4 selon les seuils (0,1, 1, 3 et 6 mm), « - » sans prévision.
-    assert vu[1] == ["", "", "10.8", "00000--0", "30000--0", "99999--9", "01234--0"]
+    assert vu[1][:7] == ["", "", "10.8", "00000--0", "30000--0", "99999--9", "01234--0"]
     assert vu[2:] == [[]] * 13, "jours sans ces données : inchangés"
 
 
@@ -88,7 +88,22 @@ def test_pluie_en_pouces():
 
 
 def test_sans_ces_donnees_le_jour_d_avant():
-    assert _plus([_jour(j) for j in range(15)], [_heure(0, 14)]) == [[]] * 15
+    assert _plus([_jour(j) for j in range(15)], [_heure(0, 14, temperature=None)]) == [[]] * 15
+
+
+def test_temperature_heure_par_heure():
+    """De 5 degrés sous la plus basse (10) à 5 au-dessus de la plus haute (20) : 0 à 61."""
+    heures = [_heure(0, 14, temperature=5.0), _heure(0, 15, temperature=10.0), _heure(0, 16, temperature=20.0),
+              _heure(0, 17, temperature=25.0), _heure(0, 18, temperature=-9), _heure(0, 19, temperature=40)]
+    vu = _plus([_jour(0), _jour(1)], heures)
+    assert vu[0] == ["", "", "", VIDE, VIDE, VIDE, VIDE, "-" * 14 + "0Fkz0z" + "-" * 4]
+    assert vu[1] == []
+
+
+def test_un_ciel_illisible_n_arrete_pas_les_envois():
+    auto = _poussee(*_maison(maintenant=MAINTENANT)[:2])[0]
+    etape = next(n for n in _parcourir(auto["actions"]) if "ciel_jours" in (n.get("variables") or {}))
+    assert etape["continue_on_error"] is True
 
 
 def test_quinze_jours_pleins_tiennent_dans_le_payload():

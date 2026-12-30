@@ -31,8 +31,8 @@
 
 // ─── 1. Prévisions (tab5_maj_previsions_heures_bulk / tab5_maj_previsions_jours_bulk) ───
 // Payloads « idx|heure|condition|temp|pluvio[|vent|rafale|direction|nuages|bas|moyens|hauts|lumière];… » et
-// « jour|nom|condition|tmin|tmax|repos|dimanche|passé|heures;… », un enregistrement par
-// « ; ». Lus dans un tampon de pile de kPrevisionsMax octets : l'appelant refuse avant un
+// « jour|nom|condition|tmin|tmax|repos|dimanche|passé|heures[|vent|direction|pluie|hauts|moyens|bas|
+// forces|températures];… », un enregistrement par « ; ». Lus dans un tampon de pile de kPrevisionsMax octets : l'appelant refuse avant un
 // payload plus long (payload_trop_long), au-delà la fin serait ignorée.
 constexpr size_t kPrevisionsMax = 2048;
 
@@ -74,9 +74,10 @@ bool previsions_meme_base(const char* a, const char* b, int champs);
 // `ancre` = local_day_number_today() au moment de la lecture (-1 si l'heure n'est pas
 // réglée), comme cal_jours_anchor_day. Index et températures lus et refusés comme les
 // heures ; même valeur de retour (un jour 0 refusé ne touche pas l'ancre).
-// Champs 10 à 16 (style « Nuages », ADR-0088), facultatifs : vent (km/h), direction (degrés),
+// Champs 10 à 17 (style « Nuages », ADR-0088), facultatifs : vent (km/h), direction (degrés),
 // pluie du jour (mm), puis huit caractères par jour, un par tranche de 3 h : nuages hauts,
-// moyens, bas (0 à 9) et force de la pluie (0 à 4) ; tout autre caractère = inconnu.
+// moyens, bas (0 à 9) et force de la pluie (0 à 4) ; enfin un caractère par
+// heure pour la température (DayForecastData::temperature_heure). Tout autre caractère = inconnu.
 int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_t& ancre);
 
 // ─── 2. Vigilance (tab5_maj_alerte_meteo_france) ───

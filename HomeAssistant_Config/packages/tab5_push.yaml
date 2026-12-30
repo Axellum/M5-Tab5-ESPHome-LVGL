@@ -395,11 +395,14 @@ automation:
               entity_id: "{{ meteo }}"
             response_variable: hourly_var_tab5
       # Ciel des jours (style « Nuages », ADR-0088), tiré des prévisions horaires : pour chacun
-      # des 15 jours, « hauts|moyens|bas|forces|pluie|dernière », les jours séparés par « ; ».
+      # des 15 jours, « hauts|moyens|bas|forces|pluie|dernière|températures », les jours séparés par « ; ».
       # hauts, moyens, bas : un chiffre par tranche de 3 h (couverture moyenne, 0 à 9), « - »
       # si elle est inconnue. forces : la pluie de la tranche, 0 à 4 (0,1, 1, 3 et 6 mm).
       # pluie : total connu (mm) ; dernière : dernière tranche dont la pluie est connue, ou -1.
-      - variables:
+      # températures : les 24 heures du jour, séparées par des virgules, vides si inconnues.
+      # Une valeur illisible n'arrête pas la suite : les jours partent alors sans leur ciel.
+      - continue_on_error: true
+        variables:
           ciel_jours: >-
             {%- set heures = hourly_var_tab5.get(meteo, {}).get('forecast', []) if hourly_var_tab5 is defined and hourly_var_tab5 and heures_ok else [] -%}
             {%- set mm = {'in': 25.4, 'cm': 10}.get(state_attr(meteo, 'precipitation_unit'), 1) -%}
@@ -408,7 +411,7 @@ automation:
               {%- set dt = (h.get('datetime') or '') | as_datetime -%}
               {%- if dt is not none -%}
                 {%- set dt = dt | as_local -%}
-                {%- set lu.l = lu.l + [{'d': dt.strftime('%Y-%m-%d'), 't': dt.hour // 3,
+                {%- set lu.l = lu.l + [{'d': dt.strftime('%Y-%m-%d'), 't': dt.hour // 3, 'k': dt.hour, 'x': h.get('temperature') | float(none),
                       'h': h.get('cloud_coverage_high') | float(none), 'm': h.get('cloud_coverage_mid') | float(none),
                       'b': h.get('cloud_coverage_low') | float(none), 'p': h.get('precipitation') | float(none)}] -%}
               {%- endif -%}
@@ -416,7 +419,7 @@ automation:
             {%- for j in range(15) -%}
               {%- set d = (now() + timedelta(days=j)).strftime('%Y-%m-%d') -%}
               {%- set jour = lu.l | selectattr('d', 'eq', d) | list -%}
-              {%- set ns = namespace(h='', m='', b='', f='', pluie=0, der=-1) -%}
+              {%- set ns = namespace(h='', m='', b='', f='', pluie=0, der=-1, x=[]) -%}
               {%- for t in range(8) if jour -%}
                 {%- set tranche = jour | selectattr('t', 'eq', t) | list -%}
                 {%- set v = tranche | map(attribute='h') | reject('none') | list -%}
@@ -435,8 +438,12 @@ automation:
                   {%- set ns.f = ns.f ~ '-' -%}
                 {%- endif -%}
               {%- endfor -%}
+              {%- for k in range(24) if jour -%}
+                {%- set v = jour | selectattr('k', 'eq', k) | map(attribute='x') | reject('none') | list -%}
+                {%- set ns.x = ns.x + [v[0] | round(1) if v else ''] -%}
+              {%- endfor -%}
               {{ (ns.h or '--------') ~ '|' ~ (ns.m or '--------') ~ '|' ~ (ns.b or '--------') ~ '|'
-                 ~ (ns.f or '--------') ~ '|' ~ ns.pluie | round(2) ~ '|' ~ ns.der ~ ';' }}
+                 ~ (ns.f or '--------') ~ '|' ~ ns.pluie | round(2) ~ '|' ~ ns.der ~ '|' ~ ns.x | join(',') ~ ';' }}
             {%- endfor -%}
       - if:
           - condition: template
@@ -503,7 +510,7 @@ automation:
                         {% set fcasts = par_date.l[:par_date.n] %}
                       {% endif %}
                       {% set days_names = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"] %}
-                      {% set ns = namespace(result="", plus="", forces="") %}
+                      {% set ns = namespace(result="", plus="", forces="", temp="") %}
                       {% set vers_kmh = {'km/h': 1, 'm/s': 3.6, 'mph': 1.609344, 'kn': 1.852, 'ft/s': 1.09728}.get(state_attr(meteo, 'wind_speed_unit')) %}
                       {% set vers_mm = {'in': 25.4, 'cm': 10}.get(state_attr(meteo, 'precipitation_unit'), 1) %}
                       {% set ciels = (ciel_jours | default('', true) | string).split(';') %}
@@ -533,10 +540,13 @@ automation:
                         {% set est_passe = 'false' if i < fcasts|length and not trou else 'true' %}
                         {% set est_dimanche = target_dt.strftime('%w') == '0' %}
                         {% set est_repos = target_date not in jours_travail %}
-                        {# Style « Nuages » (ADR-0088, 30/12/2026) : à la fin du jour, sept champs de plus,
+                        {# Style « Nuages » (ADR-0088, 30/12/2026) : à la fin du jour, huit champs de plus,
                            vides s'ils sont inconnus : vent (km/h), direction d'où il vient (degrés),
                            pluie du jour (mm), nuages hauts, moyens, bas et force de la pluie par
-                           tranche de 3 h (ciel_jours, plus haut). Un firmware d'avant lit les neuf
+                           tranche de 3 h (ciel_jours, plus haut), puis la température de chaque
+                           heure, un caractère chacune : 0-9, A-Z, a-z (0 à 61) de 5 degrés sous la
+                           plus basse du jour à 5 au-dessus de la plus haute, « - » inconnue ; dix jours
+                           seulement, pour rester sous les 2 048 octets que lit la tablette. Un firmware d'avant lit les neuf
                            premiers ; sans aucune de ces données, le jour est celui d'avant. #}
                         {% set jour = fcasts[i] if i < fcasts|length else {} %}
                         {% set vent = jour.get('wind_speed') | float(none) %}
@@ -545,7 +555,7 @@ automation:
                         {% set pluie = jour.get('precipitation') | float(none) %}
                         {% set pluie = pluie * vers_mm if pluie is not none else none %}
                         {% set c = (ciels[i] if i < ciels|length else '').split('|') %}
-                        {% set c = c if c|length == 6 else ['--------', '--------', '--------', '--------', '0', '-1'] %}
+                        {% set c = c if c|length == 7 else ['--------', '--------', '--------', '--------', '0', '-1', ''] %}
                         {# Tranches après la dernière connue : le reste du total du jour, réparti ; sous
                            2 mm, une tranche sur deux. #}
                         {% set ns.forces = c[3] %}
@@ -562,6 +572,16 @@ automation:
                              ~ "|" ~ (dir | round(0) | int if dir is not none else "")
                              ~ "|" ~ (pluie | round(1) if pluie is not none else "")
                              ~ "|" ~ c[0] ~ "|" ~ c[1] ~ "|" ~ c[2] ~ "|" ~ ns.forces %}
+                        {% set ns.temp = '' %}
+                        {% if c[6] and i < 10 %}
+                          {% set signes = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz' %}
+                          {% for v in c[6].split(',') %}
+                            {% set v = v | float(none) %}
+                            {% set ns.temp = ns.temp ~ ('-' if v is none
+                                 else signes[[0, [61, ((v - tmin + 5) * 61 / ([tmax - tmin, 0] | max + 10)) | round | int] | min] | max]) %}
+                          {% endfor %}
+                        {% endif %}
+                        {% if ns.temp | replace('-', '') %}{% set ns.plus = ns.plus ~ "|" ~ ns.temp %}{% endif %}
                         {% if ns.plus == "||||--------|--------|--------|--------" or trou %}{% set ns.plus = "" %}{% endif %}
                         {% set ns.result = ns.result ~ i ~ "|" ~ nom_jour ~ "|" ~ condition ~ "|" ~ tmin ~ "|" ~ tmax ~ "|" ~ ("1" if est_repos else "0") ~ "|" ~ ("1" if est_dimanche else "0") ~ "|" ~ ("1" if est_passe == 'true' else "0") ~ "|" ~ jours_travail.get(target_date, '') ~ ns.plus ~ ";" %}
                       {% endfor %}

@@ -45,6 +45,15 @@ struct DayForecastData {
     float vent = NAN, direction = NAN, pluie = NAN;
     int8_t nuages[3][kTranches] = {{-1, -1, -1, -1, -1, -1, -1, -1}, {-1, -1, -1, -1, -1, -1, -1, -1}, {-1, -1, -1, -1, -1, -1, -1, -1}};
     int8_t averses[kTranches] = {-1, -1, -1, -1, -1, -1, -1, -1};
+    // Température de chaque heure, de 0 à 61 entre 5 degrés sous `tmin` et 5 au-dessus de `tmax` ;
+    // -1 = inconnue. Lue par temperature_heure().
+    static constexpr int kEchelle = 61;
+    int8_t temperatures[24] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+    float temperature_heure(int h) const {
+        if (temperatures[h] < 0) return NAN;
+        const float ecart = tmax > tmin ? tmax - tmin : 0.0f;
+        return tmin - 5.0f + temperatures[h] * (ecart + 10.0f) / kEchelle;
+    }
 };
 
 struct HourForecastData {

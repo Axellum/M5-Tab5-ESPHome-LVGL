@@ -1548,13 +1548,28 @@ def ciel_demo(i: int, heure: int, condition: str) -> tuple:
 _PLUIE_JOUR_DEMO = {"rainy": (6.4, "00012210"), "pouring": (21.0, "00234320"), "lightning-rainy": (14.0, "00000342")}
 
 
-def ciel_jour_demo(i: int, condition: str) -> tuple:
+_SIGNES_TEMP = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+
+def temperatures_jour(tmin: float, tmax: float, de: int = 0, a: int = 24) -> str:
+    """Les 24 heures d'un jour inventé, codées comme tab5_push.yaml ; connues de `de` à `a`."""
+    s = ""
+    for h in range(24):
+        # La plus basse à 6 h, la plus haute à 15 h.
+        rang = (h - 6) / 9 if 6 <= h <= 15 else 1 + ((h - 15) % 24) / 15
+        t = tmin + (tmax - tmin) * (1 - math.cos(math.pi * rang)) / 2
+        s += _SIGNES_TEMP[round((t - tmin + 5) * 61 / (tmax - tmin + 10))] if de <= h < a else "-"
+    return s
+
+
+def ciel_jour_demo(i: int, condition: str, tmin: float, tmax: float) -> tuple:
     """Le ciel d'un jour de démo ; après le troisième, plus de prévision heure par heure."""
     bas, moyens, hauts = _NUAGES_DEMO.get(condition, (60, 50, 40))
     mm, forces = _PLUIE_JOUR_DEMO.get(condition, (0.0, "00000000"))
     etages = ["".join(str(max(0, min(9, round(v * 0.09) + (t + i) % 3 - 1))) for t in range(8)) if i < 3 else "-" * 8
               for v in (hauts, moyens, bas)]
-    return (8 + (i * 7) % 26, (230 + i * 25) % 360, mm, *etages, forces)
+    return (8 + (i * 7) % 26, (230 + i * 25) % 360, mm, *etages, forces,
+            *([temperatures_jour(tmin, tmax)] if i < 3 else []))
 
 
 def build_heures_bulk_payload(records) -> str:
@@ -1627,7 +1642,7 @@ def _jours_depuis_aujourdhui(condition: str, tmax_base: float, tmin_base: float,
             # « HH:MM-HH:MM », comme HA (tab5_push.yaml) : le réveil et le bandeau
             # planning le découpent (alarm_clock.cpp, cal_is_early_shift).
             heures_ouverture="" if est_repos else "09:00-17:30",
-            ciel=ciel_jour_demo(i, condition),
+            ciel=ciel_jour_demo(i, condition, round(tmin_base + variation, 1), round(tmax_base + variation, 1)),
         ))
     return tuple(records)
 

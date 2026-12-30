@@ -62,6 +62,18 @@ void tranches(char* const parts[], int n, int i, char haut, int8_t out[DayForeca
     for (int b = 0; b < DayForecastData::kTranches; b++)
         out[b] = s[b] >= '0' && s[b] <= haut ? static_cast<int8_t>(s[b] - '0') : -1;
 }
+
+// Vingt-quatre heures, un caractère chacune (0-9, A-Z, a-z : 0 à 61), le reste (« - ») inconnu.
+void temperatures(char* const parts[], int n, int i, int8_t out[24]) {
+    const char* s = i < n && strlen(parts[i]) == 24 ? parts[i] : nullptr;
+    for (int h = 0; h < 24; h++) {
+        const char c = s != nullptr ? s[h] : '-';
+        out[h] = static_cast<int8_t>(c >= '0' && c <= '9'   ? c - '0'
+                                     : c >= 'A' && c <= 'Z' ? c - 'A' + 10
+                                     : c >= 'a' && c <= 'z' ? c - 'a' + 36
+                                                            : -1);
+    }
+}
 }  // namespace
 
 int previsions_premier_creneau(const char* payload) {
@@ -145,8 +157,8 @@ int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_
     char* token = strtok_r(buf, ";", &saveptr1);
     while (token != nullptr) {
         // Découper chaque token par '|' — in-place, pas de std::vector
-        char* parts[17];  // 16 champs (9 obligatoires, 7 facultatifs) + marge
-        const int num_parts = split_fields(token, '|', parts, 17);
+        char* parts[18];  // 17 champs (9 obligatoires, 8 facultatifs) + marge
+        const int num_parts = split_fields(token, '|', parts, 18);
 
         if (num_parts >= 9) {
             long jour = 0;
@@ -169,6 +181,7 @@ int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_
                     jours[jour].pluie = facultatif(parts, num_parts, 11, 0.0, kPrevisionPluieMax);
                     for (int e = 0; e < 3; e++) tranches(parts, num_parts, 12 + e, '9', jours[jour].nuages[e]);
                     tranches(parts, num_parts, 15, '4', jours[jour].averses);
+                    temperatures(parts, num_parts, 16, jours[jour].temperatures);
                     // HA calcule l'index 0 sur SON « aujourd'hui » au moment du push : on
                     // date la case 0 avec le jour local de réception (écart possible
                     // seulement si le push chevauche minuit à la seconde près). Heure pas

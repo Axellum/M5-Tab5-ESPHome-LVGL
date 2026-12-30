@@ -3,7 +3,11 @@
  * @file tab5_style_jours.cpp
  * @role Style « Nuages » sur les cinq cartes des jours de l'accueil (ADR-0088, dessin choisi par
  *       Axel le 30/12/2026) : pas d'icône ; nuages par étage étalés sur la journée, gouttes au
- *       moment où il pleut, deux courbes (la plus haute, la plus basse), pluie en mm et vent.
+ *       moment où il pleut, une seule courbe de température heure par heure d'une carte à
+ *       l'autre, la plus haute et la plus basse du jour à leur heure, pluie en mm et vent.
+ * @curve_rule Trait plein entre deux heures connues, à 3 heures inconnues près (comme Vigie). Au-delà,
+ *       pointillé pâle par la plus basse et la plus haute du jour, posées à 6 h et à 15 h : ce n'est
+ *       pas une prévision heure par heure, elle ne doit pas y ressembler.
  * @architecture_constraint Push-only : tout vient de cal_jours_data. Heures sans nuages par
  *       étage : une seule bande d'après le temps annoncé, dorée pour la part de soleil, grise
  *       pour le reste. Aucune donnée inconnue n'est remplacée par 0.
@@ -18,6 +22,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <esp_attr.h>
 
 namespace {
 
@@ -27,8 +32,6 @@ constexpr int32_t ay(int32_t v) { return (v * kEcranH + 360) / 720; }
 constexpr int32_t ax(int32_t v) { return (v * kEcranL + 640) / 1280; }
 constexpr int kJours = 5;
 constexpr int kTranches = DayForecastData::kTranches;
-constexpr int kLisse = 6;
-constexpr int kPoints = (kJours - 1) * kLisse + 1;
 constexpr int32_t kX0 = (kEcranL - 4 * kAccTuilePas - kAccTuileL) / 2;
 constexpr int32_t kBas = kAccTuileY + kAccTuileH;
 constexpr int32_t kMarge = 9;                              // du bord de la carte aux bandes
@@ -47,19 +50,30 @@ struct Carte {
     int32_t fleche_x = 0;        // 0 : pas de flèche
     uint32_t fleche_couleur = 0;
 };
-// Courbe des plus hautes ou des plus basses, sur les jours dont la température est connue.
+// La courbe, un point tous les kPasX pixels.
+enum class Trait : uint8_t {
+    RIEN,
+    PLEIN,
+    POINTILLE,
+};
+constexpr int32_t kPasX = 6;
+constexpr int kPoints = (4 * kAccTuilePas + kJourneeL) / kPasX + 1;
 struct Courbe {
-    int n = 0;                   // points de la ligne
-    int jours = 0;               // jours connus
-    uint32_t couleur[kJours] = {};
-    int32_t y[kJours] = {};      // par carte ; valable si `connu`
-    bool connu[kJours] = {};
-    lv_point_precise_t p[kPoints];
+    int16_t y[kPoints] = {};
+    uint32_t couleur[kPoints] = {};
+    Trait trait[kPoints] = {};   // du point au suivant
+};
+// La plus haute ou la plus basse d'un jour, à son heure.
+struct Extreme {
+    float t = NAN;
+    int32_t x = 0, y = 0;
+    bool heure_connue = false;   // sinon posée à une heure supposée : pas de point sur la courbe
 };
 
 lv_obj_t* s_obj = nullptr;
 Carte s_cartes[kJours];
-Courbe s_hautes, s_basses;
+EXT_RAM_BSS_ATTR Courbe s_courbe;
+Extreme s_hautes[kJours], s_basses[kJours];
 int s_premier = 0;
 bool s_forme = false;            // cartes à la forme de « Nuages »
 
@@ -202,23 +216,24 @@ void dessiner_brouillard(lv_layer_t* layer, int32_t cx, int32_t cy) {
     for (int k = -1; k < 2; k++) rectangle(layer, d, cx - 12 + k * 3, cy + k * 7 - 1, 24, 3);
 }
 
-void dessiner_courbe(lv_layer_t* layer, const Courbe& c, int32_t ox, int32_t oy, int32_t rayon) {
+void dessiner_courbe(lv_layer_t* layer, int32_t ox, int32_t oy) {
+    const Courbe& c = s_courbe;
     lv_draw_line_dsc_t l;
     lv_draw_line_dsc_init(&l);
     l.width = 4;
-    l.opa = fondu(layer, LV_OPA_COVER);
     l.round_start = l.round_end = 1;
-    for (int k = 0; k + 1 < c.n; k++) {
-        const int32_t xa = static_cast<int32_t>(c.p[k].x), xb = static_cast<int32_t>(c.p[k + 1].x);
-        const int32_t ya = static_cast<int32_t>(std::min(c.p[k].y, c.p[k + 1].y));
-        const int32_t yb = static_cast<int32_t>(std::max(c.p[k].y, c.p[k + 1].y));
-        if (hors_decoupe(layer, ox + xa - 4, oy + ya - 4, xb - xa + 9, yb - ya + 9)) continue;
-        // Couleur du jour le plus proche.
-        l.color = lv_color_hex(c.couleur[std::min((k + kLisse / 2) / kLisse, c.jours - 1)]);
-        l.p1.x = c.p[k].x + ox;
-        l.p1.y = c.p[k].y + oy;
-        l.p2.x = c.p[k + 1].x + ox;
-        l.p2.y = c.p[k + 1].y + oy;
+    const int32_t x0 = ox + debut(0);
+    for (int k = 0; k + 1 < kPoints; k++) {
+        // Pointillé : un pas sur deux.
+        if (c.trait[k] == Trait::RIEN || (c.trait[k] == Trait::POINTILLE && k % 2 != 0)) continue;
+        const int32_t x = x0 + k * kPasX, haut = std::min(c.y[k], c.y[k + 1]), bas = std::max(c.y[k], c.y[k + 1]);
+        if (hors_decoupe(layer, x - 4, oy + haut - 4, kPasX + 9, bas - haut + 9)) continue;
+        l.opa = fondu(layer, c.trait[k] == Trait::PLEIN ? LV_OPA_COVER : LV_OPA_50);
+        l.color = lv_color_hex(c.couleur[k]);
+        l.p1.x = x;
+        l.p1.y = oy + c.y[k];
+        l.p2.x = x + kPasX;
+        l.p2.y = oy + c.y[k + 1];
         lv_draw_line(layer, &l);
     }
     lv_draw_rect_dsc_t d;
@@ -227,10 +242,13 @@ void dessiner_courbe(lv_layer_t* layer, const Courbe& c, int32_t ox, int32_t oy,
     d.bg_opa = d.border_opa = fondu(layer, LV_OPA_COVER);
     d.border_width = 2;
     d.border_color = lv_color_hex(UIColor.BG);
-    for (int j = 0, k = 0; j < kJours; j++) {
-        if (!c.connu[j]) continue;
-        d.bg_color = lv_color_hex(c.couleur[k++]);
-        rectangle(layer, d, ox + centre(j) - rayon, oy + c.y[j] - rayon, 2 * rayon, 2 * rayon);
+    for (const Extreme* extremes : {s_hautes, s_basses}) {
+        for (int j = 0; j < kJours; j++) {
+            const Extreme& p = extremes[j];
+            if (!p.heure_connue) continue;
+            d.bg_color = lv_color_hex(get_temperature_color(p.t));
+            rectangle(layer, d, ox + p.x - 6, oy + p.y - 6, 12, 12);
+        }
     }
 }
 
@@ -251,8 +269,7 @@ void dessiner(lv_event_t* e) {
         const Carte& u = s_cartes[j];
         if (u.fleche_x > 0) fleche_vent(layer, ox + u.fleche_x, oy + kSigneY, q.direction, u.fleche_couleur);
     }
-    dessiner_courbe(layer, s_hautes, ox, oy, 6);
-    dessiner_courbe(layer, s_basses, ox, oy, 5);
+    dessiner_courbe(layer, ox, oy);
 }
 
 // Une fois : la teinte au fond des cartes, puis le tracé et les textes par-dessus.
@@ -282,30 +299,140 @@ void cacher(Carte& u) {
     u.fleche_x = 0;
 }
 
-// Place les températures connues entre `y_haut` et `y_bas`, sur 4 degrés au moins (comme les heures).
-void calculer_courbe(Courbe& c, float DayForecastData::* valeur, int32_t y_haut, int32_t y_bas) {
-    const DayForecastData* q = &cal_jours_data[s_premier];
-    float lo = 1e9f, hi = -1e9f, xs[kJours], ys[kJours];
-    for (int j = 0; j < kJours; j++) {
-        c.connu[j] = !q[j].est_passe && std::isfinite(q[j].*valeur);
-        if (!c.connu[j]) continue;
-        lo = std::fmin(lo, q[j].*valeur);
-        hi = std::fmax(hi, q[j].*valeur);
+// Les points par où passe la courbe. `heure` compte depuis 0 h du premier jour de la page.
+struct Noeud {
+    float heure, t;
+    bool connu;
+};
+constexpr int kNoeudsMax = kJours * 26 + 2;
+constexpr float kLienMax = 4.0f;       // trait plein : 3 heures inconnues de suite au plus
+constexpr float kPointilleMax = 26.0f;  // au-delà, un jour manque : rien
+constexpr int kHeureBasse = 6, kHeureHaute = 15;
+
+float abscisse(float heure) {
+    const int j = static_cast<int>(std::floor(heure / 24.0f));
+    return kX0 + j * kAccTuilePas + kMarge + (heure - 24.0f * j) * kJourneeL / 24.0f;
+}
+
+// Les heures connues d'un jour ; vrai si elles le couvrent jusqu'à minuit (depuis 0 h, sauf aujourd'hui).
+bool heures_connues(const DayForecastData& q, bool aujourdhui, int& bas, int& haut) {
+    int avant = -1;
+    bool couvert = true;
+    bas = haut = -1;
+    for (int h = 0; h < 24; h++) {
+        const float t = q.temperature_heure(h);
+        if (!std::isfinite(t)) continue;
+        if (h - avant > kLienMax && !(avant < 0 && aujourdhui)) couvert = false;
+        if (bas < 0 || t < q.temperature_heure(bas)) bas = h;
+        if (haut < 0 || t > q.temperature_heure(haut)) haut = h;
+        avant = h;
+    }
+    return couvert && avant >= 0 && 24 - avant <= kLienMax;
+}
+
+// Une température extrême du jour que les heures connues ne montrent pas : son heure supposée, ou
+// `secours` si des heures connues sont déjà là ; -1 sans place.
+int heure_supposee(const DayForecastData& q, int heure, int secours) {
+    for (const int h : {heure, secours}) {
+        bool libre = true;
+        for (int k = std::max(h - 2, 0); k <= std::min(h + 2, 23); k++) libre = libre && q.temperatures[k] < 0;
+        if (libre) return h;
+    }
+    return -1;
+}
+
+// Le chiffre du jour à la place de celui de l'heure quand ils ne diffèrent que de l'arrondi.
+float chiffre(float heure, float jour) { return std::fabs(heure - jour) <= 0.75f ? jour : heure; }
+
+int noeuds_du_jour(int j, Noeud* n) {
+    const DayForecastData& q = cal_jours_data[s_premier + j];
+    Extreme &haute = s_hautes[j], &basse = s_basses[j];
+    haute = basse = Extreme{};
+    if (q.est_passe) return 0;
+    int bas, haut, nb = 0;
+    const bool couvert = heures_connues(q, s_premier + j == 0, bas, haut);
+    int h_bas = bas, h_haut = haut;
+    bool bas_suppose = false, haut_suppose = false;
+    if (!couvert) {
+        if (std::isfinite(q.tmin) && (bas < 0 || q.temperature_heure(bas) > q.tmin + 0.75f)) {
+            const int h = heure_supposee(q, kHeureBasse, 23);
+            if (h >= 0) h_bas = h, bas_suppose = true;
+        }
+        if (std::isfinite(q.tmax) && (haut < 0 || q.temperature_heure(haut) < q.tmax - 0.75f)) {
+            const int h = heure_supposee(q, kHeureHaute, 20);
+            if (h >= 0) h_haut = h, haut_suppose = true;
+        }
+    }
+    for (int h = 0; h < 24; h++) {
+        const float t = q.temperature_heure(h);
+        if (bas_suppose && h == h_bas) n[nb++] = {24.0f * j + h, q.tmin, false};
+        else if (haut_suppose && h == h_haut) n[nb++] = {24.0f * j + h, q.tmax, false};
+        else if (std::isfinite(t)) n[nb++] = {24.0f * j + h, t, true};
+    }
+    if (h_haut >= 0) {
+        haute.t = haut_suppose ? q.tmax : chiffre(q.temperature_heure(h_haut), q.tmax);
+        haute.x = lroundf(abscisse(24.0f * j + h_haut));
+        haute.heure_connue = !haut_suppose;
+    }
+    if (h_bas >= 0 && h_bas != h_haut) {
+        basse.t = bas_suppose ? q.tmin : chiffre(q.temperature_heure(h_bas), q.tmin);
+        basse.x = lroundf(abscisse(24.0f * j + h_bas));
+        basse.heure_connue = !bas_suppose;
+    }
+    return nb;
+}
+
+// Toute la courbe, entre `y_haut` et `y_bas`, sur 4 degrés au moins (comme les heures).
+void calculer_courbe(int32_t y_haut, int32_t y_bas) {
+    Noeud n[kNoeudsMax];
+    int nb = 0;
+    // Le pointillé entre et sort par les bords de la page : la plus haute de la veille, la suite du lendemain.
+    if (s_premier > 0 && !cal_jours_data[s_premier - 1].est_passe && std::isfinite(cal_jours_data[s_premier - 1].tmax))
+        n[nb++] = {kHeureHaute - 24.0f, cal_jours_data[s_premier - 1].tmax, false};
+    const int premier = nb;
+    for (int j = 0; j < kJours; j++) nb += noeuds_du_jour(j, n + nb);
+    const int fin = nb;
+    const int apres = s_premier + kJours;
+    if (apres < 15 && !cal_jours_data[apres].est_passe) {
+        const DayForecastData& q = cal_jours_data[apres];
+        const float t = q.temperature_heure(0);
+        if (std::isfinite(t)) n[nb++] = {24.0f * kJours, t, true};
+        else if (std::isfinite(q.tmin)) n[nb++] = {24.0f * kJours + kHeureBasse, q.tmin, false};
+    }
+    float lo = 1e9f, hi = -1e9f;
+    for (int k = premier; k < fin; k++) {
+        lo = std::fmin(lo, n[k].t);
+        hi = std::fmax(hi, n[k].t);
     }
     if (hi - lo < 4.0f) {
         const float milieu = (lo + hi) / 2.0f;
         lo = milieu - 2.0f;
         hi = milieu + 2.0f;
     }
-    c.jours = 0;
-    for (int j = 0; j < kJours; j++) {
-        if (!c.connu[j]) continue;
-        xs[c.jours] = static_cast<float>(centre(j));
-        ys[c.jours] = y_bas - (q[j].*valeur - lo) / (hi - lo) * (y_bas - y_haut);
-        c.y[j] = static_cast<int32_t>(lroundf(ys[c.jours]));
-        c.couleur[c.jours++] = get_temperature_color(q[j].*valeur);
+    const auto y_de = [&](float t) { return static_cast<int16_t>(lroundf(y_bas - (t - lo) / (hi - lo) * (y_bas - y_haut))); };
+    int k = 0;
+    for (int i = 0; i < kPoints; i++) {
+        const float x = static_cast<float>(debut(0) + i * kPasX);
+        s_courbe.trait[i] = Trait::RIEN;
+        while (k + 1 < nb && abscisse(n[k + 1].heure) <= x) k++;
+        if (k + 1 >= nb || abscisse(n[k].heure) > x) {
+            // Le point d'arrivée du dernier trait.
+            if (nb > 0 && k + 1 >= nb) s_courbe.y[i] = y_de(n[nb - 1].t);
+            continue;
+        }
+        const Noeud &a = n[k], &b = n[k + 1];
+        const float ecart = b.heure - a.heure, xa = abscisse(a.heure);
+        float part = (x - xa) / (abscisse(b.heure) - xa);
+        const bool plein = a.connu && b.connu && ecart <= kLienMax;
+        if (!plein) part = part * part * (3.0f - 2.0f * part);  // plate à la plus haute et à la plus basse
+        const float t = a.t + (b.t - a.t) * part;
+        s_courbe.y[i] = y_de(t);
+        s_courbe.couleur[i] = get_temperature_color(t);
+        if (ecart <= kPointilleMax) s_courbe.trait[i] = plein ? Trait::PLEIN : Trait::POINTILLE;
     }
-    c.n = ui_courbe_lisse(xs, ys, c.jours, kLisse, c.p);
+    for (Extreme* extremes : {s_hautes, s_basses})
+        for (int j = 0; j < kJours; j++)
+            if (std::isfinite(extremes[j].t)) extremes[j].y = y_de(extremes[j].t);
 }
 
 // Part de soleil de 9 h à 18 h, 0 à 1, d'après les nuages par étage (les hauts comptent moitié).
@@ -319,10 +446,16 @@ float soleil_du_jour(const DayForecastData& d) {
     return n > 0 ? 1.0f - static_cast<float>(couvert) / (9.0f * n) : 0.0f;
 }
 
-void ecrire_temperature(lv_obj_t* l, float t, uint32_t couleur, int j, int32_t y) {
+// Un chiffre au-dessus ou au-dessous de la courbe, à son heure, sans sortir de la carte.
+void ecrire_temperature(lv_obj_t* l, const Extreme& p, uint32_t couleur, int j, int32_t dy) {
+    if (!std::isfinite(p.t)) {
+        ui_hidden(l, true);
+        return;
+    }
     char buf[16];
-    snprintf(buf, sizeof(buf), "%ld\xC2\xB0", lroundf(t));
-    style_texte(l, buf, couleur, centre(j) - ui_largeur_texte(l, buf) / 2, y);
+    snprintf(buf, sizeof(buf), "%ld\xC2\xB0", lroundf(p.t));
+    const int32_t w = ui_largeur_texte(l, buf), demi = kAccTuileL / 2 - kMarge;
+    style_texte(l, buf, couleur, std::clamp<int32_t>(p.x - w / 2, centre(j) - demi, centre(j) + demi - w), p.y + dy);
 }
 
 void peindre_carte(int j) {
@@ -333,11 +466,8 @@ void peindre_carte(int j) {
     const float soleil = soleil_du_jour(q);
     if (soleil > 0.05f) style_teinte(u.teinte, static_cast<lv_opa_t>(soleil * 80.0f), kAccTuileH / 2);
     else ui_hidden(u.teinte, true);
-    if (s_hautes.connu[j]) ecrire_temperature(u.haut, q.tmax, get_temperature_color(q.tmax), j, s_hautes.y[j] - 41);
-    else ui_hidden(u.haut, true);
-    if (s_basses.connu[j])
-        ecrire_temperature(u.bas, q.tmin, couleur_petit_texte(UIColor, get_temperature_color(q.tmin)), j, s_basses.y[j] + 3);
-    else ui_hidden(u.bas, true);
+    ecrire_temperature(u.haut, s_hautes[j], get_temperature_color(s_hautes[j].t), j, -41);
+    ecrire_temperature(u.bas, s_basses[j], couleur_petit_texte(UIColor, get_temperature_color(s_basses[j].t)), j, 5);
     char buf[16];
     if (q.pluie >= 0.5f) {
         snprintf(buf, sizeof(buf), "%ld mm", lroundf(q.pluie));
@@ -375,8 +505,7 @@ bool style_jours_preparer() {
 void style_jours_peindre(int premier) {
     if (!s_forme) return;
     s_premier = premier;
-    calculer_courbe(s_hautes, &DayForecastData::tmax, ay(160), ay(172));
-    calculer_courbe(s_basses, &DayForecastData::tmin, ay(196), ay(206));
+    calculer_courbe(ay(162), ay(204));
     for (int j = 0; j < kJours; j++) {
         if (cal_jours_data[premier + j].est_passe) cacher(s_cartes[j]);
         else peindre_carte(j);
