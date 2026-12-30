@@ -44,6 +44,9 @@ void journal_mark_delivered();      // vide le journal (et sa copie NVS)
 // envoyés. Utilisé par ha_evenement_envoyer().
 void ha_client_synchro(bool synchro);
 
+// Un client « Home Assistant » est connecté, prêt à recevoir ou pas encore.
+bool ha_client_present();
+
 // Événement vers Home Assistant SEULEMENT, et seulement quand HA est synchronisé et écoute
 // les actions (2026.12+, on_client_synced + APIServer::send_homeassistant_action()).
 // Retourne faux, sans rien envoyer, tant qu'aucun client « Home Assistant » n'est synchronisé
