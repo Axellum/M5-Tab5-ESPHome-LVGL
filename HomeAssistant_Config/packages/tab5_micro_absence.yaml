@@ -66,9 +66,12 @@ automation:
     triggers:
       # 10 min de maison vide : un saut du GPS (téléphone « absent » une minute)
       # ne coupe rien.
-      - trigger: numeric_state
-        entity_id: zone.home
-        below: 1
+      # Comptées depuis une absence CONNUE : un téléphone d'abord injoignable (personne
+      # « unknown », zone.home déjà à 0) puis « not_home » ne change plus zone.home.
+      - trigger: template
+        value_template: >-
+          {{ is_state('zone.home', '0') and
+             states.person | rejectattr('state', 'in', ['unknown', 'unavailable']) | list | count > 0 }}
         for: "00:10:00"
         id: depart
       # Retour : tout de suite, pour qu'« Ok Nabu » réponde en arrivant.
@@ -130,8 +133,9 @@ automation:
                     - action: input_boolean.turn_on
                       target:
                         entity_id: input_boolean.tab5_micro_coupe_absence
-          # Quelqu'un est là : on rallume les micros que l'absence avait coupés. Même
-          # ordre, pour la même raison. L'ancien indicateur seul (avant la liste, un
+          # Quelqu'un est là : on rallume les micros que l'absence avait coupés. HA saute
+          # sans erreur un écran hors ligne : il reste dans la liste, et sa reconnexion le
+          # rallumera. L'ancien indicateur seul (avant la liste, un
           # seul écran) rallume le micro de chaque écran connecté, comme avant. Aucune
           # personne reliée à un appareil : l'absence n'a pas de sens, on rend aussi les
           # micros coupés à tort par une version d'avant le 30/12/2026.
@@ -164,7 +168,7 @@ automation:
                       {%- endfor -%}
                       {%- set l = ns.l -%}
                     {%- endif -%}
-                    {{ l }}
+                    {{ l | reject('is_state', ['unavailable', 'unknown']) | list }}
                   sequence:
                     - action: switch.turn_on
                       target:
@@ -176,6 +180,11 @@ automation:
                         value: >-
                           {{ states('input_text.tab5_micros_coupes_absence').split(',') | select('match', '^switch[.]')
                              | reject('eq', repeat.item) | join(',') }}
+              - alias: "Tout est rendu (aucun écran hors ligne n'attend)"
+                condition: template
+                value_template: >-
+                  {%- from 'tab5_tablette.jinja' import tab5_connectee -%}
+                  {{ tab5_connectee() == 'oui' and 'switch.' not in states('input_text.tab5_micros_coupes_absence') }}
               - action: input_boolean.turn_off
                 target:
                   entity_id: input_boolean.tab5_micro_coupe_absence
