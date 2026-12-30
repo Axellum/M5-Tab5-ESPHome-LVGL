@@ -805,6 +805,31 @@ async def toucher_juste_avant(t: Tablette) -> None:
     await _sonne_malgre_la_voix(t, "micro touché juste avant")
 
 
+async def apercu_juste_avant(t: Tablette) -> None:
+    """Une mélodie s'écoute dans les réglages quand elle sonne : ni volume ni micro ne changent après."""
+    await t.connecter()
+    await t.appeler("essai_apercu_puis_sonnerie")
+    await t.attendre(lambda: t.sonne, 5, "pas de fenêtre de sonnerie")
+    await t.attendre(lambda: len(t.melodies) >= 2, 4, "le premier passage ne s'entend pas")
+    # L'écoute joue au volume réglé, le premier passage au départ du volume progressif.
+    ecoute, gain = t.melodies[:2]
+    if ecoute <= gain:
+        raise Echec(f"l'essai ne prouve rien : pas d'écoute avant la sonnerie, {t.melodies}")
+    await t.attendre(lambda: abs(float(t.etat["codec"]) - gain) < 0.01, 1, "le volume n'est pas celui du réveil")
+
+    def passage_fini() -> bool:
+        if t.etat["melodie"] == "0":
+            return True
+        if t.etat["ecoute"] == "1" or abs(float(t.etat["codec"]) - gain) >= 0.01:
+            raise Echec(f"la fin de l'écoute dérange la sonnerie : {t.etat}")
+        return False
+
+    await t.attendre(passage_fini, 5, "le passage ne finit pas")
+    await t.attendre(lambda: len(t.melodies) >= 3, 9, "la mélodie ne recommence pas")
+    await t.toucher(ARRETER)
+    await t.se_tait("« Arrêter »")
+
+
 async def erreur_juste_avant(t: Tablette) -> None:
     """Une erreur de l'assistant deux secondes avant : le mot de réveil ne prend pas le bus."""
     await t.connecter()
@@ -842,6 +867,7 @@ SCENARIOS = {
     "ecoute-juste-avant": (ecoute_juste_avant, f"{MARDI} 06:55:00"),
     "ecoute-coupee-pendant": (ecoute_coupee_pendant, f"{MARDI} 06:55:00"),
     "toucher-juste-avant": (toucher_juste_avant, f"{MARDI} 06:55:00"),
+    "apercu-juste-avant": (apercu_juste_avant, f"{MARDI} 06:55:00"),
     "erreur-juste-avant": (erreur_juste_avant, f"{MARDI} 06:55:00"),
 }
 

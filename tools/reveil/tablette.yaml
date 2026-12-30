@@ -102,6 +102,12 @@ api:
             condition:
               lambda: 'return id(va)->ouvre_le_micro();'
         - script.execute: tab5_alarm_ring_start
+    # Une mélodie s'écoute dans les réglages (3 s, essai_apercu), et la sonnerie part au milieu.
+    - service: essai_apercu_puis_sonnerie
+      then:
+        - script.execute: tab5_alarm_preview
+        - delay: 1500ms
+        - script.execute: tab5_alarm_ring_start
     # Le micro touché : l'écoute attend 500 ms avant de s'ouvrir.
     - service: essai_toucher_puis_sonnerie
       then:

@@ -699,6 +699,16 @@ script:
           id: alarm_ringing
           value: 'true'
       - script.stop: tab5_alarm_ampli_rendre
+      # Une mélodie écoutée dans les réglages : sa fin remettait le volume de la tablette et
+      # rouvrait le micro en pleine sonnerie. Sans elle, pas de rtttl.stop : il coupe aussi le
+      # haut-parleur.
+      - if:
+          condition:
+            script.is_running: tab5_alarm_preview
+          then:
+            - script.stop: tab5_alarm_preview
+            - rtttl.stop:
+                id: alarm_rtttl
       # Micro touché juste avant : l'écoute attend 500 ms, puis s'ouvrirait sur la sonnerie.
       - script.stop: tab5_vocal_interrupt_and_listen
       # Libérer le haut-parleur AVANT de sonner : rtttl attend que le

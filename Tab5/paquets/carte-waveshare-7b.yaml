@@ -430,6 +430,8 @@ media_player:
                     voice_assistant.is_running:
                 - switch.is_on: tab5_wake_word_active
                 - lambda: 'return !id(alarm_ringing);'
+                - not:
+                    script.is_running: tab5_alarm_preview
           then:
             - micro_wake_word.start:
 

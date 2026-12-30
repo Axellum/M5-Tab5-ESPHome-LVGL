@@ -191,10 +191,10 @@ def _micro_reprend_a(son, annonce, fin=600):
             return (all if nom == "and" else any)(vrai(x, t) for x in valeur)
         if nom == "not":
             return not vrai(valeur, t)
-        # Ni réveil, ni conversation, « Ok Nabu » activé, micro coupé.
+        # Ni réveil, ni conversation, ni mélodie écoutée, « Ok Nabu » activé, micro coupé.
         return {"speaker.is_playing": lambda: son(t), "media_player.is_announcing": lambda: annonce(t),
                 "switch.is_on": lambda: True, "lambda": lambda: True, "micro_wake_word.is_running": lambda: False,
-                "voice_assistant.is_running": lambda: False}[nom]()
+                "voice_assistant.is_running": lambda: False, "script.is_running": lambda: False}[nom]()
 
     t, file = 0, list(actions)
     while file:
@@ -481,3 +481,26 @@ def test_le_filet_du_micro_ne_coupe_pas_une_ecoute_de_melodie(alarme):
     filet = next(i for i in alarme["interval"] if "Filet I2S" in str(i))["then"][0]["if"]
     assert "micro_wake_word.start" in str(filet["then"])
     assert {"not": {"script.is_running": "tab5_alarm_preview"}} in filet["condition"]["and"]
+
+
+def test_la_fin_d_une_voix_ne_coupe_pas_une_ecoute_de_melodie(voix):
+    """Même trou de 250 ms : une voix ou une conversation qui finit là rouvrait le micro. L'écoute
+    le rend elle-même. Le Tab5, la 7B, et les deux relances de tab5-assist.yaml."""
+    garde = {"not": {"script.is_running": "tab5_alarm_preview"}}
+    for carte in ("tab5-hardware.yaml", "carte-waveshare-7b.yaml"):
+        lecteurs = yaml.load(lire("Tab5", "paquets", carte), Loader=_Chargeur)["media_player"]
+        fin = next(m for m in lecteurs if "on_idle" in m)["on_idle"][0]["if"]
+        assert "micro_wake_word.start" in str(fin["then"])
+        assert garde in fin["condition"][0]["and"], carte
+    fin = next(i for i in _si(voix["voice_assistant"]["on_end"]) if "micro_wake_word.start" in str(i["then"]))
+    assert garde in fin["condition"]["and"]
+    assert garde in _script(voix, "tab5_micro_apres_le_son")[-1]["if"]["else"][0]["if"]["condition"]["and"]
+
+
+def test_la_sonnerie_arrete_une_ecoute_de_melodie(alarme):
+    """Sinon la fin de l'écoute remet le volume de la tablette et rouvre le micro en pleine sonnerie."""
+    depart = _script(alarme, "tab5_alarm_ring_start")
+    arret = next(i for i, a in enumerate(depart) if "tab5_alarm_preview" in str(a))
+    assert depart[arret]["if"] == {"condition": {"script.is_running": "tab5_alarm_preview"},
+                                   "then": [{"script.stop": "tab5_alarm_preview"}, {"rtttl.stop": {"id": "alarm_rtttl"}}]}
+    assert arret < depart.index({"script.execute": "tab5_alarm_ring_loop"})
