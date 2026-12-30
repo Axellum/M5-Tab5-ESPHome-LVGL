@@ -285,13 +285,14 @@ obj:
                 # aucun retour visuel avant le push HA. Pas et bornes : ceux de l'appareil
                 # (clé climr, ADR-0026), 0,5 entre 16 et 30 tant que HA ne les a pas donnés.
                 # Un autre appareil choisi (ADR-0033) : reglables_pas(), même principe.
+                # Un glissement parti de là (ou d'à côté : zone_tactile) n'est pas un réglage.
                 - if:
                     condition:
-                      lambda: 'return reglables_clim_choisie();'
+                      lambda: 'return !appui_parti() && reglables_clim_choisie();'
                     then:
                       - lambda: 'clim_carte_pas(-1);'
                     else:
-                      - lambda: 'reglables_pas(-1);'
+                      - lambda: 'if (!appui_parti()) reglables_pas(-1);'
               widgets:
                 # 56 px sur le Tab5, à la taille de la carte ailleurs (mdi_font_pas, 46 sur
                 # la 7B : à 56 dans le bouton de 40 px, le trait du − en prenait 33).
@@ -311,10 +312,10 @@ obj:
                 # Optimiste + débounce (même mécanisme que le popup) — voir bouton −.
                 - if:
                     condition:
-                      lambda: 'return reglables_clim_choisie();'
+                      lambda: 'return !appui_parti() && reglables_clim_choisie();'
                     then:
                       - lambda: 'clim_carte_pas(+1);'
                     else:
-                      - lambda: 'reglables_pas(+1);'
+                      - lambda: 'if (!appui_parti()) reglables_pas(+1);'
               widgets:
                 - label: { text: "\U000F0415", align: CENTER, text_font: mdi_font_pas }

@@ -966,6 +966,7 @@ bool interface_appliquer() {
     rangee_rejouer_theme();
     lecteur_rejouer_theme();
     accueil_temperatures_ui();
+    reglables_zones_poser();
     if (cartes) journee_cartes();
     peindre(false);
     zone_gauche_appliquer();

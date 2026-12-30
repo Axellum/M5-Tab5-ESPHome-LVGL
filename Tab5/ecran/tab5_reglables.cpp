@@ -791,6 +791,20 @@ void reglables_appliquer_ui() {
     repeindre();
 }
 
+// − et + répondent sur toute la hauteur de la tuile, du bord jusqu'à mi-chemin de la valeur, qui
+// ouvre une fenêtre : le même endroit dans les trois accueils, où leur dessin n'a pas la même
+// largeur (52, 64 ou 68 px sur le Tab5, tab5_interface.cpp) ; un dessin plus large prend sur la marge.
+void reglables_zones_poser() {
+    // Cotes de climate_card.yaml : acc_pas_x et acc_pas_l (tests/test_zones_tactiles.py).
+    constexpr int32_t kPasX = acc_x(13), kPasL = acc_y(70) - 18, kPasMarge = acc_x(16);
+    const ReglablesUI& u = g_reglables_ui;
+    if (u.moins == nullptr || u.plus == nullptr) return;
+    const int32_t large = lv_obj_get_style_width(u.moins, LV_PART_MAIN) - kPasL;
+    const uint8_t valeur = static_cast<uint8_t>(std::clamp<int32_t>(kPasMarge - large, 0, kPasMarge));
+    zone_tactile(u.moins, {kPasX, 10, valeur, 10});
+    zone_tactile(u.plus, {valeur, 10, kPasX, 10});
+}
+
 bool reglables_clim_choisie() {
     charger();
     // Une clim de tuile ou de pièce (la clim d'ici) n'est pas celle du blueprint : − / + et
