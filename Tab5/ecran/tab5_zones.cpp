@@ -157,6 +157,8 @@ constexpr CodeGeste kCodesGestes[] = {
     {"froid", Ecran::FROID, GesteAction::ECRAN},
     // Serveur IA : un serveur de LLM local (10/10/2026, ADR-0059) : ajouté à la fin (NVS, index 28).
     {"serveur_ia", Ecran::SERVEUR_IA, GesteAction::ECRAN},
+    // Éteindre l'écran (28/12/2026) : ajouté à la fin (NVS, index 29).
+    {"eteindre_ecran", Ecran::AUCUN, GesteAction::ETEINDRE_ECRAN},
 };
 constexpr int kNbCodes = static_cast<int>(sizeof(kCodesGestes) / sizeof(kCodesGestes[0]));
 constexpr int8_t kAuto = -1;
@@ -510,6 +512,7 @@ const char* code_glyphe(int8_t c) {
         case GesteAction::NABU_SUIVANTE: return "\U000F050A";     // microphone-message (panneau Ok Nabu)
         case GesteAction::ROUE: return "\U000F1382";              // compass-rose (moyeu de la roue)
         case GesteAction::ZONE_GAUCHE_SUIVANTE: return "\U000F056C";  // view-carousel (contenus de la zone gauche)
+        case GesteAction::ETEINDRE_ECRAN: return "\U000F0D90";        // monitor-off (extinction auto des Réglages)
         case GesteAction::ECRAN: break;
         default: return nullptr;
     }
