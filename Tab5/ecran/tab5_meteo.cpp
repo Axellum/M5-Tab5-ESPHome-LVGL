@@ -427,7 +427,7 @@ void peindre_heures(int n) {
     if (somme >= 0.05f) {
         snprintf(buf, sizeof(buf), "%.1f mm", somme);
         ui_text(u.pluie_total, buf);
-        ui_text_color(u.pluie_total, couleur_pluie_mm(somme));
+        ui_text_color(u.pluie_total, couleur_lisible_carte(couleur_pluie_mm(somme)));
     } else {
         ui_text(u.pluie_total, tr("Aucune"));
         ui_text_color(u.pluie_total, UIColor.TEXT_PRIMARY);
@@ -758,7 +758,8 @@ void peindre_pluie() {
     const char* phrase = pluie_phrase_lue(niveau);
     const MeteoUI& u = g_meteo_ui;
     ui_text(u.pluie_phrase, phrase);
-    ui_text_color(u.pluie_phrase, niveau >= 1 && niveau <= 4 ? couleur_niveau(niveau) : UIColor.TEXT_PRIMARY);
+    ui_text_color(u.pluie_phrase, niveau >= 1 && niveau <= 4 ? couleur_lisible_carte(couleur_niveau(niveau))
+                                                             : UIColor.TEXT_PRIMARY);
 }
 
 void couleurs_pluie() {
