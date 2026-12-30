@@ -11,7 +11,7 @@ recommencée, fenêtre affichée, écran allumé.
 - L'horloge est celle de libfaketime (paquet `faketime`), relue dans un fichier : elle saute à
   quelques secondes du moment voulu, puis avance normalement. Jamais en arrière : un réveil
   sauté parce que l'horloge recule est un autre sujet.
-- La tablette parle par son journal (lignes ETAT et MELODIE) : elle est donc aussi observée
+- La tablette parle par son journal (lignes ETAT, MELODIE et BANDEAU) : elle est donc aussi observée
   sans Home Assistant. Un silence compte quand son heure à elle a dépassé l'heure visée.
 - Un redémarrage est un SIGKILL. Les RÉGLAGES sont enregistrés avant, par l'essai (le firmware
   le fait chaque minute) ; la sonnerie, la répétition et l'arrêt, par le firmware seul.
@@ -61,8 +61,10 @@ REPETER = (840, 540)
 TOLERANCE_S = 3
 # Un scénario prend 20 à 90 s.
 DUREE_MAX_S = 240
+# Entre deux annonces de rendez-vous (RDV_ECART_S, Tab5/socle/alarm_clock.h).
+ECART_RDV_S = 20
 
-LIGNE = re.compile(r"\[essai:\d+\]: (ETAT|MELODIE) ([^\x1b\r\n]*)")
+LIGNE = re.compile(r"\[essai:\d+\]: (ETAT|MELODIE|BANDEAU) ([^\x1b\r\n]*)")
 
 
 class Echec(Exception):
@@ -102,6 +104,8 @@ class Tablette:
         self.binaires: dict[int, bool] = {}
         self.etat: dict[str, str] = {}
         self.melodies: list[float] = []
+        self.annonces: list[str] = []  # phrases confiées à Home Assistant
+        self.bandeaux: list[tuple[float, str]] = []  # (instant, texte), vide = refermé
         self._lu = 0
         self._demarrages = 0
         self._poser(datetime.fromisoformat(depart).replace(tzinfo=PARIS))
@@ -134,7 +138,7 @@ class Tablette:
     # ─── Marche, arrêt ──────────────────────────────────────────────────────
     async def demarrer(self) -> None:
         self._demarrages += 1
-        self._lu, self.etat, self.melodies = 0, {}, []
+        self._lu, self.etat, self.melodies, self.bandeaux = 0, {}, [], []
         self.journal = self.dossier / f"tablette-{self._demarrages}.log"
         env = {**os.environ, "TZ": "Europe/Paris", "LD_PRELOAD": str(libfaketime()),
                "FAKETIME_TIMESTAMP_FILE": str(self.horloge), "FAKETIME_CACHE_DURATION": "1",
@@ -167,8 +171,13 @@ class Tablette:
         self.entites = {(type(e).__name__.removesuffix("Info"), e.name): e for e in entites}
         self.services = {s.name: s for s in services}
         self.client.subscribe_states(lambda e: self.binaires.__setitem__(e.key, getattr(e, "state", None)))
-        self.client.subscribe_service_calls(lambda a: self.evenements.append(a.service))
+        self.client.subscribe_service_calls(self._recu)
         await asyncio.sleep(0.3)
+
+    def _recu(self, appel) -> None:
+        self.evenements.append(appel.service)
+        if appel.service == "esphome.tab5_annonce":
+            self.annonces.append(appel.data["message"])
 
     async def deconnecter(self, vivante: bool = True) -> None:
         if self.client is not None:
@@ -228,6 +237,9 @@ class Tablette:
         brut = brut[: brut.rfind(b"\n") + 1]  # une ligne en cours d'écriture attend la suite
         self._lu += len(brut)
         for sorte, reste in LIGNE.findall(brut.decode("utf-8", "replace")):
+            if sorte == "BANDEAU":
+                self.bandeaux.append((time.monotonic(), reste.strip()))
+                continue
             champs = dict(c.split("=", 1) for c in reste.split() if "=" in c)
             if sorte == "ETAT":
                 self.etat = champs
@@ -605,6 +617,62 @@ async def tester_pendant_une_repetition(t: Tablette) -> None:
     await t.sonne_a(arret + timedelta(minutes=9), "répétition, après un test")
 
 
+async def _bandeau(t: Tablette, mot: str, delai: float) -> float:
+    """Attend le bandeau qui contient `mot`, et qu'il se referme. Rend l'instant où il s'est ouvert."""
+    def vu() -> int | None:
+        return next((i for i, (_, texte) in enumerate(t.bandeaux) if mot in texte), None)
+
+    await t.attendre(lambda: vu() is not None, delai, f"« {mot} » : pas de bandeau")
+    i = vu()
+    await t.attendre(lambda: len(t.bandeaux) > i + 1, 12, f"« {mot} » : le bandeau ne se referme pas")
+    (debut, _), (fin, suite) = t.bandeaux[i:i + 2]
+    if suite or fin - debut < 7:  # il reste 8 s
+        raise Echec(f"« {mot} » : bandeau remplacé par « {suite} » au bout de {fin - debut:.1f} s")
+    return debut
+
+
+async def rendez_vous_ensemble(t: Tablette) -> None:
+    """Deux rendez-vous à la même heure : chacun a son bandeau et sa phrase, une fois."""
+    await t.connecter()
+    rdv = t.prochain("14:30")
+    debut = int(rdv.timestamp())
+    liste = f"{debut}|Dentiste~{debut}|Kiné"
+    await t.appeler("tab5_maj_rdv_prochains", payload=liste)
+    await t.avancer(rdv - timedelta(minutes=15, seconds=4))
+    un = await _bandeau(t, "Dentiste", 10)
+    await t.appeler("tab5_maj_rdv_prochains", payload=liste)  # Home Assistant repousse sa liste
+    ecart = await _bandeau(t, "Kiné", ECART_RDV_S + 5) - un
+    if not ECART_RDV_S - 1.5 <= ecart <= ECART_RDV_S + 3:
+        raise Echec(f"second rendez-vous {ecart:.1f} s après le premier, pas {ECART_RDV_S}")
+    await t.reste_muette(t.maintenant() + timedelta(seconds=ECART_RDV_S + 2), "rendez-vous annoncés")
+    if len(t.annonces) != 2 or "Dentiste" not in t.annonces[0] or "Kiné" not in t.annonces[1]:
+        raise Echec(f"phrases : {t.annonces}")
+
+
+async def rendez_vous_redemarrage(t: Tablette) -> None:
+    """Annoncé, puis coupure de courant : il n'est pas redit, le suivant l'est."""
+    await t.connecter()
+    rdv = t.prochain("14:30")
+    suivant = rdv + timedelta(minutes=5)
+    liste = f"{int(rdv.timestamp())}|Dentiste~{int(suivant.timestamp())}|Kiné"
+    await t.appeler("tab5_maj_rdv_prochains", payload=liste)
+    await t.avancer(rdv - timedelta(minutes=15, seconds=4))
+    await _bandeau(t, "Dentiste", 10)
+    await t.couper()
+    await t.avancer(rdv - timedelta(minutes=12))
+    await t.demarrer()
+    await t.connecter()
+    await t.appeler("tab5_maj_rdv_prochains", payload=liste)
+    await t.reste_muette(t.maintenant() + timedelta(seconds=6), "rallumée")
+    if t.bandeaux or len(t.annonces) != 1:
+        raise Echec(f"redit après un redémarrage : {t.bandeaux} {t.annonces}")
+    # La même tablette annonce bien le suivant : son silence n'était pas une panne.
+    await t.avancer(suivant - timedelta(minutes=15, seconds=4))
+    await _bandeau(t, "Kiné", 10)
+    if len(t.annonces) != 2 or "Kiné" not in t.annonces[1]:
+        raise Echec(f"phrases : {t.annonces}")
+
+
 async def arreter_un_apercu(t: Tablette) -> None:
     """Arrêter l'écoute d'une mélodie n'annule pas la répétition qui attend."""
     await t.connecter()
@@ -651,6 +719,8 @@ SCENARIOS = {
     "coupure-a-l-heure": (coupure_a_l_heure, f"{MARDI} 06:55:00"),
     "redemarrer-repetition": (redemarrer_repetition, f"{MARDI} 06:55:00"),
     "eteint": (eteint, f"{MARDI} 06:55:00"),
+    "rendez-vous-ensemble": (rendez_vous_ensemble, f"{MARDI} 14:05:00"),
+    "rendez-vous-redemarrage": (rendez_vous_redemarrage, f"{MARDI} 14:05:00"),
     "tester": (tester, f"{MARDI} 06:55:00"),
     "repeter-un-essai": (repeter_un_essai, f"{MARDI} 06:55:00"),
     "duree-max": (duree_max, f"{MARDI} 06:55:00"),
