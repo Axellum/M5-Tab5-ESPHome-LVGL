@@ -35,6 +35,8 @@ APPUIS_LONGS_CPP = {
     "tab5_interface.cpp": "home.md",
     # Nom de la pièce de l'interface « Journée » : la même roue.
     "tab5_interface_journee.cpp": "home.md",
+    # Celui de la carte d'une pièce, relayé depuis la zone de son curseur (zone_curseur).
+    "tab5_anim.cpp": "music.md",
 }
 
 APPUIS_LONGS = {
