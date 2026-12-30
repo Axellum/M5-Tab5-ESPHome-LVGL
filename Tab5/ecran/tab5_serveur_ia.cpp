@@ -491,7 +491,7 @@ void peindre_popup() {
     ui_hidden(u.conseil, !(s_recu && !s_present));
     if (vide) ui_text(u.attente, s_recu ? tr("Aucun serveur choisi") : tr("En attente de Home Assistant"));
     if (s_recu && !s_present) {
-        ui_text(u.conseil, tr("Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA »."));
+        ui_text(u.conseil, tr("Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server »."));
     }
     ui_hidden(u.bandeau, vide);
     ui_hidden(u.tps_carte, vide);
