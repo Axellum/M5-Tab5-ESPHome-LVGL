@@ -254,7 +254,7 @@ int32_t utile(bool largeur) {
 }
 
 // Étalée sur la grande carte de l'interface « Alertes » (ADR-0090), la courbe prend les
-// couleurs de cette carte, sombre dans certains thèmes clairs.
+// couleurs de cette carte (UIBandeau).
 bool etalee() { return interface_grande() && !interface_journee(); }
 const Palette& palette_courbe() { return etalee() ? UIBandeau : UIColor; }
 
@@ -267,7 +267,7 @@ void couleurs() {
     ui_text_color(s_g.vide, c.TEXT_DIM);
     for (lv_obj_t* o : s_g.point) {
         ui_style_num(o, LV_STYLE_BORDER_WIDTH, kAnneau);
-        ui_style_couleur(o, LV_STYLE_BORDER_COLOR, c.BG);
+        ui_style_couleur(o, LV_STYLE_BORDER_COLOR, etalee() ? c.GLASS_HI_PAGE : c.BG);  // le fond autour du point
         ui_style_num(o, LV_STYLE_BORDER_OPA, LV_OPA_COVER);
     }
 }

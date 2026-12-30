@@ -5,7 +5,6 @@ nom: Art Déco
 nom_ha: Art Deco   # option lue par Home Assistant (ADR-0070)
 ordre: 28
 herite: ardoise
-zones_sombres: [bandeau]
 polices:
   horloge: "Anton@400"
   date: "Anton@400"
@@ -22,8 +21,6 @@ formes:
     shadow_ofs_y: 5
     sombre: {border_opa: 255, outline_color: 0xFACC15, outline_opa: 140, shadow_opa: 100, shadow_color: 0xFACC15}
     clair: {border_opa: 255, border_color: 0xD4A024, outline_color: 0xD4A024, outline_opa: 220, shadow_opa: 220, shadow_color: 0x071A2B}
-  style_bandeau_page:
-    clair: {bg_color: 0x091D30, bg_grad_color: 0x05111F, border_color: 0xFACC15, border_opa: 255}
   style_onglet_jour_page:
     radius: 0
     bg_grad_dir: NONE

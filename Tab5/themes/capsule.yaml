@@ -11,7 +11,6 @@ nom: Capsule
 nom_ha: Capsule   # option lue par Home Assistant (ADR-0070)
 ordre: 17
 herite: ardoise
-zones_sombres: [bandeau]
 polices:
   horloge: "Fredoka@700"
   date: "Fredoka@700"
@@ -24,10 +23,6 @@ formes:
     border_opa: 255
     border_side: BOTTOM
     clair: {bg_grad_color: 0xF7ECD6}
-  style_bandeau_page:
-    bg_grad_dir: NONE
-    sombre: {bg_color: 0x120907, border_color: 0xFF7A33}
-    clair: {bg_color: 0x2A1810, border_color: 0xE8571A}
   style_onglet_jour_page:
     radius: 23
   style_onglet_temp_page:

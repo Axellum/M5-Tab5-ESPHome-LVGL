@@ -125,6 +125,40 @@ def test_styles_de_role_une_seule_couleur_et_le_bon_champ():
         assert m and m.group(1) == _champ_du_role(role), f"{sid} doit lire UIColor.{_champ_du_role(role)}"
 
 
+def test_le_bandeau_suit_les_tuiles_meteo():
+    """Choix de l'auteur (29/12/2026) : le fond de la carte centrale est celui des tuiles météo,
+    dans tous les thèmes et les deux modes. Les alertes gardent leurs couleurs."""
+    compiles = gen_themes.styles_compiles()
+    for theme in gen_themes.charger():
+        assert "bandeau" not in theme.zones, theme.fichier
+        for mode, formes in gen_themes.formes_resolues(theme, compiles).items():
+            bandeau, tuiles = (dict(formes.get(s, {})) for s in ("style_bandeau_page", "style_meteo_card_page"))
+            if theme.fichier == "beton_brut":  # son ombre dure cachait les points de page
+                assert bandeau.pop("shadow_width", ("nombre", 0))[1] == 0
+                tuiles.pop("shadow_width")
+            assert bandeau == tuiles, (theme.fichier, mode)
+
+
+def test_vigilance_et_pluie_se_lisent_sur_la_carte_claire():
+    """29/12/2026 : la carte centrale est claire en mode clair, même sur une page foncée (Art Déco,
+    Chalet d'hiver, Conte victorien, Saint-Nicolas). palette_claire() juge donc la carte, et la
+    piste des barres de pluie est assez pâle pour les quatre intensités."""
+    jetons = TOKENS.read_text(encoding="utf-8")
+    corps = jetons.split("constexpr bool palette_claire(const Palette& p) {")[1].split("\n}")[0]
+    assert "p.GLASS_HI_PAGE" in corps and "p.BG" not in corps
+    services = (TAB5 / "ecran" / "tab5_services.cpp").read_text(encoding="utf-8")
+    assert "couleur_lisible_sur(UIBandeau.TEXT_PRIMARY, &c, 1, kContrasteGros)" in services
+    assert "palette_claire(UIBandeau) ? UIBandeau.ARC_TRACK : UIBandeau.BAR_INACTIVE" in services
+    for theme in gen_themes.charger():
+        for mode, p in theme.modes.items():
+            c = p["GLASS_HI_PAGE"]
+            y = 299 * (c >> 16 & 255) + 587 * (c >> 8 & 255) + 114 * (c & 255)
+            assert (y > 127500) == (mode == "clair"), (theme.fichier, mode)
+        clair = theme.modes["clair"]
+        for role in ("RAIN_LIGHT", "RAIN_MODERATE", "RAIN_HEAVY", "RAIN_EXTREME"):
+            assert _contraste(clair[role], clair["ARC_TRACK"]) >= 1.3, (theme.fichier, role)
+
+
 def test_styles_de_zone_lisent_la_palette_de_leur_zone():
     """style_bandeau_<prop>_<rôle> lit UIBandeau, style_horloge_<prop>_<rôle> UIHorloge ;
     les cartes du bandeau et de l'horloge aussi. Une couleur d'UIColor dans le bandeau

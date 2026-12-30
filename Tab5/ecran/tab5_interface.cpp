@@ -508,13 +508,13 @@ uint32_t couleur_niveau(int32_t niveau) {
 
 // Sur une bande : du fond de page ou du texte du thème, celui qui s'y lit le mieux.
 // Si aucun des deux ne s'y lit (l'alerte rouge de quatre thèmes de fête, en clair, dont la page
-// est aussi foncée que le texte), celui de la grande carte, que ces thèmes gardent sombre.
+// est aussi foncée que le texte), le ton clair des cartes.
 uint32_t encre_sur(uint32_t fond) {
     const uint32_t c = couleur_contraste(UIColor.BG, fond) >= couleur_contraste(UIColor.TEXT_PRIMARY, fond)
                            ? UIColor.BG
                            : UIColor.TEXT_PRIMARY;
     const float lu = couleur_contraste(c, fond);
-    return lu < kContrasteGros && couleur_contraste(UIBandeau.TEXT_PRIMARY, fond) > lu ? UIBandeau.TEXT_PRIMARY : c;
+    return lu < kContrasteGros && couleur_contraste(UIColor.GLASS_HI_PAGE, fond) > lu ? UIColor.GLASS_HI_PAGE : c;
 }
 
 void cacher(const BandeUI& b) {

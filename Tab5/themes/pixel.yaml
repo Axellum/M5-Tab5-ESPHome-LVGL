@@ -10,7 +10,6 @@ nom: Pixel
 nom_ha: Pixel   # option lue par Home Assistant (ADR-0070)
 ordre: 18
 herite: ardoise
-zones_sombres: [bandeau]
 polices:
   horloge: "Jersey 10@400"
   date: "Jersey 10@400"
@@ -22,9 +21,6 @@ formes:
     radius: 6
     border_width: 4
     border_opa: 255
-  style_bandeau_page:
-    sombre: {bg_color: 0x0A0B16}
-    clair: {bg_color: 0x14162A, border_color: 0x5F574F}
   style_onglet_jour_page:
     radius: 4
     sombre: {bg_color: 0x29366F}

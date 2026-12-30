@@ -1,12 +1,12 @@
 # Thème « Anniversaire » : très marqué et ultra-festif ! Fond bleu ciel confettis,
-# cartes blanches à bordure magenta vif (3 px) et ombre pop bleu roi, horloge et
-# bandeau bleu gala bordés d'or ; velours indigo festif et or/magenta la nuit.
+# cartes blanches à bordure magenta vif (3 px) et ombre pop bleu roi, horloge
+# bleu gala bordée d'or ; velours indigo festif et or/magenta la nuit.
 # Polices Fredoka 700. Décors animés riches : fanions, ballons flottants, confettis.
 nom: Anniversaire
 nom_ha: Birthday   # option lue par Home Assistant (ADR-0070)
 ordre: 32
 herite: ardoise
-zones_sombres: [bandeau, horloge]
+zones_sombres: [horloge]
 polices:
   horloge: "Fredoka@700"
   date: "Fredoka@700"
@@ -23,8 +23,6 @@ formes:
     clair: {border_opa: 255, border_color: 0xE11D74, shadow_color: 0x2563EB}
   style_horloge_page:
     sombre: {bg_color: 0x2F2278, bg_grad_color: 0x19124A, border_color: 0xFACC15, border_opa: 255}
-    clair: {bg_color: 0x231B6B, bg_grad_color: 0x150F45, border_color: 0xFACC15, border_opa: 255}
-  style_bandeau_page:
     clair: {bg_color: 0x231B6B, bg_grad_color: 0x150F45, border_color: 0xFACC15, border_opa: 255}
   style_onglet_jour_page:
     radius: 20
