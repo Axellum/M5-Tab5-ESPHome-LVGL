@@ -289,6 +289,51 @@ static void test_date_capteur() {
         expect(ecrit(t) == "non:intact", "date : un autre texte reste tel quel");
 }
 
+// « état|valeur|couleur[|mot] » : ce que la tuile écrit, copié comme le fait etat_lire
+// (tab5_tuiles.cpp) dans les 40 octets de kTexteEtat.
+static void test_tuile_etat() {
+    const auto ecrit = [](const std::string& reste) {
+        const TuileEtatLu lu = tuile_etat_lire(reste.data(), reste.size());
+        char b[40];
+        texte_glyphes_copier(b, sizeof(b), lu.texte.p, lu.texte.n);
+        return std::string(b);
+    };
+    // Mot écrit : accents, ligature, lettres turques ; une espace insécable n'est pas une perte.
+    expect(ecrit("charging|||En charge") == "En charge", "tuile : le mot de HA remplace le code");
+    expect(ecrit("full|||Pr\xC3\xAAte") == "Pr\xC3\xAAte", "tuile : mot accentué");
+    expect(ecrit("on|||A\xC3\xA7\xC4\xB1k") == "A\xC3\xA7\xC4\xB1k", "tuile : mot turc, dans les polices");
+    expect(ecrit("low|||12\xC2\xA0%") == "12 %", "tuile : l'espace insécable du mot devient une espace");
+    // Mot perdu en entier : russe, grec, chinois.
+    expect(ecrit("charging|||\xD0\x97\xD0\xB0\xD1\x80\xD1\x8F\xD0\xB4") == "charging", "tuile : mot russe, le code reste");
+    expect(ecrit("charging|||\xCE\xA6\xCE\xBF\xCF\x81") == "charging", "tuile : mot grec, le code reste");
+    expect(ecrit("charging|||\xE5\x85\x85\xE7\x94\xB5") == "charging", "tuile : mot chinois, le code reste");
+    // Mot mutilé : une seule lettre absente suffit, au début comme à la fin.
+    expect(ecrit("charging|||\xC5\x81"
+                 "adowanie") == "charging",
+           "tuile : polonais, jamais « adowanie »");
+    expect(ecrit("charging|||Nab\xC3\xADjen\xC4\x9B") == "charging", "tuile : dernière lettre absente, le code reste");
+    expect(ecrit("charging|||En\xFF") == "charging", "tuile : UTF-8 invalide, le code reste");
+    // Mot long : coupé, pas refusé, et jamais au milieu d'un accent (39 octets au plus).
+    const std::string l38(38, 'a');
+    expect(ecrit("code|||" + l38 + "bcd") == l38 + "b", "tuile : mot long coupé, pas remplacé par le code");
+    expect(ecrit("code|||" + l38 + "\xC3\xA9t\xC3\xA9") == l38, "tuile : coupé avant l'accent, pas dedans");
+    // Une lettre absente au-delà de la coupe compte aussi : la règle porte sur le mot entier.
+    expect(ecrit("code|||" + l38 + "bcd\xC5\x81") == "code", "tuile : lettre absente après la coupe, le code reste");
+    // Champ absent ou vide : fichiers HA d'avant, capteur sans traduction.
+    for (const char* r : {"charging", "charging|", "charging||", "charging|||", "charging|12.5|ff8800", "charging||||En charge"})
+        expect(ecrit(r) == "charging", "tuile : sans mot, le code reste");
+    expect(ecrit("").empty() && ecrit("|||\xD0\x97").empty(), "tuile : ni code ni mot lisible, vide");
+    expect(ecrit("charging|||En charge|suite") == "En charge", "tuile : un champ de plus est ignoré");
+
+    // Les deux autres champs, avec et sans mot.
+    TuileEtatLu lu = tuile_etat_lire("on|42.5|ff8800|Allum\xC3\xA9", 22);
+    expect(lu.valeur == 42.5f && lu.a_couleur && lu.couleur == 0xFF8800, "tuile : valeur et couleur avec un mot");
+    lu = tuile_etat_lire("on|nan|ff88", 11);
+    expect(std::isnan(lu.valeur) && !lu.a_couleur, "tuile : « nan » inconnue, couleur trop courte refusée");
+    lu = tuile_etat_lire("on||zz8800", 10);
+    expect(std::isnan(lu.valeur) && !lu.a_couleur, "tuile : valeur vide inconnue, couleur illisible refusée");
+}
+
 // ════════════════════════════════════════════════════════════════════════════
 // 2. Vigilance
 // ════════════════════════════════════════════════════════════════════════════
@@ -2865,6 +2910,7 @@ int main() {
     test_previsions_jours();
     test_temperatures_ecrites();
     test_date_capteur();
+    test_tuile_etat();
     test_vigilance();
     test_alertes_ha();
     test_alerte_texte();

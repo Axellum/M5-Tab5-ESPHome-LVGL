@@ -1183,29 +1183,15 @@ bool rangee_definir(int z, const ModeleRangee& neuf) {
     return true;
 }
 
-// « état|valeur|couleur[|mot] » (le reste d'une entrée tRT ou hLI de tab5_maj_emplacements).
-// `mot` : l'état d'un capteur de texte dans la langue de HA (« En charge »), gardé à la place
-// de son code. Des fichiers HA d'avant n'en envoient pas : le code reste.
+// État reçu d'une tuile ou d'un élément de rangée ; ce qui s'affiche (mot de HA ou code) est
+// choisi par tuile_etat_lire (tab5_parse.h, testée sur PC). Coupé ici, si le texte est trop
+// long, entre deux caractères et jamais au milieu d'un accent.
 void etat_lire(Etat& e, const char* reste, size_t n_reste) {
-    Champ f[4];
-    const int nf = decouper(reste, n_reste, f, 4);
-    const Champ t = nf > 3 && f[3].n > 0 ? f[3] : f[0];  // au moins un champ, vide peut-être
-    // Coupé entre deux caractères, jamais au milieu d'un accent.
-    copier_texte(e.brut, sizeof(e.brut), t.p, t.n);
-    // Inconnue (NaN) si vide, illisible ou non finie (« nan », « inf »).
-    e.valeur = nf > 1 ? champ_nombre(f[1], NAN) : NAN;
-    e.a_couleur = false;
-    if (nf > 2 && f[2].n == 6) {
-        char tmp[7];
-        std::memcpy(tmp, f[2].p, 6);
-        tmp[6] = '\0';
-        char* bout = nullptr;
-        const unsigned long c = strtoul(tmp, &bout, 16);
-        if (bout == tmp + 6) {
-            e.couleur = static_cast<uint32_t>(c);
-            e.a_couleur = true;
-        }
-    }
+    const TuileEtatLu lu = tuile_etat_lire(reste, n_reste);
+    copier_texte(e.brut, sizeof(e.brut), lu.texte.p, lu.texte.n);
+    e.valeur = lu.valeur;
+    e.a_couleur = lu.a_couleur;
+    if (lu.a_couleur) e.couleur = lu.couleur;
     e.recu = true;
 }
 

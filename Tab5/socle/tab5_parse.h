@@ -87,6 +87,20 @@ int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_
 // alors un texte comme un autre.
 bool date_ha_ecrire(char* out, size_t n, const char* iso);
 
+// État d'une tuile ou d'un élément de rangée, « état|valeur|couleur[|mot] » : le reste d'une
+// entrée tRT, hLI ou nLI de tab5_maj_emplacements, sans copie.
+// `texte` : le mot de HA (« En charge », l'état d'un capteur de texte dans SA langue) s'il est
+// là et que les polices l'écrivent en entier ; sinon l'état brut. Un mot russe ou chinois
+// laisserait la tuile vide, « Ładowanie » s'écrirait « adowanie » : le code (« charging ») se
+// lit mieux. Un mot trop long pour la tuile reste choisi, c'est la copie qui le coupe.
+struct TuileEtatLu {
+    Champ texte{nullptr, 0};
+    float valeur = NAN;      // inconnue si vide, illisible ou non finie (« nan », « inf »)
+    bool a_couleur = false;  // six chiffres hexadécimaux exactement
+    uint32_t couleur = 0;
+};
+TuileEtatLu tuile_etat_lire(const char* reste, size_t n);
+
 // ─── 2. Vigilance (tab5_maj_alerte_meteo_france) ───
 // « phrase pluie|globale|vent|inondation|orages|pluie-inondation|neige-verglas|grand froid|
 //   vagues-submersion|canicule|avalanches[|brouillard|feux de forêt] » : 11 champs pour
@@ -576,7 +590,7 @@ bool ha_image_url(const Champ& image, const char* base, char* out, size_t n);
 
 // ─── 9 bis. Musique de toute la maison (ADR-0067, sur le lecteur de la section 9) ───
 // Deux actions, poussées par packages/tab5_musique.yaml (Music Assistant ou la liste
-// « Tab5 · lecteurs de musique ») ; « | » et « ; » des textes remplacés par HA (« / »,
+// « Tab5 · music players ») ; « | » et « ; » des textes remplacés par HA (« / »,
 // « , »), « ; » d'une URL écrit %3B.
 //   tab5_maj_musique_pieces(pieces, contexte), toujours poussée, même vide :
 //     contexte « ma|montre|file|suivant » : ma 1 avec Music Assistant ; montre l'index dans

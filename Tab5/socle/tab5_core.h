@@ -165,6 +165,9 @@ uint32_t utf8_suivant(const char*& p, const char* fin);
 // insécable, U+2009 fine…) devient une espace, un caractère que les polices n'ont pas
 // disparaît, la coupe tombe sur une frontière de caractère. `lignes` : les « \n » restent.
 void texte_glyphes_copier(char* dst, size_t cap, const char* src, size_t n, bool lignes = false);
+// Vrai si le filtre ne retire aucun caractère de `src` : les polices écrivent tout le texte.
+// Une espace Unicode devenue une espace n'est pas une perte ; la longueur ne compte pas.
+bool texte_glyphes_entier(const char* src, size_t n);
 // Le même filtre sur tout le texte (le résultat n'est jamais plus long que `s`).
 std::string texte_glyphes(const std::string& s, bool lignes = false);
 

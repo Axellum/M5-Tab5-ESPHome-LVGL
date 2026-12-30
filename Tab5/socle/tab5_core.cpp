@@ -261,6 +261,16 @@ void texte_glyphes_copier(char* dst, size_t cap, const char* src, size_t n, bool
     }
 }
 
+bool texte_glyphes_entier(const char* src, size_t n) {
+    const char* p = src;
+    const char* fin = src + n;
+    while (p < fin) {
+        const uint32_t cp = utf8_suivant(p, fin);
+        if (!espace_unicode(cp) && !glyphe_disponible(cp)) return false;
+    }
+    return true;
+}
+
 float couleur_contraste(uint32_t a, uint32_t b) {
     const float la = fetes_luminance_srgb(a), lb = fetes_luminance_srgb(b);
     return ((la > lb ? la : lb) + 0.05f) / ((la > lb ? lb : la) + 0.05f);

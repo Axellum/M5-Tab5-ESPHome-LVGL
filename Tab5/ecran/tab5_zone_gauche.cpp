@@ -88,7 +88,7 @@ struct Etat {
 Etat s_etat;
 
 // Ce que l'écran sait montrer. Le lecteur compact (lot 2) : sauté quand HA a dit
-// qu'aucun lecteur n'est choisi (sa liste « Tab5 · lecteurs de musique » est vide) ; avant
+// qu'aucun lecteur n'est choisi (sa liste « Tab5 · music players » est vide) ; avant
 // toute poussée, il se montre (« En attente de Home Assistant »). Le capteur suivi
 // (ADR-0054) de même avec la liste « Tab5 · capteurs suivis ».
 bool disponible(ZoneGauche z) {

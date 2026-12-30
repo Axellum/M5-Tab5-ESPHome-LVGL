@@ -159,7 +159,28 @@ int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_
     return ignores;
 }
 
-// ─── 1 bis. Date d'un capteur ───
+// ─── 1 bis. Date d'un capteur, état d'une tuile ───
+
+TuileEtatLu tuile_etat_lire(const char* reste, size_t n) {
+    TuileEtatLu lu;
+    Champ f[4];
+    const int nf = champs_decouper(reste, n, '|', f, 4);  // au moins un champ, vide peut-être
+    const bool mot = nf > 3 && f[3].n > 0 && texte_glyphes_entier(f[3].p, f[3].n);
+    lu.texte = mot ? f[3] : f[0];
+    lu.valeur = nf > 1 ? champ_nombre(f[1], NAN) : NAN;
+    if (nf > 2 && f[2].n == 6) {
+        char tmp[7];
+        std::memcpy(tmp, f[2].p, 6);
+        tmp[6] = '\0';
+        char* bout = nullptr;
+        const unsigned long c = std::strtoul(tmp, &bout, 16);
+        if (bout == tmp + 6) {
+            lu.couleur = static_cast<uint32_t>(c);
+            lu.a_couleur = true;
+        }
+    }
+    return lu;
+}
 
 bool date_ha_ecrire(char* out, size_t n, const char* iso) {
     // Lit `nb` chiffres exactement (strtol accepterait un signe ou un blanc).
