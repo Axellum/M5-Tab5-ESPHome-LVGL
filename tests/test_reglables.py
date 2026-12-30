@@ -441,7 +441,7 @@ def test_moins_plus_et_valeur_passent_par_le_module():
     assert "reglables_pas(-1);" in CARTE and "reglables_pas(+1);" in CARTE
     assert "if (!reglables_clim_choisie()) {\n                      reglables_valeur_appui();" in CARTE
     # Clim choisie : le chemin d'avant (consigne optimiste, débounce, popup).
-    assert CARTE.count("- script.execute: tab5_debounce_clim_temp") == 2
+    assert CARTE.count("- lambda: 'clim_carte_pas(") == 2
 
 
 def _boite(bloc, champs=("x", "y", "width", "height")):

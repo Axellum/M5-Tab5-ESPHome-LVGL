@@ -231,8 +231,9 @@ touchscreen:
       then:
         - if:
             condition:
-              light.is_off: backlight
+              lambda: 'return !id(backlight).remote_values.is_on();'
             then:
+              - lambda: 'ui_doigt_ignorer();'
               - light.turn_on: backlight
 
 # Sens de l'écran (ADR-0069) : « Upside down » (« Retourné » avant le 24/10/2026) = carte
@@ -288,6 +289,7 @@ light:
     on_turn_off:
       - lambda: 'roue_actions_fermer();'
       - lambda: 'dalle_eteindre(id(tab5_display));'
+      - lambda: 'ui_doigt_ignorer();'
       - lvgl.pause:
 
 # Recopiés de tab5-hardware.yaml : rallumage de la dalle et dalle éteinte pendant une OTA
@@ -401,6 +403,16 @@ media_player:
       sample_rate: 24000
       num_channels: 1
     on_announcement:
+      # La sonnerie du réveil éteint l'ampli entre deux passages (tab5_alarm_ampli_eteindre) :
+      # une voix le rallume, et le passage en cours ne l'éteindra plus.
+      - if:
+          condition:
+            lambda: 'return id(alarm_ringing);'
+          then:
+            - globals.set:
+                id: alarm_voix_passage
+                value: 'true'
+            - switch.turn_on: speaker_enable
       - if:
           condition:
             - microphone.is_capturing: tab5_microphone

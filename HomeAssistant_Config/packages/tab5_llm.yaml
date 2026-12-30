@@ -129,13 +129,31 @@ template:
       - trigger: event
         event_type: tab5_serveur_ia_relever
     # Toutes les 30 s seulement quand un serveur est choisi : avec « None », rien ne
-    # s'exécute. Un changement de réglage passe toujours (le relevé dit alors « aucun »).
+    # s'exécute. Un changement de réglage passe toujours (le relevé dit alors « aucun ») ;
+    # fait pendant un relevé en cours, il est perdu (voir `releve` ci-dessous) : le passage
+    # suivant le rattrape, d'où « pas encore aucun » et la comparaison du type et de l'adresse.
+    # Serveur éteint (un PC coupé la nuit est normal) : HA écrit une ou deux erreurs dans
+    # son journal à chaque requête sans réponse, continue_on_error ne l'évite pas. Passé
+    # 10 min hors ligne, une lecture toutes les 5 min au lieu de 30 s ; de nouveau toutes
+    # les 30 s pendant les 10 min qui suivent une action (réveiller, redémarrer).
     conditions:
       - condition: template
         value_template: >-
-          {{ trigger.platform != 'time_pattern'
-             or (states('input_select.tab5_serveur_ia_type') in ['Ollama', 'llama.cpp', 'LM Studio']
-                 and states('input_text.tab5_serveur_ia_adresse') | trim not in ['', 'unknown', 'unavailable']) }}
+          {%- set r = states["sensor.tab5_serveur_ia_releve"] -%}
+          {%- if trigger.platform != 'time_pattern' -%}
+            {{ true }}
+          {%- elif states('input_select.tab5_serveur_ia_type') not in ['Ollama', 'llama.cpp', 'LM Studio']
+                  or states('input_text.tab5_serveur_ia_adresse') | trim in ['', 'unknown', 'unavailable'] -%}
+            {{ r is not none and r.state != 'aucun' }}
+          {%- elif r is not none and (r.attributes.get('type') != type_ia or r.attributes.get('adresse') != adresse) -%}
+            {{ true }}
+          {%- elif r is none or r.state != 'hors_ligne' or (now() - r.last_changed).total_seconds() < 600 -%}
+            {{ true }}
+          {%- else -%}
+            {%- set action = state_attr('script.tab5_serveur_ia_executer', 'last_triggered') -%}
+            {{ (action is not none and (now() - action).total_seconds() < 600)
+               or (now().minute % 5 == 0 and now().second < 30) }}
+          {%- endif -%}
     variables:
       type_ia: "{{ states('input_select.tab5_serveur_ia_type') }}"
       # « hôte:port » → « http://hôte:port » ; tout chemin (« /v1 », « / ») est retiré.
@@ -145,6 +163,17 @@ template:
         {%- set a = a if a == '' or '://' in a else 'http://' ~ a -%}
         {{ (a.split('/')[:3] | join('/')) if a.split('/') | count >= 3 and a.split('/')[2] else '' }}
       actif: "{{ type_ia in ['Ollama', 'llama.cpp', 'LM Studio'] and adresse != '' }}"
+      # Valeur de départ de `releve` : le relevé d'avant. Un déclencheur qui arrive pendant
+      # un relevé en cours (serveur muet : 5 s) ne lance pas les actions (mode single de
+      # HA) mais fait quand même récrire le capteur : sans cette valeur, `releve` n'existait
+      # pas et tout devenait indisponible jusqu'à la fin du premier relevé.
+      releve: >-
+        {%- set r = 'sensor.tab5_serveur_ia_releve' -%}
+        {{ dict(etat=states(r), raison=state_attr(r, 'raison'), modeles=state_attr(r, 'modeles'),
+                instances=state_attr(r, 'instances'), vram=state_attr(r, 'vram_octets'),
+                memoire=state_attr(r, 'memoire_octets'), tokens=state_attr(r, 'tokens_total'),
+                secondes=state_attr(r, 'secondes_total'), requetes=state_attr(r, 'requetes'),
+                attente=state_attr(r, 'en_attente'), slots=state_attr(r, 'slots')) }}
     actions:
       # Une réponse manquante (serveur éteint, délai dépassé) : continue_on_error, la
       # variable n'existe pas et le relevé dit « hors_ligne ». Un code HTTP d'erreur
@@ -169,6 +198,12 @@ template:
               chemin: /health
             response_variable: r_sante
             continue_on_error: true
+      # Sans réponse à /health, les trois autres n'en auraient pas non plus : 15 s
+      # d'attente et des erreurs de plus dans le journal.
+      - if:
+          - condition: template
+            value_template: "{{ actif and type_ia == 'llama.cpp' and r_sante is defined }}"
+        then:
           - action: rest_command.tab5_serveur_ia
             data:
               adresse: "{{ adresse }}"
@@ -237,13 +272,15 @@ template:
                 {%- set ns.raison = 'HTTP ' ~ r_sante.get('status') ~ ' sur /health' -%}
               {%- endif -%}
               {%- if ns.etat in ['ok', 'chargement'] -%}
+                {#- Modèle inconnu (none), pas « aucun », tant que /props ne le nomme pas. -#}
+                {%- set ns.modeles = none -%}
                 {%- if r_props is defined and r_props is mapping and r_props.get('status') == 200
                        and r_props.get('content') is mapping -%}
                   {%- set c = r_props.get('content') -%}
                   {%- set nom = (c.get('model_path') or '') | string | replace('\\', '/') -%}
                   {%- set nom = nom.split('/') | last -%}
                   {%- set nom = nom[:-5] if nom.lower().endswith('.gguf') else nom -%}
-                  {%- set ns.modeles = [nom] if nom else [] -%}
+                  {%- set ns.modeles = [nom] if nom else none -%}
                   {%- set ns.slots = c.get('total_slots') if c.get('total_slots') is number else none -%}
                 {%- endif -%}
                 {%- if r_metriques is defined and r_metriques is mapping and r_metriques.get('status') == 200
@@ -348,7 +385,10 @@ template:
         unique_id: tab5_serveur_ia_modele
         default_entity_id: sensor.tab5_serveur_ia_modele
         icon: mdi:brain
-        availability: "{{ states('sensor.tab5_serveur_ia_releve') in ['ok', 'chargement'] }}"
+        # Indisponible aussi quand llama.cpp répond sans nommer son modèle (clé d'API, délai).
+        availability: >-
+          {%- set l = state_attr('sensor.tab5_serveur_ia_releve', 'modeles') -%}
+          {{ states('sensor.tab5_serveur_ia_releve') in ['ok', 'chargement'] and l is sequence and l is not string }}
         # Noms des modèles en mémoire, « aucun » sans modèle chargé.
         state: >-
           {%- set l = state_attr('sensor.tab5_serveur_ia_releve', 'modeles') -%}
@@ -494,8 +534,10 @@ script:
   #    cet instant (sensor.tab5_serveur_ia_actions) ; sinon rien, sans erreur. Aucun nom de
   #    modèle, aucune adresse, aucune entité ne vient de la demande. Mode single + 5 s
   #    d'attente à la fin : une action par 5 s au plus, les demandes de l'attente sont
-  #    ignorées en silence. Une erreur réseau (serveur éteint) ne fait pas échouer le
-  #    script : la trace la garde.
+  #    ignorées en silence. Ce script n'exécute rien lui-même : il lance
+  #    tab5_serveur_ia_executer sans l'attendre et se libère toujours au bout de 5 s, comme
+  #    les boutons de la tablette. Avant, un serveur planté le retenait 10 s par modèle à
+  #    décharger, et le « Redémarrer » demandé pendant ce temps était perdu.
   tab5_serveur_ia_action:
     alias: "Tab5 — AI server: action"
     description: >-
@@ -520,10 +562,52 @@ script:
       - variables:
           demande: "{{ code | default('') | string | trim }}"
           offertes: "{{ states('sensor.tab5_serveur_ia_actions').split(',') }}"
-          type_ia: "{{ states('input_select.tab5_serveur_ia_type') }}"
-          adresse: "{{ state_attr('sensor.tab5_serveur_ia_releve', 'adresse') or '' }}"
       - condition: template
         value_template: "{{ demande in ['decharger', 'reveiller', 'redemarrer'] and demande in offertes }}"
+      - action: script.turn_on
+        target:
+          entity_id: script.tab5_serveur_ia_executer
+        data:
+          variables:
+            code: "{{ demande }}"
+      # Un relevé tout de suite après (le modèle déchargé disparaît de l'écran), puis le
+      # reste des 5 s de cadence.
+      - delay:
+          seconds: 1
+      - event: tab5_serveur_ia_relever
+      - delay:
+          seconds: 4
+
+  # 4. L'exécution, lancée par tab5_serveur_ia_action seulement (c'est lui qui vérifie que
+  #    l'action est offerte). Mode parallel : un déchargement qui attend un serveur planté
+  #    (10 s par modèle) ou un bouton lent ne retient pas l'action suivante. Une action plus
+  #    récente arrête le reste d'un déchargement (`ordre`). Une erreur réseau (serveur
+  #    éteint) ne fait pas échouer le script : la trace la garde.
+  tab5_serveur_ia_executer:
+    alias: "Tab5 — AI server: run the action"
+    description: >-
+      Exécute l'action que script.tab5_serveur_ia_action vient d'accepter (ADR-0060). Ne pas
+      l'appeler directement : lancer script.tab5_serveur_ia_action, qui vérifie la demande.
+    mode: parallel
+    max: 10
+    fields:
+      code:
+        name: Action
+        description: "decharger, reveiller ou redemarrer"
+        required: true
+        example: decharger
+        selector:
+          select:
+            options:
+              - decharger
+              - reveiller
+              - redemarrer
+    sequence:
+      - variables:
+          demande: "{{ code | default('') | string | trim }}"
+          type_ia: "{{ states('input_select.tab5_serveur_ia_type') }}"
+          adresse: "{{ state_attr('sensor.tab5_serveur_ia_releve', 'adresse') or '' }}"
+          ordre: "{{ state_attr('script.tab5_serveur_ia_executer', 'last_triggered') | string }}"
       - choose:
           # Ollama : chaque modèle chargé, keep_alive 0 (doc officielle, api.md : la
           # réponse dit done_reason « unload »). Huit au plus.
@@ -536,12 +620,15 @@ script:
                     {%- set l = state_attr('sensor.tab5_serveur_ia_releve', 'modeles') -%}
                     {{ (l if l is sequence and l is not string else [])[:8] }}
                   sequence:
+                    - condition: template
+                      value_template: "{{ state_attr('script.tab5_serveur_ia_executer', 'last_triggered') | string == ordre | string }}"
                     - action: rest_command.tab5_serveur_ia_envoyer
                       continue_on_error: true
                       data:
                         adresse: "{{ adresse }}"
                         chemin: /api/generate
                         corps: "{{ {'model': repeat.item | string, 'keep_alive': 0} }}"
+              - event: tab5_serveur_ia_relever
           # LM Studio : chaque instance chargée (doc officielle, /api/v1/models/unload).
           - conditions:
               - condition: template
@@ -552,12 +639,15 @@ script:
                     {%- set l = state_attr('sensor.tab5_serveur_ia_releve', 'instances') -%}
                     {{ (l if l is sequence and l is not string else [])[:8] }}
                   sequence:
+                    - condition: template
+                      value_template: "{{ state_attr('script.tab5_serveur_ia_executer', 'last_triggered') | string == ordre | string }}"
                     - action: rest_command.tab5_serveur_ia_envoyer
                       continue_on_error: true
                       data:
                         adresse: "{{ adresse }}"
                         chemin: /api/v1/models/unload
                         corps: "{{ {'instance_id': repeat.item | string} }}"
+              - event: tab5_serveur_ia_relever
           - conditions:
               - condition: template
                 value_template: "{{ demande == 'reveiller' }}"
@@ -585,10 +675,3 @@ script:
                     continue_on_error: true
                     target:
                       entity_id: "{{ cible }}"
-      # Un relevé tout de suite après (le modèle déchargé disparaît de l'écran), puis le
-      # reste des 5 s de cadence.
-      - delay:
-          seconds: 1
-      - event: tab5_serveur_ia_relever
-      - delay:
-          seconds: 4

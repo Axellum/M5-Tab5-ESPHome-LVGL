@@ -26,7 +26,9 @@
 #       - exécute les commandes de l'écran (événement esphome.tab5_action) : clés 3.x vers
 #         l'entité choisie, tuiles (tRT) et pièces (pR) selon le DOMAINE de l'entité de la
 #         tuile, jamais sur une entité qu'aucune tuile ne porte ; les commandes du popup
-#         clim (« clim » ou « tRT » d'une clim de tuile) par les mêmes branches « Clim : … » ;
+#         clim (« clim » ou « tRT » d'une clim de tuile) par les mêmes branches « Clim : … ».
+#         Chaque branche remplit `ordres`, confiés aux files de packages/tab5_commandes.yaml
+#         (sans ce package : envoyés ici, l'un après l'autre) ;
 #       - répond à la demande des zones (esphome.tab5_zones → tab5_maj_zones) : un
 #         emplacement vide, ou dont l'entité n'existe pas, disparaît de l'écran (ADR-0018) ;
 #       - section « Météo » (discussion #278, 03/10/2026), facultative : la météo des
@@ -1951,6 +1953,8 @@ blueprint:
                   value: froid
                 - label: "Serveur IA (LLM local) · AI server (local LLM)"
                   value: serveur_ia
+                - label: "Éteindre l'écran (un toucher le rallume) · Turn the screen off (a touch turns it back on)"
+                  value: eteindre_ecran
         geste_heures_long:
           name: "Heures : appui long · Hours: long press"
           description: >-
@@ -4724,7 +4728,7 @@ variables:
   codes_gestes: [auto, rien, assistant, calendrier, reveil, clim, plantes, tv, console, energie,
                  reglages, alertes, arcade, maison, mode_domo, appareil_suivant, rangee_suivante,
                  ecoute, nabu_suivant, lumieres, volet, temperature, roue, meteo, zone_gauche_suivante,
-                 musique, cameras, suivi, froid, serveur_ia]
+                 musique, cameras, suivi, froid, serveur_ia, eteindre_ecran]
   # Popup Caméras (ADR-0049) : lues par la branche « La tablette demande ses caméras ».
   cameras_liste: !input cameras_liste
   cameras_adresse: !input cameras_adresse
@@ -6068,37 +6072,52 @@ actions:
               # − / + et celle d'une pièce ; pour une tuile, après son comportement (lecture
               # seule : rien ; allumer seulement : pas d'arrêt).
               clim_commande: "{{ commande if emplacement == 'clim' or r_domaine == 'climate' or p_clim else t_commande }}"
+              # Ce que la branche choisie demande à Home Assistant ; envoyé une seule fois,
+              # après le choose. [AI-WARNING] Une branche remplit `ordres`, elle n'appelle
+              # pas l'action : cette automatisation est une file (mode queued), et un
+              # appareil lent y retenait toutes les commandes suivantes (27/12/2026 : une
+              # lampe de 6 s retenait le « Stop » d'un volet). Ce qui dépend de l'état de
+              # l'appareil au moment d'agir passe par `si` / `sauf` (packages/tab5_commandes.yaml).
+              ordres: []
           - choose:
               - alias: "Lumière : basculer"
                 conditions: "{{ emplacement.startswith('lumiere_') and commande == 'basculer' and cible != '' }}"
                 sequence:
-                  - action: light.toggle
-                    target:
-                      entity_id: "{{ cible }}"
+                  - variables:
+                      ordres:
+                        - action: light.toggle
+                          target:
+                            entity_id: "{{ cible }}"
               - alias: "Lumière : luminosité 0-255"
                 conditions: "{{ emplacement.startswith('lumiere_') and commande == 'luminosite' and cible != '' }}"
                 sequence:
-                  - action: light.turn_on
-                    target:
-                      entity_id: "{{ cible }}"
-                    data:
-                      brightness: "{{ valeur | int(0) }}"
+                  - variables:
+                      ordres:
+                        - action: light.turn_on
+                          target:
+                            entity_id: "{{ cible }}"
+                          data:
+                            brightness: "{{ valeur | int(0) }}"
               - alias: "Lumière : luminosité en %"
                 conditions: "{{ emplacement.startswith('lumiere_') and commande == 'luminosite_pct' and cible != '' }}"
                 sequence:
-                  - action: light.turn_on
-                    target:
-                      entity_id: "{{ cible }}"
-                    data:
-                      brightness_pct: "{{ valeur | int(0) }}"
+                  - variables:
+                      ordres:
+                        - action: light.turn_on
+                          target:
+                            entity_id: "{{ cible }}"
+                          data:
+                            brightness_pct: "{{ valeur | int(0) }}"
               - alias: "Lumière : couleur"
                 conditions: "{{ emplacement.startswith('lumiere_') and commande == 'couleur' and cible != '' }}"
                 sequence:
-                  - action: light.turn_on
-                    target:
-                      entity_id: "{{ cible }}"
-                    data:
-                      color_name: "{{ valeur }}"
+                  - variables:
+                      ordres:
+                        - action: light.turn_on
+                          target:
+                            entity_id: "{{ cible }}"
+                          data:
+                            color_name: "{{ valeur }}"
               - alias: "Tout éteindre"
                 conditions: "{{ emplacement == 'lumieres' and commande == 'eteindre' }}"
                 sequence:
@@ -6118,9 +6137,11 @@ actions:
                         {{ ns.l }}
                   - if: "{{ lampes | count > 0 }}"
                     then:
-                      - action: light.turn_off
-                        target:
-                          entity_id: "{{ lampes }}"
+                      - variables:
+                          ordres:
+                            - action: light.turn_off
+                              target:
+                                entity_id: "{{ lampes }}"
               # La tuile PC d'un accueil construit depuis les entrées 3.x (t00 venu de
               # l'entrée PC) garde ce comportement.
               - alias: "PC : la TV allumée s'éteint, sinon PC et TV s'allument"
@@ -6131,23 +6152,26 @@ actions:
                   - variables:
                       tv: "{{ sources.tv }}"
                       pc: "{{ sources.pc }}"
-                  - choose:
-                      - conditions: "{{ tv != '' and states(tv) in ['on', 'idle', 'playing', 'paused'] }}"
-                        sequence:
-                          - action: media_player.turn_off
-                            target:
-                              entity_id: "{{ tv }}"
-                    default:
-                      - if: "{{ pc != '' and pc.split('.')[0] in ['switch', 'input_boolean'] and states[pc] is not none }}"
-                        then:
-                          - action: homeassistant.turn_on
-                            target:
-                              entity_id: "{{ pc }}"
-                      - if: "{{ tv != '' and states[tv] is not none }}"
-                        then:
-                          - action: media_player.turn_on
-                            target:
-                              entity_id: "{{ tv }}"
+                      allumee: ["on", idle, playing, paused]
+                  - variables:
+                      ordres:
+                        - action: media_player.turn_off
+                          target:
+                            entity_id: "{{ tv }}"
+                          si:
+                            entite: "{{ tv }}"
+                            etats: "{{ allumee }}"
+                        - action: homeassistant.turn_on
+                          target:
+                            entity_id: "{{ pc if pc.split('.')[0] in ['switch', 'input_boolean'] and states[pc] is not none else '' }}"
+                          sauf: &tv_allumee
+                            entite: "{{ tv }}"
+                            etats: "{{ allumee }}"
+                          cles: "{{ tv }}"
+                        - action: media_player.turn_on
+                          target:
+                            entity_id: "{{ tv if tv != '' and states[tv] is not none else '' }}"
+                          sauf: *tv_allumee
               # Clim (ADR-0026) : l'écran parle comme la Daikin de l'auteur ; chaque branche
               # envoie le mode équivalent que l'appareil connaît, ou rien (une valeur
               # inconnue de l'appareil est une erreur de HA). Clim du blueprint ou d'une
@@ -6165,45 +6189,51 @@ actions:
                         {%- set mn = state_attr(clim_cible, 'min_temp') | float(t) -%}
                         {%- set mx = state_attr(clim_cible, 'max_temp') | float(t) -%}
                         {{ [[t, mn] | max, mx] | min }}
-                      # Allumée : son mode. Éteinte (Daikin refuse set_temperature en off) : le
-                      # premier mode de consigne qu'elle connaît, froid d'abord comme avant ;
-                      # aucun : sans hvac_mode.
-                      mode_consigne: >-
-                        {%- if states(clim_cible) in ['off', 'unknown', 'unavailable'] -%}
-                          {{ clim_modes_consigne | select('in', state_attr(clim_cible, 'hvac_modes') or []) | first | default('') }}
-                        {%- else -%}
-                          {{ states(clim_cible) }}
-                        {%- endif -%}
-                  - if: "{{ mode_consigne != '' }}"
-                    then:
-                      - action: climate.set_temperature
-                        target:
-                          entity_id: "{{ clim_cible }}"
-                        data:
-                          temperature: "{{ consigne }}"
-                          hvac_mode: "{{ mode_consigne }}"
-                    else:
-                      - action: climate.set_temperature
-                        target:
-                          entity_id: "{{ clim_cible }}"
-                        data:
-                          temperature: "{{ consigne }}"
+                      # Éteinte (Daikin refuse set_temperature en off) : le premier mode de
+                      # consigne qu'elle connaît, froid d'abord comme avant ; aucun : sans
+                      # hvac_mode.
+                      mode_depart: >-
+                        {{ clim_modes_consigne | select('in', state_attr(clim_cible, 'hvac_modes') or []) | first | default('') }}
+                      arret: ["off", unknown, unavailable]
+                  - variables:
+                      ordres:
+                        - action: climate.set_temperature
+                          target:
+                            entity_id: "{{ clim_cible }}"
+                          data: >-
+                            {{ dict({'temperature': consigne}, **({'hvac_mode': mode_depart} if mode_depart else {})) }}
+                          si: &clim_arretee
+                            entite: "{{ clim_cible }}"
+                            etats: "{{ arret }}"
+                        # Allumée : son mode, lu au moment d'envoyer (« @etat »). « Chaud » puis
+                        # « + » : la consigne ne doit pas repartir en froid.
+                        - action: climate.set_temperature
+                          target:
+                            entity_id: "{{ clim_cible }}"
+                          data:
+                            temperature: "{{ consigne }}"
+                            hvac_mode: "@etat"
+                          sauf: *clim_arretee
               - alias: "Clim : éteindre"
                 conditions: "{{ clim_commande == 'eteindre' and clim_cible != '' }}"
                 sequence:
-                  - action: climate.turn_off
-                    target:
-                      entity_id: "{{ clim_cible }}"
+                  - variables:
+                      ordres:
+                        - action: climate.turn_off
+                          target:
+                            entity_id: "{{ clim_cible }}"
               - alias: "Clim : mode (s'il existe sur l'appareil)"
                 conditions: >-
                   {{ clim_commande == 'mode' and clim_cible != ''
                      and valeur in (state_attr(clim_cible, 'hvac_modes') or []) }}
                 sequence:
-                  - action: climate.set_hvac_mode
-                    target:
-                      entity_id: "{{ clim_cible }}"
-                    data:
-                      hvac_mode: "{{ valeur }}"
+                  - variables:
+                      ordres:
+                        - action: climate.set_hvac_mode
+                          target:
+                            entity_id: "{{ clim_cible }}"
+                          data:
+                            hvac_mode: "{{ valeur }}"
               - alias: "Clim : préréglage (Éco = eco ou away ; aucun = none, home ou comfort)"
                 conditions: "{{ clim_commande == 'preset' and clim_cible != '' }}"
                 sequence:
@@ -6219,11 +6249,13 @@ actions:
                         {%- endif -%}
                   - if: "{{ preset != '' }}"
                     then:
-                      - action: climate.set_preset_mode
-                        target:
-                          entity_id: "{{ clim_cible }}"
-                        data:
-                          preset_mode: "{{ preset }}"
+                      - variables:
+                          ordres:
+                            - action: climate.set_preset_mode
+                              target:
+                                entity_id: "{{ clim_cible }}"
+                              data:
+                                preset_mode: "{{ preset }}"
               - alias: "Clim : ventilation (silence : quiet, silence, low… ; auto, sinon moyenne)"
                 conditions: "{{ clim_commande == 'ventilation' and clim_cible != '' }}"
                 sequence:
@@ -6240,11 +6272,13 @@ actions:
                         {%- endif -%}
                   - if: "{{ ventilation != '' }}"
                     then:
-                      - action: climate.set_fan_mode
-                        target:
-                          entity_id: "{{ clim_cible }}"
-                        data:
-                          fan_mode: "{{ ventilation }}"
+                      - variables:
+                          ordres:
+                            - action: climate.set_fan_mode
+                              target:
+                                entity_id: "{{ clim_cible }}"
+                              data:
+                                fan_mode: "{{ ventilation }}"
               - alias: "Clim : oscillation (arrêt : stop ou off ; marche : swing, on, both…)"
                 conditions: "{{ clim_commande == 'oscillation' and clim_cible != '' }}"
                 sequence:
@@ -6260,11 +6294,13 @@ actions:
                         {%- endif -%}
                   - if: "{{ oscillation != '' }}"
                     then:
-                      - action: climate.set_swing_mode
-                        target:
-                          entity_id: "{{ clim_cible }}"
-                        data:
-                          swing_mode: "{{ oscillation }}"
+                      - variables:
+                          ordres:
+                            - action: climate.set_swing_mode
+                              target:
+                                entity_id: "{{ clim_cible }}"
+                              data:
+                                swing_mode: "{{ oscillation }}"
               - alias: "Télécommande : marche / arrêt"
                 conditions: "{{ tc_rang >= 0 and commande == 'alimentation' }}"
                 sequence:
@@ -6278,26 +6314,38 @@ actions:
                               tc_lecteur: >-
                                 {{ device_entities(device_id(tc_entite)) | select('match', 'media_player\\.')
                                    | first | default('') }}
-                          - action: remote.send_command
-                            target:
-                              entity_id: "{{ tc_entite }}"
-                            data:
-                              command: >-
-                                {{ 'turn_off' if tc_lecteur != '' and states(tc_lecteur) not in
-                                   ['off', 'standby', 'unavailable', 'unknown'] else 'turn_on' }}
-                            continue_on_error: true
+                          - variables:
+                              ordres:
+                                - action: remote.send_command
+                                  target:
+                                    entity_id: "{{ tc_entite }}"
+                                  data:
+                                    command: turn_on
+                                  si: &boitier_eteint
+                                    entite: "{{ tc_lecteur }}"
+                                    etats: ["off", standby, unavailable, unknown]
+                                - action: remote.send_command
+                                  target:
+                                    entity_id: "{{ tc_entite }}"
+                                  data:
+                                    command: turn_off
+                                  sauf: *boitier_eteint
                       - conditions: "{{ tc_entite != '' }}"
                         sequence:
-                          - action: remote.toggle
-                            target:
-                              entity_id: "{{ tc_entite }}"
+                          - variables:
+                              ordres:
+                                - action: remote.toggle
+                                  target:
+                                    entity_id: "{{ tc_entite }}"
                       # Sans télécommande (blueprint rempli avant l'ADR-0056, ou rien de
                       # choisi) : la TV du bouton « TV », comme avant.
                       - conditions: "{{ tc_rang == 0 and sources.tv != '' and states[sources.tv] is not none }}"
                         sequence:
-                          - action: media_player.toggle
-                            target:
-                              entity_id: "{{ sources.tv }}"
+                          - variables:
+                              ordres:
+                                - action: media_player.toggle
+                                  target:
+                                    entity_id: "{{ sources.tv }}"
               - alias: "Télécommande : touche"
                 conditions: "{{ tc_rang >= 0 and commande == 'touche' and tc_entite != '' }}"
                 sequence:
@@ -6306,20 +6354,31 @@ actions:
                       tc_commande: "{{ telecommande_apple_tv.get(valeur, '') if tc_boitier else valeur }}"
                   - if: "{{ tc_commande != '' }}"
                     then:
-                      - action: remote.send_command
-                        target:
-                          entity_id: "{{ tc_entite }}"
-                        data:
-                          command: "{{ tc_commande }}"
-                        continue_on_error: true
+                      - variables:
+                          ordres:
+                            - action: remote.send_command
+                              target:
+                                entity_id: "{{ tc_entite }}"
+                              data:
+                                command: "{{ tc_commande }}"
               # Les applications de la TV choisie dans « Tab5 · Samsung TV » (une seule TV),
               # depuis la page d'une télécommande « tv ».
               - alias: "Télécommande : application (script tab5_tv_app, package tab5_tv.yaml)"
                 conditions: "{{ tc_rang >= 0 and commande == 'appli' and states['script.tab5_tv_app'] is not none }}"
                 sequence:
-                  - action: script.tab5_tv_app
-                    data:
-                      app: "{{ valeur }}"
+                  # Dans la file de la TV, on attend la fin du lancement : une touche appuyée
+                  # pendant son démarrage garde sa place. Sans les files, tab5_tv_app, qui
+                  # n'attend pas une TV éteinte.
+                  - variables:
+                      ordres:
+                        - action: >-
+                            {{ 'script.tab5_tv_lancement' if states('script.tab5_commande') in ['on', 'off']
+                               and states('script.tab5_tv_lancement') in ['on', 'off'] else 'script.tab5_tv_app' }}
+                          data:
+                            app: "{{ valeur }}"
+                            # L'heure de l'appui : la TV éteinte à la main depuis, on renonce.
+                            demande: "{{ now().timestamp() }}"
+                          cles: "{{ [tc_entite, sources.tv, states('select.tab5_tv_samsung')] }}"
               - alias: "Volet : ouvrir, fermer, arrêter"
                 conditions: "{{ emplacement == 'volet' and commande in ['ouvrir', 'fermer', 'arreter'] }}"
                 sequence:
@@ -6342,9 +6401,12 @@ actions:
                       - alias: "Volet qui signale sa course"
                         conditions: "{{ volet != '' }}"
                         sequence:
-                          - action: "cover.{{ sens }}_cover"
-                            target:
-                              entity_id: "{{ volet }}"
+                          - variables:
+                              ordres:
+                                - action: "cover.{{ sens }}_cover"
+                                  target:
+                                    entity_id: "{{ volet }}"
+                                  urgent: "{{ sens == 'stop' }}"
 
               # ---- Tuiles et pièces (ADR-0023), par domaine de l'entité de la tuile ----
               - alias: "Tuile : basculer, allumer, éteindre (lum, int, med)"
@@ -6352,9 +6414,11 @@ actions:
                   {{ t_commande in ['basculer', 'allumer', 'eteindre']
                      and t_domaine in ['light', 'switch', 'input_boolean', 'fan', 'humidifier', 'automation', 'media_player'] }}
                 sequence:
-                  - action: "{{ t_domaine }}.{{ {'basculer': 'toggle', 'allumer': 'turn_on', 'eteindre': 'turn_off'}[t_commande] }}"
-                    target:
-                      entity_id: "{{ t_entite }}"
+                  - variables:
+                      ordres:
+                        - action: "{{ t_domaine }}.{{ {'basculer': 'toggle', 'allumer': 'turn_on', 'eteindre': 'turn_off'}[t_commande] }}"
+                          target:
+                            entity_id: "{{ t_entite }}"
               # Aussi un volet ou une vanne de la tuile − / + (rN, ADR-0033) qui n'est la
               # tuile d'aucune pièce : la roue que son toucher ouvre (16/10/2026, discussion
               # #278). La liste reglables reste sa liste blanche (r_entite).
@@ -6383,9 +6447,12 @@ actions:
                               variables:
                                 action: "{{ sens }}"
                     default:
-                      - action: "{{ o_domaine }}.{{ sens }}_{{ o_domaine }}"
-                        target:
-                          entity_id: "{{ o_entite }}"
+                      - variables:
+                          ordres:
+                            - action: "{{ o_domaine }}.{{ sens }}_{{ o_domaine }}"
+                              target:
+                                entity_id: "{{ o_entite }}"
+                              urgent: "{{ sens == 'stop' }}"
               # Popup du volet (05/10/2026, discussion #278) : le curseur envoie la position
               # 0-100 au relâcher (un nombre, sinon rien : jamais « 0 » = fermer par défaut).
               # Seulement à une entité qui sait la régler (bit 4, SET_POSITION, des
@@ -6398,43 +6465,53 @@ actions:
                      and valeur is match('^[0-9]{1,3}$')
                      and (state_attr(t_entite, 'supported_features') | int(0)) // 4 % 2 == 1 }}
                 sequence:
-                  - action: "{{ t_domaine }}.set_{{ t_domaine }}_position"
-                    target:
-                      entity_id: "{{ t_entite }}"
-                    data:
-                      position: "{{ [valeur | int(0), 100] | min }}"
+                  - variables:
+                      ordres:
+                        - action: "{{ t_domaine }}.set_{{ t_domaine }}_position"
+                          target:
+                            entity_id: "{{ t_entite }}"
+                          data:
+                            position: "{{ [valeur | int(0), 100] | min }}"
               - alias: "Tuile : lancer (act)"
                 conditions: "{{ t_commande == 'lancer' and t_domaine in ['scene', 'script', 'button', 'input_button'] }}"
                 sequence:
-                  - action: >-
-                      {{ {'scene': 'scene.turn_on', 'script': 'script.turn_on', 'button': 'button.press',
-                          'input_button': 'input_button.press'}[t_domaine] }}
-                    target:
-                      entity_id: "{{ t_entite }}"
+                  - variables:
+                      ordres:
+                        - action: >-
+                            {{ {'scene': 'scene.turn_on', 'script': 'script.turn_on', 'button': 'button.press',
+                                'input_button': 'input_button.press'}[t_domaine] }}
+                          target:
+                            entity_id: "{{ t_entite }}"
               - alias: "Tuile lumière : luminosité 0-255"
                 conditions: "{{ t_commande == 'luminosite' and t_domaine == 'light' }}"
                 sequence:
-                  - action: light.turn_on
-                    target:
-                      entity_id: "{{ t_entite }}"
-                    data:
-                      brightness: "{{ valeur | int(0) }}"
+                  - variables:
+                      ordres:
+                        - action: light.turn_on
+                          target:
+                            entity_id: "{{ t_entite }}"
+                          data:
+                            brightness: "{{ valeur | int(0) }}"
               - alias: "Tuile lumière : luminosité en %"
                 conditions: "{{ t_commande == 'luminosite_pct' and t_domaine == 'light' }}"
                 sequence:
-                  - action: light.turn_on
-                    target:
-                      entity_id: "{{ t_entite }}"
-                    data:
-                      brightness_pct: "{{ valeur | int(0) }}"
+                  - variables:
+                      ordres:
+                        - action: light.turn_on
+                          target:
+                            entity_id: "{{ t_entite }}"
+                          data:
+                            brightness_pct: "{{ valeur | int(0) }}"
               - alias: "Tuile lumière : couleur"
                 conditions: "{{ t_commande == 'couleur' and t_domaine == 'light' }}"
                 sequence:
-                  - action: light.turn_on
-                    target:
-                      entity_id: "{{ t_entite }}"
-                    data:
-                      color_name: "{{ valeur }}"
+                  - variables:
+                      ordres:
+                        - action: light.turn_on
+                          target:
+                            entity_id: "{{ t_entite }}"
+                          data:
+                            color_name: "{{ valeur }}"
               - alias: "Pièce : tout éteindre (ses lumières)"
                 conditions: "{{ emplacement is match('^p[0-9]$') and commande == 'eteindre' }}"
                 sequence:
@@ -6454,9 +6531,11 @@ actions:
                         {{ ns.l }}
                   - if: "{{ lampes | count > 0 }}"
                     then:
-                      - action: light.turn_off
-                        target:
-                          entity_id: "{{ lampes }}"
+                      - variables:
+                          ordres:
+                            - action: light.turn_off
+                              target:
+                                entity_id: "{{ lampes }}"
 
               # ---- Tuile − / + au choix (ADR-0033), par domaine de l'entité de rN ----
               # La valeur visée, un nombre (sinon rien), bornée à reglables_bornes ; une clim
@@ -6475,51 +6554,65 @@ actions:
                   - choose:
                       - conditions: "{{ r_domaine == 'media_player' }}"
                         sequence:
-                          - action: media_player.volume_set
-                            target:
-                              entity_id: "{{ r_entite }}"
-                            data:
-                              volume_level: "{{ (v / 100) | round(2) }}"
+                          - variables:
+                              ordres:
+                                - action: media_player.volume_set
+                                  target:
+                                    entity_id: "{{ r_entite }}"
+                                  data:
+                                    volume_level: "{{ (v / 100) | round(2) }}"
                       - conditions: "{{ r_domaine in ['light', 'fan'] and v <= 0 }}"
                         sequence:
-                          - action: "{{ r_domaine }}.turn_off"
-                            target:
-                              entity_id: "{{ r_entite }}"
+                          - variables:
+                              ordres:
+                                - action: "{{ r_domaine }}.turn_off"
+                                  target:
+                                    entity_id: "{{ r_entite }}"
                       - conditions: "{{ r_domaine == 'light' }}"
                         sequence:
-                          - action: light.turn_on
-                            target:
-                              entity_id: "{{ r_entite }}"
-                            data:
-                              brightness_pct: "{{ v | round(0) | int }}"
+                          - variables:
+                              ordres:
+                                - action: light.turn_on
+                                  target:
+                                    entity_id: "{{ r_entite }}"
+                                  data:
+                                    brightness_pct: "{{ v | round(0) | int }}"
                       - conditions: "{{ r_domaine == 'fan' }}"
                         sequence:
-                          - action: fan.set_percentage
-                            target:
-                              entity_id: "{{ r_entite }}"
-                            data:
-                              percentage: "{{ v | round(0) | int }}"
+                          - variables:
+                              ordres:
+                                - action: fan.set_percentage
+                                  target:
+                                    entity_id: "{{ r_entite }}"
+                                  data:
+                                    percentage: "{{ v | round(0) | int }}"
                       - conditions: "{{ r_domaine == 'humidifier' }}"
                         sequence:
-                          - action: humidifier.set_humidity
-                            target:
-                              entity_id: "{{ r_entite }}"
-                            data:
-                              humidity: "{{ v | round(0) | int }}"
+                          - variables:
+                              ordres:
+                                - action: humidifier.set_humidity
+                                  target:
+                                    entity_id: "{{ r_entite }}"
+                                  data:
+                                    humidity: "{{ v | round(0) | int }}"
                       - conditions: "{{ r_domaine == 'water_heater' }}"
                         sequence:
-                          - action: water_heater.set_temperature
-                            target:
-                              entity_id: "{{ r_entite }}"
-                            data:
-                              temperature: "{{ v }}"
+                          - variables:
+                              ordres:
+                                - action: water_heater.set_temperature
+                                  target:
+                                    entity_id: "{{ r_entite }}"
+                                  data:
+                                    temperature: "{{ v }}"
                       - conditions: "{{ position_reglable }}"
                         sequence:
-                          - action: "{{ r_domaine }}.set_{{ r_domaine }}_position"
-                            target:
-                              entity_id: "{{ r_entite }}"
-                            data:
-                              position: "{{ v | round(0) | int }}"
+                          - variables:
+                              ordres:
+                                - action: "{{ r_domaine }}.set_{{ r_domaine }}_position"
+                                  target:
+                                    entity_id: "{{ r_entite }}"
+                                  data:
+                                    position: "{{ v | round(0) | int }}"
                       - alias: "Volet suivi par le package (course simulée)"
                         conditions: "{{ r_entite == volet_suivi }}"
                         sequence:
@@ -6531,16 +6624,57 @@ actions:
                                 action: "{{ 'open' if v >= 50 else 'close' }}"
                       - conditions: "{{ r_domaine in ['cover', 'valve'] }}"
                         sequence:
-                          - action: "{{ r_domaine }}.{{ 'open' if v >= 50 else 'close' }}_{{ r_domaine }}"
-                            target:
-                              entity_id: "{{ r_entite }}"
+                          - variables:
+                              ordres:
+                                - action: "{{ r_domaine }}.{{ 'open' if v >= 50 else 'close' }}_{{ r_domaine }}"
+                                  target:
+                                    entity_id: "{{ r_entite }}"
                       - conditions: "{{ r_domaine in ['number', 'input_number'] }}"
                         sequence:
-                          - action: "{{ r_domaine }}.set_value"
-                            target:
-                              entity_id: "{{ r_entite }}"
-                            data:
-                              value: "{{ v }}"
+                          - variables:
+                              ordres:
+                                - action: "{{ r_domaine }}.set_value"
+                                  target:
+                                    entity_id: "{{ r_entite }}"
+                                  data:
+                                    value: "{{ v }}"
+          - alias: "Envoyer les ordres de la branche"
+            if: "{{ ordres | count > 0 }}"
+            then:
+              # Package retiré : HA garde le script « unavailable ».
+              - if: "{{ states('script.tab5_commande') in ['on', 'off'] }}"
+                then:
+                  # Rend la main tout de suite : l'ordre part dans la file de son appareil.
+                  - action: script.tab5_commande
+                    data:
+                      ordres: "{{ ordres }}"
+                else:
+                  # Package plus ancien que ce blueprint : un ordre après l'autre, comme avant.
+                  - repeat:
+                      # Même tri que tab5_commandes.yaml.
+                      for_each: >-
+                        {%- set ns = namespace(l=[]) -%}
+                        {%- for o in ordres -%}
+                          {%- set oui = o.si is not defined or states(o.si.entite) in o.si.etats -%}
+                          {%- set non = o.sauf is defined and states(o.sauf.entite) in o.sauf.etats -%}
+                          {%- if oui and not non and (o.target is not defined or o.target.entity_id) -%}
+                            {%- set ns.l = ns.l + [o] -%}
+                          {%- endif -%}
+                        {%- endfor -%}
+                        {{ ns.l }}
+                      sequence:
+                        - variables:
+                            donnees: >-
+                              {%- set ns = namespace(d={}) -%}
+                              {%- for k, v in (repeat.item.data | default({})).items() -%}
+                                {%- set ns.d = dict(ns.d, **{k: states(repeat.item.target.entity_id) if v == '@etat' else v}) -%}
+                              {%- endfor -%}
+                              {{ ns.d }}
+                        - action: "{{ repeat.item.action }}"
+                          target:
+                            entity_id: "{{ (repeat.item.target | default({})).entity_id | default([]) }}"
+                          data: "{{ donnees }}"
+                          continue_on_error: true
 
       - alias: "Clim : son état a changé"
         conditions: "{{ trigger.id == 'clim' and clim != '' }}"

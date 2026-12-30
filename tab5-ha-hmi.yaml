@@ -356,18 +356,32 @@ esphome:
         # jusqu'aux poussées périodiques). Plus tôt, `api.connected` nu : perdu 2 boots sur
         # 3 le 25/09/2026. on_client_connected (tab5-api-logic.yaml) ne tire pas au boot
         # (boot_complete encore faux). Un événement perdu se verrait au journal :
-        # « HA injoignable au boot (timeout 30s) ».
+        # « HA injoignable au boot ».
         - wait_until:
             condition:
               lambda: |-
                 if (!id(boot_evt_connecte)) id(boot_evt_connecte) = ha_evenement_envoyer("esphome.tab5_connected");
                 return id(boot_evt_connecte);
             timeout: 30s
+        # HA déjà connecté à la 30e seconde, mais pas encore prêt à recevoir (abonnements,
+        # états initiaux) : l'événement se perdait. on_client_connected l'avait laissé au
+        # démarrage, et le démarrage n'attendait plus. 10 s de plus dans ce seul cas, comme
+        # à une reconnexion ; HA reparti : on n'attend pas.
+        - if:
+            condition:
+              lambda: 'return !id(boot_evt_connecte) && ha_client_present();'
+            then:
+              - wait_until:
+                  condition:
+                    lambda: |-
+                      id(boot_evt_connecte) = ha_evenement_envoyer("esphome.tab5_connected");
+                      return id(boot_evt_connecte) || !ha_client_present();
+                  timeout: 10s
         - if:
             condition:
               lambda: 'return !id(boot_evt_connecte);'
             then:
-              - logger.log: "HA injoignable au boot (timeout 30s) - interface locale disponible quand meme"
+              - logger.log: "HA injoignable au boot, ou connecte mais pas pret (30 a 40 s) - interface locale disponible quand meme"
         - globals.set:
             id: boot_complete
             value: 'true'

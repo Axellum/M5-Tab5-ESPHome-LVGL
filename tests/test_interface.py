@@ -20,7 +20,7 @@ import re
 
 import pytest
 
-from tests.commun import TAB5, avec_jetons, geometrie_cpp, lire, source
+from tests.commun import TAB5, avec_jetons, geometrie_cpp, jeton, lire, source
 from tests.test_themes import _contraste, gen_themes
 
 CPP = lire(TAB5 / "ecran" / "tab5_interface.cpp")
@@ -187,6 +187,16 @@ def test_rien_ne_se_chevauche_ni_ne_sort(interface, carte):
             # 3 px de jeu : l'arrondi de deux cotes ramenées à la carte.
             commun = min(ax1, bx1) - max(ax0, bx0) > 3 and min(ay1, by1) - max(ay0, by0) > 3
             assert not commun, (carte, a, rect[a], b, rect[b])
+
+
+@pytest.mark.parametrize("carte", ["tab5", "waveshare-7b"])
+def test_journee_previsions_perimees_entre_la_bande_et_les_cartes(carte):
+    """« Prévisions périmées » garde ses 26 px de haut sur chaque carte : il se glisse entre la
+    bande et les cartes, sans toucher ni l'une ni les autres (2 px sur les cartes de la 7B)."""
+    _, _, r = _rectangles_journee(carte)
+    haut = _cotes(carte)[2](_places("Journee")["IW_PERIMEES"][1])
+    bas = haut + jeton("acc_perimees_h", carte)
+    assert r["bande"][3] <= haut and bas <= r["carte_1"][1] == r["carte_2"][1], (carte, haut, bas)
 
 
 def test_les_boutons_du_haut_a_droite_alignes_sur_la_carte():
