@@ -1538,11 +1538,12 @@ void tuiles_mode_ha(bool actif, bool anime) {
 }
 
 // Mode HA : la pièce `r` — cartes, titre de la carte centrale, zone des températures et
-// tuile − / + (ADR-0040). Le swipe et la roue de navigation.
-static void montrer_piece_ha(int r) {
+// tuile − / + (ADR-0040). Le swipe et la roue de navigation. `nom_d_abord` : son nom prend la
+// carte centrale (accueil « Appareils », ADR-0089).
+static void montrer_piece_ha(int r, bool nom_d_abord = true) {
     aller_piece_ha(r);
     peindre_cartes();
-    central_mode_ha(g_tuiles_ui.titre_cadre, g_tuiles_ui.titre, g_central_ctx, true);
+    central_mode_ha(g_tuiles_ui.titre_cadre, g_tuiles_ui.titre, g_central_ctx, nom_d_abord);
     accueil_temperatures_ui();  // la nouvelle pièce, ou le salon et la serre (ADR-0040)
     reglables_clim_changee();
 }
@@ -1566,7 +1567,8 @@ void accueil_montrer(bool anime) {
     if (!ctx.ha_mode) return;
     // Venu d'une autre page de la météo ou d'une autre pièce : la pièce de l'accueil.
     const int r = piece_de_page(page_non_vide_proche(2, kPiecesMax, pieces_occupees()));
-    if (r >= 0 && r != s_piece_ha) montrer_piece_ha(r);
+    // Personne ne l'a choisie : au réveil, une alerte rouge arrivée écran éteint garde la carte.
+    if (r >= 0 && r != s_piece_ha) montrer_piece_ha(r, !central_montre_du_rouge());
     interface_page_changee();  // interfaces « Alertes » et « Journée » : le nom de la pièce d'abord, au réveil aussi
 }
 

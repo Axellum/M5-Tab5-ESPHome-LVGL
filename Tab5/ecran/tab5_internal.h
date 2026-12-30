@@ -827,6 +827,8 @@ int central_alertes_en_attente();
 // Vigilance du bandeau info, pas encore lue : 3 rouge, 2 orange, 1 jaune, 0 aucune ; et le
 // reste de ce bandeau (« 1 MAJ · … »), "" s'il n'a rien d'autre.
 int central_vigilance_a_lire();
+// Le panneau courant de la carte centrale est une alerte ou une vigilance rouge, pas encore lue.
+bool central_montre_du_rouge();
 const char* central_info_reste();
 // tab5_services.cpp : les phénomènes en vigilance, les plus graves d'abord, dans la langue de
 // la tablette (« Orages, Vent violent »), le glyphe et le niveau (1 à 3) du premier. Faux

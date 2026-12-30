@@ -788,6 +788,12 @@ int central_alertes_en_attente() { return s_alertes_en_attente; }
 
 int central_vigilance_a_lire() { return g_central_ctx.has_info ? s_info_vigilance : 0; }
 
+bool central_montre_du_rouge() {
+    const int p = g_central_ctx.current_panel, i = p - kHaAlertPanelBase;
+    if (p == kInfoPanel) return central_vigilance_a_lire() == 3;
+    return i >= 0 && i < kHaAlertSlotCount && g_central_ctx.has_ha[i] && s_label_niveau[i].niveau == 2;
+}
+
 const char* central_info_reste() { return g_central_ctx.has_info ? s_info_reste.c_str() : ""; }
 
 // -----------------------------------------------------------------------------

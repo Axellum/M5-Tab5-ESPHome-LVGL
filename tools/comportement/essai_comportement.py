@@ -539,6 +539,37 @@ async def alertes(t: Tablette) -> None:
         raise Echec(f"après lecture de « Fuite cuisine », les bandeaux montrent {sorted(vus)}")
 
 
+async def accueil_alerte(t: Tablette) -> None:
+    """Accueil « Appareils » : une alerte rouge arrivée écran éteint se lit au réveil, avant le nom de la pièce."""
+    await maison(t)
+    t.choisir("Tab5 Accueil au démarrage", "Devices")
+    await t.attendre(lambda: t.valeur("Tab5 Accueil au démarrage") == "Devices", 3, "accueil « Appareils » refusé")
+    await asyncio.sleep(0.5)
+
+    async def bas() -> list[str]:
+        return [o.texte for o in await t.voir() if o.texte and o.y1 > 500]
+
+    accueil = await bas()
+    for alerte in (False, True):
+        # Une autre pièce que celle de l'accueil, puis l'écran s'éteint.
+        await t.glisser((1000, 480), (300, 480))
+        await asyncio.sleep(0.8)
+        if await bas() == accueil:
+            raise Echec("le glissement ne change pas de pièce")
+        t.lumiere(False)
+        await t.attendre(lambda: t.etat["ecran"] == "0", 3, "l'écran ne s'éteint pas")
+        if alerte:
+            await t.appeler("tab5_maj_alertes_ha_bulk", payload="a.fuite|Rouge|Fuite cuisine")
+            await asyncio.sleep(1)
+        t.lumiere(True)
+        await t.attendre(lambda: t.etat["ecran"] == "1", 3, "l'écran ne se rallume pas")
+        await asyncio.sleep(1)
+        if (vus := await bas()) != accueil:
+            raise Echec(f"au réveil, pas la pièce de l'accueil : {vus}")
+        if ("Fuite cuisine" in await t.textes()) != alerte:
+            raise Echec("au réveil, le nom de la pièce passe avant l'alerte rouge" if alerte else "alerte inattendue")
+
+
 # Interfaces de l'accueil (ADR-0090) : où chacune met ce que `gestes` touche dans la classique
 # (kPlacesAlertes et kPlacesJournee, tab5_interface.cpp), et un glissement parti d'un endroit vide.
 INTERFACES = {
@@ -1082,7 +1113,7 @@ async def sans_ha(t: Tablette) -> None:
 
 SCENARIOS = {f.__name__: f for f in (
     fenetres, gestes, glissements, inactivite, lampes, volets, appareils, climatisation, musique, meteo, calendrier, alertes,
-    interfaces, historique, froid,
+    accueil_alerte, interfaces, historique, froid,
     volume, veille, secteur, nuit, sonnette, sonnette_deux, sonnette_rappel, sonnette_reveil, eteindre,
     eteindre_bouton, economie, connexion, sans_ha)}
 
