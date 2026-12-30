@@ -88,8 +88,11 @@ ACTIONS_APRES = ["zone_gauche_suivante"]
 # (10/10/2026, ADR-0055), un écran chacun ; puis le serveur IA (10/10/2026, ADR-0059).
 ECRANS_FIN = {"musique": "MUSIQUE", "cameras": "CAMERAS", "suivi": "SUIVI", "froid": "FROID",
               "serveur_ia": "SERVEUR_IA"}
+# Puis « Éteindre l'écran » (28/12/2026), une action.
+ACTIONS_FIN = ["eteindre_ecran"]
 # Tous les codes, dans l'ordre de kCodesGestes, avec « auto » en tête : le blueprint.
-TOUS = ["auto"] + list(CODES) + ACTIONS + list(ROUE_CODES) + list(ECRANS_APRES) + ACTIONS_APRES + list(ECRANS_FIN)
+TOUS = (["auto"] + list(CODES) + ACTIONS + list(ROUE_CODES) + list(ECRANS_APRES) + ACTIONS_APRES + list(ECRANS_FIN)
+        + ACTIONS_FIN)
 # Bouton (ordre de BoutonHaut) → (widget, mini icône).
 BOUTONS = (("BOUTON_MAISON", "btn_control_ha", "icon_mini_ha"),
            ("BOUTON_ENGRENAGE", "btn_control_console", "icon_mini_sys"),
@@ -159,8 +162,8 @@ def test_memes_codes_firmware_et_blueprint():
     # Même ORDRE : la NVS garde l'index du code, un code de plus va à la fin.
     assert list(codes)[:len(CODES)] == list(CODES)
     assert {c: codes[c] for c in CODES} == CODES
-    assert list(codes)[len(CODES):] == ACTIONS + list(ROUE_CODES) + list(ECRANS_APRES) + ACTIONS_APRES + list(ECRANS_FIN)
-    assert all(codes[c] == "AUCUN" for c in ACTIONS_APRES)
+    assert ["auto"] + list(codes) == TOUS
+    assert all(codes[c] == "AUCUN" for c in ACTIONS_APRES + ACTIONS_FIN)
     assert {c: codes[c] for c in ROUE_CODES} == ROUE_CODES
     assert {c: codes[c] for c in ECRANS_APRES} == ECRANS_APRES
     assert {c: codes[c] for c in ECRANS_FIN} == ECRANS_FIN

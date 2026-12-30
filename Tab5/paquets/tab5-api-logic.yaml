@@ -490,7 +490,7 @@ api:
     # titres déjà nettoyés des séparateurs côté HA). Le firmware garde la liste
     # et déclenche l'annonce LUI-MÊME à la seconde près : une coupure HA entre la
     # poussée et l'échéance ne fait pas rater l'annonce. Un rendez-vous déjà
-    # annoncé le reste après une nouvelle poussée (appariement par epoch dans
+    # annoncé le reste après une nouvelle poussée (même heure et même titre,
     # rdv_store), sinon le rappel repartirait toutes les 5 minutes.
     - service: tab5_maj_rdv_prochains
       description: "Liste des prochains rendez-vous. Le firmware la garde et déclenche l'annonce lui-même : une coupure Home Assistant ne la fait pas rater."

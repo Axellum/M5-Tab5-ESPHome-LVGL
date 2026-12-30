@@ -369,7 +369,7 @@ void alarm_render_status_icon(lv_obj_t* icon, time_t now) {
   if (icon == nullptr) return;
   if (!g_alarm_cfg.enabled) {
     ui_text(icon, "\U000F0023");  // alarm-off
-    ui_text_color(icon, UIColor.INACTIVE);
+    set_icon_page_ui(icon, UIColor.INACTIVE);
     return;
   }
   ui_text(icon, "\U000F0020");  // alarm
@@ -377,5 +377,5 @@ void alarm_render_status_icon(lv_obj_t* icon, time_t now) {
   // réveil est armé mais qu'aucun jour n'est retenu (piège classique : mode
   // « jours travaillés » + semaine de congés, ou tous les jours décochés).
   const bool armed = alarm_next_ring(now) != 0;
-  ui_text_color(icon, armed ? UIColor.SUCCESS : UIColor.WARNING);
+  set_icon_page_ui(icon, armed ? UIColor.SUCCESS : UIColor.WARNING);
 }
