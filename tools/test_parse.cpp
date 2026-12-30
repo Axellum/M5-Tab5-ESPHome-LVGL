@@ -120,7 +120,13 @@ static void test_previsions_heures() {
     vider(h);
     ign = previsions_heures_lire("6|a|b|abc|", h);
     expect(h[6].heure_texte == "a" && h[6].temp == 0.0f && h[6].pluvio == 0.0f && ign == 0,
-           "heures [figé] : nombre illisible ou vide = 0 (atof ; HA envoie 0 pour une valeur absente)");
+           "heures [figé] : nombre illisible, ou pluie vide = 0 (atof ; HA envoie 0 pour une pluie absente)");
+
+    // Température absente (27/12/2026) : inconnue, pas 0.
+    vider(h);
+    ign = previsions_heures_lire("6|14:00|cloudy||0.4", h);
+    expect(std::isnan(h[6].temp) && h[6].pluvio == 0.4f && h[6].condition == "cloudy" && ign == 0,
+           "heures : température vide = inconnue, le reste du créneau gardé");
 
     // Nombres non finis ou hors des bornes plausibles : enregistrement ignoré, le créneau
     // garde sa valeur d'avant (pas de « nan° » ni d'infini à l'écran).
@@ -220,6 +226,35 @@ static void test_previsions_jours() {
     expect(d[0].nom_jour.empty() && d[2].nom_jour.empty() && ancre == -7 && ign == 3,
            "jours [corrigé] : index illisible ignoré (plus le jour 0), jour 0 refusé sans toucher l'ancre, "
            "température au-delà de 150 refusée");
+
+    vider(d);
+    ign = previsions_jours_lire("0|Auj|sunny||2|0|0|0|;1|Lun|sunny|-3||0|0|0|", d, ancre);
+    expect(std::isnan(d[0].tmin) && d[0].tmax == 2.0f && d[1].tmin == -3.0f && std::isnan(d[1].tmax) && ign == 0,
+           "jours : mini ou maxi vide = inconnue, l'autre gardée");
+}
+
+static void test_temperatures_ecrites() {
+    const auto ecrit = [](float t) {
+        char b[8];
+        prevision_degres(b, sizeof(b), t);
+        return std::string(b);
+    };
+    expect(ecrit(-0.3f) == "0" && ecrit(-0.5f) == "-1" && ecrit(0.4f) == "0" && ecrit(-12.6f) == "-13" &&
+               ecrit(150.0f) == "150",
+           "température écrite : entier le plus proche, jamais « -0 »");
+    expect(ecrit(NAN) == "--", "température écrite : inconnue = « -- »");
+
+    HourForecastData h[15];
+    float t[15];
+    vider(h);
+    for (int k = 0; k < 6; k++) h[k].temp = NAN;
+    expect(temperatures_courbe(h, 6, t) == 0 && t[0] == 0.0f && t[5] == 0.0f, "courbe : rien de connu");
+    h[1].temp = 10.0f;
+    h[4].temp = 16.0f;
+    expect(temperatures_courbe(h, 6, t) == 2 && t[0] == 10.0f && t[1] == 10.0f && t[2] == 12.0f && t[3] == 14.0f &&
+               t[4] == 16.0f && t[5] == 16.0f,
+           "courbe : une heure inconnue entre ses voisines, la plus proche en bout");
+    expect(std::isnan(h[2].temp), "courbe : les données restent inconnues");
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -2796,6 +2831,7 @@ int main() {
 
     test_previsions_heures();
     test_previsions_jours();
+    test_temperatures_ecrites();
     test_vigilance();
     test_alertes_ha();
     test_alerte_texte();

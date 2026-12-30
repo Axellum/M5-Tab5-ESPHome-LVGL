@@ -34,7 +34,7 @@ bool index_prevision(const char* s, long& idx) {
 }
 
 // Nombre d'une prévision : atof comme avant (un champ vide ou illisible vaut 0, ce que HA
-// envoie déjà pour une valeur absente : `| float(0)`), refusé s'il n'est pas fini ou hors
+// envoie pour une pluie absente : `| float(0)`), refusé s'il n'est pas fini ou hors
 // de [bas, haut] (« nan », « inf », « 1e99 », correctif du lot F). Bornes testées sur le
 // double, avant la conversion en float.
 bool nombre_prevision(const char* s, double bas, double haut, float& out) {
@@ -43,7 +43,36 @@ bool nombre_prevision(const char* s, double bas, double haut, float& out) {
     out = static_cast<float>(v);
     return true;
 }
+
+// Température : un champ vide est une valeur inconnue (NAN), le reste comme ci-dessus.
+bool temperature_prevision(const char* s, float& out) {
+    if (*s == '\0') {
+        out = NAN;
+        return true;
+    }
+    return nombre_prevision(s, kPrevisionTempMin, kPrevisionTempMax, out);
+}
 }  // namespace
+
+void prevision_degres(char* out, size_t n, float t) {
+    if (std::isfinite(t)) snprintf(out, n, "%ld", std::lround(t));
+    else snprintf(out, n, "--");
+}
+
+int temperatures_courbe(const HourForecastData* heures, int n, float* t) {
+    int connues = 0, avant = -1;
+    for (int k = 0; k < n; k++) {
+        t[k] = 0.0f;
+        if (!std::isfinite(heures[k].temp)) continue;
+        t[k] = heures[k].temp;
+        for (int i = avant + 1; i < k; i++)
+            t[i] = avant < 0 ? t[k] : t[avant] + (t[k] - t[avant]) * (i - avant) / (k - avant);
+        avant = k;
+        connues++;
+    }
+    for (int i = avant + 1; avant >= 0 && i < n; i++) t[i] = t[avant];
+    return connues;
+}
 
 int previsions_premier_creneau(const char* payload) {
     long idx = 0;
@@ -69,7 +98,7 @@ int previsions_heures_lire(const char* payload, HourForecastData heures[15]) {
             if (!index_prevision(parts[0], idx)) {
                 ignores++;
             } else if (idx >= 0 && idx < 15) {
-                if (nombre_prevision(parts[3], kPrevisionTempMin, kPrevisionTempMax, temp) &&
+                if (temperature_prevision(parts[3], temp) &&
                     nombre_prevision(parts[4], 0.0, kPrevisionPluieMax, pluvio)) {
                     heures[idx].heure_texte = parts[1];
                     heures[idx].condition = parts[2];
@@ -104,8 +133,8 @@ int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_
             if (!index_prevision(parts[0], jour)) {
                 ignores++;
             } else if (jour >= 0 && jour < 15) {
-                if (nombre_prevision(parts[3], kPrevisionTempMin, kPrevisionTempMax, tmin) &&
-                    nombre_prevision(parts[4], kPrevisionTempMin, kPrevisionTempMax, tmax)) {
+                if (temperature_prevision(parts[3], tmin) &&
+                    temperature_prevision(parts[4], tmax)) {
                     jours[jour].nom_jour = parts[1];
                     jours[jour].condition = parts[2];
                     jours[jour].tmin = tmin;

@@ -36,6 +36,9 @@
 // payload plus long (payload_trop_long), au-delà la fin serait ignorée.
 constexpr size_t kPrevisionsMax = 2048;
 
+// Température ABSENTE (champ vide) = inconnue : NAN, « -- » à l'écran, jamais 0
+// (27/12/2026). HA envoie un champ vide quand sa source n'en donne pas ; un firmware d'avant le
+// lisait 0, comme le 0 envoyé jusque-là.
 // Bornes plausibles d'un nombre de prévision (correctif du lot F) : au-delà, ou non fini
 // (« nan », « inf », « 1e99 »), l'enregistrement entier est ignoré et le créneau garde ce
 // qu'il avait. Températures en °C comme en °F (records : -89 °C, 134 °F) ; pluie en mm
@@ -51,13 +54,23 @@ int previsions_premier_creneau(const char* payload);
 
 // Créneaux horaires : enregistrement d'au moins 5 champs (« | », champs vides gardés)
 // et d'index 0 à 14 → heures[idx] (heure, condition, température, pluie en mm ; atof, donc
-// « abc » ou vide = 0, ce que HA envoie pour une valeur absente). Le reste est ignoré. Les
+// « abc » = 0, et une pluie vide aussi : HA envoie 0 pour une pluie absente). Le reste est ignoré. Les
 // enregistrements vides (« ;; ») sont sautés (strtok_r) : chaque enregistrement porte son
 // index, rien ne se décale.
 // Renvoie le nombre d'enregistrements ignorés parce qu'illisibles : index sans chiffre, ou
 // nombre non fini ou hors des bornes ci-dessus (rien n'est écrit pour eux ; l'appelant le
 // journalise une fois par payload). Un index hors de 0 à 14 reste ignoré sans être compté.
 int previsions_heures_lire(const char* payload, HourForecastData heures[15]);
+
+// Température d'une prévision pour une tuile : l'entier le plus proche, jamais « -0 » ;
+// « -- » si elle est inconnue. Sans unité.
+void prevision_degres(char* out, size_t n, float t);
+
+// Températures des `n` heures pour TRACER leur courbe : une heure inconnue prend la place
+// entre ses deux voisines connues (celle de la plus proche en bout de courbe), pour que la
+// ligne ne tombe pas à 0. Une position, pas une mesure : ce qui s'écrit reste
+// `heures[k].temp`. Renvoie le nombre d'heures connues ; 0 : `t` est rempli de zéros.
+int temperatures_courbe(const HourForecastData* heures, int n, float* t);
 
 // Jours : enregistrement d'au moins 9 champs et de jour 0 à 14 → jours[jour] ; les trois
 // drapeaux valent vrai si le champ commence par « 1 ». Le jour 0 date le lot :
