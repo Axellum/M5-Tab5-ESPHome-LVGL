@@ -115,6 +115,28 @@ select:
       # Popup Réglages (tab5-reglages.yaml) : repeint s'il a déjà été ouvert.
       - script.execute: tab5_reglages_sync_ui
 
+  # Accueil au démarrage (27/12/2026, demande d'Axel, ADR-0089) : la météo (le défaut, le
+  # comportement d'avant) ou les appareils des pièces (mode HA, ADR-0023), qui reviennent
+  # alors au démarrage, au réveil de l'écran et quand « Home » est demandé, avec les alertes
+  # dans leur carte centrale. Le bouton « HA » passe toujours de l'un à l'autre. Gardé en
+  # mémoire : la tablette garde l'INDEX, une option nouvelle s'ajoute à la fin.
+  - platform: template
+    id: tab5_accueil
+    name: "Tab5 Accueil au démarrage"
+    icon: mdi:home-switch
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Weather"
+      - "Devices"
+    initial_option: "Weather"
+    on_value:
+      - lambda: 'accueil_regler(i == 1);'
+      # « Prévisions périmées » suit tout de suite, comme avec le bouton HA.
+      - lambda: 'if (g_central_ctx.ha_mode) previsions_fraicheur_tick(id(previsions_perimees), id(lbl_previsions_perimees));'
+      - script.execute: tab5_reglages_sync_ui
+
 switch:
   # Extinction auto sur batterie seulement (13/10/2026, discussion #278 : la tablette
   # portée dans la maison, 1,74 W écran allumé contre 1,23 W éteint). Allumé, le délai

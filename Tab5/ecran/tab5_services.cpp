@@ -209,7 +209,8 @@ VigilanceVue parse_and_update_vigilance(const std::string& payload, const Vigila
         s_vigilance_actives.niveau[i] = niveau == NiveauVigilance::ROUGE ? 3 : (niveau == NiveauVigilance::ORANGE ? 2 : 1);
     }
 
-    // Icônes du bandeau central : palette UIBandeau (sombre en clair pour certains thèmes).
+    // Icônes du bandeau central : palette UIBandeau. Sur une carte claire, l'icône est posée sur
+    // une pastille de la couleur du niveau, d'une encre qui s'y lit.
     const bool pastille = palette_claire(UIBandeau);
     for (size_t i = 0; i < 4; i++) {
         lv_obj_t* slot = ui.slots[i];
@@ -221,7 +222,7 @@ VigilanceVue parse_and_update_vigilance(const std::string& payload, const Vigila
             const NiveauVigilance niveau = vigilance_niveau(actives[i].niveau);
             if (niveau == NiveauVigilance::ORANGE) c = UIBandeau.ALERT_ORANGE;
             else if (niveau == NiveauVigilance::ROUGE) c = UIBandeau.ALERT_RED;
-            lv_obj_set_style_text_color(slot, lv_color_hex(pastille ? UIBandeau.TEXT_PRIMARY : c), LV_PART_MAIN);
+            lv_obj_set_style_text_color(slot, lv_color_hex(pastille ? couleur_lisible_sur(UIBandeau.TEXT_PRIMARY, &c, 1, kContrasteGros) : c), LV_PART_MAIN);
             lv_obj_set_style_text_opa(slot, 255, LV_PART_MAIN);
             vigilance_pastille(slot, pastille, c);
         }
@@ -287,6 +288,15 @@ static lv_obj_t* s_rain_bar_obj[9] = {};
 // Une poussée des barres reçue (popup Météo : « en attente » avant, ADR-0043).
 static bool s_pluie_recue = false;
 
+// Peint une barre et sa piste (l'objet qui la porte). Sur une carte claire, BAR_INACTIVE est
+// aussi foncé que les barres de certains thèmes : la piste prend ARC_TRACK, plus pâle.
+static void rain_bar_peindre(lv_obj_t* barre, uint32_t c) {
+    lv_obj_set_style_bg_color(barre, lv_color_hex(c), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(lv_obj_get_parent(barre),
+                              lv_color_hex(palette_claire(UIBandeau) ? UIBandeau.ARC_TRACK : UIBandeau.BAR_INACTIVE),
+                              LV_PART_MAIN);
+}
+
 static bool rain_any_bar() {
     for (int i = 0; i < 9; i++) {
         if (s_rain_bar_height[i] > 0) return true;
@@ -302,7 +312,7 @@ static bool update_rain_bar_ui(int idx, int niveau, lv_obj_t* const bars[9]) {
         uint32_t c;
         int h;
         rain_level_style(niveau, c, h);
-        lv_obj_set_style_bg_color(bars[idx], lv_color_hex(c), LV_PART_MAIN);
+        rain_bar_peindre(bars[idx], c);
         lv_obj_set_height(bars[idx], h);
         s_rain_bar_height[idx] = h;
         s_rain_bar_level[idx] = niveau;
@@ -317,7 +327,7 @@ void rain_bars_rejouer() {
         uint32_t c;
         int h;
         rain_level_style(s_rain_bar_level[i], c, h);
-        lv_obj_set_style_bg_color(s_rain_bar_obj[i], lv_color_hex(c), LV_PART_MAIN);
+        rain_bar_peindre(s_rain_bar_obj[i], c);
     }
 }
 
@@ -402,8 +412,7 @@ void update_planning_text_ui(lv_obj_t* lbl, const std::string& l1, const std::st
 
 // Couleurs du balisage recolor de LVGL (« #RRGGBB texte# ») : un rôle de la palette du
 // bandeau (UIBandeau), jamais une valeur en dur. Thèmes (05/10/2026) : le blanc écrit
-// en dur rendait « Auj. » et les horaires invisibles sur le bandeau clair des thèmes
-// sans `zones_sombres:` (Ardoise, Bento, Graphite… en mode clair). Le texte est
+// en dur rendait « Auj. » et les horaires invisibles sur le bandeau clair des thèmes. Le texte est
 // recalculé au changement de thème (planning_rejouer_theme).
 static std::string couleur_recolor(uint32_t c) {
     char hex[8];

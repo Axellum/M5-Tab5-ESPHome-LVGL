@@ -4314,6 +4314,7 @@ variables:
     - volet
     - planning
     - discussion
+    - meteo
   # Clim de n'importe quelle marque (ADR-0026) : les boutons de l'écran envoient les
   # noms de la Daikin de l'auteur (away pour Éco, quiet / auto, swing / stop, windnice) ;
   # les branches « Clim : … » envoient le premier de ces modes que l'appareil connaît, et
@@ -5705,6 +5706,11 @@ actions:
             {#- Pas une entrée : la liste « Tab5 · chat pipeline ». « Not set » masque
                 les boutons Domo / Discu ; sans la liste (package plus ancien), ils restent. -#}
             {%- if states('select.tab5_pipeline_de_discussion') in ['Not set', 'none', 'None', 'Aucun', 'Aucune'] -%}{%- set ns.l = ns.l + [c] -%}{%- endif -%}
+          {%- elif c == 'meteo' -%}
+            {#- Pas une entrée non plus : la source choisie ou trouvée par le package. Absente
+                seulement quand il n'y en a AUCUNE ('') ; une source en panne garde son nom, et
+                sans le package (none) la météo reste. -#}
+            {%- if state_attr('sensor.tab5_sources_meteo', 'meteo') == '' -%}{%- set ns.l = ns.l + [c] -%}{%- endif -%}
           {%- else -%}
             {%- set x = sources.get(c, '') -%}
             {%- if not x or states[x] is none -%}{%- set ns.l = ns.l + [c] -%}{%- endif -%}

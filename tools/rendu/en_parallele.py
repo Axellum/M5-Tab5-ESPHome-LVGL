@@ -31,7 +31,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from ecrans import ECRANS
+from ecrans import ECRANS, JUMEAUX_DU_MODE_HA
 
 CAPTURER = Path(__file__).resolve().parent / "capturer.py"
 # Captures identiques à une autre alors que l'écran s'est bien ouvert : même écran par un autre
@@ -106,7 +106,14 @@ def doublons_inattendus(cible: Path) -> dict[str, str]:
     attendus = DOUBLONS_ATTENDUS | (frozenset() if os.environ.get("DEPART") else DOUBLONS_SANS_DATE_FIGEE)
     return {nom: mesure["doublon_de"] for bilan in sorted(cible.glob("ecrans-*.json"))
             for nom, mesure in json.loads(bilan.read_text(encoding="utf-8")).items()
-            if mesure.get("doublon_de") and nom not in attendus}
+            if mesure.get("doublon_de") and nom not in attendus
+            and not jumeaux(nom, mesure["doublon_de"])}
+
+
+def jumeaux(nom: str, autre: str) -> bool:
+    """L'accueil « Appareils » et le mode HA, identiques exprès (ADR-0089), dans un ordre ou
+    l'autre : la capture trouvée en second est celle qui porte le doublon."""
+    return nom in JUMEAUX_DU_MODE_HA or JUMEAUX_DU_MODE_HA.get(autre) == nom
 
 
 def sur_l_accueil(nom: str) -> bool:

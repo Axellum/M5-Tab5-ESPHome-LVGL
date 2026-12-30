@@ -58,10 +58,12 @@ constexpr int32_t kPotPas = (kCorpsW + kPotEcart) / 5;
 
 // Clés échangées avec HA (événement esphome.tab5_zones, action tab5_maj_zones), dans
 // l'ordre de l'enum Zone.
+// clang-format off
 constexpr const char* kCles[kNbZones] = {
     "lumiere_1", "lumiere_2", "lumiere_3", "pc", "tv", "telephone", "salon", "serre",
-    "pot_1", "pot_2", "pot_3", "pot_4", "pot_5", "clim", "volet", "planning", "discussion",
+    "pot_1", "pot_2", "pot_3", "pot_4", "pot_5", "clim", "volet", "planning", "discussion", "meteo",
 };
+// clang-format on
 
 // Réglages de la clim dans tab5_maj_emplacements (ADR-0026) : « climr|min|max|pas|unité|
 // capacités|nom ». Lue par le blueprint : ne pas la renommer sans lui (tests/test_clim.py).

@@ -287,6 +287,10 @@ light:
     default_transition_length: 250ms
     on_turn_on:
       - script.execute: tab5_dalle_rallumer
+      # Accueil « Appareils » (ADR-0089) : remis pendant l'attente de 120 ms du script, avant
+      # que LVGL reprenne ; rien avec la météo.
+      - lambda: 'accueil_reveil();'
+      - lambda: 'if (g_central_ctx.ha_mode) previsions_fraicheur_tick(id(previsions_perimees), id(lbl_previsions_perimees));'
       - globals.set: { id: ecran_eteint_par_nuit, value: 'false' }
       - lambda: 'id(ecran_allume_ms) = millis();'
       - script.execute: tab5_economie_appliquer

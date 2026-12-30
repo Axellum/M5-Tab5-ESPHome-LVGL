@@ -28,6 +28,7 @@
 // disparaît. La liste est gardée en NVS (pas de clignotement au démarrage) et une
 // zone réapparaît dès sa première donnée.
 // =============================================================================
+// clang-format off
 enum class Zone : uint8_t {
     // Emplacement suivi par la tablette (tab5-sensors-domotique.yaml), même ordre que
     // la liste envoyée par le script tab5_zones_demande.
@@ -40,8 +41,12 @@ enum class Zone : uint8_t {
     // discussion » vaut « Aucun » ; masque les boutons Domo / Discu. Toute nouvelle zone
     // s'ajoute ICI, à la fin : les bits sont gardés en NVS dans cet ordre.
     DISCUSSION,
+    // Aucune entité météo dans HA (27/12/2026, ADR-0089) : cache l'entrée « Météo » de la
+    // roue de navigation, rien d'autre. Des prévisions reçues la font revenir.
+    METEO,
     COUNT
 };
+// clang-format on
 constexpr int kZonesSuivies = static_cast<int>(Zone::CLIM);
 
 // Bandeau d'état (haut gauche) : ses icônes dans l'ordre d'affichage, de gauche à droite.

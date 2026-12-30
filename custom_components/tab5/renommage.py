@@ -61,6 +61,7 @@ ESPHOME: dict[tuple[str, str], str] = {
     ("binary_sensor", "Tab5 Sur batterie"): "On battery",
     # Commandes (tab5-ha-controls.yaml)
     ("select", "Langue"): "Language",
+    ("select", "Tab5 Accueil au démarrage"): "Home screen at startup",
     ("select", "Tab5 Extinction auto de l'écran"): "Screen auto-off",
     ("switch", "Tab5 Extinction auto sur batterie seulement"): "Screen auto-off on battery only",
     ("switch", "Tab5 Nuit (écran éteint)"): "Night (screen off)",

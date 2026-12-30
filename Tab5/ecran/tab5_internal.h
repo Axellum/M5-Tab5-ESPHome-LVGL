@@ -760,7 +760,9 @@ void meteo_page_accueil();
 void pagination_afficher(lv_obj_t* const* pbars, int n, int page);
 // Carte centrale au changement de mode HA (ctx.ha_mode déjà posé) : fin du planning
 // temporaire et de la réponse vocale, puis titre de la pièce ou panneaux habituels.
-void central_mode_ha(lv_obj_t* page_title_wrap, lv_obj_t* lbl_page_title, CentralPanelCtx& ctx);
+// `piece_choisie` : une pièce vient d'être choisie (accueil « Appareils », ADR-0089 : son nom d'abord).
+void central_mode_ha(lv_obj_t* page_title_wrap, lv_obj_t* lbl_page_title, CentralPanelCtx& ctx,
+                     bool piece_choisie = false);
 
 // --- Thèmes (ADR-0029, lot 2), appelées par theme_rejouer_ui() de tab5_theme.cpp ---
 int theme_index_actif();
@@ -829,6 +831,8 @@ int central_alertes_en_attente();
 // Vigilance du bandeau info, pas encore lue : 3 rouge, 2 orange, 1 jaune, 0 aucune ; et le
 // reste de ce bandeau (« 1 MAJ · … »), "" s'il n'a rien d'autre.
 int central_vigilance_a_lire();
+// Le panneau courant de la carte centrale est une alerte ou une vigilance rouge, pas encore lue.
+bool central_montre_du_rouge();
 const char* central_info_reste();
 // tab5_services.cpp : les phénomènes en vigilance, les plus graves d'abord, dans la langue de
 // la tablette (« Orages, Vent violent »), le glyphe et le niveau (1 à 3) du premier. Faux
