@@ -459,6 +459,14 @@ def test_moins_plus_et_valeur_passent_par_le_module():
     assert CARTE.count("- lambda: 'clim_carte_pas(") == 2
 
 
+def test_un_ventilateur_change_de_vitesse_pas_de_grille():
+    """Les calculs sont exécutés par test_un_appui (tools/test_tab5_socle.cpp) ; ici, qui s'en sert."""
+    pas = _lire("Tab5", "ecran", "tab5_reglables.cpp").split("void reglables_pas(int sens) {", 1)[1].split("\n}", 1)[0]
+    assert "type_de(d) == Type::VEN ? vitesse_suivante(e.valeur, d.pas, sens)" in pas
+    assert ": reglage_suivant(e.valeur, d.min, d.max, d.pas, sens)" in pas
+    assert "ha_injoignable()" in pas
+
+
 def _boite(bloc, champs=("x", "y", "width", "height")):
     boite = {}
     for c in champs:

@@ -63,3 +63,7 @@ Discussion #278 (husyildiz): a shutter of the list that is not a tile of any roo
 Not chosen: a page « Autres » in the Shutters popup (the popup is built on room tiles, a second source of rows for one device was not worth it), and the page of an « associated » room (nothing links an `rN` device to a room). Adding the shutter as a room tile still gives it everything (popup, wheel, Shutters page), with no change.
 
 Compatibility: new firmware with an older blueprint, `ouvrir` / `fermer` / `arreter` on an `rN` key match no branch and do nothing (Position still works through `regler`); older firmware, nothing changes.
+
+## Update (2026-12-30): a fan has speeds, not a grid
+
+Home Assistant shows the whole percentage below a speed (33 for the first of three) and picks a speed upward: from 33, + asked for 33.33, the speed it was already on, and from 100, − asked for 66.66, sent as 67, the third speed again. A fan with 3, 6 or 8 speeds got stuck in both directions. The tablet now counts in speeds (`vitesse_suivante()`, `Tab5/socle/tab5_core.h`) and sends the whole percentage Home Assistant itself shows for the speed wanted. Firmware only: the blueprint still sends `percentage_step`. The other devices keep the grid of their step.

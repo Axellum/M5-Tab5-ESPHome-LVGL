@@ -23,7 +23,8 @@
  *       un zéro inventé. Couleurs par les rôles de la palette (ADR-0029) : pastille
  *       SUCCESS en ligne, INACTIVE hors ligne, BAR_INACTIVE inconnu ; température 0
  *       SUCCESS, 1 WARNING, 2 ERROR, inconnue TEXT_DIM ; courbe et barres ACCENT sur
- *       ARC_TRACK ; repeintes par serveur_ia_rejouer_theme(). Popup fermé : une poussée ne
+ *       ARC_TRACK, courbe TEXT_DIM quand le serveur est hors ligne ; repeintes par
+ *       serveur_ia_rejouer_theme(). Popup fermé : une poussée ne
  *       repeint RIEN (elle garde les valeurs et ajoute le point de la courbe) ; peint à
  *       l'ouverture. Pas de minuteur : la courbe avance au rythme des poussées de HA.
  *       Courbe et barres : lv_line et objets simples (lv_chart et lv_canvas ne sont pas
@@ -349,10 +350,13 @@ void tracer(int32_t x0, int32_t x1, int32_t y_haut, int32_t y_bas) {
         ui_hidden(s_point, true);
         return;
     }
-    ui_style_couleur(s_ligne, LV_STYLE_LINE_COLOR, UIColor.ACCENT);
+    // Hors ligne : la courbe est celle d'avant l'arrêt, dans le gris des textes comme une
+    // ancienne mesure (INACTIVE disparaît sur la carte dans plusieurs thèmes).
+    const uint32_t trait = s_lu.en_ligne == 0 ? UIColor.TEXT_DIM : UIColor.ACCENT;
+    ui_style_couleur(s_ligne, LV_STYLE_LINE_COLOR, trait);
     lv_line_set_points(s_ligne, s_pts, static_cast<uint32_t>(np));
     ui_hidden(s_ligne, false);
-    ui_style_couleur(s_point, LV_STYLE_BG_COLOR, UIColor.ACCENT);
+    ui_style_couleur(s_point, LV_STYLE_BG_COLOR, trait);
     ui_style_couleur(s_point, LV_STYLE_BORDER_COLOR, UIColor.BG);
     const int32_t px = static_cast<int32_t>(lroundf(xs[m - 1])), py = static_cast<int32_t>(lroundf(ys[m - 1]));
     ui_poser(s_point, px - kPoint / 2, py - kPoint / 2, kPoint, kPoint);

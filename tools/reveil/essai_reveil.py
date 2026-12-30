@@ -11,14 +11,17 @@ recommencée, fenêtre affichée, écran allumé.
 - L'horloge est celle de libfaketime (paquet `faketime`), relue dans un fichier : elle saute à
   quelques secondes du moment voulu, puis avance normalement. Jamais en arrière : un réveil
   sauté parce que l'horloge recule est un autre sujet.
-- La tablette parle par son journal (lignes ETAT et MELODIE) : elle est donc aussi observée
+- La tablette parle par son journal (lignes ETAT, MELODIE, PISTE, VOIX et BANDEAU) : elle est donc aussi observée
   sans Home Assistant. Un silence compte quand son heure à elle a dépassé l'heure visée.
 - Un redémarrage est un SIGKILL. Les RÉGLAGES sont enregistrés avant, par l'essai (le firmware
   le fait chaque minute) ; la sonnerie, la répétition et l'arrêt, par le firmware seul.
 - Chaque scénario a sa tablette neuve et son réseau (`unshare`, l'API écoute toujours sur 6053).
 
-Ce qu'il ne voit pas : le vrai haut-parleur et sa puce (leur sourdine est simulée), le bus I2S partagé avec le
-micro, une adresse de sonnerie qui joue vraiment, le démarrage propre à tab5-ha-hmi.yaml.
+- Le micro et le haut-parleur se partagent un bus simulé, comme sur la tablette : une mélodie
+  n'est écrite dans le journal que si le micro l'a laissée passer.
+
+Ce qu'il ne voit pas : le vrai haut-parleur et sa puce (leur sourdine est simulée), les vrais délais du bus
+I2S, une adresse de sonnerie qui joue vraiment, le démarrage propre à tab5-ha-hmi.yaml.
 
 DEFAUTS_CONNUS : un défaut du firmware que l'essai montre et qui attend sa correction. Il est
 affiché sans faire échouer ; corrigé, il fait échouer jusqu'à ce qu'on le retire de la liste.
@@ -61,8 +64,10 @@ REPETER = (840, 540)
 TOLERANCE_S = 3
 # Un scénario prend 20 à 90 s.
 DUREE_MAX_S = 240
+# Entre deux annonces de rendez-vous (RDV_ECART_S, Tab5/socle/alarm_clock.h).
+ECART_RDV_S = 20
 
-LIGNE = re.compile(r"\[essai:\d+\]: (ETAT|MELODIE) ([^\x1b\r\n]*)")
+LIGNE = re.compile(r"\[essai:\d+\]: (ETAT|MELODIE|PISTE|VOIX|BANDEAU) ([^\x1b\r\n]*)")
 
 
 class Echec(Exception):
@@ -102,6 +107,11 @@ class Tablette:
         self.binaires: dict[int, bool] = {}
         self.etat: dict[str, str] = {}
         self.melodies: list[float] = []
+        # Volume du codec pendant une voix ou une piste de sonnerie, à chaque changement.
+        self.voix: list[float] = []
+        self.pistes: list[float] = []
+        self.annonces: list[str] = []  # phrases confiées à Home Assistant
+        self.bandeaux: list[tuple[float, str]] = []  # (instant, texte), vide = refermé
         self._lu = 0
         self._demarrages = 0
         self._poser(datetime.fromisoformat(depart).replace(tzinfo=PARIS))
@@ -134,7 +144,7 @@ class Tablette:
     # ─── Marche, arrêt ──────────────────────────────────────────────────────
     async def demarrer(self) -> None:
         self._demarrages += 1
-        self._lu, self.etat, self.melodies = 0, {}, []
+        self._lu, self.etat, self.melodies, self.voix, self.pistes, self.bandeaux = 0, {}, [], [], [], []
         self.journal = self.dossier / f"tablette-{self._demarrages}.log"
         env = {**os.environ, "TZ": "Europe/Paris", "LD_PRELOAD": str(libfaketime()),
                "FAKETIME_TIMESTAMP_FILE": str(self.horloge), "FAKETIME_CACHE_DURATION": "1",
@@ -167,8 +177,13 @@ class Tablette:
         self.entites = {(type(e).__name__.removesuffix("Info"), e.name): e for e in entites}
         self.services = {s.name: s for s in services}
         self.client.subscribe_states(lambda e: self.binaires.__setitem__(e.key, getattr(e, "state", None)))
-        self.client.subscribe_service_calls(lambda a: self.evenements.append(a.service))
+        self.client.subscribe_service_calls(self._recu)
         await asyncio.sleep(0.3)
+
+    def _recu(self, appel) -> None:
+        self.evenements.append(appel.service)
+        if appel.service == "esphome.tab5_annonce":
+            self.annonces.append(appel.data["message"])
 
     async def deconnecter(self, vivante: bool = True) -> None:
         if self.client is not None:
@@ -228,9 +243,14 @@ class Tablette:
         brut = brut[: brut.rfind(b"\n") + 1]  # une ligne en cours d'écriture attend la suite
         self._lu += len(brut)
         for sorte, reste in LIGNE.findall(brut.decode("utf-8", "replace")):
+            if sorte == "BANDEAU":
+                self.bandeaux.append((time.monotonic(), reste.strip()))
+                continue
             champs = dict(c.split("=", 1) for c in reste.split() if "=" in c)
             if sorte == "ETAT":
                 self.etat = champs
+            elif sorte in ("VOIX", "PISTE"):
+                (self.voix if sorte == "VOIX" else self.pistes).append(float(champs["volume"]))
             elif "gain" in champs:
                 self.melodies.append(float(champs["gain"]))
 
@@ -324,6 +344,57 @@ async def a_l_heure(t: Tablette) -> None:
     await t.sonne_a(t.prochain("07:00"), "réveil de 07:00")
     if not t.melodies[0] < t.melodies[1] <= 0.8:
         raise Echec(f"volume progressif perdu : {t.melodies}")
+
+
+def _voix_forte(t: Tablette, volume: float) -> None:
+    """Aussi forte que la mélodie à `volume`. ES8388 : 96 dB de course, voix 16 dB plus faible."""
+    ecarts = [96 * (v - volume) - 16 for v in t.voix]
+    if any(abs(e) > 1 for e in ecarts):
+        raise Echec(f"voix à {', '.join(f'{e:+.0f} dB' for e in ecarts)} de la mélodie à plein volume (codec {t.voix})")
+
+
+async def voix_du_reveil(t: Tablette) -> None:
+    """L'annonce parlée, au premier passage du crescendo : aussi forte que la mélodie à son plein volume."""
+    await t.connecter()
+    await t.armer()
+    t.nombre("Réveil : volume", 70)
+    await asyncio.sleep(0.5)
+    await t.sonne_a(t.prochain("07:00"), "réveil de 07:00")
+    await t.attendre(lambda: "esphome.tab5_reveil_annonce" in t.evenements, 25, "l'annonce n'est pas demandée")
+    await t.appeler("essai_voix")
+    await t.attendre(lambda: t.voix, 5, "la voix ne s'entend pas")
+    chantes = len(t.melodies)
+    if t.melodies[-1] >= 0.7:
+        raise Echec(f"l'essai ne prouve rien : crescendo déjà fini, {t.melodies}")
+    await t.attendre(lambda: len(t.melodies) > chantes, 15, "la mélodie ne reprend pas après la voix")
+    _voix_forte(t, 0.7)
+    if not t.melodies[-2] <= t.melodies[-1] <= 0.7:
+        raise Echec(f"la voix change le volume de la mélodie : {t.melodies}")
+    await t.toucher(ARRETER)
+    await t.se_tait("« Arrêter »")
+    if t.etat["codec"] != t.etat["volume"]:
+        raise Echec(f"le volume de la tablette n'est pas remis : {t.etat}")
+
+
+async def voix_sur_une_piste(t: Tablette) -> None:
+    """Une chanson de plus de 90 s comme sonnerie : la voix s'entend, la chanson ne monte pas avec elle."""
+    await t.connecter()
+    await t.armer()
+    t.nombre("Réveil : volume", 70)
+    t.client.text_command(t._cle("Text", "Réveil : URL de sonnerie (option)"), "http://127.0.0.1:9/piste-longue.mp3")
+    await asyncio.sleep(0.5)
+    await t.avancer(t.prochain("06:59:57"))
+    await t.attendre(lambda: t.pistes, 20, "la chanson ne joue pas")
+    await t.attendre(lambda: "esphome.tab5_reveil_annonce" in t.evenements, 110, "l'annonce n'est pas demandée")
+    await t.appeler("essai_voix")
+    await t.attendre(lambda: t.voix, 5, "la voix ne s'entend pas")
+    chansons = len(t.pistes)
+    await t.attendre(lambda: len(t.pistes) > chansons, 15, "la chanson ne reprend pas après la voix")
+    _voix_forte(t, 0.7)
+    if max(t.pistes) > 0.7:
+        raise Echec(f"la chanson joue plus fort que le réveil : {t.pistes}")
+    await t.toucher(ARRETER)
+    await t.attendre(lambda: not t.sonne and t.etat["codec"] == t.etat["volume"], 3, "le volume n'est pas remis")
 
 
 async def arreter(t: Tablette) -> None:
@@ -605,6 +676,62 @@ async def tester_pendant_une_repetition(t: Tablette) -> None:
     await t.sonne_a(arret + timedelta(minutes=9), "répétition, après un test")
 
 
+async def _bandeau(t: Tablette, mot: str, delai: float) -> float:
+    """Attend le bandeau qui contient `mot`, et qu'il se referme. Rend l'instant où il s'est ouvert."""
+    def vu() -> int | None:
+        return next((i for i, (_, texte) in enumerate(t.bandeaux) if mot in texte), None)
+
+    await t.attendre(lambda: vu() is not None, delai, f"« {mot} » : pas de bandeau")
+    i = vu()
+    await t.attendre(lambda: len(t.bandeaux) > i + 1, 12, f"« {mot} » : le bandeau ne se referme pas")
+    (debut, _), (fin, suite) = t.bandeaux[i:i + 2]
+    if suite or fin - debut < 7:  # il reste 8 s
+        raise Echec(f"« {mot} » : bandeau remplacé par « {suite} » au bout de {fin - debut:.1f} s")
+    return debut
+
+
+async def rendez_vous_ensemble(t: Tablette) -> None:
+    """Deux rendez-vous à la même heure : chacun a son bandeau et sa phrase, une fois."""
+    await t.connecter()
+    rdv = t.prochain("14:30")
+    debut = int(rdv.timestamp())
+    liste = f"{debut}|Dentiste~{debut}|Kiné"
+    await t.appeler("tab5_maj_rdv_prochains", payload=liste)
+    await t.avancer(rdv - timedelta(minutes=15, seconds=4))
+    un = await _bandeau(t, "Dentiste", 10)
+    await t.appeler("tab5_maj_rdv_prochains", payload=liste)  # Home Assistant repousse sa liste
+    ecart = await _bandeau(t, "Kiné", ECART_RDV_S + 5) - un
+    if not ECART_RDV_S - 1.5 <= ecart <= ECART_RDV_S + 3:
+        raise Echec(f"second rendez-vous {ecart:.1f} s après le premier, pas {ECART_RDV_S}")
+    await t.reste_muette(t.maintenant() + timedelta(seconds=ECART_RDV_S + 2), "rendez-vous annoncés")
+    if len(t.annonces) != 2 or "Dentiste" not in t.annonces[0] or "Kiné" not in t.annonces[1]:
+        raise Echec(f"phrases : {t.annonces}")
+
+
+async def rendez_vous_redemarrage(t: Tablette) -> None:
+    """Annoncé, puis coupure de courant : il n'est pas redit, le suivant l'est."""
+    await t.connecter()
+    rdv = t.prochain("14:30")
+    suivant = rdv + timedelta(minutes=5)
+    liste = f"{int(rdv.timestamp())}|Dentiste~{int(suivant.timestamp())}|Kiné"
+    await t.appeler("tab5_maj_rdv_prochains", payload=liste)
+    await t.avancer(rdv - timedelta(minutes=15, seconds=4))
+    await _bandeau(t, "Dentiste", 10)
+    await t.couper()
+    await t.avancer(rdv - timedelta(minutes=12))
+    await t.demarrer()
+    await t.connecter()
+    await t.appeler("tab5_maj_rdv_prochains", payload=liste)
+    await t.reste_muette(t.maintenant() + timedelta(seconds=6), "rallumée")
+    if t.bandeaux or len(t.annonces) != 1:
+        raise Echec(f"redit après un redémarrage : {t.bandeaux} {t.annonces}")
+    # La même tablette annonce bien le suivant : son silence n'était pas une panne.
+    await t.avancer(suivant - timedelta(minutes=15, seconds=4))
+    await _bandeau(t, "Kiné", 10)
+    if len(t.annonces) != 2 or "Kiné" not in t.annonces[1]:
+        raise Echec(f"phrases : {t.annonces}")
+
+
 async def arreter_un_apercu(t: Tablette) -> None:
     """Arrêter l'écoute d'une mélodie n'annule pas la répétition qui attend."""
     await t.connecter()
@@ -639,8 +766,84 @@ async def arreter_une_repetition(t: Tablette) -> None:
     await t.sonne_a(t.prochain("07:00"), "réveil du lendemain, répétition annulée")
 
 
+async def _sonne_malgre_la_voix(t: Tablette, quoi: str) -> None:
+    """Entendue dans les 10 s : un passage muet en dure 40, le micro garde le bus."""
+    await t.attendre(lambda: t.sonne, 5, f"{quoi} : pas de fenêtre de sonnerie")
+    await t.attendre(lambda: t.melodies, 10, f"{quoi} : la fenêtre s'affiche sans un son")
+    await t.attendre(lambda: t.etat["ecoute"] == "0", 2, f"{quoi} : le micro écoute pendant la mélodie")
+    await t.attendre(lambda: t.etat["ecoute"] == "1", 6, f"{quoi} : « Stop » ne s'entendrait pas entre deux passages")
+    await t.attendre(lambda: len(t.melodies) >= 2, 9, f"{quoi} : la mélodie ne recommence pas")
+
+
+async def ecoute_juste_avant(t: Tablette) -> None:
+    """Une écoute s'ouvre à l'instant où elle sonne : elle s'entend, et « Stop » aussi."""
+    await t.connecter()
+    # « Ok Nabu » éteint, comme la nuit : allumé, le micro est déjà ouvert.
+    t.interrupteur("Tab5 Wake Word Active", False)
+    await t.attendre(lambda: t.etat["ecoute"] == "0", 3, "« Ok Nabu » ne s'éteint pas")
+    await asyncio.sleep(0.5)
+    await t.appeler("essai_ecoute_puis_sonnerie")
+    await _sonne_malgre_la_voix(t, "écoute juste avant")
+    await t.toucher(ARRETER)
+    await t.se_tait("« Arrêter »")
+
+
+async def ecoute_coupee_pendant(t: Tablette) -> None:
+    """Une écoute coupée pendant qu'elle sonne : le passage suivant s'entend."""
+    await t.connecter()
+    t.bouton("Réveil : tester")
+    await t.sonne_maintenant("« Tester »", 0)
+    await t.appeler("essai_ecoute_coupee")
+    avant = len(t.melodies)
+    await t.attendre(lambda: len(t.melodies) >= avant + 2, 20, "écoute coupée : la mélodie ne recommence pas")
+
+
+async def toucher_juste_avant(t: Tablette) -> None:
+    """Le micro touché une demi-seconde avant : l'écoute ne s'ouvre pas sur la sonnerie."""
+    await t.connecter()
+    await t.appeler("essai_toucher_puis_sonnerie")
+    await _sonne_malgre_la_voix(t, "micro touché juste avant")
+
+
+async def apercu_juste_avant(t: Tablette) -> None:
+    """Une mélodie s'écoute dans les réglages quand elle sonne : ni volume ni micro ne changent après."""
+    await t.connecter()
+    await t.appeler("essai_apercu_puis_sonnerie")
+    await t.attendre(lambda: t.sonne, 5, "pas de fenêtre de sonnerie")
+    await t.attendre(lambda: len(t.melodies) >= 2, 4, "le premier passage ne s'entend pas")
+    # L'écoute joue au volume réglé, le premier passage au départ du volume progressif.
+    ecoute, gain = t.melodies[:2]
+    if ecoute <= gain:
+        raise Echec(f"l'essai ne prouve rien : pas d'écoute avant la sonnerie, {t.melodies}")
+    await t.attendre(lambda: abs(float(t.etat["codec"]) - gain) < 0.01, 1, "le volume n'est pas celui du réveil")
+
+    def passage_fini() -> bool:
+        if t.etat["melodie"] == "0":
+            return True
+        if t.etat["ecoute"] == "1" or abs(float(t.etat["codec"]) - gain) >= 0.01:
+            raise Echec(f"la fin de l'écoute dérange la sonnerie : {t.etat}")
+        return False
+
+    await t.attendre(passage_fini, 5, "le passage ne finit pas")
+    await t.attendre(lambda: len(t.melodies) >= 3, 9, "la mélodie ne recommence pas")
+    await t.toucher(ARRETER)
+    await t.se_tait("« Arrêter »")
+
+
+async def erreur_juste_avant(t: Tablette) -> None:
+    """Une erreur de l'assistant deux secondes avant : le mot de réveil ne prend pas le bus."""
+    await t.connecter()
+    await t.appeler("essai_erreur_puis_sonnerie")
+    await _sonne_malgre_la_voix(t, "erreur juste avant")
+    await t.toucher(ARRETER)
+    await t.se_tait("« Arrêter »")
+    await t.attendre(lambda: t.etat["ecoute"] == "1", 12, "« Ok Nabu » n'écoute plus après la sonnerie")
+
+
 SCENARIOS = {
     "a-l-heure": (a_l_heure, f"{MARDI} 06:55:00"),
+    "voix-du-reveil": (voix_du_reveil, f"{MARDI} 06:55:00"),
+    "voix-sur-une-piste": (voix_sur_une_piste, f"{MARDI} 06:55:00"),
     "arreter": (arreter, f"{MARDI} 06:55:00"),
     "repeter": (repeter, f"{MARDI} 06:55:00"),
     "minuit": (minuit, f"{DIMANCHE} 23:50:00"),
@@ -651,6 +854,8 @@ SCENARIOS = {
     "coupure-a-l-heure": (coupure_a_l_heure, f"{MARDI} 06:55:00"),
     "redemarrer-repetition": (redemarrer_repetition, f"{MARDI} 06:55:00"),
     "eteint": (eteint, f"{MARDI} 06:55:00"),
+    "rendez-vous-ensemble": (rendez_vous_ensemble, f"{MARDI} 14:05:00"),
+    "rendez-vous-redemarrage": (rendez_vous_redemarrage, f"{MARDI} 14:05:00"),
     "tester": (tester, f"{MARDI} 06:55:00"),
     "repeter-un-essai": (repeter_un_essai, f"{MARDI} 06:55:00"),
     "duree-max": (duree_max, f"{MARDI} 06:55:00"),
@@ -659,6 +864,11 @@ SCENARIOS = {
     "tester-pendant-une-repetition": (tester_pendant_une_repetition, f"{MARDI} 06:55:00"),
     "arreter-un-apercu": (arreter_un_apercu, f"{MARDI} 06:55:00"),
     "arreter-une-repetition": (arreter_une_repetition, f"{MARDI} 06:55:00"),
+    "ecoute-juste-avant": (ecoute_juste_avant, f"{MARDI} 06:55:00"),
+    "ecoute-coupee-pendant": (ecoute_coupee_pendant, f"{MARDI} 06:55:00"),
+    "toucher-juste-avant": (toucher_juste_avant, f"{MARDI} 06:55:00"),
+    "apercu-juste-avant": (apercu_juste_avant, f"{MARDI} 06:55:00"),
+    "erreur-juste-avant": (erreur_juste_avant, f"{MARDI} 06:55:00"),
 }
 
 # Scénario → ce qui ne va pas dans le firmware. Corrigé ? Retirer la ligne.
