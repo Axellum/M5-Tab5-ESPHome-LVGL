@@ -35,9 +35,10 @@
 #       1185 (1168 px utiles). Batterie (et Système) : deux cartes de 589 de large (x 24
 #       et 637). Dans une carte : titre à y 14, rangées à partir de y 60 (titre de rangée
 #       reglages_rangee.yaml : icône 32 px + libellé sur 40 px ; commande 40 px plus bas,
-#       56 px de haut). ÉCRAN y 60 : luminosité 17..321, accueil au démarrage 333..701, interface 713..1185. ÉCRAN et BATTERIE : 4 rangées au pas de 141 (dernière commande
-#       523..579). APPARENCE : 3 rangées au pas de 119, puis les langues sur deux lignes
-#       (457..513, 523..579). Deux rangées côte à côte (09/10/2026) : APPARENCE y 298,
+#       56 px de haut). ÉCRAN et BATTERIE : 4 rangées au pas de 141 (dernière commande
+#       523..579) ; ÉCRAN y 60, luminosité 17..321, accueil au démarrage 333..701 et
+#       interface 713..1185. APPARENCE : 3 rangées au pas de 119, puis les langues sur
+#       deux lignes (457..513, 523..579). Deux rangées côte à côte (09/10/2026) : APPARENCE y 298,
 #       nuit 17..591 et animations 611..1185 ; BATTERIE y 60, limite 17..289 et mode de
 #       charge 300..572 ; 10 px entre deux boutons. ÉTAT : 4 rangées au pas de 141, valeur
 #       à la hauteur des boutons de la carte voisine. Noms des pages : 200 × 44 à x 318, 528,

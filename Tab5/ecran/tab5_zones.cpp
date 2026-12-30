@@ -159,6 +159,8 @@ constexpr CodeGeste kCodesGestes[] = {
     {"froid", Ecran::FROID, GesteAction::ECRAN},
     // Serveur IA : un serveur de LLM local (10/10/2026, ADR-0059) : ajouté à la fin (NVS, index 28).
     {"serveur_ia", Ecran::SERVEUR_IA, GesteAction::ECRAN},
+    // Éteindre l'écran (28/12/2026) : ajouté à la fin (NVS, index 29).
+    {"eteindre_ecran", Ecran::AUCUN, GesteAction::ETEINDRE_ECRAN},
 };
 constexpr int kNbCodes = static_cast<int>(sizeof(kCodesGestes) / sizeof(kCodesGestes[0]));
 constexpr int8_t kAuto = -1;
@@ -323,7 +325,7 @@ void batterie_peindre() {
     if (icone == nullptr) return;
     const PresenceBatterie presence = batterie_presence();
     ui_text(icone, batterie_glyphe(presence, s_batterie.niveau, s_batterie.en_charge));
-    ui_text_color(icone, batterie_couleur());
+    set_icon_page_ui(icone, batterie_couleur());
 }
 
 // Production solaire : le panneau seul à tous les paliers, c'est la couleur qui donne la
@@ -343,7 +345,7 @@ void solaire_peindre() {
     lv_obj_t* const icone = g_zones_ui.bandeau[BANDEAU_SOLAIRE];
     if (icone == nullptr || std::isnan(s_solaire)) return;
     ui_text(icone, solaire_glyphe(s_solaire));
-    ui_text_color(icone, solaire_couleur(s_solaire));
+    set_icon_page_ui(icone, solaire_couleur(s_solaire));
 }
 
 // « solaire|pourcentage » : borné à 0-100, illisible = aucune valeur. Montrer ou cacher
@@ -512,6 +514,7 @@ const char* code_glyphe(int8_t c) {
         case GesteAction::NABU_SUIVANTE: return "\U000F050A";     // microphone-message (panneau Ok Nabu)
         case GesteAction::ROUE: return "\U000F1382";              // compass-rose (moyeu de la roue)
         case GesteAction::ZONE_GAUCHE_SUIVANTE: return "\U000F056C";  // view-carousel (contenus de la zone gauche)
+        case GesteAction::ETEINDRE_ECRAN: return "\U000F0D90";        // monitor-off (extinction auto des Réglages)
         case GesteAction::ECRAN: break;
         default: return nullptr;
     }

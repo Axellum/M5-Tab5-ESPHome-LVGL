@@ -1561,6 +1561,10 @@ ECRANS: tuple[Ecran, ...] = (
           (_gestes("auto", "auto", "auto", "auto", "auto", "auto",
                    "calendrier", "mode_domo", "ecoute", "appareil_suivant", "rangee_suivante", "reveil"),),
           GESTES_AUTO),
+    # « Éteindre l'écran » (28/12/2026) : le tap de l'engrenage (icône centrale) et l'appui
+    # long du bouton maison (mini icône).
+    Ecran("accueil-bouton-eteindre",
+          (_gestes(*["auto"] * 7, "eteindre_ecran", "eteindre_ecran", "auto", "auto", "auto"),), GESTES_AUTO),
     # Tap sur la date (« auto ») : la ligne suivante de la rangée, comme un tap sur elle.
     Ecran("accueil-date-rangee-ligne-2", (Toucher(*DATE),), (Toucher(*SOUS_HORLOGE), Toucher(*SOUS_HORLOGE))),
     # Rangée sous l'horloge (ADR-0031) : trois lignes dans la démo (plantes, climat,

@@ -652,7 +652,8 @@ def test_un_glissement_ne_commande_rien():
         assert appels and set(appels) == {"if (!appui_parti()) "}, (gabarit, appel, appels)
     for gabarit in ("light_level_btn", "light_white_btn", "light_color_preset_btn"):
         toucher = _lire("Tab5", "ui_components", f"{gabarit}.yaml").split("on_short_click:\n", 1)[1]
-        assert toucher.startswith("    - if:\n        condition: { lambda: 'return !appui_parti();' }\n        then:\n"), gabarit
+        assert toucher.startswith("    - if:\n        condition: { lambda: 'return !appui_parti()"), gabarit
+        assert toucher.split("\n")[1].endswith(("!appui_parti();' }", "!appui_parti() && !ha_injoignable();' }")), gabarit
         assert "\n    - " not in toucher.split("widgets:", 1)[0], f"{gabarit} : une action hors de la garde"
     # « Confirmer » un redémarrage aussi ; « Annuler » agit même en glissant.
     console = _lire("Tab5", "ui_components", "console_sys.yaml")

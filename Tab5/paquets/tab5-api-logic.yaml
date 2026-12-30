@@ -92,12 +92,18 @@ api:
           # Zones optionnelles (lot 5) : redemander à HA quelles zones sont absentes. La
           # demande part avec la première poussée des prévisions (tab5_zones_demande).
           - lambda: 'zones_nouvelle_connexion();'
-          # Lecteur de musique (ADR-0050) : l'adresse de HA, base des pochettes que HA
-          # envoie en chemin relatif (/api/media_player_proxy/…).
-          - lambda: 'lecteur_hote_ha(client_address);'
-          # Popup Caméras (ADR-0049) : l'adresse de HA, base des images (« http://IP:8123 »)
-          # quand le blueprint n'en donne pas.
-          - lambda: 'cameras_hote_ha(client_address);'
+          # Le mode démo se présente comme HA (tools/demo/demo_pusher.py) mais n'en sert pas les
+          # images : sur une tablette déjà reliée, il laisse l'adresse du vrai.
+          - if:
+              condition:
+                lambda: 'return client_info.find("demo Tab5") == std::string::npos;'
+              then:
+                # Lecteur de musique (ADR-0050) : l'adresse de HA, base des pochettes que HA
+                # envoie en chemin relatif (/api/media_player_proxy/…).
+                - lambda: 'lecteur_hote_ha(client_address);'
+                # Popup Caméras (ADR-0049) : l'adresse de HA, base des images (« http://IP:8123 »)
+                # quand le blueprint n'en donne pas.
+                - lambda: 'cameras_hote_ha(client_address);'
 
   # ESPHome 2026.12+ : déclenché après l'envoi de la liste des entités, des états initiaux
   # (dont sensor.tab5_action_prefix) et la vidange du batch.
@@ -490,7 +496,7 @@ api:
     # titres déjà nettoyés des séparateurs côté HA). Le firmware garde la liste
     # et déclenche l'annonce LUI-MÊME à la seconde près : une coupure HA entre la
     # poussée et l'échéance ne fait pas rater l'annonce. Un rendez-vous déjà
-    # annoncé le reste après une nouvelle poussée (appariement par epoch dans
+    # annoncé le reste après une nouvelle poussée (même heure et même titre,
     # rdv_store), sinon le rappel repartirait toutes les 5 minutes.
     - service: tab5_maj_rdv_prochains
       description: "Liste des prochains rendez-vous. Le firmware la garde et déclenche l'annonce lui-même : une coupure Home Assistant ne la fait pas rater."

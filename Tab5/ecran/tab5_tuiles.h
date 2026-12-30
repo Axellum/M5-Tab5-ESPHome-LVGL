@@ -195,6 +195,9 @@ void tuiles_heritage_volet_sens();
 //     (une seule pièce de plusieurs pages : un nom par page) ; le glissement va de page en
 //     page (tab5_pages.cpp).
 void popup_lumiere_page(int onglet);
+// Arc relâché : sans Home Assistant la luminosité demandée est perdue, l'arc et le % reprennent
+// ceux de la lampe.
+void popup_lumiere_relacher();
 void popup_lumiere_ligne_appui(int idx, bool long_appui);
 void popup_volet_choisir(int idx);
 void popup_volet_page(int onglet);

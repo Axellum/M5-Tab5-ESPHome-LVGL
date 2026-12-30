@@ -493,7 +493,10 @@ void ha_client_synchro(bool synchro) {
 
 bool ha_injoignable() {
     auto* api = esphome::api::global_api_server;
-    if (!s_ha_client_venu || api == nullptr) return false;
+    if (api == nullptr) return false;
+#ifdef USE_HOST
+    if (!s_ha_client_venu) return false;  // démo web, rendu : personne ne viendra
+#endif
     for (const auto& client : api->active_clients()) {
         const char* nom = client->get_name();  // même filtre que ha_evenement_envoyer()
         if (nom != nullptr && std::strstr(nom, "Home Assistant") != nullptr) return false;
