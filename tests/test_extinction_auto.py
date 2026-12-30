@@ -120,6 +120,38 @@ def test_nuit_tenue_par_ha():
     assert ids["ecran_eteint_par_nuit"]["restore_value"] is False
 
 
+def test_geste_eteindre_l_ecran():
+    """« Éteindre l'écran » au choix sur un bouton (28/12/2026) : la même extinction que l'auto,
+    une fois sorti de l'événement LVGL et le doigt levé (sinon l'`on_release` de la dalle le
+    rallume). Joué sur la tablette virtuelle : scénario eteindre_bouton de tools/comportement/."""
+    s = next(s for s in _yaml("tab5-ha-controls.yaml")["script"] if s["id"] == "tab5_ecran_eteindre")
+    assert s["mode"] == "restart"
+    delai, attente, si = s["then"]
+    assert "delay" in delai
+    assert attente == {"wait_until": {"condition": {"lambda": "return !ui_doigt_pose();"}, "timeout": "10s"}}
+    for motif in (r"!ui_doigt_pose\(\)", r"remote_values\.is_on\(\)", r"!id\(alarm_ringing\)", r"!ModalRegistry::any_popup_visible\(\)"):
+        assert re.search(motif, si["if"]["condition"]["lambda"]), motif
+    assert si["if"]["then"][-1] == {"light.turn_off": "backlight"}
+    assert any("id(tab5_nuit_ecran).state) id(ecran_eteint_par_nuit) = true" in str(a) for a in si["if"]["then"])
+
+
+def test_un_doigt_pose_pendant_le_fondu_ne_commande_rien():
+    """Levé écran éteint, il restait « pressé » pour LVGL en pause : oublié juste avant la pause."""
+    for fichier in ("tab5-hardware.yaml", "carte-waveshare-7b.yaml"):
+        lumiere = next(l for l in _yaml(fichier)["light"] if l.get("id") == "backlight")
+        assert lumiere["on_turn_off"][-2:] == [{"lambda": "ui_doigt_ignorer();"}, {"lvgl.pause": None}], fichier
+
+
+def test_un_toucher_rallume_toujours():
+    """Aucun réglage ne coupe le rallumage au toucher : un écran éteint d'un bouton se rallume
+    toujours. « Tab5 Tap-to-Wake » ne règle que la tape sur le boîtier (tab5-imu.yaml)."""
+    for fichier in ("tab5-hardware.yaml", "carte-waveshare-7b.yaml"):
+        dalle = next(t for t in _yaml(fichier)["touchscreen"] if t["id"] == "touch")
+        assert dalle["on_release"]["then"] == [
+            {"if": {"condition": {"lambda": "return !id(backlight).remote_values.is_on();"},
+                    "then": [{"lambda": "ui_doigt_ignorer();"}, {"light.turn_on": "backlight"}]}}], fichier
+
+
 def test_globals_declares():
     ids = {g["id"]: g for g in _yaml("tab5-globals.yaml")["globals"]}
     for nom in ("ecran_allume_ms", "ota_en_cours", "alarm_ringing", "va_stop_armed", "boot_complete"):
@@ -137,7 +169,8 @@ def test_okay_nabu_rallume_l_ecran_seulement_au_demarrage_du_pipeline():
     branches = {b["if"]["condition"]["lambda"]: b["if"]["then"] for b in script["then"] if "if" in b}
     demarre = next(v for k, v in branches.items() if "WakeWord::START_PIPELINE" in k)
     allume = demarre[0]["if"]
-    assert allume["condition"] == {"and": [{"switch.is_on": "tab5_ecran_okay_nabu"}, {"light.is_off": "backlight"}]}
+    assert allume["condition"] == {"and": [{"switch.is_on": "tab5_ecran_okay_nabu"},
+                                           {"lambda": "return !id(backlight).remote_values.is_on();"}]}
     assert allume["then"] == [{"light.turn_on": "backlight"}]
     assert "voice_assistant.start" in demarre[1], "l'écran se rallume avant que l'écoute démarre"
     for cle, actions in branches.items():

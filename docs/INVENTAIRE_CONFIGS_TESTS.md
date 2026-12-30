@@ -87,6 +87,7 @@ Depuis le 26/09/2026, il n'y a plus de fichiers de production privés : le HA de
 
 | Fichier | Emplacement | Rôle |
 |---|---|---|
+| `packages/tab5_commandes.yaml` | `HomeAssistant_Config/packages/` | Une file de commandes par appareil : un appareil lent ne retient plus les autres (appelé par le blueprint). |
 | `packages/tab5_push.yaml` | `HomeAssistant_Config/packages/` | Package principal : automatisations de poussée, scripts `tab5_push_*`, scripts appelés par le Tab5, capteur de pluie. |
 | `packages/tab5_evenements.yaml` | `HomeAssistant_Config/packages/` | Demandes de la tablette (ADR-0025) : une automatisation traduit les événements `esphome.tab5_*` en une liste blanche d'actions (annonces, calendrier, alertes lues, voix, pipeline, console système), pour un appareil de modèle `tab5-ha-hmi` seulement. Remplace l'option « actions HA ». |
 | `packages/tab5_alerts.yaml` | `HomeAssistant_Config/packages/` | Alertes de la carte centrale : capteur « Tab5 Alerts » (en cours, lues, historique), script `tab5_dismiss_alert`, sauvegarde des alertes lues, `sensor.tab5_unavailable_count`. |
@@ -148,6 +149,7 @@ Depuis le 26/09/2026, il n'y a plus de fichiers de production privés : le HA de
 | `test_ci_pip.py` | `tests/` | Contenu | Chaque `pip install` d'un workflow passe par `tools/ci/pip_reessai.sh` (réessais quand PyPI répond « from versions: none »). |
 | `test_ci_securite.py` | `tests/` | Contenu | Chaîne d'approvisionnement de la CI : actions figées par SHA complet, permissions déclarées par workflow (PR en lecture seule), esptool figé avec empreintes. |
 | `test_clim.py` | `tests/` | Contenu + rendu | Clim de toute marque (ADR-0026) et clim par tuile (ADR-0027) : clé `climr`, lettres de capacités, blueprint ↔ `Tab5/ecran/tab5_clim.cpp`. |
+| `test_commandes.py` | `tests/` | Contenu + rendu | Une file de commandes par appareil (`tab5_commandes.yaml`) : aucune branche du blueprint n'appelle un appareil elle-même, choix de la file, ordre gardé pour un même appareil, « Stop » d'un volet devant sauf si un ordre attend pour lui. |
 | `test_demarrage_ha.py` | `tests/` | Contenu | Démarrage de HA : la poussée complète suit aussi le chemin de la reconnexion (événement `tab5_connected` perdu avant les automatisations). |
 | `test_demo.py` | `tests/` | Contenu | Mode démo : emplacements et clés de zones poussés = ceux de la tablette (`tab5_maj_emplacements`, `kCles`). |
 | `test_demo_pieces.py` | `tests/` | Contenu | Pièces du mode démo contre la grammaire de l'ADR-0023 (types, options, icônes, échappement des champs). |

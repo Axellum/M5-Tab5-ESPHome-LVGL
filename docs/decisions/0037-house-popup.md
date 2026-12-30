@@ -26,6 +26,6 @@ Constraints: push-only and events-only ([ADR-0001](0001-push-only-zero-polling.m
 
 ## Consequences
 
-- The smallest text font is `roboto_22`; there is no 16 or 20 px Roboto. Header, name and state all use it, so with five rooms (≈ 235 px columns, 99 to 155 px of text) long states are cut. A smaller font would cost flash on every glyph set (not measured).
+- The smallest text font is `roboto_22`; there is no 16 or 20 px Roboto. Header, name and state all use it, so with five rooms (≈ 235 px columns, 99 to 155 px of text) long states are cut. A smaller font would cost flash on every glyph set (not measured). *Since 2026-12-27 the row has two levels: the name alone on the first, with the whole width of the row (207 px on the Tab5); badge, state and « ⋯ » under it.*
 - About 185 more widgets in the firmware (flash for their setup code; the objects themselves go to PSRAM).
 - The action wheel of ADR-0036 is mounted before the popups (`tab5-lvgl.yaml`); `roue_ouvrir()` moves its full-screen sensor to the front so it can open over this popup. A wheel added to a new tile type works in the House popup with no change here.

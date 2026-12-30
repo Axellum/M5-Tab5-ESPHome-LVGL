@@ -15,7 +15,7 @@ The window has **five pages**, named at the top next to the title: **Time**, **D
 - **Alarm time**: the hours and the minutes (5 by 5) on two large wheels. A minute set otherwise in Home Assistant shows as it is.
 - **Alarm off / on**: the large button arms it or turns it off.
 - **Next alarm**: the day and time of the next ring, or why there is none.
-- **Test** rings now, **■** stops the test.
+- **Test** rings now, **■** stops the test. On the ring screen, Stop and Snooze both end it: from 3.13, a test never snoozes.
 
 **Days**
 
@@ -41,7 +41,7 @@ Without calendar data, Work and Shift start ring at the fixed time: a ring too m
 
 **Announcements**
 
-- **Spoken wake-up announcement**: **Yes** or **No**. 12 s into the first ring, if it still rings, a spoken briefing (time, today's work, next appointment, temperature); it needs Home Assistant.
+- **Spoken wake-up announcement**: **Yes** or **No**. If it still rings after 12 s, between two rounds of the melody, a spoken briefing (time, today's work, next appointment, temperature); it needs Home Assistant.
 - **Appointment announcements**: **Yes** or **No**, the reminder of timed appointments, on screen and by voice; the wheel sets how long before the appointment.
 - **Next appointment**: the next one Home Assistant sent, on up to three lines.
 
@@ -71,7 +71,7 @@ La fenêtre a **cinq pages**, nommées en haut à côté du titre : **Heure**, *
 - **Heure du réveil** : les heures et les minutes (de 5 en 5) sur deux grands rouleaux. Une minute réglée autrement dans Home Assistant s'affiche telle quelle.
 - **Réveil éteint / activé** : le grand bouton l'arme ou l'éteint.
 - **Prochaine sonnerie** : le jour et l'heure de la prochaine, ou pourquoi il n'y en a pas.
-- **Tester** sonne tout de suite, **■** arrête l'essai.
+- **Tester** sonne tout de suite, **■** arrête l'essai. Sur l'écran de sonnerie, Arrêter et Répéter y mettent fin tous les deux : à partir de la 3.13, un essai ne se répète pas.
 
 **Jours**
 
@@ -97,7 +97,7 @@ Sans données d'agenda, Travail et Ouverture sonnent à l'heure fixe : une sonne
 
 **Annonces**
 
-- **Annonce parlée au réveil** : **Oui** ou **Non**. 12 s après le début de la première sonnerie, si elle sonne encore, un point du matin parlé (heure, travail du jour, prochain rendez-vous, température) ; il demande Home Assistant.
+- **Annonce parlée au réveil** : **Oui** ou **Non**. S'il sonne encore après 12 s, entre deux passages de la mélodie, un point du matin parlé (heure, travail du jour, prochain rendez-vous, température) ; il demande Home Assistant.
 - **Annonce des rendez-vous** : **Oui** ou **Non**, le rappel des rendez-vous à heure fixe, à l'écran et à la voix ; le rouleau règle combien de temps avant le rendez-vous.
 - **Prochain rendez-vous** : le prochain envoyé par Home Assistant, sur trois lignes au plus.
 

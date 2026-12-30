@@ -88,6 +88,8 @@ script:
           g.police = id(roboto_22);
           zone_gauche_appliquer();
           id(tab5_zones_masquees).publish_state(zones_texte_masquees());
+      # Interface de l'accueil choisie (ADR-0090) : après les zones, dont elle déplace les widgets.
+      - script.execute: tab5_interface_ui
       # Zone « discussion » absente (aucun pipeline de discussion dans HA) : ses boutons
       # sont masqués, rien ne permettrait plus de quitter le mode Discussion (popup ouvert
       # à chaque demande) — retour au mode Domotique.

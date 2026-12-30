@@ -148,6 +148,13 @@ void degarer(lv_obj_t* obj) {
     }
 }
 
+bool est_fenetre(const lv_obj_t* obj) {
+    if (obj == nullptr) return false;
+    for (int i = 0; i < g_nb; i++)
+        if (g_slots[i].obj == obj) return true;
+    return false;
+}
+
 bool ready() { return g_nb > 0; }
 
 void add(lv_obj_t* obj, const char* name, Kind kind, Ouvreur ouvreur) {

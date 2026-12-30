@@ -39,19 +39,35 @@ static int parse_shift_end(const std::string& h) {
   return hhmm_minutes(h, 6);
 }
 
+// Hier compris (offset -1), que local_day_from_offset() refuse : passé minuit, le réveil à
+// rattraper est celui de la veille. `t` est à midi : un jour de moins ne change pas de date
+// à une bascule d'heure.
+static bool jour_du_reveil(int offset, struct tm& t) {
+    if (offset >= 0) return local_day_from_offset(offset, t);
+    if (!local_day_from_offset(0, t)) return false;
+    t.tm_mday += offset;
+    t.tm_isdst = -1;
+    return mktime(&t) != static_cast<time_t>(-1);
+}
+
+// Case du calendrier de ce jour, -1 si elle n'est pas reçue : celle d'hier précède aujourd'hui.
+static int case_du_reveil(int offset) {
+    if (offset >= 0) return cal_index_for_offset(offset);
+    const int aujourd_hui = cal_index_for_offset(0);
+    return aujourd_hui > 0 ? aujourd_hui - 1 : -1;
+}
+
 // Epoch local d'une heure murale précise à J+offset. On construit le tm complet
-// puis mktime() : surtout PAS « minuit + n×60 », qui décale d'une heure les deux
-// nuits de bascule heure d'été/hiver. Un réveil se règle sur l'heure de
+// puis epoch_local() (jamais mktime(), qui ignore le fuseau sur la tablette) : surtout PAS
+// « minuit + n×60 », qui décale d'une heure les deux nuits de bascule heure d'été/hiver. Un réveil se règle sur l'heure de
 // l'horloge murale, pas sur une durée depuis minuit.
 static time_t epoch_at(int day_offset, int minute_of_day) {
   struct tm t;
-  if (!local_day_from_offset(day_offset, t)) return 0;
+  if (!jour_du_reveil(day_offset, t)) return 0;
   t.tm_hour = minute_of_day / 60;
   t.tm_min = minute_of_day % 60;
   t.tm_sec = 0;
-  t.tm_isdst = -1;
-  const time_t r = mktime(&t);
-  return (r == static_cast<time_t>(-1)) ? 0 : r;
+  return epoch_local(t);
 }
 
 // bit 0 = lundi … bit 6 = dimanche (tm_wday : 0 = dimanche).
@@ -90,6 +106,10 @@ static time_t s_skip_before = 0;
 static bool s_plancher_suspect = false;
 static time_t s_suspect_depuis = 0;  // début du doute, ou dernier saut de l'horloge depuis
 
+// Dernière fois que la tablette a vraiment sonné, à l'heure qu'elle croyait (0 depuis le
+// démarrage). Le plancher ne le dit pas : éteindre le réveil le pose aussi.
+static time_t s_derniere_sonnerie = 0;
+
 static time_t s_snooze_until = 0;
 static int s_snooze_count = 0;
 static time_t s_snooze_duree = 0;  // secondes demandées par le dernier « Répéter »
@@ -122,7 +142,7 @@ static int ring_minute_for_day(int offset, const struct tm& day) {
   const AlarmCfg& c = g_alarm_cfg;
   // idx = la case de cal_jours_data[] qui correspond à ce jour-là (cf.
   // cal_index_for_offset) : jamais `offset` directement.
-  const int idx = cal_index_for_offset(offset);
+  const int idx = case_du_reveil(offset);
   const bool cal_ok = alarm_calendar_ready() && idx >= 0;
   // Sans données calendrier (boot, HA jamais connecté, ou données trop vieilles
   // pour couvrir ce jour), les deux modes calendrier retombent sur l'heure fixe :
@@ -182,7 +202,8 @@ static bool plancher_futur(time_t now) { return s_skip_before > now + ALARM_REPR
 static time_t dernier_examen(time_t now) {
     if (s_last_tick > now) return now - 1;
     if (now - s_last_tick <= ALARM_REPRISE_S) return s_last_tick;
-    const bool vient_de_sonner = !s_plancher_suspect && s_last_tick - s_skip_before < ALARM_REPRISE_S;
+    const time_t depuis = s_last_tick - s_derniere_sonnerie;  // négatif si l'horloge a un peu reculé
+    const bool vient_de_sonner = !s_plancher_suspect && depuis > -ALARM_REPRISE_S && depuis < ALARM_REPRISE_S;
     return vient_de_sonner ? now - 1 : now - ALARM_REPRISE_S;
 }
 
@@ -214,18 +235,20 @@ time_t alarm_next_ring(time_t now) {
   const time_t floor_ts = (not_before > plancher) ? not_before : plancher;
 
   // 8 jours : couvre toutes les combinaisons jour-de-semaine + une semaine de
-  // congés complète en mode calendrier avec repos silencieux.
-  for (int offset = 0; offset <= 8; offset++) {
-    struct tm day;
-    if (!local_day_from_offset(offset, day)) return 0;  // SNTP pas encore prêt
-    const int m = ring_minute_for_day(offset, day);
-    if (m < 0) continue;
-    const time_t ts = epoch_at(offset, m);
-    if (ts == 0 || ts <= floor_ts) continue;
-    s_next_ts = ts;
-    s_next_offset = offset;
-    s_next_min = m;
-    return ts;
+  // congés complète en mode calendrier avec repos silencieux. Dès hier : minuit passé, le
+  // réveil de 23:50 se rattrape comme un autre (28/12/2026). Le plancher, jamais plus vieux
+  // qu'ALARM_REPRISE_S, écarte celui d'hier en temps normal.
+  for (int offset = -1; offset <= 8; offset++) {
+      struct tm day;
+      if (!jour_du_reveil(offset, day)) return 0;  // SNTP pas encore prêt
+      const int m = ring_minute_for_day(offset, day);
+      if (m < 0) continue;
+      const time_t ts = epoch_at(offset, m);
+      if (ts == 0 || ts <= floor_ts) continue;
+      s_next_ts = ts;
+      s_next_offset = offset;
+      s_next_min = m;
+      return ts;
   }
   return 0;
 }
@@ -289,6 +312,7 @@ static bool alarm_due_(time_t now) {
   if (s_snooze_until > 0) {
     if (now < s_snooze_until) return false;
     s_sonnerie_ts = s_snooze_until;
+    s_derniere_sonnerie = now;
     s_snooze_until = 0;
     s_reprise_restauree = false;
     return true;
@@ -301,6 +325,7 @@ static bool alarm_due_(time_t now) {
   s_skip_before = next;  // cette sonnerie-ci est consommée
   s_plancher_suspect = false;
   s_sonnerie_ts = next;
+  s_derniere_sonnerie = now;
   s_snooze_count = 0;
   alarm_invalidate();
   return true;
@@ -343,12 +368,14 @@ void alarm_sonnerie_finie() { s_sonnerie_ts = 0; }
 int alarm_snooze_count() { return s_snooze_count; }
 
 void alarm_dismiss(time_t now) {
-  s_snooze_until = 0;
-  s_snooze_count = 0;
-  s_sonnerie_ts = 0;
-  s_reprise_restauree = false;
-  if (now > s_skip_before) s_skip_before = now;
-  alarm_invalidate();
+    // Arrêtée pendant qu'elle sonne ou entre deux répétitions : le délai part de l'arrêt.
+    if (s_sonnerie_ts != 0 || s_snooze_until != 0) s_derniere_sonnerie = now;
+    s_snooze_until = 0;
+    s_snooze_count = 0;
+    s_sonnerie_ts = 0;
+    s_reprise_restauree = false;
+    if (now > s_skip_before) s_skip_before = now;
+    alarm_invalidate();
 }
 
 void alarm_reset_state() {
@@ -360,6 +387,7 @@ void alarm_reset_state() {
   s_skip_before = 0;
   s_plancher_suspect = false;
   s_suspect_depuis = 0;
+  s_derniere_sonnerie = 0;
   s_snooze_until = 0;
   s_snooze_count = 0;
   s_snooze_duree = 0;
@@ -487,7 +515,7 @@ int alarm_days_preset_index(uint8_t mask) {
 // INDEX (g_alarm_cfg.melody) : ses options sont le texte de HA (anglais depuis le
 // 24/10/2026, ADR-0070) ; le nom en tête de partition ne sert qu'au format RTTTL.
 namespace {
-// Pas de durée : le cycle de sonnerie s'arrête sur `rtttl.is_playing`, pas sur
+// Pas de durée écrite ici : le cycle de sonnerie s'arrête sur `rtttl.is_playing`, pas sur
 // une estimation (le champ `ms` et alarm_melody_ms(), jamais lus, sont retirés
 // le 25/09/2026, audit lot 8a).
 struct Melody {
@@ -505,15 +533,78 @@ const char* alarm_melody_rtttl(int idx) {
   return kMelodies[clamp_i(idx, 0, ALARM_MELODY_COUNT - 1)].score;
 }
 
-// Crescendo : 35 % du volume cible au premier cycle, puis +13 points par cycle
-// jusqu'au plein volume au 6e. Le plancher n'est pas 0 : un réveil qu'on
+namespace {
+constexpr uint32_t SILENCE_AVANT_MS = 250;
+constexpr uint32_t SILENCE_APRES_MS = 700;
+
+struct Durees {
+    uint32_t ronde = 0;  // durée d'une ronde, comme rtttl.cpp : 4 temps
+    uint32_t notes = 0;  // fin de la dernière note
+    uint32_t total = 0;  // silences de fin compris
+};
+
+Durees durees_melodie(const char* s) {
+    Durees r;
+    uint32_t d = 4, b = 63;  // défauts du format RTTTL
+    const char* p = strchr(s, ':');
+    const char* notes = p ? strchr(p + 1, ':') : nullptr;
+    if (!notes) return r;
+    for (; p < notes; p++) {
+        if (p[1] == 'd' && p[2] == '=') d = strtoul(p + 3, nullptr, 10);
+        if (p[1] == 'b' && p[2] == '=') b = strtoul(p + 3, nullptr, 10);
+    }
+    if (d == 0 || b == 0) return r;
+    r.ronde = 60000UL * 4 / b;
+    for (p = notes + 1; *p;) {
+        char* fin = nullptr;
+        const uint32_t n = strtoul(p, &fin, 10);
+        const bool silence = *fin == 'p';
+        uint32_t ms = r.ronde / (n ? n : d);
+        for (p = fin; *p && *p != ','; p++)
+            if (*p == '.') ms += ms / 2;
+        if (*p == ',') p++;
+        r.total += ms;
+        if (!silence) r.notes = r.total;
+    }
+    return r;
+}
+
+// Le plus court silence RTTTL (1p à 32p) qui dure au moins `ms`.
+uint32_t silence_rtttl(uint32_t ronde, uint32_t ms) {
+    uint32_t n = 32;
+    while (n > 1 && ronde / n < ms) n /= 2;
+    return n;
+}
+}  // namespace
+
+std::string alarm_melody_passage(int idx) {
+    std::string air = alarm_melody_rtttl(idx);
+    const Durees t = durees_melodie(air.c_str());
+    if (t.ronde == 0) return air;
+    char silence[16];
+    if (t.total - t.notes < SILENCE_APRES_MS) {
+        snprintf(silence, sizeof silence, ",%up", static_cast<unsigned>(silence_rtttl(t.ronde, SILENCE_APRES_MS - (t.total - t.notes))));
+        air += silence;
+    }
+    snprintf(silence, sizeof silence, "%up,", static_cast<unsigned>(silence_rtttl(t.ronde, SILENCE_AVANT_MS)));
+    air.insert(air.rfind(':') + 1, silence);
+    return air;
+}
+
+uint32_t alarm_melody_passage_notes_ms(int idx) {
+    const Durees t = durees_melodie(alarm_melody_rtttl(idx));
+    return t.ronde == 0 ? 0 : t.ronde / silence_rtttl(t.ronde, SILENCE_AVANT_MS) + t.notes;
+}
+
+// Crescendo : 60 % du volume cible au premier cycle, puis +10 points par cycle
+// jusqu'au plein volume au 5e (35 % et 6e jusqu'au 29/12/2026 : trop doux à l'oreille). Le plancher n'est pas 0 : un réveil qu'on
 // n'entend pas les 20 premières secondes ne réveille personne.
 float alarm_ring_gain(float base, int cycle, bool crescendo) {
   if (base < 0.0f) base = 0.0f;
   if (base > 1.0f) base = 1.0f;
   if (!crescendo) return base;
-  constexpr float FLOOR = 0.35f;
-  constexpr float STEP = 0.13f;
+  constexpr float FLOOR = 0.60f;
+  constexpr float STEP = 0.10f;
   float f = FLOOR + STEP * static_cast<float>(cycle < 0 ? 0 : cycle);
   if (f > 1.0f) f = 1.0f;
   return base * f;
@@ -525,55 +616,99 @@ float alarm_ring_gain(float base, int cycle, bool crescendo) {
 namespace {
 struct Rdv {
   time_t start = 0;
-  bool announced = false;
+  uint32_t empreinte = 0;
   std::string titre;
 };
 Rdv s_rdv[ALARM_RDV_MAX];
 int s_rdv_n = 0;
+
+// Empreintes des derniers rendez-vous annoncés, la plus récente en tête, 0 = place libre.
+// Autant de places que de rendez-vous : aucun n'est oublié tant que la liste ne change pas.
+uint32_t s_rdv_annonces[ALARM_RDV_MAX] = {};
+bool s_rdv_restaures = false;
+time_t s_rdv_derniere = 0;  // heure de la dernière annonce
+
+// FNV-1a de « epoch|titre », sans les zéros de tête. Jamais 0, qui veut dire « place libre ».
+uint32_t rdv_empreinte(const std::string& entree) {
+    uint32_t h = 2166136261u;
+    for (size_t i = entree.find_first_not_of('0'); i < entree.size(); i++) {
+        h = (h ^ static_cast<uint8_t>(entree[i])) * 16777619u;
+    }
+    return h == 0 ? 1 : h;
+}
+
+bool rdv_annonce(const Rdv& r) {
+    for (const uint32_t e : s_rdv_annonces) {
+        if (e == r.empreinte) return true;
+    }
+    return false;
+}
+
+bool rdv_dans_la_liste(uint32_t empreinte) {
+    for (int i = 0; i < s_rdv_n; i++) {
+        if (s_rdv[i].empreinte == empreinte) return true;
+    }
+    return false;
+}
+
+// [AI-WARNING] La place reprise est celle d'un rendez-vous sorti de la liste, pas la plus
+// ancienne : huit annoncés puis un renommé, oublier le plus ancien le faisait annoncer de
+// nouveau, ce qui en faisait oublier un autre, et ainsi de suite jusqu'au huitième.
+void rdv_marquer_annonce(const Rdv& r) {
+    int place = ALARM_RDV_MAX - 1;
+    while (place > 0 && rdv_dans_la_liste(s_rdv_annonces[place])) place--;
+    for (int i = place; i > 0; i--) s_rdv_annonces[i] = s_rdv_annonces[i - 1];
+    s_rdv_annonces[0] = r.empreinte;
+}
+
+void rdv_vider_liste() {
+    for (Rdv& r : s_rdv) r = Rdv{};
+    s_rdv_n = 0;
+}
 }  // namespace
 
-
 void rdv_clear() {
-  for (int i = 0; i < ALARM_RDV_MAX; i++) {
-    s_rdv[i].start = 0;
-    s_rdv[i].announced = false;
-    s_rdv[i].titre.clear();
-  }
-  s_rdv_n = 0;
+    rdv_vider_liste();
+    for (uint32_t& e : s_rdv_annonces) e = 0;
+    s_rdv_restaures = false;
+    s_rdv_derniere = 0;
+}
+
+void rdv_restaurer_annonces(const uint32_t (&flash)[ALARM_RDV_MAX]) {
+    if (s_rdv_restaures) return;
+    s_rdv_restaures = true;
+    for (int i = 0; i < ALARM_RDV_MAX; i++) s_rdv_annonces[i] = flash[i];
+}
+
+bool rdv_copier_annonces(uint32_t (&flash)[ALARM_RDV_MAX]) {
+    bool change = false;
+    for (int i = 0; i < ALARM_RDV_MAX; i++) {
+        change = change || flash[i] != s_rdv_annonces[i];
+        flash[i] = s_rdv_annonces[i];
+    }
+    return change;
 }
 
 void rdv_store(const std::string& payload) {
-  // On mémorise ce qui a DÉJÀ été annoncé avant d'écraser la liste : HA repousse
-  // la même liste toutes les 5 minutes, et sans cet appariement par epoch chaque
-  // poussée ferait ré-annoncer le rendez-vous en cours en boucle.
-  time_t done[ALARM_RDV_MAX];
-  int done_n = 0;
-  for (int i = 0; i < s_rdv_n; i++) {
-    if (s_rdv[i].announced && done_n < ALARM_RDV_MAX) done[done_n++] = s_rdv[i].start;
-  }
+    rdv_vider_liste();  // pas les annonces faites : HA repousse la même liste toutes les 5 minutes
+    size_t pos = 0;
+    while (pos < payload.size() && s_rdv_n < ALARM_RDV_MAX) {
+        const size_t rec_end = payload.find('~', pos);
+        const std::string rec = payload.substr(pos, rec_end == std::string::npos ? std::string::npos : rec_end - pos);
+        pos = (rec_end == std::string::npos) ? payload.size() : rec_end + 1;
+        if (rec.empty()) continue;
 
-  rdv_clear();
-  size_t pos = 0;
-  while (pos < payload.size() && s_rdv_n < ALARM_RDV_MAX) {
-    const size_t rec_end = payload.find('~', pos);
-    const std::string rec = payload.substr(pos, rec_end == std::string::npos ? std::string::npos : rec_end - pos);
-    pos = (rec_end == std::string::npos) ? payload.size() : rec_end + 1;
-    if (rec.empty()) continue;
+        const size_t bar = rec.find('|');
+        if (bar == std::string::npos) continue;
+        const time_t ts = static_cast<time_t>(strtoll(rec.substr(0, bar).c_str(), nullptr, 10));
+        if (ts <= 0) continue;
 
-    const size_t bar = rec.find('|');
-    if (bar == std::string::npos) continue;
-    const time_t ts = static_cast<time_t>(strtoll(rec.substr(0, bar).c_str(), nullptr, 10));
-    if (ts <= 0) continue;
-
-    Rdv& r = s_rdv[s_rdv_n];
-    r.start = ts;
-    r.titre = rec.substr(bar + 1);
-    r.announced = false;
-    for (int k = 0; k < done_n; k++) {
-      if (done[k] == ts) { r.announced = true; break; }
+        Rdv& r = s_rdv[s_rdv_n];
+        r.start = ts;
+        r.titre = rec.substr(bar + 1);
+        r.empreinte = rdv_empreinte(rec);
+        s_rdv_n++;
     }
-    s_rdv_n++;
-  }
 }
 
 // « 14:30 » depuis un epoch, en heure locale.
@@ -587,27 +722,31 @@ static bool rdv_hhmm(time_t ts, char* out, size_t n) {
 bool rdv_due(time_t now, int lead_min, std::string& out_screen, std::string& out_speech) {
   if (now <= 0 || lead_min < 0) return false;
   const time_t lead = static_cast<time_t>(lead_min) * 60;
+  // Dans les deux sens : l'horloge recule parfois d'une seconde (SNTP). Un grand recul, lui,
+  // ne fait pas attendre la fausse heure.
+  const time_t depuis = now - s_rdv_derniere;
+  if (s_rdv_derniere > 0 && depuis > -RDV_ECART_S && depuis < RDV_ECART_S) return false;
 
   for (int i = 0; i < s_rdv_n; i++) {
-    Rdv& r = s_rdv[i];
-    if (r.announced || r.start <= 0) continue;
-    if (now < r.start - lead) continue;
-    // Rendez-vous déjà commencé depuis plus d'une minute quand on le découvre
-    // (poussée tardive, appareil rallumé) : rien à annoncer. Il n'est pas marqué lu :
-    // si l'horloge était en avance, il s'annoncera à la bonne heure une fois corrigée.
-    if (now > r.start + 60) continue;
-    r.announced = true;
+      const Rdv& r = s_rdv[i];
+      if (r.start <= 0 || now < r.start - lead) continue;
+      // Rendez-vous déjà commencé depuis plus d'une minute quand on le découvre
+      // (poussée tardive, appareil rallumé) : rien à annoncer. Il n'est pas marqué lu :
+      // si l'horloge était en avance, il s'annoncera à la bonne heure une fois corrigée.
+      if (now > r.start + 60 || rdv_annonce(r)) continue;
+      rdv_marquer_annonce(r);
+      s_rdv_derniere = now;
 
-    char h[8];
-    if (!rdv_hhmm(r.start, h, sizeof(h))) return false;
-    const int reste = static_cast<int>((r.start - now + 59) / 60);  // minutes, arrondi au-dessus
+      char h[8];
+      if (!rdv_hhmm(r.start, h, sizeof(h))) return false;
+      const int reste = static_cast<int>((r.start - now + 59) / 60);  // minutes, arrondi au-dessus
 
-    char scr[192];
-    if (reste > 0) {
-      snprintf(scr, sizeof(scr), tr("%s \xC2\xB7 %s (dans %d min)"), h, r.titre.c_str(), reste);
-    } else {
-      snprintf(scr, sizeof(scr), tr("%s \xC2\xB7 %s (maintenant)"), h, r.titre.c_str());
-    }
+      char scr[192];
+      if (reste > 0) {
+          snprintf(scr, sizeof(scr), tr("%s \xC2\xB7 %s (dans %d min)"), h, r.titre.c_str(), reste);
+      } else {
+          snprintf(scr, sizeof(scr), tr("%s \xC2\xB7 %s (maintenant)"), h, r.titre.c_str());
+      }
     out_screen = scr;
 
     // Version parlée : « 14 h 30 » plutôt que « 14:30 » (les moteurs TTS

@@ -111,6 +111,7 @@ enum class GesteAction : uint8_t {
     NABU_SUIVANTE,     // panneau Ok Nabu : ligne suivante (nabu_suivant, lot 3)
     ROUE,              // roue de navigation (ADR-0042), comme l'appui long de la carte centrale
     ZONE_GAUCHE_SUIVANTE,  // zone à gauche de l'horloge : contenu suivant (zone_gauche_suivante, ADR-0051)
+    ETEINDRE_ECRAN,        // rétroéclairage éteint (script tab5_ecran_eteindre) ; un toucher le rallume
 };
 struct GesteCible {
     GesteAction action;

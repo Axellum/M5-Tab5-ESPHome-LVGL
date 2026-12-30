@@ -64,7 +64,8 @@ obj:
         styles: style_clim_btn
         pressed:
           bg_opa: 45%
-        on_short_click:
+        # on_click et non on_short_click : appuyé longtemps ou en glissant, il arrête aussi.
+        on_click:
           - script.execute: tab5_alarm_stop
         widgets:
           - label: { text: "\U000F04DB", align: LEFT_MID, x: 40, text_font: mdi_font_45, styles: style_text_error }

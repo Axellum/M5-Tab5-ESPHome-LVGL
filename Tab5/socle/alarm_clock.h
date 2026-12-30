@@ -112,12 +112,17 @@ time_t alarm_next_ring(time_t now);
 //     (corrigée pendant qu'il sonne, la durée de la sonnerie s'ajoute à ce délai) ;
 //   - il a sonné plus tôt que cela, ou à une fausse date : il sonne aussi à la vraie heure ;
 //   - l'heure saute par-dessus lui : il sonne aussitôt s'il date de moins d'ALARM_REPRISE_S,
-//     sinon jamais ;
+//     sinon jamais. Il faut qu'il n'ait pas sonné dans cette demi-heure : l'avoir éteint puis
+//     rallumé ne compte pas pour une sonnerie ;
 //   - à partir de la correction, une répétition attend au plus la durée demandée.
 // Restent possibles : un redémarrage dans la demi-heure qui suit la correction et dans celle
 // qui précède le réveil le fait sauter (la flash rend le plancher de la fausse heure) ; une
 // horloge en retard d'un jour, à moins d'une demi-heure près, ou retardée après la sonnerie
-// puis corrigée en deux fois, peut le faire sonner deux fois.
+// puis corrigée en deux fois, peut le faire sonner deux fois ; de même un redémarrage entre
+// la sonnerie et la correction (la flash garde le plancher, pas la dernière sonnerie).
+// Dans les modes calendrier, le jour d'hier n'est plus dans les données que HA renvoie après
+// minuit : un réveil d'hier juste avant minuit, rattrapé après un redémarrage, suit alors
+// l'heure fixe, comme sans calendrier.
 bool alarm_due(time_t now);
 constexpr int ALARM_GRACE_S = 120;
 
@@ -201,10 +206,14 @@ constexpr int ALARM_MELODY_COUNT = 4;
 // Index borné en interne. Modifier une mélodie = éditer cette table, rien d'autre (ni
 // police, ni flash, ni réglage HA).
 const char* alarm_melody_rtttl(int idx);
+// Un passage de la sonnerie : la mélodie entre deux silences, le temps d'allumer puis d'éteindre
+// l'ampli pendant que la sortie son est ouverte (l'ouvrir et la fermer s'entend : un clac).
+std::string alarm_melody_passage(int idx);
+// Fin de la dernière note de ce passage, en ms depuis son début.
+uint32_t alarm_melody_passage_notes_ms(int idx);
 
-// Volume d'un cycle de sonnerie (0..1) : `base` au premier cycle puis montée
-// progressive jusqu'à `base` si le crescendo est actif, sinon `base` d'emblée.
-// Le crescendo démarre à ALARM_CRESC_FLOOR × base pour être audible tout de suite.
+// Volume d'un cycle de sonnerie (0..1) : montée progressive jusqu'à `base` si le
+// crescendo est actif, sinon `base` d'emblée. Le crescendo part de 60 % de `base`.
 float alarm_ring_gain(float base, int cycle, bool crescendo);
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -214,15 +223,32 @@ float alarm_ring_gain(float base, int cycle, bool crescendo);
 // Le firmware garde la liste et déclenche l'annonce LUI-MÊME à la seconde près :
 // une coupure HA entre la poussée et l'échéance ne fait pas rater l'annonce.
 constexpr int ALARM_RDV_MAX = 8;
+// Secondes entre deux annonces. Dus ensemble (deux rendez-vous à la même heure), le second
+// remplaçait le premier au bout d'une seconde, et Home Assistant refusait sa phrase, la première
+// n'étant pas finie. Le bandeau dure 8 s ; le reste laisse finir la voix (durée estimée
+// pour un titre long, pas mesurée). À la minute du rendez-vous (annonce 0 min avant), seuls
+// les quatre premiers ont le temps de passer.
+constexpr int RDV_ECART_S = 20;
 
 // payload = "epoch|titre~epoch|titre~…" (epoch UTC du début, titres nettoyés
 // des séparateurs côté HA). Une entrée déjà annoncée le reste après une nouvelle
-// poussée : l'appariement se fait sur l'epoch, pas sur la position.
+// poussée : l'appariement se fait sur l'heure ET le titre, pas sur la position. Sur
+// l'heure seule, une poussée entre deux annonces de la même heure perdait la seconde ;
+// en contrepartie, un rendez-vous renommé après son annonce s'annonce de nouveau.
 void rdv_store(const std::string& payload);
-void rdv_clear();
+void rdv_clear();  // la liste et la mémoire des annonces
+
+// Ce qui a été annoncé, à travers un redémarrage : HA repousse la même liste dès la
+// reconnexion. La restauration n'agit qu'une fois, au premier appel ; la copie rend true si
+// elle a changé quelque chose (il faut alors écrire en flash). Appelées par
+// tab5_alarm_memoire (tab5-alarm.yaml), la restauration toujours avant la copie.
+// Une annonce faite à une fausse heure (horloge en avance) reste faite.
+void rdv_restaurer_annonces(const uint32_t (&flash)[ALARM_RDV_MAX]);
+bool rdv_copier_annonces(uint32_t (&flash)[ALARM_RDV_MAX]);
 
 // Cherche un rendez-vous dont l'échéance moins `lead_min` est atteinte et qui
-// n'a pas encore été annoncé. Le marque annoncé et remplit les deux textes :
+// n'a pas encore été annoncé, au plus un toutes les RDV_ECART_S secondes. Le marque
+// annoncé et remplit les deux textes :
 //   out_screen = « 14:30 · Dentiste (dans 15 min) »   (bandeau de la carte centrale)
 //   out_speech = « Rappel : Dentiste, à 14 h 30, dans 15 minutes. »  (TTS)
 bool rdv_due(time_t now, int lead_min, std::string& out_screen, std::string& out_speech);

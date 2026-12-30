@@ -177,6 +177,8 @@ script:
             roue_navigation_ouvrir();  // l'appui long de la carte centrale (ADR-0042)
           } else if (c.action == GesteAction::ZONE_GAUCHE_SUIVANTE) {
             zone_gauche_suivante();  // le tap de la seconde température (ADR-0051)
+          } else if (c.action == GesteAction::ETEINDRE_ECRAN) {
+            id(tab5_ecran_eteindre).execute();  // comme l'extinction auto (tab5-ha-controls.yaml)
           }
 
   # Ferme TOUS les jeux ouverts. Un seul overlay de jeu peut vivre à la fois :
@@ -284,6 +286,10 @@ script:
             // Re-demander l'écran déjà affiché sert à prolonger son affichage. Réglages
             // ouvert et « Console système » demandée : sa page Système, sans le refermer.
             if (e == Ecran::CONSOLE) reglages_afficher_page(REGLAGES_PAGE_SYSTEME);
+            // Seconde sonnette, écran éteint entre-temps par la nuit ou par HA : allumé puis
+            // rendormi comme pour la première (tab5_cameras_ouvrir, tab5-cameras.yaml).
+            if (e == Ecran::CAMERAS && !id(backlight).remote_values.is_on())
+              id(tab5_cameras_rendormir).execute(id(ecran_eteint_par_nuit));
             ui_mark_activity();
             return;
           }

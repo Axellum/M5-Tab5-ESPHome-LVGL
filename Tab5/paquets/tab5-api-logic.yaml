@@ -92,12 +92,18 @@ api:
           # Zones optionnelles (lot 5) : redemander à HA quelles zones sont absentes. La
           # demande part avec la première poussée des prévisions (tab5_zones_demande).
           - lambda: 'zones_nouvelle_connexion();'
-          # Lecteur de musique (ADR-0050) : l'adresse de HA, base des pochettes que HA
-          # envoie en chemin relatif (/api/media_player_proxy/…).
-          - lambda: 'lecteur_hote_ha(client_address);'
-          # Popup Caméras (ADR-0049) : l'adresse de HA, base des images (« http://IP:8123 »)
-          # quand le blueprint n'en donne pas.
-          - lambda: 'cameras_hote_ha(client_address);'
+          # Le mode démo se présente comme HA (tools/demo/demo_pusher.py) mais n'en sert pas les
+          # images : sur une tablette déjà reliée, il laisse l'adresse du vrai.
+          - if:
+              condition:
+                lambda: 'return client_info.find("demo Tab5") == std::string::npos;'
+              then:
+                # Lecteur de musique (ADR-0050) : l'adresse de HA, base des pochettes que HA
+                # envoie en chemin relatif (/api/media_player_proxy/…).
+                - lambda: 'lecteur_hote_ha(client_address);'
+                # Popup Caméras (ADR-0049) : l'adresse de HA, base des images (« http://IP:8123 »)
+                # quand le blueprint n'en donne pas.
+                - lambda: 'cameras_hote_ha(client_address);'
 
   # ESPHome 2026.12+ : déclenché après l'envoi de la liste des entités, des états initiaux
   # (dont sensor.tab5_action_prefix) et la vidange du batch.
@@ -148,9 +154,10 @@ api:
             if (zones_demande_a_envoyer()) id(tab5_zones_demande).execute();
             // Prévisions périmées (08/10/2026) : toute poussée compte, identique comprise.
             previsions_recues(id(previsions_perimees), id(lbl_previsions_perimees));
-            // Quinze jours identiques au push précédent : ni analyse ni rendu. Sûr
-            // pour le réveil — le contenu change au moins une fois par jour (libellés
-            // des jours décalés), donc la date d'ancrage suit (audit 25/09, lot 3).
+            // Quinze jours identiques au push précédent ET déjà datés d'aujourd'hui : ni
+            // analyse ni rendu. Mal datés (horloge en retard à minuit, ou pas encore
+            // réglée), ils sont relus : le réveil calé sur le travail en dépend
+            // ([AI-WARNING] de push_unchanged, tab5_services.cpp ; 27/12/2026).
             if (push_unchanged(PushChannel::JOURS, payload.c_str(), payload.size())) return;
             parse_and_update_jours_bulk(payload);
             int fp = g_central_ctx.forecast_page;
@@ -483,7 +490,7 @@ api:
     # titres déjà nettoyés des séparateurs côté HA). Le firmware garde la liste
     # et déclenche l'annonce LUI-MÊME à la seconde près : une coupure HA entre la
     # poussée et l'échéance ne fait pas rater l'annonce. Un rendez-vous déjà
-    # annoncé le reste après une nouvelle poussée (appariement par epoch dans
+    # annoncé le reste après une nouvelle poussée (même heure et même titre,
     # rdv_store), sinon le rappel repartirait toutes les 5 minutes.
     - service: tab5_maj_rdv_prochains
       description: "Liste des prochains rendez-vous. Le firmware la garde et déclenche l'annonce lui-même : une coupure Home Assistant ne la fait pas rater."

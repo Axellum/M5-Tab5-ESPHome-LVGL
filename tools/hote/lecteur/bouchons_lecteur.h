@@ -69,6 +69,7 @@ inline bool g_test_ha_injoignable = false;
 inline bool ha_injoignable() { return g_test_ha_injoignable; }
 inline void nabu_masquer(bool) {}
 inline void zone_gauche_appliquer() {}
+inline bool interface_grande() { return false; }  // l'accueil classique (ADR-0090)
 constexpr int32_t kLecteurAppFinX = kLecteurCarteL - 100;
 inline void musique_ouvrir() {}
 inline bool musique_page_lecture() { return true; }

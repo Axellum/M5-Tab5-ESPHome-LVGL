@@ -157,6 +157,8 @@ constexpr CodeGeste kCodesGestes[] = {
     {"froid", Ecran::FROID, GesteAction::ECRAN},
     // Serveur IA : un serveur de LLM local (10/10/2026, ADR-0059) : ajouté à la fin (NVS, index 28).
     {"serveur_ia", Ecran::SERVEUR_IA, GesteAction::ECRAN},
+    // Éteindre l'écran (28/12/2026) : ajouté à la fin (NVS, index 29).
+    {"eteindre_ecran", Ecran::AUCUN, GesteAction::ETEINDRE_ECRAN},
 };
 constexpr int kNbCodes = static_cast<int>(sizeof(kCodesGestes) / sizeof(kCodesGestes[0]));
 constexpr int8_t kAuto = -1;
@@ -259,9 +261,20 @@ bool bandeau_masquee(BandeauIcone i) {
     }
 }
 
-// Bandeau d'état (haut gauche) : les icônes visibles se suivent au pas de 35 px.
+// Bandeau d'état (haut gauche) : les icônes visibles se suivent au pas de 35 px. Dans
+// l'interface « Alertes » (ADR-0090), à droite de la rangée, sous la colonne des boutons, le
+// bord droit de la dernière sur le leur ; dans « Journée », au-dessus de l'horloge.
 void bandeau_apply_ui() {
-    int32_t x = 10;
+    int32_t x = 10, y = acc_y(10);
+    if (interface_journee()) {
+        x = acc_x(161);
+        y = acc_y(5);
+    } else if (interface_grande()) {
+        int visibles = 0;
+        for (int i = 0; i < BANDEAU_NB; i++) visibles += bandeau_masquee(static_cast<BandeauIcone>(i)) ? 0 : 1;
+        x = kEcranL - kAccMarge - 35 * visibles + 9;
+        y = acc_y(364);
+    }
     for (int i = 0; i < BANDEAU_NB; i++) {
         lv_obj_t* const icone = g_zones_ui.bandeau[i];
         if (icone == nullptr) continue;  // avant tab5_zones_apply (setup)
@@ -269,6 +282,7 @@ void bandeau_apply_ui() {
         ui_hidden(icone, masquee);
         if (masquee) continue;
         ui_x(icone, x);
+        ui_y(icone, y);
         x += 35;
     }
 }
@@ -309,7 +323,7 @@ void batterie_peindre() {
     if (icone == nullptr) return;
     const PresenceBatterie presence = batterie_presence();
     ui_text(icone, batterie_glyphe(presence, s_batterie.niveau, s_batterie.en_charge));
-    ui_text_color(icone, batterie_couleur());
+    set_icon_page_ui(icone, batterie_couleur());
 }
 
 // Production solaire : le panneau seul à tous les paliers, c'est la couleur qui donne la
@@ -329,7 +343,7 @@ void solaire_peindre() {
     lv_obj_t* const icone = g_zones_ui.bandeau[BANDEAU_SOLAIRE];
     if (icone == nullptr || std::isnan(s_solaire)) return;
     ui_text(icone, solaire_glyphe(s_solaire));
-    ui_text_color(icone, solaire_couleur(s_solaire));
+    set_icon_page_ui(icone, solaire_couleur(s_solaire));
 }
 
 // « solaire|pourcentage » : borné à 0-100, illisible = aucune valeur. Montrer ou cacher
@@ -498,6 +512,7 @@ const char* code_glyphe(int8_t c) {
         case GesteAction::NABU_SUIVANTE: return "\U000F050A";     // microphone-message (panneau Ok Nabu)
         case GesteAction::ROUE: return "\U000F1382";              // compass-rose (moyeu de la roue)
         case GesteAction::ZONE_GAUCHE_SUIVANTE: return "\U000F056C";  // view-carousel (contenus de la zone gauche)
+        case GesteAction::ETEINDRE_ECRAN: return "\U000F0D90";        // monitor-off (extinction auto des Réglages)
         case GesteAction::ECRAN: break;
         default: return nullptr;
     }
@@ -573,6 +588,9 @@ void sauver() {
 }
 
 }  // namespace
+
+// Interface de l'accueil changée (tab5_interface.cpp, ADR-0090).
+void zones_bandeau_placer() { bandeau_apply_ui(); }
 
 bool zone_absente(Zone z) {
     charger();
