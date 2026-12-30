@@ -49,6 +49,15 @@ interval:
           if (strcmp(etat, avant) == 0) return;
           strcpy(avant, etat);
           ESP_LOGI("essai", "%s", etat);
+  # Le bandeau de la carte centrale (rendez-vous, réponse vocale), vide quand il se ferme.
+  - interval: 100ms
+    then:
+      - lambda: |-
+          static std::string avant;
+          const std::string texte = id(is_showing_vocal_response) ? lv_label_get_text(id(lbl_vocal_text)) : "";
+          if (texte == avant) return;
+          avant = texte;
+          ESP_LOGI("essai", "BANDEAU %s", texte.c_str());
 
 # millis() compte ici depuis l'allumage de la MACHINE : au bout de 30 min, une tablette neuve
 # refuserait déjà sa première clé. Fenêtre d'appairage allongée, pour l'essai seulement.

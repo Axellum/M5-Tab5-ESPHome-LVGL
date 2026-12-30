@@ -599,6 +599,36 @@ void batterie_valeur_texte(char* buf, size_t n, PresenceBatterie presence, float
     }
 }
 
+float reglage_suivant(float v, float min, float max, float pas, int sens) {
+    if (!(pas > 0.0f)) pas = 1.0f;
+    const float k = (v - min) / pas;
+    const float m = sens > 0 ? std::floor(k + 0.001f) + 1.0f : std::ceil(k - 0.001f) - 1.0f;
+    float r = min + m * pas;
+    r = std::round(r * 100.0f) / 100.0f;
+    return std::fmax(min, std::fmin(max, r));
+}
+
+float vitesse_suivante(float v, float pas, int sens) {
+    if (!std::isfinite(v)) return v;
+    const int n = pas >= 1.0f && pas <= 100.0f ? static_cast<int>(std::lround(100.0f / pas)) : 100;
+    const float k = std::fmax(0.0f, std::fmin(100.0f, v)) * static_cast<float>(n) / 100.0f;
+    // À moins d'une unité d'une vitesse, l'appareil y est : c'est l'arrondi de Home Assistant.
+    const int ici = static_cast<int>(std::lround(k));
+    const bool dessus = std::fabs(v - 100.0f * static_cast<float>(ici) / static_cast<float>(n)) < 1.0f;
+    int cran;
+    if (sens > 0) cran = dessus ? ici + 1 : static_cast<int>(std::floor(k)) + 1;
+    else cran = dessus ? ici - 1 : static_cast<int>(std::ceil(k)) - 1;
+    cran = cran < 0 ? 0 : (cran > n ? n : cran);
+    return static_cast<float>(cran * 100 / n);  // division entière, comme Home Assistant
+}
+
+void formater_mesure(char* out, size_t n, float v, const char* unite) {
+    const bool entier = std::fabs(v) >= 100.0f || std::fabs(v - std::round(v)) < 0.05f;
+    if (entier && std::round(v) == 0.0f) v = 0.0f;  // -0,04 et -0 : sans le signe
+    if (unite[0] != '\0') snprintf(out, n, entier ? "%.0f %s" : "%.1f %s", v, unite);
+    else snprintf(out, n, entier ? "%.0f" : "%.1f", v);
+}
+
 int cpu_charge_pct(uint32_t inactif_avant, uint32_t inactif_apres, uint32_t duree_us) {
     if (duree_us == 0) return -1;
     const uint32_t inactif = inactif_apres - inactif_avant;  // non signé : rebouclage compris

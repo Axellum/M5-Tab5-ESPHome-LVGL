@@ -480,13 +480,6 @@ bool vol_ordre_affiche(int r, int t) {
     return minuterie_sur(s_ordre, r, t) && modele_ha::volet_sans_etat(s_etats[r][t].brut);
 }
 
-// « 21.4 °C », « 45 % », « 1250 W » : une décimale sous 100 si elle compte.
-void formater_mesure(char* out, size_t n, float v, const char* unite) {
-    const bool entier = std::fabs(v) >= 100.0f || std::fabs(v - std::round(v)) < 0.05f;
-    if (unite[0] != '\0') snprintf(out, n, entier ? "%.0f %s" : "%.1f %s", v, unite);
-    else snprintf(out, n, entier ? "%.0f" : "%.1f", v);
-}
-
 // Familles de classes d'appareil d'un `bin` : quels mots pour « actif » / « inactif ».
 enum class Famille : uint8_t { OUVERTURE, DETECTION, PRESENCE, VERROU, AUTRE };
 Famille famille_bin(const char* classe) {

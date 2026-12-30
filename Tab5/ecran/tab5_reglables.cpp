@@ -310,17 +310,6 @@ void formater(char* out, size_t n, float v, float pas, const char* unite) {
     else snprintf(out, n, "%.*f %s", dec, v, unite);
 }
 
-// Un pas de plus (sens > 0) ou de moins, sur la grille du pas à partir du minimum
-// (37 % → 40 % ou 30 %, pas 10), borné ; arrondi au centième (pas de « 21.499999 »).
-float suivante(float v, float min, float max, float pas, int sens) {
-    if (!(pas > 0.0f)) pas = 1.0f;
-    const float k = (v - min) / pas;
-    const float m = sens > 0 ? std::floor(k + 0.001f) + 1.0f : std::ceil(k - 0.001f) - 1.0f;
-    float r = min + m * pas;
-    r = std::round(r * 100.0f) / 100.0f;
-    return std::max(min, std::min(max, r));
-}
-
 float volume_tablette_pct() {
     const float* v = g_reglables_ui.volume;
     return v != nullptr ? std::round(*v * 100.0f) : NAN;
@@ -816,14 +805,16 @@ void reglables_pas(int sens) {
         if (std::isnan(v) || u.volume_regler == nullptr) return;
         // tab5_volume_apply : point d'entrée unique du volume (sliders, HA), il repeint
         // la carte par reglables_volume_tablette().
-        u.volume_regler(suivante(v, 0.0f, 100.0f, kPasTablette, sens) / 100.0f);
+        u.volume_regler(reglage_suivant(v, 0.0f, 100.0f, kPasTablette, sens) / 100.0f);
         return;
     }
     if (en.sorte != Sorte::HA || ha_injoignable()) return;  // sans Home Assistant l'ordre serait perdu
     const Def& d = s_m.d[en.i];
     Etat& e = s_etats[en.i];
     if (hors_ligne(e) || std::isnan(e.valeur)) return;  // valeur inconnue : rien à compter
-    const float v = suivante(e.valeur, d.min, d.max, d.pas, sens);
+    // Un ventilateur a des vitesses, pas une grille de % : HA en montre l'entier du dessous.
+    const float v = type_de(d) == Type::VEN ? vitesse_suivante(e.valeur, d.pas, sens)
+                                            : reglage_suivant(e.valeur, d.min, d.max, d.pas, sens);
     if (v == e.valeur) return;
     // Une valeur en attente pour un autre appareil part d'abord.
     if (s_attente.cle[0] != '\0' && !(s_attente.cle[1] == '0' + en.i)) envoyer_attente();
