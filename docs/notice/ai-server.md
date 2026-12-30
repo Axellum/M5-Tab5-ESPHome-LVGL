@@ -10,7 +10,7 @@
 
 The window « Serveur IA » is the dashboard of a local LLM server (Ollama, llama.cpp, LM Studio, vLLM…):
 
-- **Top band**: a dot, green when the server is online, grey when it is offline or unknown, with « En ligne », « Hors ligne » or « État inconnu »; the server's name (its device in Home Assistant); on the right, the loaded model, cut with « … » when it is too long, or « Aucun modèle chargé ».
+- **Top band**: a dot, green when the server is online, grey when it is offline or unknown, with « En ligne », « Hors ligne » or « État inconnu »; the server's name (its device in Home Assistant); on the right, the loaded model, cut with « … » when it is too long, or « Aucun modèle chargé »; « — » when Home Assistant does not know (server offline, no model sensor picked).
 - **Tokens per second**, large, and their curve: one point each time Home Assistant sends the server (two seconds apart at least), the last 24 — about the last minute while the server works. The curve is kept by the tablet and starts again after a restart. Below: requests running and queued.
 - **VRAM**: used, « of » total and the percentage, with a bar.
 - **GPU**: its temperature, in green when normal, orange when high, red when critical (thresholds in Home Assistant, 80 and 90 °C by default).
@@ -43,7 +43,7 @@ Like every window, it closes with its **×**, a tap on the dark area around it, 
 
 La fenêtre « Serveur IA » est le tableau de bord d'un serveur de LLM local (Ollama, llama.cpp, LM Studio, vLLM…) :
 
-- **Bandeau du haut** : une pastille, verte quand le serveur est en ligne, grise hors ligne ou inconnu, avec « En ligne », « Hors ligne » ou « État inconnu » ; le nom du serveur (son appareil dans Home Assistant) ; à droite, le modèle chargé, coupé par « … » s'il est trop long, ou « Aucun modèle chargé ».
+- **Bandeau du haut** : une pastille, verte quand le serveur est en ligne, grise hors ligne ou inconnu, avec « En ligne », « Hors ligne » ou « État inconnu » ; le nom du serveur (son appareil dans Home Assistant) ; à droite, le modèle chargé, coupé par « … » s'il est trop long, ou « Aucun modèle chargé » ; « — » quand Home Assistant n'en sait rien (serveur hors ligne, aucun capteur de modèle choisi).
 - **Tokens par seconde**, en grand, et leur courbe : un point à chaque envoi de Home Assistant (deux secondes d'écart au moins), les 24 derniers — environ la dernière minute quand le serveur travaille. La courbe est gardée par la tablette et repart de zéro après un redémarrage. En dessous : les requêtes en cours et en file.
 - **VRAM** : utilisée, « sur » la totale et le pourcentage, avec une barre.
 - **GPU** : sa température, en vert quand elle est normale, en orange élevée, en rouge critique (seuils dans Home Assistant, 80 et 90 °C par défaut).
