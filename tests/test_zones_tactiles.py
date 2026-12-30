@@ -71,16 +71,53 @@ def test_la_croix_demande_ou_le_doigt_s_est_pose():
     assert "{LV_EVENT_HIT_TEST, LV_EVENT_PRESSED, LV_EVENT_SHORT_CLICKED}" in ANIM
 
 
+def _lignes(f) -> list[str]:
+    return [li for li in lire(f).splitlines() if li.strip() and not li.lstrip().startswith("#")]
+
+
+def _retraits(lignes: list[str], *modeles: str) -> list[int]:
+    """Le retrait de chaque inclusion d'un de ces modèles : deux frères ont le même."""
+    motif = re.compile(rf"( +)- !include (?:{{ file: )?(?:{'|'.join(map(re.escape, modeles))})\b")
+    return [len(m.group(1)) for li in lignes if (m := motif.match(li))]
+
+
 def test_la_barre_de_titre_est_le_premier_enfant_de_sa_carte():
-    """zones_marques_poser() reconnaît la croix à cela ; un onglet n'est jamais dans un premier enfant."""
+    """zones_marques_poser() reconnaît la croix à cela."""
     vues = 0
     for f in sorted(UI.glob("*.yaml")):
-        lignes = [li for li in lire(f).splitlines() if li.strip() and not li.lstrip().startswith("#")]
+        lignes = _lignes(f)
         for i, li in enumerate(lignes):
             if li.lstrip().startswith("- !include { file: modal_header.yaml"):
                 vues += 1
                 assert lignes[i - 1].strip() == "widgets:", f.name
     assert vues >= 20
+
+
+def test_un_onglet_n_est_jamais_dans_un_premier_enfant():
+    """Sinon zones_marques_poser() le prendrait pour une croix. Les onglets sont des enfants directs
+    de la carte, après la barre de titre, et le voile passe avant la carte."""
+    a_onglets = {f.name for f in TAB5.rglob("*.yaml") if _retraits(_lignes(f), *ONGLETS)}
+    # Musique : ses onglets sont dans un calque, inclus dans la carte après la barre de titre.
+    assert "musique_calques.yaml" in a_onglets and len(a_onglets) >= 10
+    for nom in sorted(a_onglets):
+        fenetre, modeles = (nom, ONGLETS) if nom != "musique_calques.yaml" else ("lecteur_popup.yaml", (nom,))
+        lignes = _lignes(UI / fenetre)
+        premier = lignes[lignes.index("  widgets:") + 1]
+        assert premier.startswith("    - !include { file: modal_scrim.yaml"), (fenetre, "le voile d'abord")
+        (barre,) = _retraits(lignes, "modal_header.yaml")
+        assert barre > 4 and set(_retraits(lignes, *modeles)) == {barre}, (fenetre, "des frères de la barre de titre")
+
+
+def test_une_zone_ne_prend_rien_pour_un_bouton_qu_on_ne_voit_pas():
+    """« ⋯ » transparent garde sa seule place ; un curseur caché ou fixe laisse la sienne à ce qui
+    est derrière (essayé aussi au doigt virtuel, glissements_imprecis)."""
+    zone = ANIM.split("static void zone_rappel(", 1)[1].split("\n}\n", 1)[0]
+    assert "transparent = lv_obj_get_style_opa(o, LV_PART_MAIN) == LV_OPA_TRANSP;" in zone
+    assert "info->res = dans_zone(o, transparent ? ZoneTactile{} : z, *info->point);" in zone
+    curseur = ANIM.split("static void curseur_rappel(", 1)[1].split("\n}\n", 1)[0]
+    assert "->res = !lv_obj_is_hidden(curseur) && lv_obj_is_clickable(curseur);" in curseur
+    # La transparence de « ⋯ » est bien celle que lit zone_rappel : opa, pas bg_opa.
+    assert "lv_obj_set_style_opa(plus, opa, LV_PART_MAIN)" in lire(TAB5 / "ecran" / "tab5_maison.cpp")
 
 
 def _tuile_moins_plus(carte: str, interface: str | None) -> tuple[int, int, int]:

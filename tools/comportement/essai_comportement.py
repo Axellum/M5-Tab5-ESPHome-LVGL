@@ -284,6 +284,26 @@ async def glissements_imprecis(t: Tablette, rates: list[str]) -> None:
         t.lire()
         if reglages():
             rates.append(f"appui long {quoi} : {reglages()}")
+    # Une pièce dont le volume est caché (la TV éteinte) : sa carte répond à la place du curseur.
+    await page("Pièces")
+    nom = await t.trouver("TV Samsung")
+    t.oublier()
+    await t.toucher((nom.x1 + 72, nom.y1 + 85))  # le milieu du curseur, vu du nom (musique_piece.yaml)
+    await asyncio.sleep(0.5)
+    t.lire()
+    if [(d["action"], d["piece"]) for e, d in t.evenements if e == "esphome.tab5_musique"] != [("montrer", "4")]:
+        rates.append(f"toucher à la place d'un volume caché : {t.evenements}")
+    # Une barre de lecture qu'on ne peut pas déplacer (sans « s ») : rien ne bouge, rien ne part.
+    fixe = dict(ecrans.LECTEUR_EN_PAUSE.donnees)
+    fixe["etat"] = fixe["etat"].replace("|lsvmpnaro|", "|lvmpnaro|")
+    await t.appeler("tab5_maj_lecteur", **fixe)
+    await page("Lecture")
+    barre, avant = curseurs(508, 14)[-1], await t.textes()
+    t.oublier()
+    await t.toucher((barre.x2 - 20, barre.centre[1] + 38))
+    await asyncio.sleep(0.5)
+    if reglages() or await t.textes() != avant:
+        rates.append(f"toucher sous une barre de lecture fixe : {reglages()}, {await t.textes()}")
     await t.ouvrir("Home")
     moins = (await t.trouver(MOINS)).centre
     await glisse("de −", *moins)
