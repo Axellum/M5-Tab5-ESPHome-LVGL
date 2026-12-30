@@ -49,6 +49,7 @@ public:
         } else if (this->bus_.prendre(t)) {
             this->debut_ = t;
             son_essai::HautParleur::en_marche = true;
+            son_essai::HautParleur::volume = this->gain_;  // rtttl.cpp, état INIT
             ESP_LOGI("essai", "MELODIE gain=%.3f", this->gain_);
         }
     }

@@ -17,7 +17,7 @@ The microphone's colour gives the state:
 | green | listening |
 | orange | thinking |
 | blue | answering: a tap on the microphone cuts the answer and listens again |
-| red | error, or not understood |
+| red | error, not understood, or Home Assistant not responding (written in the central card) |
 
 **Domo** or **Discu**, the two buttons on each side of the microphone, picks who answers: Home Assistant's assistant (commands) or your conversation assistant ([home screen](home.md)).
 
@@ -73,9 +73,9 @@ The window does not close by itself while a conversation goes on, even without a
 
 ### Okay Nabu turns itself off
 
-The Home Assistant files turn the wake word off when nobody has been home for 10 minutes, and back on when someone returns. To know who is home, Home Assistant needs a person linked to a device that tells where they are: a phone with its app, for example. **Without one, it counts nobody at home**, and turns « Ok Nabu » off again at each start of the tablet or of Home Assistant, whatever you chose on the screen. The microphone still works with a tap.
+The Home Assistant files turn the wake word off when nobody has been home for 10 minutes, and back on when someone returns. To know who is home, Home Assistant needs a person linked to a device that tells where they are: a phone with its app, for example. **Up to the files of 3.13.0-rc.2, without one, it counts nobody at home**, and turns « Ok Nabu » off again at each start of the tablet or of Home Assistant, whatever you chose on the screen. The versions after it turn nothing off as long as nobody is tracked. The microphone still works with a tap.
 
-Two ways out:
+Two ways out until then:
 
 - **Link a person to their phone**: *Settings → People*, the person, « Select the devices that belong to this person ». To check: the entity `zone.home` must show 1 or more while you are home. Then turn « Ok Nabu » back on, once.
 - **Or turn the automation off**: *Settings → Automations & scenes*, « Tab5 — mute the mic when away ». Then turn « Ok Nabu » back on: it stays on.
@@ -107,7 +107,7 @@ La couleur du micro donne l'état :
 | vert | écoute |
 | orange | réflexion |
 | bleu | réponse : un tap sur le micro coupe la réponse et réécoute |
-| rouge | erreur, ou pas compris |
+| rouge | erreur, pas compris, ou Home Assistant ne répond pas (écrit dans la carte centrale) |
 
 **Domo** ou **Discu**, les deux boutons de chaque côté du micro, choisit qui répond : l'assistant de Home Assistant (commandes) ou votre assistant de discussion ([écran d'accueil](home.md#version-française)).
 
@@ -163,9 +163,9 @@ La fenêtre ne se ferme pas seule tant qu'une conversation se poursuit, même sa
 
 ### Okay Nabu se coupe tout seul
 
-Les fichiers Home Assistant coupent le mot de réveil quand il n'y a personne à la maison depuis 10 minutes, et le remettent au retour de quelqu'un. Pour savoir qui est là, Home Assistant a besoin d'une personne reliée à un appareil qui dit où elle est : un téléphone avec son application, par exemple. **Sans cela, il compte zéro personne à la maison**, et recoupe « Ok Nabu » à chaque démarrage de la tablette ou de Home Assistant, quoi que vous ayez choisi à l'écran. Un toucher sur le micro marche toujours.
+Les fichiers Home Assistant coupent le mot de réveil quand il n'y a personne à la maison depuis 10 minutes, et le remettent au retour de quelqu'un. Pour savoir qui est là, Home Assistant a besoin d'une personne reliée à un appareil qui dit où elle est : un téléphone avec son application, par exemple. **Jusqu'aux fichiers de la 3.13.0-rc.2, sans cela, il compte zéro personne à la maison**, et recoupe « Ok Nabu » à chaque démarrage de la tablette ou de Home Assistant, quoi que vous ayez choisi à l'écran. Les versions suivantes ne coupent rien tant que personne n'est suivi. Un toucher sur le micro marche toujours.
 
-Deux solutions :
+Deux solutions en attendant :
 
 - **Relier une personne à son téléphone** : *Paramètres → Personnes*, la personne, « Sélectionnez les appareils qui appartiennent à cette personne ». Pour vérifier : l'entité `zone.home` doit afficher 1 ou plus quand vous êtes là. Rallumez ensuite « Ok Nabu », une fois.
 - **Ou couper l'automatisation** : *Paramètres → Automatisations et scènes*, « Tab5 — mute the mic when away ». Rallumez ensuite « Ok Nabu » : il reste allumé.

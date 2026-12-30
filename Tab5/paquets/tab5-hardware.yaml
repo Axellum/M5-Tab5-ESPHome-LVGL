@@ -525,6 +525,9 @@ media_player:
                 # relance microWakeWord dans la foulée, le micro reprend le bus
                 # et la mélodie est muette — constaté sur l'appareil le 05/08.
                 - lambda: 'return !id(alarm_ringing);'
+                # Pareil pour une mélodie écoutée dans les réglages : elle rend le micro elle-même.
+                - not:
+                    script.is_running: tab5_alarm_preview
           then:
             - micro_wake_word.start:
 

@@ -25,6 +25,10 @@
 substitutions:
   carte_c6_version: "true"
   carte_attente_ecran_ms: "1000"
+  # Volume du codec (alarm_voice_gain, Tab5/socle/alarm_clock.h) : l'ES8388 va de -96 dB au
+  # volume 0 à 0 dB au volume 1 (es8388.cpp d'ESPHome), il ne sature donc jamais.
+  carte_volume_course_db: "96.0"
+  carte_volume_max: "1.0"
 
 packages:
   geometrie: !include geometrie-tab5.yaml
