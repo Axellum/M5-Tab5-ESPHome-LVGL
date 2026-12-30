@@ -695,6 +695,15 @@ def test_depart_du_telephone_et_camera_de_la_tablette(mouvement, reveil, telepho
     assert _depart(maison, telephone) == (attendu if fin_attente else None)
 
 
+@pytest.mark.parametrize("ecran, reveil, eteint", [
+    ("on", "off", True), ("on", "unavailable", True), ("on", "on", False), ("off", "off", False)])
+def test_depart_du_telephone_sans_camera(ecran, reveil, eteint):
+    """Maison sans caméra interne : rien à attendre, l'écran s'éteint tout de suite."""
+    maison = _tab5_avec(MAISON, ecran=ecran, reveil=reveil)
+    assert not any("camera" in e for e in maison["d_tab5"][2])
+    assert _depart(maison, "not_home") == ("light.tab5_display_backlight" if eteint else "")
+
+
 def test_depart_du_telephone_ecran_eteint_reveil_ou_tablette_hors_ligne():
     camera = _avec_camera("off")
     assert _depart(_tab5_avec(camera, ecran="off", reveil="off"), "not_home") == ""

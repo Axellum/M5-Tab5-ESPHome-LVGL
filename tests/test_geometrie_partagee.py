@@ -210,12 +210,18 @@ def test_en_tete_du_calendrier_sans_chevauchement(carte):
         assert (jeton("cal_nav_x"), jeton("cal_mois_l")) == (278, 420)
 
 
+def _reglages():
+    """Le popup Réglages et les deux bas possibles de sa page Écran (sans, avec la caméra interne)."""
+    return "".join(_lire("Tab5", "ui_components", f"reglages_{nom}.yaml")
+                   for nom in ("popup", "rallumer", "rallumer-camera"))
+
+
 @pytest.mark.parametrize("carte", CARTES)
 def test_reglages_chaque_texte_tient_dans_son_bouton(carte):
     """Un bouton de choix des Réglages rétrécit avec la carte, son texte non : dans chaque langue
     de l'écran, il tient entre les bords. « Classique », « Warnungen » (allemand) et « Meldingen »
     (néerlandais) étaient coupés sur la 7B (94 px de bouton pour 96, 112 et 104 de texte)."""
-    texte = _lire("Tab5", "ui_components", "reglages_popup.yaml")
+    texte = _reglages()
     boutons = re.findall(r'file: reglages_choix_btn\.yaml, vars: \{ id: (\w+), .*?\bw: (\d+), .*?label_text: "([^"]+)"', texte)
     assert len(boutons) >= 30, "le motif ne reconnaît plus les boutons du popup"
     largeur = yaml.load(_lire("Tab5", "ui_components", "reglages_choix_btn.yaml"), Loader=_Chargeur)["button"]["width"]
@@ -240,7 +246,7 @@ def test_reglages_derniere_commande_au_dessus_du_bas(carte):
     """Réglages : chaque bouton de choix (reglages_choix_btn.yaml) reste 40 px sous le titre de
     sa rangée (reglages_rangee.yaml, fixe: 46), et le plus bas garde 16 px au-dessus du bas
     du corps (3 sur la 7B avant le 18/10/2026). Sur le Tab5, les y d'avant."""
-    texte = _lire("Tab5", "ui_components", "reglages_popup.yaml")
+    texte = _reglages()
     rangees = re.findall(r"file: reglages_rangee\.yaml, vars: \{([^}]*)\}", texte)
     assert rangees and all("fixe: 46," in r for r in rangees)
     titres = {int(y) for y in re.findall(r"file: reglages_rangee\.yaml, vars: \{[^}]*\by: (\d+),", texte)}
