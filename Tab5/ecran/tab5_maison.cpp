@@ -90,6 +90,10 @@ constexpr int32_t kEtatX = kPastilleX + kPastille + 8;
 constexpr int32_t kEtatFin = 10;
 constexpr int32_t kPlusX = 8;
 constexpr int32_t kPlusPlace = kPlusCote + kPlusX + 4;
+// Zone sensible de « ⋯ » : jusqu'aux bords droit et bas de sa ligne, sous le nom en haut
+// (6,2 × 5,4 mm sur le Tab5, 7,5 × 7 sur la 7B, contre 3,1 et 5,4 de côté). Le reste de la ligne
+// garde son toucher. Transparent, « ⋯ » ne garde que sa place ([AI-WARNING] de dessiner_ligne).
+constexpr ZoneTactile kPlusZone = kMiseEnPageTab5 ? ZoneTactile{28, 11, kPlusX, 16} : ZoneTactile{6, 4, kPlusX, 7};
 // Hauteur de la carte (kCarteH) : la dernière ligne y tient, sur toutes les cartes ; une
 // ligne garde la place de ses deux étages.
 static_assert(kLignesY + kMaisonLignes * kLigneH + (kMaisonLignes - 1) * kLigneEcart <= kCarteH - kMarge,
@@ -378,6 +382,8 @@ void maison_ouvrir() {
     s_pages.nombre = nombre_pages;
     s_pages.courante = page_courante;
     s_pages.afficher = afficher_page;
+    for (auto& colonne : u.ligne)
+        for (lv_obj_t* ligne : colonne) zone_tactile(enfant(ligne, 3), kPlusZone);
     pages_brancher(&s_pages);  // rappelé à chaque ouverture : sans effet de plus
     // La première page du groupe de la pièce montrée (un tap sur son titre, mode HA ou page
     // de pièce de la météo), sinon la première.

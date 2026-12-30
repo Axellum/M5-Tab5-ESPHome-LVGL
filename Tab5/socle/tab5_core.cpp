@@ -261,6 +261,16 @@ void texte_glyphes_copier(char* dst, size_t cap, const char* src, size_t n, bool
     }
 }
 
+bool texte_glyphes_entier(const char* src, size_t n) {
+    const char* p = src;
+    const char* fin = src + n;
+    while (p < fin) {
+        const uint32_t cp = utf8_suivant(p, fin);
+        if (!espace_unicode(cp) && !glyphe_disponible(cp)) return false;
+    }
+    return true;
+}
+
 void texte_glyphes_copier_nom(char* dst, size_t cap, const char* src, size_t n) {
     static constexpr char kPoints[] = "\xE2\x80\xA6";
     if (dst == nullptr || cap <= sizeof(kPoints)) return;

@@ -367,6 +367,15 @@ def test_rien_n_est_peint_popup_ferme():
     assert "serveur_ia_rejouer_theme();" in _lire(TAB5, "ecran", "tab5_theme.cpp")
 
 
+def test_courbe_grise_serveur_hors_ligne():
+    """Serveur hors ligne : la dernière courbe reste, mais en gris, trait et point. En couleur,
+    elle se lisait comme une mesure en cours (27/12/2026). TEXT_DIM a au moins 4,5 de contraste
+    sur les cartes de tous les thèmes (MINIMUMS de tests/test_themes.py), INACTIVE parfois 1,1."""
+    tracer = _fonction(_lire(CPP), "void tracer(")
+    assert "s_lu.en_ligne == 0 ? UIColor.TEXT_DIM : UIColor.ACCENT" in tracer
+    assert tracer.count("UIColor.ACCENT") == 1, "le trait et le point prennent la même couleur"
+
+
 def test_couleurs_de_la_palette():
     cpp = _lire(CPP)
     for role in ("UIColor.SUCCESS", "UIColor.WARNING", "UIColor.ERROR", "UIColor.INACTIVE", "UIColor.ACCENT"):

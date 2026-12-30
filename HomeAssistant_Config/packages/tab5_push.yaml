@@ -459,16 +459,18 @@ automation:
                         {% endif %}
                         {# .get() et jamais fcasts[i].cle : Météo-France omet des clés en fin de
                            plage (templow absent du 15e jour le 18/09/2026) et un accès direct lève
-                           UndefinedError AVANT le | float(0) — payload jamais rendu, action sautée
-                           en silence par continue_on_error, icônes figées. #}
+                           UndefinedError AVANT le | float('') — payload jamais rendu, action sautée
+                           en silence par continue_on_error, icônes figées. Une température
+                           absente part vide : « -- » à l'écran ; un firmware d'avant y lit 0,
+                           le 0 envoyé jusque-là. #}
                         {% set condition = fcasts[i].get('condition') | default('unknown', true) if i < fcasts|length else 'unknown' %}
                         {# Jour absent au milieu de la liste (ou aujourd'hui) : marqué « passé », la
                            tuile montre « -- » ; sans condition, le popup Météo saute sa ligne au
                            lieu d'écrire « 0 ° ». Lu ainsi par les firmwares déjà installés. #}
                         {% set trou = i < fcasts|length and not fcasts[i] %}
                         {% if trou %}{% set condition = '' %}{% endif %}
-                        {% set tmin = fcasts[i].get('templow') | float(0) if i < fcasts|length else 0 %}
-                        {% set tmax = fcasts[i].get('temperature') | float(0) if i < fcasts|length else 0 %}
+                        {% set tmin = fcasts[i].get('templow') | float('') if i < fcasts|length and not trou else 0 %}
+                        {% set tmax = fcasts[i].get('temperature') | float('') if i < fcasts|length and not trou else 0 %}
                         {% set est_passe = 'false' if i < fcasts|length and not trou else 'true' %}
                         {% set est_dimanche = target_dt.strftime('%w') == '0' %}
                         {% set est_repos = target_date not in jours_travail %}
@@ -560,7 +562,7 @@ automation:
                                 {# .get() : au-delà de ~48 h Météo-France n'envoie plus
                                    `precipitation` (constaté le 25/09/2026) — cf. prévisions jours. #}
                                 {% set condition = fcasts[i].get('condition') | default('unknown', true) %}
-                                {% set temp = fcasts[i].get('temperature') | float(0) %}
+                                {% set temp = fcasts[i].get('temperature') | float('') %}
                                 {% set pluvio = fcasts[i].get('precipitation') | float(0) %}
                                 {% set de_jour = fcasts[i].get('is_daytime') %}
                                 {% if de_jour is not boolean %}
@@ -579,7 +581,7 @@ automation:
                               {% else %}
                                 {% set heure_texte = '00:00' %}
                                 {% set condition = 'unknown' %}
-                                {% set temp = 0 %}
+                                {% set temp = '' %}
                                 {% set pluvio = 0 %}
                               {% endif %}
                               {% set ns.result = ns.result ~ i ~ "|" ~ heure_texte ~ "|" ~ condition ~ "|" ~ temp ~ "|" ~ pluvio ~ ";" %}

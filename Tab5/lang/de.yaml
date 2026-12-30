@@ -1426,7 +1426,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # Lecteur de musique (ADR-0050, 10/10/2026)
 "Musique": "Musik"
 "Aucun lecteur choisi": "Kein Player ausgewählt"
-"Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique ».": "Wähle deine Player in Home Assistant: „Tab5 · lecteurs de musique · music players“."
+"Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players ».": "Wähle deine Player in Home Assistant: „Tab5 · music players“."
 "Lecteur éteint": "Player aus"
 "Lecteur indisponible": "Player nicht verfügbar"
 "Rien en lecture": "Nichts wird abgespielt"
@@ -1460,7 +1460,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # --- Capteurs suivis (tab5_suivi.cpp, ADR-0054) ---------------------------------
 "Suivi": "Verlauf"
 "Aucun capteur suivi": "Kein Sensor verfolgt"
-"Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis ».": "Wähle deine Sensoren in Home Assistant: „Tab5 · capteurs suivis · tracked sensors“."
+"Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors ».": "Wähle deine Sensoren in Home Assistant: „Tab5 · tracked sensors“."
 "Capteur": "Sensor"
 
 # --- Frigos et congélateurs (tab5_froid.cpp, alertes « @froid », ADR-0055) ------
@@ -1469,7 +1469,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Réfrigérateur": "Kühlschrank"
 "Congélateur": "Gefrierschrank"
 "Aucun appareil déclaré": "Kein Gerät angegeben"
-"Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs ».": "In Home Assistant: Einstellungen > Geräte & Dienste > Entitäten, nach „Tab5 · réfrigérateurs · fridges“ oder „Tab5 · congélateurs · freezers“ suchen."
+"Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers ».": "In Home Assistant: Einstellungen > Geräte & Dienste > Entitäten, nach „Tab5 · fridges“ oder „Tab5 · freezers“ suchen."
 "Conforme": "In Ordnung"
 "Trop chaud": "Zu warm"
 "Trop chaud depuis %s": "Zu warm seit %s"
@@ -1520,7 +1520,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "temp|Élevée": "Erhöht"
 "temp|Critique": "Kritisch"
 "Aucun serveur choisi": "Kein Server gewählt"
-"Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA ».": "Wähle seine Sensoren in Home Assistant: Listen „Tab5 · serveur IA · AI server“."
+"Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server ».": "Wähle seine Sensoren in Home Assistant: Listen „Tab5 · AI server“."
 # Serveur IA, boutons d'action (tab5_serveur_ia.cpp, ADR-0060).
 "Décharger": "Entladen"
 "Réveiller": "Aufwecken"

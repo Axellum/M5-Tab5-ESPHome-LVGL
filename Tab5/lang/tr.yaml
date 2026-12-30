@@ -1455,7 +1455,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # Lecteur de musique (ADR-0050, 10/10/2026)
 "Musique": "Müzik"
 "Aucun lecteur choisi": "Oynatıcı seçilmedi"
-"Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique ».": "Oynatıcılarınızı Home Assistant'ta seçin: “Tab5 · lecteurs de musique · music players”."
+"Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players ».": "Oynatıcılarınızı Home Assistant'ta seçin: “Tab5 · music players”."
 "Lecteur éteint": "Oynatıcı kapalı"
 "Lecteur indisponible": "Oynatıcı kullanılamıyor"
 "Rien en lecture": "Çalan bir şey yok"
@@ -1491,7 +1491,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # --- Capteurs suivis (tab5_suivi.cpp, ADR-0054) ---------------------------------
 "Suivi": "Takip"
 "Aucun capteur suivi": "Takip edilen sensör yok"
-"Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis ».": "Sensörlerinizi Home Assistant'ta seçin: “Tab5 · capteurs suivis · tracked sensors”."
+"Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors ».": "Sensörlerinizi Home Assistant'ta seçin: “Tab5 · tracked sensors”."
 "Capteur": "Sensör"
 
 # --- Frigos et congélateurs (tab5_froid.cpp, alertes « @froid », ADR-0055) ------
@@ -1500,7 +1500,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Réfrigérateur": "Buzdolabı"
 "Congélateur": "Dondurucu"
 "Aucun appareil déclaré": "Tanımlı cihaz yok"
-"Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs ».": "Home Assistant'ta: Ayarlar > Cihazlar ve hizmetler > Varlıklar, “Tab5 · réfrigérateurs · fridges” veya “Tab5 · congélateurs · freezers” arayın."
+"Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers ».": "Home Assistant'ta: Ayarlar > Cihazlar ve hizmetler > Varlıklar, “Tab5 · fridges” veya “Tab5 · freezers” arayın."
 "Conforme": "Uygun"
 "Trop chaud": "Çok sıcak"
 "Trop chaud depuis %s": "%s beri çok sıcak"
@@ -1551,7 +1551,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "temp|Élevée": "Yüksek"
 "temp|Critique": "Kritik"
 "Aucun serveur choisi": "Sunucu seçilmedi"
-"Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA ».": "Sensörlerini Home Assistant'ta seçin: “Tab5 · serveur IA · AI server” listeleri."
+"Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server ».": "Sensörlerini Home Assistant'ta seçin: “Tab5 · AI server” listeleri."
 # Serveur IA, boutons d'action (tab5_serveur_ia.cpp, ADR-0060).
 "Décharger": "Boşalt"
 "Réveiller": "Uyandır"

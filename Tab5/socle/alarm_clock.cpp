@@ -610,6 +610,16 @@ float alarm_ring_gain(float base, int cycle, bool crescendo) {
   return base * f;
 }
 
+float alarm_voice_gain(float base, float course_db, float maxi) {
+    // La mélodie est un sinus pleine échelle, une voix de synthèse est bien plus faible au même
+    // volume : -3,2 contre -19,3 LUFS (voix de Home Assistant Cloud, mesurée le 30/12/2026 ;
+    // Piper : -15,8).
+    constexpr float VOIX_SOUS_LA_MELODIE_DB = 16.0f;
+    if (!(base > 0.0f)) return 0.0f;
+    const float v = base + VOIX_SOUS_LA_MELODIE_DB / course_db;
+    return v < maxi ? v : maxi;
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // Rendez-vous
 // ═══════════════════════════════════════════════════════════════════════════

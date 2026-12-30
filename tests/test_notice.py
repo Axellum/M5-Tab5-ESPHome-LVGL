@@ -35,6 +35,8 @@ APPUIS_LONGS_CPP = {
     "tab5_interface.cpp": "home.md",
     # Nom de la pièce de l'interface « Journée » : la même roue.
     "tab5_interface_journee.cpp": "home.md",
+    # Celui de la carte d'une pièce, relayé depuis la zone de son curseur (zone_curseur).
+    "tab5_anim.cpp": "music.md",
 }
 
 APPUIS_LONGS = {
@@ -186,6 +188,8 @@ NON_MONTREES = {
     # de la PR, puis citées.
     "meteo-jours": "page 10 jours du popup Météo, décrite dans weather.md ; image à tirer du rendu",
     "meteo-details": "page Détails du popup Météo, décrite dans weather.md ; image à tirer du rendu",
+    "meteo-aujourdhui-inconnues": "meteo-aujourdhui avec des heures sans température ; contrôle du rendu",
+    "meteo-jours-inconnues": "meteo-jours avec des jours sans mini ou sans maxi ; contrôle du rendu",
     # Popup Musique (ADR-0050, 10/10/2026), décrit dans music.md : images à tirer du rendu
     # de la PR, puis citées.
     "musique-vide": "musique montre la même fenêtre ; l'attente de Home Assistant est décrite dans music.md",
