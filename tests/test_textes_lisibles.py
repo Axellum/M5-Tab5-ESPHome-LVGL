@@ -5,6 +5,7 @@ interrupteur que l'écran ne montre pas. Le calcul des couleurs et la coupe des 
 sur PC avec le vrai C++ : tools/test_tab5_socle.cpp (test_couleurs_lisibles, test_noms_longs)."""
 import re
 
+import gen_themes
 import pytest
 
 from tests.commun import CARTES, REPO, _jetons as jetons_resolus, charger, lire
@@ -33,6 +34,30 @@ def test_couleurs_de_lampe_et_de_pluie_rendues_lisibles():
         appels = re.findall(rf"ui_text_color\(u\.{texte}, ([^;]*)\);", meteo)
         colores = [a for a in appels if "couleur_" in a]
         assert colores and all("couleur_lisible_carte(" in a for a in colores), texte
+
+
+def test_fonds_des_lignes_essayes_en_cpp():
+    """tools/test_tab5_socle.cpp essaie les couleurs sur les six fonds de couleur_lisible_carte.
+    Les deux derniers, ceux d'une ligne de Lumières ou Volets, viennent des `formes:` des thèmes :
+    sa table kFondsLignes en est la copie exacte."""
+    lisible = _apres(lire("Tab5", "ecran", "tab5_tuiles.cpp"), "uint32_t couleur_lisible_carte(uint32_t c) {", "\n}")
+    assert "UIColor.GLASS_HI, UIColor.GLASS_LO, UIColor.GLASS_HI_PAGE, UIColor.GLASS_LO_PAGE};" in lisible
+    assert "g_tuiles_ui.lum_ligne[0]" in lisible
+    assert "styles: style_clim_btn\n" in lire("Tab5", "ui_components", "piece_ligne.yaml")
+    compiles, attendu = gen_themes.styles_compiles(), []
+    for i, theme in enumerate(gen_themes.charger()):
+        formes, fonds, dessine = gen_themes.formes_resolues(theme, compiles), [], False
+        for mode in ("sombre", "clair"):
+            for prop, role in (("bg_color", "GLASS_HI"), ("bg_grad_color", "GLASS_LO")):
+                assert compiles["style_clim_btn"][prop] == ("role", role)
+                forme = formes[mode].get("style_clim_btn", {}).get(prop)
+                dessine = dessine or forme is not None
+                genre, valeur = forme or ("role", role)
+                fonds.append(theme.modes[mode][valeur] if genre == "role" else valeur)
+        if dessine:
+            attendu.append("{%d, {0x%06X, 0x%06X}, {0x%06X, 0x%06X}},  // %s" % (i, *fonds, theme.nom))
+    table = _apres(lire("tools", "test_tab5_socle.cpp"), "constexpr FondsLigne kFondsLignes[] = {\n", "\n};")
+    assert [ligne.strip() for ligne in table.splitlines()] == attendu
 
 
 def test_une_lampe_sous_l_horloge_garde_sa_teinte():

@@ -28,7 +28,7 @@ The author, trying the wheel on the tablet: the translucent veil behind it (60 %
 
 ### Update (2026-12-27, words on a glass pill)
 
-Without the veil, the words fell straight on what is behind the wheel: « Musique » over the clock, « Détails » over a weather card. **Each word, and the device's name under the hub, now has its own opaque glass pill**, as wide as the word (`legende()`, `roue_legende.yaml`). The veil does not come back: only the words' own area is drawn. Not yet tried on a tablet.
+Without the veil, the words fell straight on what is behind the wheel: « Musique » over the clock, « Détails » over a weather card. **Each word, and the device's name under the hub, now has its own opaque glass pill**, as wide as the word (`legende()`, `roue_legende.yaml`). The veil does not come back: only the words' own area is drawn. Not yet tried on a tablet. When the wheel opens below its anchor, the word of a link sits above its button instead of under it (`lien_mot_y()`, 2026-12-30): under it, the opaque pill would cover part of the next button.
 
 ## Decision
 

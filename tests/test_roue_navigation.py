@@ -18,8 +18,9 @@ import re
 from pathlib import Path
 
 import ecrans
+import pytest
 from fontTools.ttLib import TTFont
-from tests.commun import geometrie, REPO, charger, contrat, lire, source
+from tests.commun import CARTES, geometrie, REPO, charger, contrat, lire, source
 
 FICHIER = "tab5_roue_navigation.cpp"
 
@@ -298,6 +299,79 @@ def _mots_du_second_anneau(xa, ya, n, famille, mots, police, k, ecran=(1280, 720
         cx = min(max(mx[i] - t // 2, 0), ecran[0] - t) + t // 2
         boites.append((cx - t / 2, cys[i] - h / 2, cx + t / 2, cys[i] + h / 2))
     return boites, [(x, y) for x, y, _ in choix]
+
+
+def _ancres_d_un_lien(carte):
+    """(écran, x, y, boutons, rangs des liens, air) des roues qui ont « Maison » ou « Détails » : une
+    ligne d'un popup (Maison, Lumières, Volets), partout dans l'écran, « Détails » seul et cinq
+    boutons au plus ; une clim ou un volet, au point bas de clim_ancre_basse ; une tuile ou une case,
+    en bas. Au bas de l'écran, dans un coin, les boutons se serrent et le mot remonte : il peut y
+    effleurer le bord d'un bouton, jamais son icône (mdi_font_36)."""
+    rayon, icone = ecrans.ROUE_DIAMETRE // 2, 36 // 2
+    ecran = tuple(int(geometrie(carte)[c]) for c in ("carte_ecran_l", "carte_ecran_h"))
+    largeur, hauteur = ecran
+    for x in range(96, largeur - 95, 12):
+        for y in range(100, hauteur - 40, 12):
+            for n in range(2, 6):
+                yield ecran, x, y, n, (n - 1,), rayon
+    for x in range(40, largeur - 39, 12):
+        for y in range(440 * hauteur // 720, hauteur - 24, 12):
+            for n in range(3, 7):
+                yield ecran, x, y, n, (0, n - 1), icone
+    for x in range(480 * largeur // 1280, 800 * largeur // 1280 + 1, 12):
+        for n in range(3, 7):
+            yield ecran, x, 460 * hauteur // 720, n, (0, n - 1), rayon
+
+
+@pytest.mark.parametrize("carte", CARTES)
+def test_mot_d_un_lien_loin_des_autres_boutons(carte):
+    """La pastille d'un mot est opaque : celle de « Maison » ou de « Détails » ne mord sur aucun
+    autre bouton ni sur la jauge, dans les sept langues, que la roue soit au-dessus ou au-dessous
+    de son ancre. Posé sous son bouton dans les deux cas, « Ayrıntılar » entrait de 14 px dans l'icône
+    voisine (roue de cinq boutons sous une ligne du popup Maison)."""
+    roue = lire(source("tab5_roue.cpp"))
+    k = {nom: _k(roue, nom) for nom in ("kLegendeL", "kLegendeH", "kDiametre", "kMotPad", "kJauge", "kEcartMots")}
+    # lien_mot_y : les deux signes viennent du C++, le reste du calcul est refait.
+    corps = roue.split("int32_t lien_mot_y(int32_t cy, bool dessous) {", 1)[1].split("\n}", 1)[0]
+    assert "constexpr int32_t d = kDiametre / 2 + kLegendeH / 2 + 2;" in corps
+    signes = re.search(r"return mot_y\(dessous \? cy ([+-]) d : cy ([+-]) d\);", corps).groups()
+    assert "my[i] = lien_mot_y(s.cy[i], s.dessous);" in roue
+    ecart = k["kDiametre"] // 2 + k["kLegendeH"] // 2 + 2
+    h = k["kLegendeH"]
+    police = TTFont(Path(REPO) / "Tab5" / "fonts" / "roboto_700.ttf")
+    largeurs = set()   # (« Maison », « Détails ») de chaque langue
+    for langue in ("fr", "de", "en", "es", "it", "nl", "tr"):
+        table = {} if langue == "fr" else charger(Path(REPO) / "Tab5" / "lang" / f"{langue}.yaml")
+        largeurs.add(tuple(_largeur_texte(police, table.get(m) or m) + 2 * k["kMotPad"] for m in ("Maison", "Détails")))
+    assert max(map(max, largeurs)) <= k["kLegendeL"]
+
+    def air(boite, x, y):
+        return math.hypot(x - min(max(x, boite[0]), boite[2]), y - min(max(y, boite[1]), boite[3]))
+
+    dessous_vus = set()
+    for ecran, xa, ya, n, liens, reste in _ancres_d_un_lien(carte):
+        dessous = ecrans.roue_dessous(ya)
+        dessous_vus.add(dessous)
+        centres = ecrans.roue_centres(xa, ya, n, ecran)
+        signe = 1 if signes[0 if dessous else 1] == "+" else -1
+        for paire in largeurs:
+            boites = []
+            for i in liens:
+                (x, y), larg = centres[i], paire[0 if i == 0 else 1]
+                y = min(max(y + signe * ecart, h // 2), ecran[1] - h // 2)
+                gauche = min(max(x - larg // 2, 0), ecran[0] - larg)
+                boite = (gauche, y - h // 2, gauche + larg, y + h // 2)
+                boites.append(boite)
+                ici = (carte, xa, ya, n, i, paire)
+                for j, centre in enumerate(centres):
+                    # Au bord de l'écran, le mot remonte sur son propre bouton : jamais sur son icône.
+                    assert air(boite, *centre) >= (reste if j != i else 36 // 2), (*ici, j)
+                if reste == k["kDiametre"] // 2:
+                    assert air(boite, xa, ya) >= k["kJauge"] // 2, ici
+            # Deux liens : aucun des deux mots n'est coupé par l'autre (largeurs_libres).
+            if len(boites) == 2 and abs(boites[0][1] - boites[1][1]) < h:
+                assert max(boites[1][0] - boites[0][2], boites[0][0] - boites[1][2]) >= k["kEcartMots"], (xa, ya, n)
+    assert dessous_vus == {False, True}
 
 
 def test_un_mot_long_prend_la_place_d_un_voisin_court():

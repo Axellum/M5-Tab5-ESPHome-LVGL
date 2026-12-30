@@ -101,7 +101,7 @@ obj:
     - !include { file: roue_bouton.yaml, vars: { n: 3 } }
     - !include { file: roue_bouton.yaml, vars: { n: 4 } }
     - !include { file: roue_bouton.yaml, vars: { n: 5 } }
-    # Mot du bouton N : sous un lien (« Maison », « Détails ») ; en navigation (ADR-0042),
+    # Mot du bouton N : contre un lien (« Maison », « Détails ») ; en navigation (ADR-0042),
     # au-delà de chaque bouton.
     - !include { file: roue_legende.yaml, vars: { id: roue_bouton_0_legende } }
     - !include { file: roue_legende.yaml, vars: { id: roue_bouton_1_legende } }

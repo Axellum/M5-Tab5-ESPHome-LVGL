@@ -363,7 +363,7 @@ struct RoueBouton {
     RoueIcone icone = RoueIcone::AUCUNE;
     RoueGenre genre = RoueGenre::ACTION;
     bool courant = false;           // action : l'état de l'appareil (verre teinté, halo)
-    // Son mot, déjà traduit : sous un lien ; avec RoueTete::mots, au-delà de chaque bouton
+    // Son mot, déjà traduit : contre un lien ; avec RoueTete::mots, au-delà de chaque bouton
     // qui en a un (roue de navigation, ADR-0042).
     const char* legende = nullptr;
 };

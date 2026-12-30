@@ -1,5 +1,5 @@
 # [AI-CONTEXT] Template paramétré (!include+vars), réutilisé 14x par roue_actions.yaml :
-# un mot de la roue d'actions rapides (ADR-0036) — sous un lien du premier anneau
+# un mot de la roue d'actions rapides (ADR-0036) — contre un lien du premier anneau
 # (« Maison », « Détails »), au-delà de chaque bouton du premier anneau dans la roue de
 # navigation (ADR-0042, « Pièces ») ou au-delà d'un choix du second (« Chaud », « Éco »).
 # Var : id (roue_bouton_N_legende, roue_choix_N_legende).
