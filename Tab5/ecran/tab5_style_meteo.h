@@ -65,9 +65,6 @@ void trace_remplir(TraceHeures& t, int premier);
 // Une de ces heures a-t-elle des nuages (par étage ou au total), du vent ?
 bool heures_ont_nuages(int premier, int n);
 bool heures_ont_vent(int premier, int n);
-// Un petit texte (roboto_22) de couleur `c` se lit sur les cartes de la page et des popups :
-// foncé ou éclairci juste ce qu'il faut (contraste 4,5), sinon tel quel.
-uint32_t couleur_petit_texte(uint32_t c);
 // Couleur d'un vent moyen en km/h (20 et 30 : les seuils de l'appli), lisible en petit texte.
 uint32_t couleur_vent(float kmh);
 

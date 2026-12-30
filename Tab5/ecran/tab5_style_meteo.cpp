@@ -206,7 +206,9 @@ void dessiner(lv_event_t* e) {
 
 StyleMeteo style_meteo() { return s_style; }
 
-uint32_t couleur_petit_texte(uint32_t c) {
+// Un petit texte (roboto_22) de couleur `c` se lit sur les cartes de la page et des popups :
+// foncé ou éclairci juste ce qu'il faut (contraste 4,5), sinon tel quel.
+static uint32_t couleur_petit_texte(uint32_t c) {
     const uint32_t fonds[] = {UIColor.GLASS_HI_PAGE, UIColor.GLASS_LO_PAGE, UIColor.GLASS_HI_MODAL, UIColor.GLASS_LO_MODAL};
     return couleur_lisible_sur(c, fonds, 4);
 }
