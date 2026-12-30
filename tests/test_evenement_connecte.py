@@ -29,6 +29,18 @@ def test_le_demarrage_attend_que_ha_ecoute():
     assert "- id: boot_evt_connecte" in lire("Tab5", "paquets", "tab5-globals.yaml")
 
 
+def test_ha_connecte_mais_pas_pret_a_la_fin_de_l_attente():
+    # 27/12/2026 : HA connecté à la 29e seconde et prêt à la 31e n'était prévenu par
+    # personne (on_client_connected se tait tant que boot_complete est faux).
+    racine = lire("tab5-ha-hmi.yaml")
+    fin = racine.index("timeout: 30s", racine.index('ha_evenement_envoyer("esphome.tab5_connected")'))
+    bloc = racine[fin:racine.index("id: boot_complete", fin)]
+    assert "return !id(boot_evt_connecte) && ha_client_present();" in bloc
+    assert 'id(boot_evt_connecte) = ha_evenement_envoyer("esphome.tab5_connected");' in bloc
+    assert "return id(boot_evt_connecte) || !ha_client_present();" in bloc
+    assert "timeout: 10s" in bloc and "delay:" not in bloc
+
+
 def test_la_reconnexion_aussi():
     api = lire("Tab5", "paquets", "tab5-api-logic.yaml")
     bloc = api[api.index("on_client_connected:"):api.index("Journal des démarrages")]
@@ -42,8 +54,10 @@ def test_la_fonction_ne_vise_que_home_assistant_abonne():
     corps = cpp[cpp.index("bool ha_evenement_envoyer(const char* evenement) {"):]
     corps = corps[:corps.index("\n}\n") if "\n}\n" in corps else corps.index("\r\n}\r\n")]
     assert "if (!s_ha_synchro) return false;" in corps
-    assert "active_clients()" in corps
-    assert re.search(r'strstr\(nom, "Home Assistant"\) != nullptr', corps)
+    assert "if (!ha_client_present()) return false;" in corps
+    present = cpp[cpp.index("bool ha_client_present() {"):cpp.index("bool ha_evenement_envoyer(const char* evenement) {")]
+    assert "active_clients()" in present
+    assert re.search(r'strstr\(nom, "Home Assistant"\) != nullptr', present)
     assert "api->send_homeassistant_action(evt)" in corps
     assert "client->send_homeassistant_action" not in corps
     assert "evt.is_event = true;" in corps

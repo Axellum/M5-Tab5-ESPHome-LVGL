@@ -8,6 +8,8 @@ import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome.const import CONF_ID
 
+AUTO_LOAD = ["son_essai"]
+
 rtttl_essai_ns = cg.esphome_ns.namespace("rtttl_essai")
 Melodie = rtttl_essai_ns.class_("Melodie", cg.Component)
 ArretAction = rtttl_essai_ns.class_("ArretAction", automation.Action, cg.Parented.template(Melodie))
