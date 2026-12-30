@@ -73,7 +73,7 @@ The window does not close by itself while a conversation goes on, even without a
 
 ### Okay Nabu turns itself off
 
-The Home Assistant files turn the wake word off when nobody has been home for 10 minutes, and back on when someone returns. To know who is home, Home Assistant needs a person linked to a device that tells where they are: a phone with its app, for example. **Up to the files of 3.13.0-rc.2, without one, it counts nobody at home**, and turns « Ok Nabu » off again at each start of the tablet or of Home Assistant, whatever you chose on the screen. After that version, it turns nothing off as long as nobody is tracked: [updating the files](../installation/updates.md) is enough. The microphone still works with a tap.
+The Home Assistant files turn the wake word off when nobody has been home for 10 minutes, and back on when someone returns. To know who is home, Home Assistant needs a person linked to a device that tells where they are: a phone with its app, for example. **Up to the files of 3.13.0-rc.2, without one, it counts nobody at home**, and turns « Ok Nabu » off again at each start of the tablet or of Home Assistant, whatever you chose on the screen. The versions after it turn nothing off as long as nobody is tracked. The microphone still works with a tap.
 
 Two ways out until then:
 
@@ -163,7 +163,7 @@ La fenêtre ne se ferme pas seule tant qu'une conversation se poursuit, même sa
 
 ### Okay Nabu se coupe tout seul
 
-Les fichiers Home Assistant coupent le mot de réveil quand il n'y a personne à la maison depuis 10 minutes, et le remettent au retour de quelqu'un. Pour savoir qui est là, Home Assistant a besoin d'une personne reliée à un appareil qui dit où elle est : un téléphone avec son application, par exemple. **Jusqu'aux fichiers de la 3.13.0-rc.2, sans cela, il compte zéro personne à la maison**, et recoupe « Ok Nabu » à chaque démarrage de la tablette ou de Home Assistant, quoi que vous ayez choisi à l'écran. Après cette version, il ne coupe rien tant que personne n'est suivi : [mettre les fichiers à jour](../installation/updates.md#version-française) suffit. Un toucher sur le micro marche toujours.
+Les fichiers Home Assistant coupent le mot de réveil quand il n'y a personne à la maison depuis 10 minutes, et le remettent au retour de quelqu'un. Pour savoir qui est là, Home Assistant a besoin d'une personne reliée à un appareil qui dit où elle est : un téléphone avec son application, par exemple. **Jusqu'aux fichiers de la 3.13.0-rc.2, sans cela, il compte zéro personne à la maison**, et recoupe « Ok Nabu » à chaque démarrage de la tablette ou de Home Assistant, quoi que vous ayez choisi à l'écran. Les versions suivantes ne coupent rien tant que personne n'est suivi. Un toucher sur le micro marche toujours.
 
 Deux solutions en attendant :
 
