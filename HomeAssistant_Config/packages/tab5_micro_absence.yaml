@@ -15,6 +15,11 @@
 # @ai_instruction Présence = zone.home (nombre de personnes suivies à la maison) :
 #       aucun identifiant personnel dans ce fichier public. Pour ne suivre qu'une
 #       personne, remplacer zone.home par une condition sur person.<vous>.
+# @ai_warning zone.home vaut 0 aussi quand Home Assistant ne suit PERSONNE (personne sans
+#       téléphone ni routeur, ou aucune personne) : sans la condition « quelqu'un est
+#       suivi », « Ok Nabu » se coupait à chaque connexion de la tablette chez qui vient
+#       d'installer (30/12/2026). Une personne suivie a un état connu (home, not_home,
+#       une zone) ; `unknown` = aucune position. Ne pas retirer cette condition.
 # @ai_instruction L'interrupteur « Tab5 Wake Word Active » de CHAQUE écran connecté
 #       (tab5_cibles / tab5_entite, custom_templates/tab5_tablette.jinja, ADR-0071 ;
 #       avant le 25/10/2026, seul celui de sensor.tab5_tablette), la reconnexion est
@@ -53,7 +58,8 @@ automation:
     description: >-
       Coupe « Ok Nabu » quand la maison est vide depuis 10 min, le rallume dès le
       retour s'il avait été coupé par cette automation. Rattrape un départ ou un
-      retour manqué quand la tablette se reconnecte ou que HA redémarre.
+      retour manqué quand la tablette se reconnecte ou que HA redémarre. Ne coupe rien
+      tant que Home Assistant ne suit personne (pas de téléphone relié à une personne).
     # Actions courtes et idempotentes : on les enchaîne dans l'ordre d'arrivée.
     mode: queued
     max: 5
@@ -96,6 +102,10 @@ automation:
               - condition: numeric_state
                 entity_id: zone.home
                 below: 1
+              - alias: "Quelqu'un est suivi (sinon zone.home vaut toujours 0)"
+                condition: template
+                value_template: >-
+                  {{ states.person | rejectattr('state', 'in', ['unknown', 'unavailable']) | list | count > 0 }}
             sequence:
               - repeat:
                   for_each: >-
@@ -122,13 +132,22 @@ automation:
                         entity_id: input_boolean.tab5_micro_coupe_absence
           # Quelqu'un est là : on rallume les micros que l'absence avait coupés. Même
           # ordre, pour la même raison. L'ancien indicateur seul (avant la liste, un
-          # seul écran) rallume le micro de chaque écran connecté, comme avant.
+          # seul écran) rallume le micro de chaque écran connecté, comme avant. Aucune
+          # personne reliée à un appareil : l'absence n'a pas de sens, on rend aussi les
+          # micros coupés à tort par une version d'avant le 30/12/2026.
           - conditions:
               - condition: trigger
                 id: [retour, resync]
-              - condition: numeric_state
-                entity_id: zone.home
-                above: 0
+              - condition: or
+                conditions:
+                  - condition: numeric_state
+                    entity_id: zone.home
+                    above: 0
+                  - alias: "Aucune personne n'est reliée à un appareil"
+                    condition: template
+                    value_template: >-
+                      {{ states.person | selectattr('attributes.device_trackers', 'defined')
+                         | map(attribute='attributes.device_trackers') | select | list | count == 0 }}
               - condition: state
                 entity_id: input_boolean.tab5_micro_coupe_absence
                 state: "on"

@@ -13,6 +13,7 @@ from __future__ import annotations
 import ast
 import datetime as dt
 import re
+from types import SimpleNamespace
 
 import jinja2
 import pytest
@@ -318,6 +319,28 @@ def test_micro_chaque_ecran():
     couper = auto["actions"][0]["choose"][0]["sequence"][0]["repeat"]["for_each"]
     assert ast.literal_eval(_env().from_string(couper).render().strip()) == [
         "switch.tab5_wake_word_active", "switch.m5stack_tab5_home_assistant_hmi_wake_word_active_2"]
+
+
+def test_micro_jamais_coupe_si_personne_n_est_suivi():
+    """zone.home vaut 0 aussi quand HA ne suit personne : le mot de réveil reste allumé."""
+    couper, rallumer = _automatisation(
+        "tab5_micro_absence.yaml", "tab5_micro_absence")["actions"][0]["choose"]
+    suivi = next(c for c in couper["conditions"] if c["condition"] == "template")["value_template"]
+    ou = next(c for c in rallumer["conditions"] if c["condition"] == "or")["conditions"]
+    sans_appareil = next(c for c in ou if c["condition"] == "template")["value_template"]
+
+    def rendre(modele, *personnes):
+        etats = SimpleNamespace(person=[
+            SimpleNamespace(state=etat, attributes={"device_trackers": appareils})
+            for etat, appareils in personnes])
+        return ImmutableSandboxedEnvironment().from_string(modele).render(states=etats).strip()
+
+    sans, muet = ("unknown", []), ("unknown", ["device_tracker.a"])
+    absent = ("not_home", ["device_tracker.b"])
+    # (personnes, coupe à l'absence, rend un micro coupé à tort)
+    for personnes, coupe, rend in (((), "False", "True"), ((sans,), "False", "True"),
+                                   ((muet,), "False", "False"), ((sans, absent), "True", "False")):
+        assert (rendre(suivi, *personnes), rendre(sans_appareil, *personnes)) == (coupe, rend)
 
 
 def test_briefing_sur_l_ecran_qui_sonne():
