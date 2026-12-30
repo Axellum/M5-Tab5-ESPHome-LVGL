@@ -1400,7 +1400,8 @@ interval:
   # un second tap sur une mélodie tue l'instance en cours avant sa restauration).
   # Plutôt que de fiabiliser chaque appelant un par un, on réconcilie ici.
   # Toutes les conditions « quelque chose est en train de jouer » sont testées :
-  # ce filet ne doit JAMAIS reprendre le bus à un son en cours.
+  # ce filet ne doit JAMAIS reprendre le bus à un son en cours. L'aperçu compte dès
+  # qu'il coupe le micro : 250 ms passent avant son premier son (écoute muette, 30/12/2026).
   - interval: 10s
     then:
       - if:
@@ -1415,6 +1416,8 @@ interval:
               - not:
                   media_player.is_announcing:
                     id: speaker_player
+              - not:
+                  script.is_running: tab5_alarm_preview
               - not:
                   speaker.is_playing: tab5_speaker
           then:

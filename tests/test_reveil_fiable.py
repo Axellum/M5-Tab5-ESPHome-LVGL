@@ -473,3 +473,11 @@ def test_la_sonnerie_rend_le_micro_que_l_assistant_oublie(alarme, voix):
     assert passage < next(i for i, a in enumerate(cycle) if "if" in a)
     # « Stop » écoute avec une autre prise.
     assert voix["micro_wake_word"]["microphone"].get("id") != prise
+
+
+def test_le_filet_du_micro_ne_coupe_pas_une_ecoute_de_melodie(alarme):
+    """L'aperçu coupe le micro, puis attend 250 ms avant de jouer : le filet de 10 s, tombé dans ce
+    trou, rouvrait le micro et la mélodie restait muette (banc virtuel, 30/12/2026)."""
+    filet = next(i for i in alarme["interval"] if "Filet I2S" in str(i))["then"][0]["if"]
+    assert "micro_wake_word.start" in str(filet["then"])
+    assert {"not": {"script.is_running": "tab5_alarm_preview"}} in filet["condition"]["and"]
