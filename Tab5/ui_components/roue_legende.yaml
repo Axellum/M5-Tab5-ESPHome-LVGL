@@ -3,15 +3,22 @@
 # (« Maison », « Détails »), au-delà de chaque bouton du premier anneau dans la roue de
 # navigation (ADR-0042, « Pièces ») ou au-delà d'un choix du second (« Chaud », « Éco »).
 # Var : id (roue_bouton_N_legende, roue_choix_N_legende).
-# Texte (déjà traduit, coupé avec « … » à 150 px), position et visibilité : tab5_roue.cpp.
+# Texte (déjà traduit, coupé avec « … » si sa pastille dépasse 150 px), taille et couleurs de la
+# pastille, position et visibilité : tab5_roue.cpp.
 label:
   id: "${id}"
   x: 0
   y: 0
   width: 150
+  height: 28
   hidden: true
   text: ""
   text_align: CENTER
   long_mode: CLIP
   text_font: roboto_22
   styles: style_text_soft
+  # Pastille de verre du mot (kLegendeH de haut) : largeur et couleurs posées par legende().
+  bg_opa: COVER
+  radius: 14
+  border_width: 1
+  border_opa: 35%
