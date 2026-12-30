@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <esp_attr.h>
 
 StyleMeteoUI g_style_meteo_ui;
@@ -153,7 +154,7 @@ void dessiner_temperatures(const TraceHeures& t, lv_layer_t* layer, int32_t ox, 
         if (hors_decoupe(layer, ox + xa - 4, oy + ya - 4, xb - xa + 9, yb - ya + 9)) continue;
         // Couleur de la température de l'heure la plus proche.
         const int k = std::min((j + TraceHeures::kLisse / 2) / TraceHeures::kLisse, t.n - 1);
-        d.color = lv_color_hex(get_temperature_color(cal_heures_data[t.premier + k].temp));
+        d.color = lv_color_hex(t.temp_couleur[k]);
         d.p1.x = t.temp[j].x + ox;
         d.p1.y = t.temp[j].y + oy;
         d.p2.x = t.temp[j + 1].x + ox;
@@ -239,7 +240,8 @@ void trace_remplir(TraceHeures& t, int premier) {
     t.premier = premier;
     t.n_pluie = t.n_lumiere = t.n_temp = 0;
     const HourForecastData* h = &cal_heures_data[premier];
-    float xs[TraceHeures::kMax], ys[TraceHeures::kMax];
+    float xs[TraceHeures::kMax], ys[TraceHeures::kMax], ts[TraceHeures::kMax];
+    const int connues = temperatures_courbe(h, t.n, ts);
     float mm = kPluieEchelleMin, lo = 1e9f, hi = -1e9f;
     bool pluie = false, lumiere = t.n > 0;
     for (int k = 0; k < t.n; k++) {
@@ -248,8 +250,8 @@ void trace_remplir(TraceHeures& t, int premier) {
         pluie |= h[k].pluvio >= 0.05f;
         lumiere &= std::isfinite(h[k].lumiere);  // une heure inconnue : pas de courbe inventée
         mm = std::fmax(mm, h[k].pluvio);
-        lo = std::fmin(lo, h[k].temp);
-        hi = std::fmax(hi, h[k].temp);
+        lo = std::fmin(lo, ts[k]);
+        hi = std::fmax(hi, ts[k]);
     }
     if (pluie) {
         for (int k = 0; k < t.n; k++) ys[k] = t.base - h[k].pluvio / mm * t.pluie_h;
@@ -267,10 +269,11 @@ void trace_remplir(TraceHeures& t, int premier) {
             hi = c + 2.0f;
         }
         for (int k = 0; k < t.n; k++) {
-            ys[k] = t.temp_bas - (h[k].temp - lo) / (hi - lo) * (t.temp_bas - t.temp_haut);
+            ys[k] = t.temp_bas - (ts[k] - lo) / (hi - lo) * (t.temp_bas - t.temp_haut);
             t.temp_y[k] = static_cast<int32_t>(lroundf(ys[k]));
+            t.temp_couleur[k] = get_temperature_color(ts[k]);
         }
-        t.n_temp = ui_courbe_lisse(xs, ys, t.n, TraceHeures::kLisse, t.temp);
+        if (connues > 0) t.n_temp = ui_courbe_lisse(xs, ys, t.n, TraceHeures::kLisse, t.temp);
     }
     lv_obj_invalidate(t.obj);
 }
@@ -466,7 +469,8 @@ void style_accueil_peindre(int premier) {
         const HourForecastData& h = cal_heures_data[premier + i];
         const uint32_t ct = get_temperature_color(h.temp);
         char buf[16];
-        snprintf(buf, sizeof(buf), "%ld\xC2\xB0", lroundf(h.temp));
+        prevision_degres(buf, sizeof(buf) - 2, h.temp);
+        strcat(buf, "\xC2\xB0");
         // Centré sur les chiffres : le « ° » dépasse à droite.
         poser_texte(u.temp, buf, ct, t.cx[i] - ui_largeur_texte(u.temp, buf) / 2, t.temp_y[i] - kValeurH - 4);
         ui_style_couleur(u.point, LV_STYLE_BG_COLOR, ct);
@@ -474,6 +478,7 @@ void style_accueil_peindre(int premier) {
         ui_style_couleur(u.point, LV_STYLE_BORDER_COLOR, UIColor.BG);
         ui_style_num(u.point, LV_STYLE_BORDER_OPA, LV_OPA_COVER);
         ui_poser(u.point, t.cx[i] - 6, t.temp_y[i] - 6, 12, 12);
+        if (!std::isfinite(h.temp)) ui_hidden(u.point, true);  // « --° » : pas de point
         // Teinte : la lumière de l'heure, du haut de la tuile à sa moitié.
         if (std::isfinite(h.lumiere) && h.lumiere >= 1.0f) {
             const lv_opa_t opa = static_cast<lv_opa_t>(std::fmin(h.lumiere / kLumierePleine, 1.0f) * static_cast<float>(LV_OPA_40));

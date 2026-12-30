@@ -217,6 +217,12 @@ globals:
     type: bool
     initial_value: 'false'
     restore_value: false
+  # La sonnerie de l'adresse choisie joue encore après son passage (piste de plus de 90 s) :
+  # « en annonce » n'est pas une voix, son volume reste celui de la sonnerie.
+  - id: alarm_piste_en_cours
+    type: bool
+    initial_value: 'false'
+    restore_value: false
   # Annonce parlée du réveil à demander à la fin du passage en cours (tab5_alarm_ring_loop).
   - id: alarm_annonce_due
     type: bool

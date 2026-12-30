@@ -36,6 +36,9 @@
 // payload plus long (payload_trop_long), au-delà la fin serait ignorée.
 constexpr size_t kPrevisionsMax = 2048;
 
+// Température ABSENTE (champ vide) = inconnue : NAN, « -- » à l'écran, jamais 0
+// (27/12/2026). HA envoie un champ vide quand sa source n'en donne pas ; un firmware d'avant le
+// lisait 0, comme le 0 envoyé jusque-là.
 // Bornes plausibles d'un nombre de prévision (correctif du lot F) : au-delà, ou non fini
 // (« nan », « inf », « 1e99 »), l'enregistrement entier est ignoré et le créneau garde ce
 // qu'il avait. Températures en °C comme en °F (records : -89 °C, 134 °F) ; pluie en mm
@@ -51,7 +54,7 @@ int previsions_premier_creneau(const char* payload);
 
 // Créneaux horaires : enregistrement d'au moins 5 champs (« | », champs vides gardés)
 // et d'index 0 à 14 → heures[idx] (heure, condition, température, pluie en mm ; atof, donc
-// « abc » ou vide = 0, ce que HA envoie pour une valeur absente). Le reste est ignoré. Les
+// « abc » = 0, et une pluie vide aussi : HA envoie 0 pour une pluie absente). Le reste est ignoré. Les
 // enregistrements vides (« ;; ») sont sautés (strtok_r) : chaque enregistrement porte son
 // index, rien ne se décale.
 // Renvoie le nombre d'enregistrements ignorés parce qu'illisibles : index sans chiffre, ou
@@ -67,12 +70,44 @@ int previsions_heures_lire(const char* payload, HourForecastData heures[15]);
 // valent pas une écriture en mémoire permanente (garder_heures, tab5_forecast.cpp).
 bool previsions_heures_meme_base(const char* a, const char* b);
 
+// Température d'une prévision pour une tuile : l'entier le plus proche, jamais « -0 » ;
+// « -- » si elle est inconnue. Sans unité.
+void prevision_degres(char* out, size_t n, float t);
+
+// Températures des `n` heures pour TRACER leur courbe : une heure inconnue prend la place
+// entre ses deux voisines connues (celle de la plus proche en bout de courbe), pour que la
+// ligne ne tombe pas à 0. Une position, pas une mesure : ce qui s'écrit reste
+// `heures[k].temp`. Renvoie le nombre d'heures connues ; 0 : `t` est rempli de zéros.
+int temperatures_courbe(const HourForecastData* heures, int n, float* t);
+
 // Jours : enregistrement d'au moins 9 champs et de jour 0 à 14 → jours[jour] ; les trois
 // drapeaux valent vrai si le champ commence par « 1 ». Le jour 0 date le lot :
 // `ancre` = local_day_number_today() au moment de la lecture (-1 si l'heure n'est pas
 // réglée), comme cal_jours_anchor_day. Index et températures lus et refusés comme les
 // heures ; même valeur de retour (un jour 0 refusé ne touche pas l'ancre).
 int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_t& ancre);
+
+// ─── 1 bis. Date d'un capteur (tuiles, 27/12/2026) ───
+// État d'un capteur de date ou d'horodatage de HA écrit en clair, dans la langue de l'écran :
+// « 2026-12-28T05:30:00+00:00 » → « 28 Déc, 6 h 30 » (heure locale), « 2026-12-28 » →
+// « 28 Déc ». À plus de 300 jours, l'année remplace l'heure. Jamais « demain » : la tuile n'est
+// pas repeinte à minuit. Faux, `out` intact, si `iso` n'est pas exactement une date : c'est
+// alors un texte comme un autre.
+bool date_ha_ecrire(char* out, size_t n, const char* iso);
+
+// État d'une tuile ou d'un élément de rangée, « état|valeur|couleur[|mot] » : le reste d'une
+// entrée tRT, hLI ou nLI de tab5_maj_emplacements, sans copie.
+// `texte` : le mot de HA (« En charge », l'état d'un capteur de texte dans SA langue) s'il est
+// là et que les polices l'écrivent en entier ; sinon l'état brut. Un mot russe ou chinois
+// laisserait la tuile vide, « Ładowanie » s'écrirait « adowanie » : le code (« charging ») se
+// lit mieux. Un mot trop long pour la tuile reste choisi, c'est la copie qui le coupe.
+struct TuileEtatLu {
+    Champ texte{nullptr, 0};
+    float valeur = NAN;      // inconnue si vide, illisible ou non finie (« nan », « inf »)
+    bool a_couleur = false;  // six chiffres hexadécimaux exactement
+    uint32_t couleur = 0;
+};
+TuileEtatLu tuile_etat_lire(const char* reste, size_t n);
 
 // ─── 2. Vigilance (tab5_maj_alerte_meteo_france) ───
 // « phrase pluie|globale|vent|inondation|orages|pluie-inondation|neige-verglas|grand froid|
@@ -563,7 +598,7 @@ bool ha_image_url(const Champ& image, const char* base, char* out, size_t n);
 
 // ─── 9 bis. Musique de toute la maison (ADR-0067, sur le lecteur de la section 9) ───
 // Deux actions, poussées par packages/tab5_musique.yaml (Music Assistant ou la liste
-// « Tab5 · lecteurs de musique ») ; « | » et « ; » des textes remplacés par HA (« / »,
+// « Tab5 · music players ») ; « | » et « ; » des textes remplacés par HA (« / »,
 // « , »), « ; » d'une URL écrit %3B.
 //   tab5_maj_musique_pieces(pieces, contexte), toujours poussée, même vide :
 //     contexte « ma|montre|file|suivant » : ma 1 avec Music Assistant ; montre l'index dans

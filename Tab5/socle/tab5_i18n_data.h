@@ -1763,9 +1763,9 @@ static const char* const kI18nKeys[] = {
     "Chargement...",
     "Charges",
     "Chaud",
-    "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA ».",
-    "Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis ».",
-    "Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique ».",
+    "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server ».",
+    "Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors ».",
+    "Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players ».",
     "Choisissez-les dans le blueprint, section « Énergie : voitures ».",
     "Choix du mode, de la couleur, du niveau et de la pendule",
     "Chute nette. Reprends ton souffle.",
@@ -1838,7 +1838,7 @@ static const char* const kI18nKeys[] = {
     "DIFFICULTÉ",
     "Dames internationales — dames volantes",
     "Damier",
-    "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs ».",
+    "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers ».",
     "Dans la normale {de_mois}",
     "De %s à %s%s",
     "Dehors, prévu",
@@ -3196,9 +3196,9 @@ static const char* const kI18n_en[] = {
     "Loading...",  // "Chargement..."
     "Charges",  // "Charges"
     "Warm",  // "Chaud"
-    "Choose its sensors in Home Assistant: lists “Tab5 · serveur IA · AI server”.",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA »."
-    "Choose your sensors in Home Assistant: “Tab5 · capteurs suivis · tracked sensors”.",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis »."
-    "Choose your players in Home Assistant: “Tab5 · lecteurs de musique · music players”.",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique »."
+    "Choose its sensors in Home Assistant: lists “Tab5 · AI server”.",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server »."
+    "Choose your sensors in Home Assistant: “Tab5 · tracked sensors”.",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors »."
+    "Choose your players in Home Assistant: “Tab5 · music players”.",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players »."
     "Choose them in the blueprint, section “Energy: cars”.",  // "Choisissez-les dans le blueprint, section « Énergie : voitures »."
     "Choose mode, color, level and clock",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Clean fall. Catch your breath.",  // "Chute nette. Reprends ton souffle."
@@ -3271,7 +3271,7 @@ static const char* const kI18n_en[] = {
     "DIFFICULTY",  // "DIFFICULTÉ"
     "International draughts — flying kings",  // "Dames internationales — dames volantes"
     "Checkerboard",  // "Damier"
-    "In Home Assistant: Settings > Devices & services > Entities, search for “Tab5 · réfrigérateurs · fridges” or “Tab5 · congélateurs · freezers”.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "In Home Assistant: Settings > Devices & services > Entities, search for “Tab5 · fridges” or “Tab5 · freezers”.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers »."
     "Normal for {de_mois}",  // "Dans la normale {de_mois}"
     "From %s to %s%s",  // "De %s à %s%s"
     "Outdoors, forecast",  // "Dehors, prévu"
@@ -4629,9 +4629,9 @@ static const char* const kI18n_de[] = {
     "Lädt...",  // "Chargement..."
     "Laden",  // "Charges"
     "Warm",  // "Chaud"
-    "Wähle seine Sensoren in Home Assistant: Listen „Tab5 · serveur IA · AI server“.",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA »."
-    "Wähle deine Sensoren in Home Assistant: „Tab5 · capteurs suivis · tracked sensors“.",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis »."
-    "Wähle deine Player in Home Assistant: „Tab5 · lecteurs de musique · music players“.",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique »."
+    "Wähle seine Sensoren in Home Assistant: Listen „Tab5 · AI server“.",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server »."
+    "Wähle deine Sensoren in Home Assistant: „Tab5 · tracked sensors“.",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors »."
+    "Wähle deine Player in Home Assistant: „Tab5 · music players“.",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players »."
     "Wähle sie im Blueprint, Bereich „Énergie : voitures · Energy: cars“.",  // "Choisissez-les dans le blueprint, section « Énergie : voitures »."
     "Modus, Farbe, Stufe und Uhr wählen",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Glatter Sturz. Atme durch.",  // "Chute nette. Reprends ton souffle."
@@ -4704,7 +4704,7 @@ static const char* const kI18n_de[] = {
     "SCHWIERIGKEIT",  // "DIFFICULTÉ"
     "Internationale Dame — fliegende Damen",  // "Dames internationales — dames volantes"
     "Schachbrett",  // "Damier"
-    "In Home Assistant: Einstellungen > Geräte & Dienste > Entitäten, nach „Tab5 · réfrigérateurs · fridges“ oder „Tab5 · congélateurs · freezers“ suchen.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "In Home Assistant: Einstellungen > Geräte & Dienste > Entitäten, nach „Tab5 · fridges“ oder „Tab5 · freezers“ suchen.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers »."
     "Normal für {de_mois}",  // "Dans la normale {de_mois}"
     "Von %s bis %s%s",  // "De %s à %s%s"
     "Draußen, Prognose",  // "Dehors, prévu"
@@ -6062,9 +6062,9 @@ static const char* const kI18n_nl[] = {
     "Laden...",  // "Chargement..."
     "Laden",  // "Charges"
     "Warm",  // "Chaud"
-    "Kies de sensoren in Home Assistant: lijsten „Tab5 · serveur IA · AI server”.",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA »."
-    "Kies je sensoren in Home Assistant: „Tab5 · capteurs suivis · tracked sensors”.",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis »."
-    "Kies je spelers in Home Assistant: „Tab5 · lecteurs de musique · music players”.",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique »."
+    "Kies de sensoren in Home Assistant: lijsten „Tab5 · AI server”.",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server »."
+    "Kies je sensoren in Home Assistant: „Tab5 · tracked sensors”.",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors »."
+    "Kies je spelers in Home Assistant: „Tab5 · music players”.",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players »."
     "Kies ze in de blueprint, sectie „Énergie : voitures · Energy: cars”.",  // "Choisissez-les dans le blueprint, section « Énergie : voitures »."
     "Kies modus, kleur, niveau en klok",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Zuivere val. Kom even op adem.",  // "Chute nette. Reprends ton souffle."
@@ -6137,7 +6137,7 @@ static const char* const kI18n_nl[] = {
     "MOEILIJKHEID",  // "DIFFICULTÉ"
     "Internationaal dammen — vliegende dammen",  // "Dames internationales — dames volantes"
     "Dambord",  // "Damier"
-    "In Home Assistant: Instellingen > Apparaten en diensten > Entiteiten, zoek „Tab5 · réfrigérateurs · fridges” of „Tab5 · congélateurs · freezers”.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "In Home Assistant: Instellingen > Apparaten en diensten > Entiteiten, zoek „Tab5 · fridges” of „Tab5 · freezers”.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers »."
     "Normaal voor {de_mois}",  // "Dans la normale {de_mois}"
     "Van %s tot %s%s",  // "De %s à %s%s"
     "Buiten, verwacht",  // "Dehors, prévu"
@@ -7495,9 +7495,9 @@ static const char* const kI18n_es[] = {
     "Cargando...",  // "Chargement..."
     "Cargas",  // "Charges"
     "Cálido",  // "Chaud"
-    "Elige sus sensores en Home Assistant: listas «Tab5 · serveur IA · AI server».",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA »."
-    "Elige tus sensores en Home Assistant: «Tab5 · capteurs suivis · tracked sensors».",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis »."
-    "Elige tus reproductores en Home Assistant: «Tab5 · lecteurs de musique · music players».",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique »."
+    "Elige sus sensores en Home Assistant: listas «Tab5 · AI server».",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server »."
+    "Elige tus sensores en Home Assistant: «Tab5 · tracked sensors».",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors »."
+    "Elige tus reproductores en Home Assistant: «Tab5 · music players».",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players »."
     "Elígelos en el blueprint, sección «Énergie : voitures · Energy: cars».",  // "Choisissez-les dans le blueprint, section « Énergie : voitures »."
     "Elige modo, color, nivel y reloj",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Caída limpia. Recupera el aliento.",  // "Chute nette. Reprends ton souffle."
@@ -7570,7 +7570,7 @@ static const char* const kI18n_es[] = {
     "DIFICULTAD",  // "DIFFICULTÉ"
     "Damas internacionales — damas voladoras",  // "Dames internationales — dames volantes"
     "Damero",  // "Damier"
-    "En Home Assistant: Configuración > Dispositivos y servicios > Entidades, busca «Tab5 · réfrigérateurs · fridges» o «Tab5 · congélateurs · freezers».",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "En Home Assistant: Configuración > Dispositivos y servicios > Entidades, busca «Tab5 · fridges» o «Tab5 · freezers».",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers »."
     "Dentro de lo normal en {de_mois}",  // "Dans la normale {de_mois}"
     "De %s a %s%s",  // "De %s à %s%s"
     "Fuera, prevista",  // "Dehors, prévu"
@@ -8928,9 +8928,9 @@ static const char* const kI18n_it[] = {
     "Caricamento...",  // "Chargement..."
     "Ricariche",  // "Charges"
     "Caldo",  // "Chaud"
-    "Scegli i suoi sensori in Home Assistant: liste «Tab5 · serveur IA · AI server».",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA »."
-    "Scegli i tuoi sensori in Home Assistant: «Tab5 · capteurs suivis · tracked sensors».",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis »."
-    "Scegli i tuoi lettori in Home Assistant: «Tab5 · lecteurs de musique · music players».",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique »."
+    "Scegli i suoi sensori in Home Assistant: liste «Tab5 · AI server».",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server »."
+    "Scegli i tuoi sensori in Home Assistant: «Tab5 · tracked sensors».",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors »."
+    "Scegli i tuoi lettori in Home Assistant: «Tab5 · music players».",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players »."
     "Scegli le auto nel blueprint, sezione «Énergie : voitures · Energy: cars».",  // "Choisissez-les dans le blueprint, section « Énergie : voitures »."
     "Scegli modalità, colore, livello e orologio",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Caduta netta. Riprendi fiato.",  // "Chute nette. Reprends ton souffle."
@@ -9003,7 +9003,7 @@ static const char* const kI18n_it[] = {
     "DIFFICOLTÀ",  // "DIFFICULTÉ"
     "Dama internazionale — dame volanti",  // "Dames internationales — dames volantes"
     "Scacchiera",  // "Damier"
-    "In Home Assistant: Impostazioni > Dispositivi e servizi > Entità, cerca «Tab5 · réfrigérateurs · fridges» o «Tab5 · congélateurs · freezers».",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "In Home Assistant: Impostazioni > Dispositivi e servizi > Entità, cerca «Tab5 · fridges» o «Tab5 · freezers».",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers »."
     "Nella norma di {de_mois}",  // "Dans la normale {de_mois}"
     "Dalle %s alle %s%s",  // "De %s à %s%s"
     "Fuori, prevista",  // "Dehors, prévu"
@@ -10361,9 +10361,9 @@ static const char* const kI18n_tr[] = {
     "Yükleniyor...",  // "Chargement..."
     "Şarjlar",  // "Charges"
     "Sıcak",  // "Chaud"
-    "Sensörlerini Home Assistant'ta seçin: “Tab5 · serveur IA · AI server” listeleri.",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA »."
-    "Sensörlerinizi Home Assistant'ta seçin: “Tab5 · capteurs suivis · tracked sensors”.",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis »."
-    "Oynatıcılarınızı Home Assistant'ta seçin: “Tab5 · lecteurs de musique · music players”.",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique »."
+    "Sensörlerini Home Assistant'ta seçin: “Tab5 · AI server” listeleri.",  // "Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server »."
+    "Sensörlerinizi Home Assistant'ta seçin: “Tab5 · tracked sensors”.",  // "Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors »."
+    "Oynatıcılarınızı Home Assistant'ta seçin: “Tab5 · music players”.",  // "Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players »."
     "Bunları blueprint'te “Énergie : voitures · Energy: cars” bölümünden seçin.",  // "Choisissez-les dans le blueprint, section « Énergie : voitures »."
     "Mod, renk, seviye ve saat seçimi",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Temiz bir düşüş. Nefes al.",  // "Chute nette. Reprends ton souffle."
@@ -10436,7 +10436,7 @@ static const char* const kI18n_tr[] = {
     "ZORLUK",  // "DIFFICULTÉ"
     "Uluslararası dama — uçan damalar",  // "Dames internationales — dames volantes"
     "Damalı",  // "Damier"
-    "Home Assistant'ta: Ayarlar > Cihazlar ve hizmetler > Varlıklar, “Tab5 · réfrigérateurs · fridges” veya “Tab5 · congélateurs · freezers” arayın.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs »."
+    "Home Assistant'ta: Ayarlar > Cihazlar ve hizmetler > Varlıklar, “Tab5 · fridges” veya “Tab5 · freezers” arayın.",  // "Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers »."
     "{de_mois} normalinde",  // "Dans la normale {de_mois}"
     "%s – %s%s",  // "De %s à %s%s"
     "Dışarı, tahmin",  // "Dehors, prévu"

@@ -24,6 +24,8 @@ constexpr int kReglablesLignes = 10;  // clim + huit appareils du blueprint + ta
 // dessin ; commandes posées par le même script (lambdas sans capture).
 struct ReglablesUI {
     lv_obj_t* zone = nullptr;             // climate_controls_zone : − / valeur / +
+    lv_obj_t* moins = nullptr;            // btn_clim_minus
+    lv_obj_t* plus = nullptr;             // btn_clim_plus
     lv_obj_t* consigne_clim = nullptr;    // clim_target : la consigne de la clim, quand elle est choisie
     lv_obj_t* consigne_icone = nullptr;   // clim_consigne_icone : l'icône de la clim, à gauche de sa consigne
     lv_obj_t* rangee = nullptr;           // reglable_rangee : icône + valeur d'un autre appareil
@@ -41,6 +43,9 @@ struct ReglablesUI {
     void (*debounce)() = nullptr;                       // script tab5_debounce_reglable
 };
 extern ReglablesUI g_reglables_ui;
+// Zone sensible de − et + (zone_tactile), rappelée quand l'interface de l'accueil change leur
+// largeur (interface_appliquer, ADR-0090).
+void reglables_zones_poser();
 // La clim est-elle l'appareil choisi ? (− / + et toucher de la valeur gardent alors leur
 // chemin d'avant : clim_target_temp, tab5_debounce_clim_temp, popup clim.)
 bool reglables_clim_choisie();

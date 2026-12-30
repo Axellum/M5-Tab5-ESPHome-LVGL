@@ -21,6 +21,9 @@ script:
       - lambda: |-
           ReglablesUI& u = g_reglables_ui;
           u.zone = id(climate_controls_zone);
+          u.moins = id(btn_clim_minus);
+          u.plus = id(btn_clim_plus);
+          reglables_zones_poser();
           u.consigne_clim = id(clim_target);
           u.consigne_icone = id(clim_consigne_icone);
           u.rangee = id(reglable_rangee);
