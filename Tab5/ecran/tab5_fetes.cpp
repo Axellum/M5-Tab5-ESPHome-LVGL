@@ -63,7 +63,7 @@ struct Particule {
 
 // Métadonnées compactes passées en user_data aux widgets de coins (zéro alloc dynamique).
 struct CoinTag {
-    uint8_t flags;  // bit 0 = droite, bit 1 = tuile (fond clair possible), bit 2 = rappel haut
+    uint8_t flags;  // bit 0 = droite, bit 1 = tuile (fond clair possible), bit 2 = rappel haut (carte centrale)
 };
 
 constexpr uint8_t kCoinDroite = 1u << 0;
@@ -285,12 +285,11 @@ void reinitialiser_refs_noel() {
 // ─── Rendu vectoriel des effets glace / givre / thèmes dans les coins ───────────────
 
 void dessiner_coin_decor(lv_layer_t* layer, const lv_area_t& box, bool droite, bool haut, bool sur_tuile,
-                         uint8_t force_255) {
+                         bool fond_clair, uint8_t force_255) {
     const int32_t w = box.x2 - box.x1;
     const int32_t h = box.y2 - box.y1;
     if (w <= 8 || h <= 8 || force_255 == 0) return;
 
-    const bool fond_clair = sur_tuile && theme_est_clair();
     const StyleCoinNoel style = s_params_noel.style_coin;
 
     // Coordonnées locales normalisées (u, v) ∈ [0..100] depuis l'angle actif.
@@ -304,8 +303,8 @@ void dessiner_coin_decor(lv_layer_t* layer, const lv_area_t& box, bool droite, b
     };
 
     // Couleurs 100 % issues de la palette active (UIColor.*) :
-    // - Sur bandeau sombre (central_card) et sur tuiles en nuit : glace blanche + cyan/or lumineux.
-    // - Sur tuiles claires en mode jour : teinte cristalline douce pour rester finement lisible.
+    // - Sur une carte sombre : glace blanche + cyan/or lumineux.
+    // - Sur une carte claire (`fond_clair`) : teinte cristalline douce pour rester finement lisible.
     const uint32_t col_glace = fond_clair ? UIColor.GLASS_RIM : couleur_neige();
     const uint32_t col_glace2 = fond_clair ? UIColor.INFO : couleur_neige_ombre();
     const uint8_t atten = fond_clair ? 175u : 255u;
@@ -527,13 +526,15 @@ void draw_coin_noel_cb(lv_event_t* e) {
     const bool droite = (tag->flags & kCoinDroite) != 0;
     const bool sur_tuile = (tag->flags & kCoinTuile) != 0;
     const bool rappel_haut = (tag->flags & kCoinRappelHaut) != 0;
+    // Le rappel du haut n'existe que sur la carte centrale : elle suit sa propre palette.
+    const bool fond_clair = rappel_haut ? palette_claire(UIBandeau) : sur_tuile && theme_est_clair();
 
     // L'intensité du givre suit en douceur le cycle neigeux (entre 55 % et 100 % d'amp_givre).
     const uint32_t modul = 140u + (static_cast<uint32_t>(s_cycle_neige.niveau_tas()) * 115u) / 255u;
     const uint8_t force = static_cast<uint8_t>((modul * s_params_noel.amp_givre) / 255u);
 
     // Coin bas principal (exactement l'effet phare de vitre givrée dans les angles bas)
-    dessiner_coin_decor(layer, box, droite, false, sur_tuile, force);
+    dessiner_coin_decor(layer, box, droite, false, sur_tuile, fond_clair, force);
 
     // Sur le cadre central, léger rappel cristallin dans l'angle supérieur aussi
     if (rappel_haut) {
@@ -544,7 +545,7 @@ void draw_coin_noel_cb(lv_event_t* e) {
         } else {
             haut_box.x2 = box.x1 + ((box.x2 - box.x1) * 65) / 100;
         }
-        dessiner_coin_decor(layer, haut_box, droite, true, false, static_cast<uint8_t>((force * 58u) / 100u));
+        dessiner_coin_decor(layer, haut_box, droite, true, false, fond_clair, static_cast<uint8_t>((force * 58u) / 100u));
     }
 }
 

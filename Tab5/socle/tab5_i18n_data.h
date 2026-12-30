@@ -8,9 +8,10 @@
 static const uint8_t kI18nLangCount = 7;
 static const char* const kI18nLangNames[] = {"Français", "English", "Deutsch", "Nederlands", "Español", "Italiano", "Türkçe"};
 static const char* const kI18nLangCodes[] = {"fr", "en", "de", "nl", "es", "it", "tr"};
-static const uint16_t kI18nKeyCount = 1431;
+static const uint16_t kI18nKeyCount = 1432;
 
 static const char* const kI18nCtx[] = {
+    "",
     "",
     "",
     "",
@@ -1573,6 +1574,7 @@ static const char* const kI18nKeys[] = {
     "Absent",
     "Accord entre les deux joueurs",
     "Accueil",
+    "Accueil au démarrage",
     "Acheter et revendre des objets",
     "Actif",
     "Activé",
@@ -3008,6 +3010,7 @@ static const char* const kI18n_en[] = {
     "Away",  // "Absent"
     "Both players must agree",  // "Accord entre les deux joueurs"
     "Home",  // "Accueil"
+    "Home screen at startup",  // "Accueil au démarrage"
     "Buy and sell items",  // "Acheter et revendre des objets"
     "Active",  // "Actif"
     "On",  // "Activé"
@@ -4443,6 +4446,7 @@ static const char* const kI18n_de[] = {
     "Abwesend",  // "Absent"
     "Beide Spieler müssen zustimmen",  // "Accord entre les deux joueurs"
     "Start",  // "Accueil"
+    "Startbildschirm",  // "Accueil au démarrage"
     "Gegenstände kaufen und verkaufen",  // "Acheter et revendre des objets"
     "Aktiv",  // "Actif"
     "An",  // "Activé"
@@ -5878,6 +5882,7 @@ static const char* const kI18n_nl[] = {
     "Afwezig",  // "Absent"
     "Beide spelers moeten akkoord zijn",  // "Accord entre les deux joueurs"
     "Home",  // "Accueil"
+    "Startscherm",  // "Accueil au démarrage"
     "Voorwerpen kopen en verkopen",  // "Acheter et revendre des objets"
     "Actief",  // "Actif"
     "Aan",  // "Activé"
@@ -7313,6 +7318,7 @@ static const char* const kI18n_es[] = {
     "Ausente",  // "Absent"
     "Acuerdo entre los dos jugadores",  // "Accord entre les deux joueurs"
     "Inicio",  // "Accueil"
+    "Pantalla de inicio",  // "Accueil au démarrage"
     "Comprar y vender objetos",  // "Acheter et revendre des objets"
     "Activo",  // "Actif"
     "Activado",  // "Activé"
@@ -8748,6 +8754,7 @@ static const char* const kI18n_it[] = {
     "Assente",  // "Absent"
     "Accordo tra i due giocatori",  // "Accord entre les deux joueurs"
     "Home",  // "Accueil"
+    "Schermata iniziale",  // "Accueil au démarrage"
     "Compra e rivendi oggetti",  // "Acheter et revendre des objets"
     "Attivo",  // "Actif"
     "Attiva",  // "Activé"
@@ -10183,6 +10190,7 @@ static const char* const kI18n_tr[] = {
     "Dışarıda",  // "Absent"
     "İki oyuncunun anlaşması gerekir",  // "Accord entre les deux joueurs"
     "Ana sayfa",  // "Accueil"
+    "Açılış ekranı",  // "Accueil au démarrage"
     "Eşya al ve geri sat",  // "Acheter et revendre des objets"
     "Etkin",  // "Actif"
     "Açık",  // "Activé"

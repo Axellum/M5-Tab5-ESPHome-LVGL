@@ -1729,3 +1729,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Canicule": "Ondata di caldo"
 "Avalanches": "Valanghe"
 "Feux de forêt": "Incendi boschivi"
+
+# --- Accueil au démarrage (Réglages ▸ Écran, ADR-0089) ---
+"Accueil au démarrage": "Schermata iniziale"

@@ -2,7 +2,7 @@
  * [AI-CONTEXT]
  * @file tab5_reglages.cpp
  * @role Popup « Réglages » (06/10/2026, demande d'Axel), en quatre pages depuis le
- *       08/10/2026 : « Écran » (luminosité, extinction auto, rallumage par « Okay Nabu »
+ *       08/10/2026 : « Écran » (luminosité, accueil au démarrage, extinction auto, rallumage par « Okay Nabu »
  *       et par une tape), « Apparence » (thème, clair ou sombre, nuit du mode Auto,
  *       animations, langue), « Batterie » (limite et mode de charge, économie d'énergie,
  *       Wi-Fi éco, batterie montée ; état, niveau, tension et consommation lus ; mode de
@@ -131,6 +131,7 @@ void reglages_peindre(const ReglagesEtat& e) {
         reglages_luminosite_ui(e.luminosite);
     }
 
+    peindre_choix(u.accueil, REGLAGES_NB_ACCUEILS, e.accueil);
     peindre_choix(u.extinction, REGLAGES_NB_EXTINCTION, e.extinction);
     peindre_choix(u.okay_nabu, 2, oui_non(e.okay_nabu));
     peindre_choix(u.tape, 2, oui_non(e.tape));

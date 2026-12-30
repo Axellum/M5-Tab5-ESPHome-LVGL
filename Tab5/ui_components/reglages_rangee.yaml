@@ -1,6 +1,6 @@
 # ═══════════════════════════════════════════════════════
 # [AI-CONTEXT] Titre d'une rangée du popup « Réglages » (reglages_popup.yaml, 06/10/2026),
-# réutilisé 18 fois (règle 5) : icône MDI et libellé sur 40 px de haut, à x 17 dans sa
+# réutilisé 20 fois (règle 5) : icône MDI et libellé sur 40 px de haut, à x 17 dans sa
 # carte, ou à x donné pour deux rangées côte à côte (09/10/2026) ; la commande de la
 # rangée est posée 40 px plus bas par le popup. Non cliquable : les boutons de la rangée
 # commencent juste en dessous.

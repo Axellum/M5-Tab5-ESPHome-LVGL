@@ -61,7 +61,8 @@ def test_une_zone_ne_change_jamais_de_place():
     masquée à la place du volet…). Une nouvelle zone s'ajoute à la fin (« discussion »,
     29/09/2026, boutons Domo / Discu sans pipeline de discussion)."""
     historiques = ["lumiere_1", "lumiere_2", "lumiere_3", "pc", "tv", "telephone", "salon", "serre",
-                   "pot_1", "pot_2", "pot_3", "pot_4", "pot_5", "clim", "volet", "planning", "discussion"]
+                   "pot_1", "pot_2", "pot_3", "pot_4", "pot_5", "clim", "volet", "planning", "discussion",
+                   "meteo"]
     assert _kcles()[:len(historiques)] == historiques
     assert len(_kcles()) <= 32, "s_absentes est un uint32_t"
 

@@ -888,6 +888,14 @@ def test_discussion_absente_seulement_sur_aucun():
     assert "discussion" not in _absentes()
 
 
+def test_meteo_absente_seulement_sans_aucune_source():
+    source = "sensor.tab5_sources_meteo"
+    assert "meteo" in _absentes(Etat(source, "3", meteo=""))
+    # Une source en panne garde son nom ; sans le package, on ne sait pas : l'entrée reste.
+    assert "meteo" not in _absentes(Etat(source, "3", meteo="weather.maison"))
+    assert "meteo" not in _absentes()
+
+
 def test_le_pipeline_change_renvoie_les_zones():
     bp = _blueprint()
     declencheur = [t for t in bp["triggers"] if t.get("id") == "pipeline_discussion"]

@@ -268,9 +268,11 @@ inline Palette UIColor = PALETTE_SOMBRE;
 inline Palette UIBandeau = PALETTE_SOMBRE;
 inline Palette UIHorloge = PALETTE_SOMBRE;
 
-// Fond clair ? (luminosité perçue du fond, 0,299 R + 0,587 G + 0,114 B, au-dessus de
-// la moitié). Pour ce qui n'est pas une couleur : la pastille sous les icônes de
+// Cartes claires ? (luminosité perçue de leur fond, 0,299 R + 0,587 G + 0,114 B, au-dessus de
+// la moitié). Le fond des cartes, pas celui de la page (BG) : quatre thèmes de fête posent des
+// cartes claires sur une page foncée (29/12/2026). Pour ce qui n'est pas une couleur : la pastille sous les icônes de
 // vigilance (un jaune pur ne se lit pas sur du blanc).
 constexpr bool palette_claire(const Palette& p) {
-    return 299u * ((p.BG >> 16) & 0xFF) + 587u * ((p.BG >> 8) & 0xFF) + 114u * (p.BG & 0xFF) > 127500u;
+    const uint32_t c = p.GLASS_HI_PAGE;
+    return 299u * ((c >> 16) & 0xFF) + 587u * ((c >> 8) & 0xFF) + 114u * (c & 0xFF) > 127500u;
 }

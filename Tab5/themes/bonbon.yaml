@@ -1,7 +1,6 @@
 # Thème « Bonbon » : un mur rose bonbon où chaque carte et chaque bouton est un sticker :
 # bord blanc de 3 px, ombre dure framboise décalée de 5 px vers le bas, coins de 24 à 36,
-# boutons blancs (mûre la nuit), onglets rose dragée, heure, date et titres en Pacifico ;
-# le bandeau prune noire porte les vigilances (FFFF00, FF0000) dans les deux modes.
+# boutons blancs (mûre la nuit), onglets rose dragée, heure, date et titres en Pacifico.
 #
 # Esquisse « Bonbon » du 04/10/2026 (Claude Fable 5.1, galerie audit_tab5/themes_2026-10-04
 # hors dépôt), convertie au lot 3 des thèmes (ADR-0029) : couleurs, formes (`formes:`) et
@@ -17,13 +16,11 @@
 # les estimait à ≈ 512 000 px ombrés sur la page, soit ≈ 50 ms au pire par redessin complet,
 # et ≈ 294 000 px (≈ 29 ms) à l'ouverture du popup clim ; rien au repos ni sur le carrousel.
 #
-# Non repris : l'état « bouton choisi » (bordure d'accent de 3 px au lieu de 2) ; le texte du
-# bandeau prend le texte courant de la palette sombre (zone sombre), pas color_banner_text.
+# Non repris : l'état « bouton choisi » (bordure d'accent de 3 px au lieu de 2).
 nom: Bonbon
 nom_ha: Candy   # option lue par Home Assistant (ADR-0070)
 ordre: 19
 herite: ardoise
-zones_sombres: [bandeau]
 polices:
   horloge: "Pacifico@400"
   date: "Pacifico@400"
@@ -38,10 +35,6 @@ formes:
     shadow_opa: 255
     sombre: {border_opa: 127, shadow_color: 0xFF5EAE}
     clair: {border_opa: 255, border_color: 0xFFFFFF, shadow_color: 0xD4126F}
-  style_bandeau_page:
-    bg_grad_dir: NONE
-    sombre: {bg_color: 0x16050F}
-    clair: {bg_color: 0x1C0614}
   style_onglet_jour_page:
     radius: 23
     bg_grad_dir: NONE

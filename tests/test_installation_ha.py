@@ -179,6 +179,8 @@ def test_entrees_du_blueprint_et_zones_attendues():
     # verifier_installation.py doit alors finir par « discussion ».
     if "select.tab5_pipeline_de_discussion" not in _definies():
         presentes.add("discussion")
+    # « meteo » non plus (27/12/2026) : le HA neuf du job a une entité météo.
+    presentes.add("meteo")
     kcles = re.search(r"kCles\[kNbZones\] = \{(.*?)\};", _lire("Tab5", "ecran", "tab5_zones.cpp"), re.S).group(1)
     ordre = re.findall(r'"(\w+)"', kcles)
     assert ordre == blueprint["variables"]["cles_zones"]

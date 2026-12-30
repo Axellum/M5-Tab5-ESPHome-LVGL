@@ -11,7 +11,6 @@ nom: Platine et or
 nom_ha: Platinum and gold   # option lue par Home Assistant (ADR-0070)
 ordre: 15
 herite: ardoise
-zones_sombres: [bandeau]
 polices:
   horloge: "Bodoni Moda@700"
   date: "Manrope@700"
@@ -25,8 +24,6 @@ formes:
   style_horloge_page:
     sombre: {border_color: 0xD5B26A, border_opa: 127}
     clair: {border_color: 0x7F5F08, border_opa: 140}
-  style_bandeau_page:
-    clair: {bg_color: 0x272834, bg_grad_color: 0x101117, border_color: 0xC9AC66, border_opa: 153}
   style_clim_btn:
     radius: 10
     sombre: {bg_color: 0x22232D, bg_grad_color: 0x0E0F14, border_opa: 86}

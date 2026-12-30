@@ -5,7 +5,6 @@ nom: Chalet d'hiver
 nom_ha: Winter chalet   # option lue par Home Assistant (ADR-0070)
 ordre: 24
 herite: ardoise
-zones_sombres: [bandeau]
 polices:
   horloge: "IBM Plex Serif@700"
   date: "IBM Plex Serif@700"
@@ -20,8 +19,6 @@ formes:
     shadow_opa: 210
     sombre: {border_opa: 220, shadow_width: 14, shadow_ofs_y: 0, shadow_opa: 85, shadow_color: 0xFB923C}
     clair: {border_opa: 255, border_color: 0xFFFFFF, shadow_color: 0x4A2008}
-  style_bandeau_page:
-    clair: {bg_color: 0x4F240B, bg_grad_color: 0x381806, border_color: 0xFFFFFF, border_opa: 255}
   style_onglet_jour_page:
     radius: 16
     bg_grad_dir: NONE

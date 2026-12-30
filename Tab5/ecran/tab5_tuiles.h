@@ -140,7 +140,16 @@ void tuiles_brancher_titres();
 // Mode HA (bouton « HA », « Aller à l'écran → Accueil ») : cartes de la pièce de la page
 // courante, ou de la plus proche qui a des appareils ; titre de la pièce dans la carte
 // centrale ; en sortant, la météo de la page courante.
-void tuiles_mode_ha(bool actif);
+// `anime` : faux pose les calques tout de suite (démarrage, réveil de l'écran, réglage).
+void tuiles_mode_ha(bool actif, bool anime = true);
+
+// Accueil au choix (select « Tab5 Accueil au démarrage », ADR-0089) : la météo ou le mode HA.
+// accueil_regler() : le choix, restauré au setup ou changé (montré tout de suite) ;
+// accueil_montrer() : « l'accueil » demandé (« Aller à l'écran → Home ») ;
+// accueil_reveil() : l'écran se rallume (on_turn_on de `backlight`) ; rien avec la météo.
+void accueil_regler(bool appareils);
+void accueil_montrer(bool anime = true);
+void accueil_reveil();
 // Roue de navigation (ADR-0042, tab5_roue_navigation.cpp) : le mode HA sur la pièce R du
 // blueprint (sa page, ses cartes, le titre de la carte centrale). Faux si elle n'a aucun
 // appareil.
