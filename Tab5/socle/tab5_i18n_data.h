@@ -8,10 +8,9 @@
 static const uint8_t kI18nLangCount = 7;
 static const char* const kI18nLangNames[] = {"Français", "English", "Deutsch", "Nederlands", "Español", "Italiano", "Türkçe"};
 static const char* const kI18nLangCodes[] = {"fr", "en", "de", "nl", "es", "it", "tr"};
-static const uint16_t kI18nKeyCount = 1429;
+static const uint16_t kI18nKeyCount = 1431;
 
 static const char* const kI18nCtx[] = {
-    "",
     "",
     "",
     "",
@@ -1435,6 +1434,9 @@ static const char* const kI18nCtx[] = {
     "san",
     "san",
     "san",
+    "temp",
+    "temp",
+    "temp",
     "uv",
     "uv",
     "uv",
@@ -1901,7 +1903,6 @@ static const char* const kI18nKeys[] = {
     "En lecture",
     "En ligne",
     "En mode Fixe, seuls les jours cochés comptent.",
-    "En mouvement",
     "En pause",
     "Ensoleillé",
     "Entre %d et %d %%",
@@ -1960,7 +1961,7 @@ static const char* const kI18nKeys[] = {
     "Gestes, règle des 50 coups, évaluation, vitesse de démo",
     "Gestes, règles, affichage",
     "Givre",
-    "Glisser les chiffres vers le haut ou vers le bas.",
+    "Glisser les chiffres pour régler l'heure.",
     "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5",
     "Grand froid",
     "Graphite",
@@ -2582,12 +2583,12 @@ static const char* const kI18nKeys[] = {
     "Toucher une ligne pour changer sa valeur",
     "Toucher une mélodie la fait entendre.",
     "Touchez : internationales 10×10 ou anglaises 8×8",
-    "Touchez l'interrupteur pour l'armer",
     "Touchez l'écran ou dites « Stop » pour arrêter",
     "Touchez les groupes MORTS, puis Valider",
     "Touchez un nom pour le changer, la pastille pour la couleur",
     "Touchez une image pour l'agrandir",
     "Touchez une ligne pour changer sa valeur.",
+    "Touchez « Réveil éteint » pour l'activer",
     "Touchez à nouveau %s pour valider",
     "Toujours",
     "Tour %u",
@@ -2867,6 +2868,9 @@ static const char* const kI18nKeys[] = {
     "F",
     "R",
     "T",
+    "Critique",
+    "Normale",
+    "Élevée",
     "Extrême",
     "Faible",
     "Modéré",
@@ -3334,7 +3338,6 @@ static const char* const kI18n_en[] = {
     "Playing",  // "En lecture"
     "Online",  // "En ligne"
     "In Fixed mode, only the checked days count.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "Moving",  // "En mouvement"
     "Paused",  // "En pause"
     "Sunny",  // "Ensoleillé"
     "Between %d and %d %%",  // "Entre %d et %d %%"
@@ -3393,7 +3396,7 @@ static const char* const kI18n_en[] = {
     "Gestures, 50-move rule, evaluation, demo speed",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Gestures, rules, display",  // "Gestes, règles, affichage"
     "Frost",  // "Givre"
-    "Slide the digits up or down.",  // "Glisser les chiffres vers le haut ou vers le bas."
+    "Slide the digits to set the time.",  // "Glisser les chiffres pour régler l'heure."
     "Go 9×9 / 13×13 / 19×19\nChinese scoring · komi 6.5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Extreme cold",  // "Grand froid"
     "Graphite",  // "Graphite"
@@ -4015,12 +4018,12 @@ static const char* const kI18n_en[] = {
     "Tap a row to change its value",  // "Toucher une ligne pour changer sa valeur"
     "Tap a melody to hear it.",  // "Toucher une mélodie la fait entendre."
     "Tap: Intl 10x10 / English 8x8",  // "Touchez : internationales 10×10 ou anglaises 8×8"
-    "Tap the switch to arm it",  // "Touchez l'interrupteur pour l'armer"
     "Touch the screen or say \"Stop\" to stop",  // "Touchez l'écran ou dites « Stop » pour arrêter"
     "Tap the DEAD groups, then Confirm",  // "Touchez les groupes MORTS, puis Valider"
     "Tap a name to change it, the dot to change the color",  // "Touchez un nom pour le changer, la pastille pour la couleur"
     "Tap an image to enlarge it",  // "Touchez une image pour l'agrandir"
     "Tap a row to change its value.",  // "Touchez une ligne pour changer sa valeur."
+    "Tap “Alarm off” to turn it on",  // "Touchez « Réveil éteint » pour l'activer"
     "Tap %s again to confirm",  // "Touchez à nouveau %s pour valider"
     "Always",  // "Toujours"
     "Round %u",  // "Tour %u"
@@ -4300,6 +4303,9 @@ static const char* const kI18n_en[] = {
     "B",  // "san|F"
     "K",  // "san|R"
     "R",  // "san|T"
+    "Critical",  // "temp|Critique"
+    "Normal",  // "temp|Normale"
+    "High",  // "temp|Élevée"
     "Extreme",  // "uv|Extrême"
     "Low",  // "uv|Faible"
     "Moderate",  // "uv|Modéré"
@@ -4767,7 +4773,6 @@ static const char* const kI18n_de[] = {
     "Läuft",  // "En lecture"
     "Online",  // "En ligne"
     "Im Modus „Fest“ zählen nur die gewählten Tage.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "In Bewegung",  // "En mouvement"
     "Pausiert",  // "En pause"
     "Sonnig",  // "Ensoleillé"
     "Zwischen %d und %d %%",  // "Entre %d et %d %%"
@@ -4826,7 +4831,7 @@ static const char* const kI18n_de[] = {
     "Gesten, 50-Züge-Regel, Bewertung, Demo-Tempo",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Gesten, Regeln, Anzeige",  // "Gestes, règles, affichage"
     "Frost",  // "Givre"
-    "Ziffern nach oben oder unten schieben.",  // "Glisser les chiffres vers le haut ou vers le bas."
+    "Zum Einstellen die Ziffern schieben.",  // "Glisser les chiffres pour régler l'heure."
     "Go 9×9 / 13×13 / 19×19\nChin. Zählung · Komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Strenge Kälte",  // "Grand froid"
     "Graphit",  // "Graphite"
@@ -5448,12 +5453,12 @@ static const char* const kI18n_de[] = {
     "Zeile antippen, um den Wert zu ändern",  // "Toucher une ligne pour changer sa valeur"
     "Antippen spielt die Melodie ab.",  // "Toucher une mélodie la fait entendre."
     "Tippen: Int. 10x10 / Englisch 8x8",  // "Touchez : internationales 10×10 ou anglaises 8×8"
-    "Zum Aktivieren Schalter antippen",  // "Touchez l'interrupteur pour l'armer"
     "Zum Beenden Bildschirm antippen oder „Stop“ sagen",  // "Touchez l'écran ou dites « Stop » pour arrêter"
     "TOTE Gruppen antippen, dann bestätigen",  // "Touchez les groupes MORTS, puis Valider"
     "Name antippen zum Ändern, Punkt für die Farbe",  // "Touchez un nom pour le changer, la pastille pour la couleur"
     "Bild antippen zum Vergrößern",  // "Touchez une image pour l'agrandir"
     "Zeile antippen, um den Wert zu ändern.",  // "Touchez une ligne pour changer sa valeur."
+    "Zum Einschalten „Wecker aus“ antippen",  // "Touchez « Réveil éteint » pour l'activer"
     "%s erneut antippen zum Bestätigen",  // "Touchez à nouveau %s pour valider"
     "Immer",  // "Toujours"
     "Runde %u",  // "Tour %u"
@@ -5461,11 +5466,11 @@ static const char* const kI18n_de[] = {
     "Tablet hochkant drehen",  // "Tournez la tablette à la verticale"
     "Jeden Tag",  // "Tous les jours"
     "Alles wird gespeichert und übersteht Neustarts.",  // "Tout est enregistré et survit au redémarrage."
-    "Alle schließen",  // "Tout fermer"
+    "Alle zu",  // "Tout fermer"
     "Alle hier",  // "Tout ici"
     "Die ganze lokale Top 10, inkl. Highscore.",  // "Tout le Top 10 local, meilleur score compris."
     "Alle als gelesen markieren",  // "Tout marquer comme lu"
-    "Alle öffnen",  // "Tout ouvrir"
+    "Alle auf",  // "Tout ouvrir"
     "Alle trennen",  // "Tout séparer"
     "Alles lebt",  // "Tout vivant"
     "Alle aus",  // "Tout éteindre"
@@ -5733,6 +5738,9 @@ static const char* const kI18n_de[] = {
     "L",  // "san|F"
     "K",  // "san|R"
     "T",  // "san|T"
+    "Kritisch",  // "temp|Critique"
+    "Normal",  // "temp|Normale"
+    "Erhöht",  // "temp|Élevée"
     "Extrem",  // "uv|Extrême"
     "Niedrig",  // "uv|Faible"
     "Mäßig",  // "uv|Modéré"
@@ -6200,7 +6208,6 @@ static const char* const kI18n_nl[] = {
     "Speelt",  // "En lecture"
     "Online",  // "En ligne"
     "In de modus Vast tellen alleen de aangevinkte dagen.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "In beweging",  // "En mouvement"
     "Gepauzeerd",  // "En pause"
     "Zonnig",  // "Ensoleillé"
     "Tussen %d en %d %%",  // "Entre %d et %d %%"
@@ -6259,7 +6266,7 @@ static const char* const kI18n_nl[] = {
     "Gebaren, 50-zettenregel, evaluatie, demosnelheid",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Gebaren, regels, weergave",  // "Gestes, règles, affichage"
     "Vorst",  // "Givre"
-    "Schuif de cijfers omhoog of omlaag.",  // "Glisser les chiffres vers le haut ou vers le bas."
+    "Schuif de cijfers om de tijd in te stellen.",  // "Glisser les chiffres pour régler l'heure."
     "Go 9×9 / 13×13 / 19×19\nChinese telling · komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Strenge kou",  // "Grand froid"
     "Grafiet",  // "Graphite"
@@ -6881,12 +6888,12 @@ static const char* const kI18n_nl[] = {
     "Tik op een regel om de waarde te wijzigen",  // "Toucher une ligne pour changer sa valeur"
     "Tik op een melodie om ze te horen.",  // "Toucher une mélodie la fait entendre."
     "Tik: Intl 10x10 / Engels 8x8",  // "Touchez : internationales 10×10 ou anglaises 8×8"
-    "Tik op de schakelaar om te activeren",  // "Touchez l'interrupteur pour l'armer"
     "Tik op het scherm of zeg \"Stop\" om te stoppen",  // "Touchez l'écran ou dites « Stop » pour arrêter"
     "Tik op de DODE groepen, dan Bevestigen",  // "Touchez les groupes MORTS, puis Valider"
     "Tik op een naam om hem te wijzigen, op de stip voor de kleur",  // "Touchez un nom pour le changer, la pastille pour la couleur"
     "Tik op beeld om te vergroten",  // "Touchez une image pour l'agrandir"
     "Tik op een regel om de waarde te wijzigen.",  // "Touchez une ligne pour changer sa valeur."
+    "Tik op “Wekker uit” om aan te zetten",  // "Touchez « Réveil éteint » pour l'activer"
     "Tik nogmaals op %s om te bevestigen",  // "Touchez à nouveau %s pour valider"
     "Altijd",  // "Toujours"
     "Ronde %u",  // "Tour %u"
@@ -7166,6 +7173,9 @@ static const char* const kI18n_nl[] = {
     "L",  // "san|F"
     "K",  // "san|R"
     "T",  // "san|T"
+    "Kritiek",  // "temp|Critique"
+    "Normaal",  // "temp|Normale"
+    "Verhoogd",  // "temp|Élevée"
     "Extreem",  // "uv|Extrême"
     "Laag",  // "uv|Faible"
     "Matig",  // "uv|Modéré"
@@ -7633,7 +7643,6 @@ static const char* const kI18n_es[] = {
     "Reproduciendo",  // "En lecture"
     "En línea",  // "En ligne"
     "En modo Fija, solo cuentan los días marcados.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "En movimiento",  // "En mouvement"
     "En pausa",  // "En pause"
     "Soleado",  // "Ensoleillé"
     "Entre %d y %d %%",  // "Entre %d et %d %%"
@@ -7692,7 +7701,7 @@ static const char* const kI18n_es[] = {
     "Gestos, regla de 50 jugadas, evaluación, velocidad de demo",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Gestos, reglas, pantalla",  // "Gestes, règles, affichage"
     "Escarcha",  // "Givre"
-    "Desliza los números hacia arriba o abajo.",  // "Glisser les chiffres vers le haut ou vers le bas."
+    "Desliza los números para ajustar la hora.",  // "Glisser les chiffres pour régler l'heure."
     "Go 9×9 / 13×13 / 19×19\nConteo chino · komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Frío intenso",  // "Grand froid"
     "Grafito",  // "Graphite"
@@ -8314,12 +8323,12 @@ static const char* const kI18n_es[] = {
     "Toca una fila para cambiar su valor",  // "Toucher une ligne pour changer sa valeur"
     "Toca una melodía para oírla.",  // "Toucher une mélodie la fait entendre."
     "Toca: Int. 10x10 / Inglesas 8x8",  // "Touchez : internationales 10×10 ou anglaises 8×8"
-    "Toca el interruptor para activarla",  // "Touchez l'interrupteur pour l'armer"
     "Toca la pantalla o di «Stop» para detenerla",  // "Touchez l'écran ou dites « Stop » pour arrêter"
     "Toca los grupos MUERTOS y luego Validar",  // "Touchez les groupes MORTS, puis Valider"
     "Toca un nombre para cambiarlo, el punto para el color",  // "Touchez un nom pour le changer, la pastille pour la couleur"
     "Toca una imagen para ampliarla",  // "Touchez une image pour l'agrandir"
     "Toca una fila para cambiar su valor.",  // "Touchez une ligne pour changer sa valeur."
+    "Toca «Alarma apagada» para activarla",  // "Touchez « Réveil éteint » pour l'activer"
     "Toca %s otra vez para confirmar",  // "Touchez à nouveau %s pour valider"
     "Siempre",  // "Toujours"
     "Ronda %u",  // "Tour %u"
@@ -8599,6 +8608,9 @@ static const char* const kI18n_es[] = {
     "A",  // "san|F"
     "R",  // "san|R"
     "T",  // "san|T"
+    "Crítica",  // "temp|Critique"
+    "Normal",  // "temp|Normale"
+    "Elevada",  // "temp|Élevée"
     "Extremo",  // "uv|Extrême"
     "Bajo",  // "uv|Faible"
     "Moderado",  // "uv|Modéré"
@@ -9066,7 +9078,6 @@ static const char* const kI18n_it[] = {
     "In riproduzione",  // "En lecture"
     "Online",  // "En ligne"
     "In modalità Fissa contano solo i giorni selezionati.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "In movimento",  // "En mouvement"
     "In pausa",  // "En pause"
     "Soleggiato",  // "Ensoleillé"
     "Tra %d e %d %%",  // "Entre %d et %d %%"
@@ -9125,7 +9136,7 @@ static const char* const kI18n_it[] = {
     "Gesti, regola delle 50 mosse, valutazione, velocità demo",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Gesti, regole, schermo",  // "Gestes, règles, affichage"
     "Brina",  // "Givre"
-    "Scorri le cifre in su o in giù.",  // "Glisser les chiffres vers le haut ou vers le bas."
+    "Scorri le cifre per regolare l'ora.",  // "Glisser les chiffres pour régler l'heure."
     "Go 9×9 / 13×13 / 19×19\nRegole cinesi · komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Freddo intenso",  // "Grand froid"
     "Grafite",  // "Graphite"
@@ -9747,12 +9758,12 @@ static const char* const kI18n_it[] = {
     "Tocca una riga per cambiarne il valore",  // "Toucher une ligne pour changer sa valeur"
     "Tocca una melodia per ascoltarla.",  // "Toucher une mélodie la fait entendre."
     "Tocca: internaz. 10x10 / inglese 8x8",  // "Touchez : internationales 10×10 ou anglaises 8×8"
-    "Tocca l'interruttore per attivarla",  // "Touchez l'interrupteur pour l'armer"
     "Tocca lo schermo o di' «Stop» per fermarla",  // "Touchez l'écran ou dites « Stop » pour arrêter"
     "Tocca i gruppi MORTI, poi Conferma",  // "Touchez les groupes MORTS, puis Valider"
     "Tocca un nome per cambiarlo, il pallino per il colore",  // "Touchez un nom pour le changer, la pastille pour la couleur"
     "Tocca per ingrandire",  // "Touchez une image pour l'agrandir"
     "Tocca una riga per cambiarne il valore.",  // "Touchez une ligne pour changer sa valeur."
+    "Tocca «Sveglia spenta» per attivarla",  // "Touchez « Réveil éteint » pour l'activer"
     "Tocca di nuovo %s per confermare",  // "Touchez à nouveau %s pour valider"
     "Sempre",  // "Toujours"
     "Turno %u",  // "Tour %u"
@@ -10032,6 +10043,9 @@ static const char* const kI18n_it[] = {
     "A",  // "san|F"
     "R",  // "san|R"
     "T",  // "san|T"
+    "Critica",  // "temp|Critique"
+    "Normale",  // "temp|Normale"
+    "Elevata",  // "temp|Élevée"
     "Estremo",  // "uv|Extrême"
     "Basso",  // "uv|Faible"
     "Moderato",  // "uv|Modéré"
@@ -10499,7 +10513,6 @@ static const char* const kI18n_tr[] = {
     "Çalıyor",  // "En lecture"
     "Çevrimiçi",  // "En ligne"
     "Sabit modda yalnızca işaretli günler geçerlidir.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "Hareket ediyor",  // "En mouvement"
     "Duraklatıldı",  // "En pause"
     "Güneşli",  // "Ensoleillé"
     "%d ile %d %% arası",  // "Entre %d et %d %%"
@@ -10558,7 +10571,7 @@ static const char* const kI18n_tr[] = {
     "Hareketler, 50 hamle kuralı, değerlendirme, demo hızı",  // "Gestes, règle des 50 coups, évaluation, vitesse de démo"
     "Hareketler, kurallar, görünüm",  // "Gestes, règles, affichage"
     "Kırağı",  // "Givre"
-    "Rakamları yukarı veya aşağı kaydırın.",  // "Glisser les chiffres vers le haut ou vers le bas."
+    "Saati ayarlamak için rakamları kaydırın.",  // "Glisser les chiffres pour régler l'heure."
     "Go 9×9 / 13×13 / 19×19\nÇin sayımı · komi 6,5",  // "Go 9×9 / 13×13 / 19×19\nScore chinois · komi 6,5"
     "Aşırı soğuk",  // "Grand froid"
     "Grafit",  // "Graphite"
@@ -11180,12 +11193,12 @@ static const char* const kI18n_tr[] = {
     "Değerini değiştirmek için bir satıra dokun",  // "Toucher une ligne pour changer sa valeur"
     "Dinlemek için bir melodiye dokunun.",  // "Toucher une mélodie la fait entendre."
     "Dokun: uluslararası 10x10 / İngiliz 8x8",  // "Touchez : internationales 10×10 ou anglaises 8×8"
-    "Kurmak için anahtara dokun",  // "Touchez l'interrupteur pour l'armer"
     "Durdurmak için ekrana dokun ya da “Stop” de",  // "Touchez l'écran ou dites « Stop » pour arrêter"
     "ÖLÜ grupları seç, sonra Onayla",  // "Touchez les groupes MORTS, puis Valider"
     "Adı değiştirmek için ada, rengi için noktaya dokun",  // "Touchez un nom pour le changer, la pastille pour la couleur"
     "Büyütmek için görüntüye dokun",  // "Touchez une image pour l'agrandir"
     "Değerini değiştirmek için bir satıra dokun.",  // "Touchez une ligne pour changer sa valeur."
+    "Açmak için “Alarm kapalı”ya dokun",  // "Touchez « Réveil éteint » pour l'activer"
     "Onaylamak için tekrar dokun: %s",  // "Touchez à nouveau %s pour valider"
     "Her zaman",  // "Toujours"
     "Tur %u",  // "Tour %u"
@@ -11193,11 +11206,11 @@ static const char* const kI18n_tr[] = {
     "Tableti dik çevir",  // "Tournez la tablette à la verticale"
     "Her gün",  // "Tous les jours"
     "Her şey kaydedilir, yeniden başlatmada korunur.",  // "Tout est enregistré et survit au redémarrage."
-    "Tümünü kapat",  // "Tout fermer"
+    "Hepsini kapa",  // "Tout fermer"
     "Hepsi burada",  // "Tout ici"
     "Yerel ilk 10'un tamamı, en iyi skor dahil.",  // "Tout le Top 10 local, meilleur score compris."
     "Tümünü okundu işaretle",  // "Tout marquer comme lu"
-    "Tümünü aç",  // "Tout ouvrir"
+    "Hepsini aç",  // "Tout ouvrir"
     "Hepsini ayır",  // "Tout séparer"
     "Hepsi canlı",  // "Tout vivant"
     "Hepsini kapat",  // "Tout éteindre"
@@ -11465,6 +11478,9 @@ static const char* const kI18n_tr[] = {
     "F",  // "san|F"
     "Ş",  // "san|R"
     "K",  // "san|T"
+    "Kritik",  // "temp|Critique"
+    "Normal",  // "temp|Normale"
+    "Yüksek",  // "temp|Élevée"
     "Aşırı",  // "uv|Extrême"
     "Düşük",  // "uv|Faible"
     "Orta",  // "uv|Modéré"

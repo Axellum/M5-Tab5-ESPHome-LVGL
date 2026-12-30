@@ -16,7 +16,8 @@ import re
 
 import pytest
 from tests import test_tuiles_blueprint as tb
-from tests.commun import CARTES, _jetons as jetons_resolus, lire, resoudre, source
+from tests.commun import CARTES, _jetons as jetons_resolus, charger, lire, resoudre, source
+from tests.test_geometrie_partagee import _largeur_roboto_22
 from tests.test_tuiles_blueprint import Etat, Passage, _chercher, _evenement, _rendre
 
 POPUP = ("Tab5", "ui_components", "tv_remote_popup.yaml")
@@ -269,8 +270,8 @@ def test_une_branche_par_commande_du_popup():
 @pytest.mark.parametrize("carte", CARTES)
 def test_marche_arret_dans_sa_touche(carte):
     """« Marche / Arrêt » (142 px en roboto_22, qui ne rétrécit pas) : taille au contenu sur
-    le Tab5, comme avant le portage ; sur une carte plus petite, il va à la ligne dans la
-    touche (lot 4, ADR-0061), sans qu'un de ses deux morceaux (« Marche / » 87 px) déborde."""
+    le Tab5, comme avant le portage ; sur une carte plus petite, l'icône et le mot se rapprochent
+    du bord et il tient sur une ligne (deux jusqu'au 27/12/2026), à 10 px au moins de l'autre bord."""
     jetons = jetons_resolus(carte)
     texte = lire(*POPUP).replace("\r\n", "\n")
     bouton = re.search(r"# ── Colonne des commandes.*?\n\s+width: ([^\n]+)\n", texte, re.S)
@@ -282,7 +283,23 @@ def test_marche_arret_dans_sa_touche(carte):
         assert (touche_l, x, largeur) == (290, 82, "SIZE_CONTENT")
         assert x + 142 <= touche_l - 42
     else:
-        assert 87 <= largeur and x + largeur <= touche_l - 42
+        assert 144 <= largeur and x + largeur <= touche_l - 21 - 10  # contenu à 21 px du bord gauche
+
+
+@pytest.mark.parametrize("carte", CARTES)
+def test_mots_des_touches_dans_leur_touche(carte):
+    """Source, Menu, Lecture, Retour… : le mot tient dans sa touche dans les sept langues, à 8 px
+    du bord (« Reproducir » était tranché sur la 7B jusqu'au 27/12/2026)."""
+    jetons = jetons_resolus(carte)
+    x_mot = 22 * int(jetons["corps_w"]) // 1202 + 60
+    touches = re.findall(r'tv_touche\.yaml, vars: \{ id: (\w+),( dx: "\$\{tv_commande_dx\}",)? x: .*? w: "([^"]+)".*? text: "([^"]+)"',
+                         lire(*POPUP))
+    assert len(touches) == 7
+    for ident, dx, w, mot in touches:
+        fin = 21 + x_mot + (int(jetons["tv_commande_dx"]) if dx else 0)
+        for langue in ("fr", "de", "en", "es", "it", "nl", "tr"):
+            texte = mot if langue == "fr" else charger("Tab5", "lang", f"{langue}.yaml").get(mot, mot)
+            assert fin + _largeur_roboto_22(texte) + 8 <= int(resoudre(w, jetons)), (ident, langue, texte, carte)
 
 
 def _ombre_max(style):

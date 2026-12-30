@@ -49,6 +49,10 @@ substitutions:
   corps_h: ${ modal_card_h | int - 92 }
   # Zone d'un graphique dans une carte pleine largeur, 18 px de marge de chaque côté (1166).
   graphique_l: ${ corps_w | int - 36 }
+  # Télécommande : décalage de l'icône et du mot des deux colonnes de touches. Sur une carte plus
+  # petite que le Tab5, ils reprennent la marge du thème : « Marche / Arrêt » (144 px) tient alors
+  # sur une ligne dans les 231 px de la 7B, à 14 px des bords.
+  tv_commande_dx: ${ 0 if (corps_w | int) >= 1202 else -24 }
   # Deux demi-cartes côte à côte, 24 px entre elles : largeur (589) et x de la seconde (637).
   demi_w: ${ (corps_w | int - 24) // 2 }
   demi_x: ${ 24 + (corps_w | int - 24) // 2 + 24 }
@@ -87,6 +91,9 @@ substitutions:
   # Largeur d'une ligne (342) : la carte de gauche de ces popups (386 sur le Tab5, ramenée
   # au corps : kPieceLigneL) moins 22 px de marge de chaque côté (lot 4 du portage).
   piece_ligne_l: ${ 386 * (corps_w | int) // 1202 - 44 }
+  # Début du nom et de l'état dans la ligne : 86 ; sur une ligne plus basse, 10 px après la
+  # pastille (12 + piece_ligne_h − 8 + 10), comme kPieceLigneTexteX.
+  piece_ligne_texte_x: ${ 86 if (piece_ligne_h | int) >= 84 else 14 + (piece_ligne_h | int) }
   # Tout ouvrir / Tout fermer du popup Volets (volet_popup.yaml) : côte à côte sous les lignes,
   # à leurs bords (163 px, 16 px entre eux, x 22 sur le Tab5). Le mot (roboto_22, qui ne
   # rétrécit pas : « Tout fermer » 118 px) veut 134 px de bouton ; sur une carte trop étroite,
@@ -95,6 +102,17 @@ substitutions:
   volet_tout_l: ${ [(piece_ligne_l | int - 16) // 2, [134, (386 * (corps_w | int) // 1202 - 34) // 2] | min] | max }
   volet_tout_ecart: ${ 16 if (volet_tout_l | int) == (piece_ligne_l | int - 16) // 2 else 10 }
   volet_tout_x: ${ (386 * (corps_w | int) // 1202 - 2 * (volet_tout_l | int) - (volet_tout_ecart | int)) // 2 }
+  # Popup Volets, carte POSITION (à droite, corps_w − 402 × corps_w / 1202 de large) : Ouvrir /
+  # Stop / Fermer (largeur, pas), le dernier à 22 px du bord droit comme le volet dessiné à
+  # gauche ; il reste 36 px entre le volet et le premier sur le Tab5, 22 sur la 7B. Le nom, la
+  # position et l'état ont leur milieu à volet_droite_dx du milieu de la carte : celui des boutons.
+  # 105 px au moins par bouton : « Schließen » (99 px en roboto_22, qui ne rétrécit pas) y tient ;
+  # sur la 7B, le volet dessiné (volet_cadre_l) leur cède 27 px.
+  volet_btn_l: ${ [120 * (corps_w | int) // 1202, 105] | max }
+  volet_btn_pas: ${ [132 * (corps_w | int) // 1202, (volet_btn_l | int) + 6] | max }
+  volet_btn_x: ${ corps_w | int - 402 * (corps_w | int) // 1202 - 22 - (volet_btn_l | int) - 2 * (volet_btn_pas | int) }
+  volet_cadre_l: ${ [336 * (corps_w | int) // 1202, (volet_btn_x | int) - 44] | min }
+  volet_droite_dx: ${ (corps_w | int - 402 * (corps_w | int) // 1202) // 2 - 22 - ((volet_btn_l | int) + 2 * (volet_btn_pas | int)) // 2 }
   # Raccourcis de luminosité du popup Lumières (light_level_btn.yaml) : quatre boutons de 80 px
   # au pas de 90 depuis x 22 sur le Tab5. « 100 % » (roboto_22) fait 60 px : sur une carte où
   # le bouton ramené n'aurait pas 5 px d'air de chaque côté (70 px), les boutons prennent la

@@ -731,7 +731,8 @@ script:
           id(alarm_annonce_due) = false;
           id(tab5_alarm_is_ringing).publish_state(true);
           auto t = id(sntp_time).now();
-          id(alarm_ring_sub) = t.is_valid() ? alarm_next_detail(t.timestamp) : std::string("");
+          // Réveil éteint (bouton « Tester ») : le détail dit comment l'activer, sans objet ici.
+          id(alarm_ring_sub) = t.is_valid() && g_alarm_cfg.enabled ? alarm_next_detail(t.timestamp) : std::string("");
       # L'écran peut être éteint (extinction sur absence WiFi) : le rallumer fait
       # partie du réveil, pas du confort.
       - light.turn_on: backlight

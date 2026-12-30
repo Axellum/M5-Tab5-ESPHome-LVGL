@@ -194,6 +194,9 @@ void texte_glyphes_copier(char* dst, size_t cap, const char* src, size_t n, bool
 // Vrai si le filtre ne retire aucun caractère de `src` : les polices écrivent tout le texte.
 // Une espace Unicode devenue une espace n'est pas une perte ; la longueur ne compte pas.
 bool texte_glyphes_entier(const char* src, size_t n);
+// La même copie pour un nom : trop long pour `dst`, il finit par « … » (« Chambre d'amis à
+// l'… ») au lieu d'être tranché net. `cap` : 5 au moins.
+void texte_glyphes_copier_nom(char* dst, size_t cap, const char* src, size_t n);
 // Le même filtre sur tout le texte (le résultat n'est jamais plus long que `s`).
 std::string texte_glyphes(const std::string& s, bool lignes = false);
 

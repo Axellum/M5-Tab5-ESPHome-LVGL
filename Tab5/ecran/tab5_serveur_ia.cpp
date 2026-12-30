@@ -426,8 +426,9 @@ void barre(int i, int32_t cw, int32_t ch, float pct) {
     ui_poser(s_jauge[i], kMarge, y, wj, kBarreH);
 }
 
-void peindre_carte(int i, const char* valeur, const char* detail, uint32_t couleur, bool colore, bool avec_barre,
-                   float pct) {
+// `court` : ce qui remplace `detail` s'il ne tient pas dans la carte (vide : coupé).
+void peindre_carte(int i, const char* valeur, const char* detail, const char* court, uint32_t couleur, bool colore,
+                   bool avec_barre, float pct) {
     const ServeurIaUI& u = ui();
     lv_obj_t* carte = u.carte[i];
     if (carte == nullptr) return;
@@ -446,6 +447,8 @@ void peindre_carte(int i, const char* valeur, const char* detail, uint32_t coule
     ui_placer(u.valeur[i], kMarge, y_valeur);
     ui_hidden(u.detail[i], detail[0] == '\0');
     if (detail[0] != '\0') {
+        // Trop long pour la carte (7B) : la forme courte, plutôt qu'un mot tranché.
+        if (court[0] != '\0' && ui_largeur_texte(u.detail[i], detail) > cw - 2 * kMarge) detail = court;
         if (colore) ui_text_color(u.detail[i], couleur);
         ui_placer(u.detail[i], kMarge, y_valeur + ui_hauteur_ligne(u.valeur[i]) + kEcart);
         texte_ha_coupe(u.detail[i], detail, cw - 2 * kMarge);
@@ -454,36 +457,41 @@ void peindre_carte(int i, const char* valeur, const char* detail, uint32_t coule
 }
 
 void peindre_cartes() {
-    char valeur[32], detail[96], t[24], p[24];
+    char valeur[32], detail[96], court[48], t[24], p[24];
     // VRAM : utilisée en Go (sinon le %), puis « sur 16.0 Go · 70 % ».
     if (std::isfinite(s_lu.vram)) valeur_unite(valeur, sizeof(valeur), s_lu.vram, 1, tr("%s Go"));
     else valeur_unite(valeur, sizeof(valeur), s_lu.vram_pct, 0, "%s %%");
-    detail[0] = '\0';
+    detail[0] = court[0] = '\0';
     serveur_ia_nombre_texte(s_lu.vram_pct, 0, p, sizeof(p));
     if (std::isfinite(s_lu.vram_total)) {
         serveur_ia_nombre_texte(s_lu.vram_total, 1, t, sizeof(t));
         if (std::isfinite(s_lu.vram_pct)) snprintf(detail, sizeof(detail), tr("sur %s Go · %s %%"), t, p);
         else snprintf(detail, sizeof(detail), tr("sur %s Go"), t);
+        snprintf(court, sizeof(court), tr("sur %s Go"), t);  // la barre dit déjà le pourcentage
     } else if (std::isfinite(s_lu.vram) && std::isfinite(s_lu.vram_pct)) {
         snprintf(detail, sizeof(detail), "%s %%", p);
     }
-    peindre_carte(VRAM, valeur, detail, 0, false, true, s_lu.vram_pct);
+    peindre_carte(VRAM, valeur, detail, court, 0, false, true, s_lu.vram_pct);
     // GPU : la température, colorée par le niveau que HA calcule.
     valeur_unite(valeur, sizeof(valeur), s_lu.temperature, 0, "%s °C");
-    detail[0] = '\0';
+    detail[0] = court[0] = '\0';
     if (std::isfinite(s_lu.temperature) && s_lu.niveau <= 2) {
         snprintf(detail, sizeof(detail), "%s",
                  s_lu.niveau == 0   ? tr("Température normale")
                  : s_lu.niveau == 1 ? tr("Température élevée")
                                     : tr("Température critique"));
+        snprintf(court, sizeof(court), "%s",
+                 s_lu.niveau == 0   ? tr_ctx("temp", "Normale")
+                 : s_lu.niveau == 1 ? tr_ctx("temp", "Élevée")
+                                    : tr_ctx("temp", "Critique"));
     }
-    peindre_carte(GPU, valeur, detail, couleur_temperature(), true, false, NAN);
+    peindre_carte(GPU, valeur, detail, court, couleur_temperature(), true, false, NAN);
     // RAM : le % et sa barre.
     valeur_unite(valeur, sizeof(valeur), s_lu.ram, 0, "%s %%");
-    peindre_carte(RAM, valeur, "", 0, false, true, s_lu.ram);
+    peindre_carte(RAM, valeur, "", "", 0, false, true, s_lu.ram);
     // Puissance : en W.
     valeur_unite(valeur, sizeof(valeur), s_lu.puissance, 0, "%s W");
-    peindre_carte(PUISSANCE, valeur, "", 0, false, false, NAN);
+    peindre_carte(PUISSANCE, valeur, "", "", 0, false, false, NAN);
 }
 
 void peindre_popup() {
