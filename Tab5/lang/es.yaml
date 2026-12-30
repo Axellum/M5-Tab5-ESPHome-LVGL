@@ -342,7 +342,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Demain {heure}": "Mañana {heure}"
 "Répétition %02d:%02d (%d min)": "Aplazada %02d:%02d (%d min)"
 "Répétition n°%d · « Arrêter » pour reprendre le cycle normal": "Aplazamiento n.º %d · «Detener» vuelve al ciclo normal"
-"Touchez l'interrupteur pour l'armer": "Toca el interruptor para activarla"
+"Touchez « Réveil éteint » pour l'activer": "Toca «Alarma apagada» para activarla"
 "Aucun jour retenu dans les 8 prochains": "Ningún día elegido en los próximos 8"
 "en attente du calendrier": "esperando el calendario"
 "repos": "libre"

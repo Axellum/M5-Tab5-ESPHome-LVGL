@@ -459,7 +459,10 @@ const char* vol_etat_mots(const Etat& e, uint32_t& couleur) {
         couleur = UIColor.TEXT_DIM;
         return tr("Prêt");
     }
-    if (etat_indisponible(e.brut)) return tr("Hors ligne");
+    if (etat_indisponible(e.brut)) {
+        couleur = couleur_lisible_carte(UIColor.TEXT_DIM);  // lisible, comme sur sa carte (vue_def)
+        return tr("Hors ligne");
+    }
     if (vol_mouvement(e.brut)) {
         couleur = UIColor.INFO;
         return tr("En mouvement");

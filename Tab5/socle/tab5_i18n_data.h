@@ -2577,12 +2577,12 @@ static const char* const kI18nKeys[] = {
     "Toucher une ligne pour changer sa valeur",
     "Toucher une mélodie la fait entendre.",
     "Touchez : internationales 10×10 ou anglaises 8×8",
-    "Touchez l'interrupteur pour l'armer",
     "Touchez l'écran ou dites « Stop » pour arrêter",
     "Touchez les groupes MORTS, puis Valider",
     "Touchez un nom pour le changer, la pastille pour la couleur",
     "Touchez une image pour l'agrandir",
     "Touchez une ligne pour changer sa valeur.",
+    "Touchez « Réveil éteint » pour l'activer",
     "Touchez à nouveau %s pour valider",
     "Toujours",
     "Tour %u",
@@ -4007,12 +4007,12 @@ static const char* const kI18n_en[] = {
     "Tap a row to change its value",  // "Toucher une ligne pour changer sa valeur"
     "Tap a melody to hear it.",  // "Toucher une mélodie la fait entendre."
     "Tap: Intl 10x10 / English 8x8",  // "Touchez : internationales 10×10 ou anglaises 8×8"
-    "Tap the switch to arm it",  // "Touchez l'interrupteur pour l'armer"
     "Touch the screen or say \"Stop\" to stop",  // "Touchez l'écran ou dites « Stop » pour arrêter"
     "Tap the DEAD groups, then Confirm",  // "Touchez les groupes MORTS, puis Valider"
     "Tap a name to change it, the dot to change the color",  // "Touchez un nom pour le changer, la pastille pour la couleur"
     "Tap an image to enlarge it",  // "Touchez une image pour l'agrandir"
     "Tap a row to change its value.",  // "Touchez une ligne pour changer sa valeur."
+    "Tap “Alarm off” to turn it on",  // "Touchez « Réveil éteint » pour l'activer"
     "Tap %s again to confirm",  // "Touchez à nouveau %s pour valider"
     "Always",  // "Toujours"
     "Round %u",  // "Tour %u"
@@ -5437,12 +5437,12 @@ static const char* const kI18n_de[] = {
     "Zeile antippen, um den Wert zu ändern",  // "Toucher une ligne pour changer sa valeur"
     "Antippen spielt die Melodie ab.",  // "Toucher une mélodie la fait entendre."
     "Tippen: Int. 10x10 / Englisch 8x8",  // "Touchez : internationales 10×10 ou anglaises 8×8"
-    "Zum Aktivieren Schalter antippen",  // "Touchez l'interrupteur pour l'armer"
     "Zum Beenden Bildschirm antippen oder „Stop“ sagen",  // "Touchez l'écran ou dites « Stop » pour arrêter"
     "TOTE Gruppen antippen, dann bestätigen",  // "Touchez les groupes MORTS, puis Valider"
     "Name antippen zum Ändern, Punkt für die Farbe",  // "Touchez un nom pour le changer, la pastille pour la couleur"
     "Bild antippen zum Vergrößern",  // "Touchez une image pour l'agrandir"
     "Zeile antippen, um den Wert zu ändern.",  // "Touchez une ligne pour changer sa valeur."
+    "Zum Einschalten „Wecker aus“ antippen",  // "Touchez « Réveil éteint » pour l'activer"
     "%s erneut antippen zum Bestätigen",  // "Touchez à nouveau %s pour valider"
     "Immer",  // "Toujours"
     "Runde %u",  // "Tour %u"
@@ -6867,12 +6867,12 @@ static const char* const kI18n_nl[] = {
     "Tik op een regel om de waarde te wijzigen",  // "Toucher une ligne pour changer sa valeur"
     "Tik op een melodie om ze te horen.",  // "Toucher une mélodie la fait entendre."
     "Tik: Intl 10x10 / Engels 8x8",  // "Touchez : internationales 10×10 ou anglaises 8×8"
-    "Tik op de schakelaar om te activeren",  // "Touchez l'interrupteur pour l'armer"
     "Tik op het scherm of zeg \"Stop\" om te stoppen",  // "Touchez l'écran ou dites « Stop » pour arrêter"
     "Tik op de DODE groepen, dan Bevestigen",  // "Touchez les groupes MORTS, puis Valider"
     "Tik op een naam om hem te wijzigen, op de stip voor de kleur",  // "Touchez un nom pour le changer, la pastille pour la couleur"
     "Tik op beeld om te vergroten",  // "Touchez une image pour l'agrandir"
     "Tik op een regel om de waarde te wijzigen.",  // "Touchez une ligne pour changer sa valeur."
+    "Tik op “Wekker uit” om aan te zetten",  // "Touchez « Réveil éteint » pour l'activer"
     "Tik nogmaals op %s om te bevestigen",  // "Touchez à nouveau %s pour valider"
     "Altijd",  // "Toujours"
     "Ronde %u",  // "Tour %u"
@@ -8297,12 +8297,12 @@ static const char* const kI18n_es[] = {
     "Toca una fila para cambiar su valor",  // "Toucher une ligne pour changer sa valeur"
     "Toca una melodía para oírla.",  // "Toucher une mélodie la fait entendre."
     "Toca: Int. 10x10 / Inglesas 8x8",  // "Touchez : internationales 10×10 ou anglaises 8×8"
-    "Toca el interruptor para activarla",  // "Touchez l'interrupteur pour l'armer"
     "Toca la pantalla o di «Stop» para detenerla",  // "Touchez l'écran ou dites « Stop » pour arrêter"
     "Toca los grupos MUERTOS y luego Validar",  // "Touchez les groupes MORTS, puis Valider"
     "Toca un nombre para cambiarlo, el punto para el color",  // "Touchez un nom pour le changer, la pastille pour la couleur"
     "Toca una imagen para ampliarla",  // "Touchez une image pour l'agrandir"
     "Toca una fila para cambiar su valor.",  // "Touchez une ligne pour changer sa valeur."
+    "Toca «Alarma apagada» para activarla",  // "Touchez « Réveil éteint » pour l'activer"
     "Toca %s otra vez para confirmar",  // "Touchez à nouveau %s pour valider"
     "Siempre",  // "Toujours"
     "Ronda %u",  // "Tour %u"
@@ -9727,12 +9727,12 @@ static const char* const kI18n_it[] = {
     "Tocca una riga per cambiarne il valore",  // "Toucher une ligne pour changer sa valeur"
     "Tocca una melodia per ascoltarla.",  // "Toucher une mélodie la fait entendre."
     "Tocca: internaz. 10x10 / inglese 8x8",  // "Touchez : internationales 10×10 ou anglaises 8×8"
-    "Tocca l'interruttore per attivarla",  // "Touchez l'interrupteur pour l'armer"
     "Tocca lo schermo o di' «Stop» per fermarla",  // "Touchez l'écran ou dites « Stop » pour arrêter"
     "Tocca i gruppi MORTI, poi Conferma",  // "Touchez les groupes MORTS, puis Valider"
     "Tocca un nome per cambiarlo, il pallino per il colore",  // "Touchez un nom pour le changer, la pastille pour la couleur"
     "Tocca per ingrandire",  // "Touchez une image pour l'agrandir"
     "Tocca una riga per cambiarne il valore.",  // "Touchez une ligne pour changer sa valeur."
+    "Tocca «Sveglia spenta» per attivarla",  // "Touchez « Réveil éteint » pour l'activer"
     "Tocca di nuovo %s per confermare",  // "Touchez à nouveau %s pour valider"
     "Sempre",  // "Toujours"
     "Turno %u",  // "Tour %u"
@@ -11157,12 +11157,12 @@ static const char* const kI18n_tr[] = {
     "Değerini değiştirmek için bir satıra dokun",  // "Toucher une ligne pour changer sa valeur"
     "Dinlemek için bir melodiye dokunun.",  // "Toucher une mélodie la fait entendre."
     "Dokun: uluslararası 10x10 / İngiliz 8x8",  // "Touchez : internationales 10×10 ou anglaises 8×8"
-    "Kurmak için anahtara dokun",  // "Touchez l'interrupteur pour l'armer"
     "Durdurmak için ekrana dokun ya da “Stop” de",  // "Touchez l'écran ou dites « Stop » pour arrêter"
     "ÖLÜ grupları seç, sonra Onayla",  // "Touchez les groupes MORTS, puis Valider"
     "Adı değiştirmek için ada, rengi için noktaya dokun",  // "Touchez un nom pour le changer, la pastille pour la couleur"
     "Büyütmek için görüntüye dokun",  // "Touchez une image pour l'agrandir"
     "Değerini değiştirmek için bir satıra dokun.",  // "Touchez une ligne pour changer sa valeur."
+    "Açmak için “Alarm kapalı”ya dokun",  // "Touchez « Réveil éteint » pour l'activer"
     "Onaylamak için tekrar dokun: %s",  // "Touchez à nouveau %s pour valider"
     "Her zaman",  // "Toujours"
     "Tur %u",  // "Tour %u"

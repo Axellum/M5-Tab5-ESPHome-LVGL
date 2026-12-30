@@ -201,6 +201,46 @@ static void test_majuscules() {
     expect(t[0] == '\0', "majuscules : chaîne vide");
 }
 
+// Un nom plus long que sa place finit par « … » au lieu d'être tranché net (27/12/2026).
+static void test_noms_longs() {
+    char d[25];
+    const auto nom = [&d](const char* s) {
+        texte_glyphes_copier_nom(d, sizeof(d), s, std::strlen(s));
+        return std::string(d);
+    };
+    expect(nom("Salon") == "Salon", "nom : court, tel quel");
+    expect(nom("abcdefghijklmnopqrstuvwx") == "abcdefghijklmnopqrstuvwx", "nom : 24 octets, tel quel");
+    expect(nom("abcdefghijklmnopqrstuvwxy") == "abcdefghijklmnopqrstu\xE2\x80\xA6", "nom : 25 octets, « … »");
+    // Tranché net avant le 27/12/2026 : « Chambre d'amis à l'éta ».
+    expect(nom("Chambre d'amis \xC3\xA0 l'\xC3\xA9tage") == "Chambre d'amis \xC3\xA0 l'\xE2\x80\xA6",
+           "nom : « é » coupé entier, puis « … »");
+    expect(nom("Guirlande lumineuse  de la terrasse") == "Guirlande lumineuse\xE2\x80\xA6", "nom : pas d'espace avant « … »");
+    expect(nom("Lampe du petit salon \xF0\x9F\x92\xA1\xF0\x9F\x92\xA1") == "Lampe du petit salon ",
+           "nom : les caractères retirés ne comptent pas");
+}
+
+static void test_couleurs_lisibles() {
+    // Lampes (rgb_color de Home Assistant) et pluies, sur les cartes de chaque thème.
+    static constexpr uint32_t kLampes[] = {0xFF8C1A, 0xFFD9A0, 0xFFFFFF, 0x000000, 0x00FF00, 0x0000FF,
+                                           0xFF0000, 0xFFFF00, 0x8000FF, 0x4B0082, 0x00FFFF};
+    int rates = 0;
+    for (const Theme& t : THEMES) {
+        for (const Palette* p : {&t.sombre, &t.clair}) {
+            const uint32_t fonds[] = {p->GLASS_HI, p->GLASS_LO, p->GLASS_HI_PAGE, p->GLASS_LO_PAGE};
+            const auto essayer = [&](uint32_t c) {
+                const uint32_t x = couleur_lisible_sur(c, fonds, 4);
+                for (uint32_t f : fonds)
+                    if (couleur_contraste(x, f) < kContrasteTexte) rates++;
+            };
+            for (uint32_t c : kLampes) essayer(c);
+            for (uint32_t c : {p->RAIN_LIGHT, p->RAIN_MODERATE, p->RAIN_HEAVY, p->RAIN_EXTREME}) essayer(c);
+        }
+    }
+    expect(rates == 0, "couleurs : lampes et pluies lisibles (4,5) dans tous les thèmes");
+    const uint32_t noir = 0x000000;
+    expect(couleur_lisible_sur(0x0000FF, &noir, 1) != 0x0000FF, "couleurs : un bleu pur s'éclaircit sur le noir");
+}
+
 // Texte venu de HA : glyphes des polices (texte_glyphes, 01/11/2026). Le popup vocal
 // montrait « tarte tatin▯? » : le STT fr-FR de HA Cloud écrit « mercredi ? » avec U+00A0
 // (pipeline_debug du 01/11/2026) et les polices n'ont pas l'espace insécable.
@@ -1615,6 +1655,8 @@ int main() {
     test_dates();
     test_majuscules();
     test_glyphes();
+    test_noms_longs();
+    test_couleurs_lisibles();
     test_hhmm();
     test_modele_ha();
     test_pieces_pages();

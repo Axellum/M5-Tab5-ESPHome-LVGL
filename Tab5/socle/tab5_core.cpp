@@ -261,6 +261,21 @@ void texte_glyphes_copier(char* dst, size_t cap, const char* src, size_t n, bool
     }
 }
 
+void texte_glyphes_copier_nom(char* dst, size_t cap, const char* src, size_t n) {
+    static constexpr char kPoints[] = "\xE2\x80\xA6";
+    if (dst == nullptr || cap <= sizeof(kPoints)) return;
+    const std::string entier = texte_glyphes(src != nullptr ? std::string(src, n) : std::string());
+    if (entier.size() < cap) {
+        texte_glyphes_copier(dst, cap, entier.data(), entier.size());
+        return;
+    }
+    std::memset(dst, 0, cap);  // les définitions se comparent octet par octet (Modele, tab5_tuiles_priv.h)
+    texte_glyphes_copier(dst, cap - (sizeof(kPoints) - 1), entier.data(), entier.size());
+    size_t k = std::strlen(dst);
+    while (k > 0 && dst[k - 1] == ' ') k--;
+    std::memcpy(dst + k, kPoints, sizeof(kPoints));
+}
+
 float couleur_contraste(uint32_t a, uint32_t b) {
     const float la = fetes_luminance_srgb(a), lb = fetes_luminance_srgb(b);
     return ((la > lb ? la : lb) + 0.05f) / ((la > lb ? lb : la) + 0.05f);

@@ -655,6 +655,10 @@ const char* pluie_phrase_lue(int& niveau);
 // connue), et couleur d'une pluie horaire en mm (rôles RAIN_* de la palette).
 int previsions_heures_lisibles();
 uint32_t couleur_pluie_mm(float mm, const Palette& p = UIColor);
+// tab5_tuiles.cpp : une couleur qui n'est pas un rôle de texte (celle d'une lampe, celle d'une
+// pluie) écrite en petit texte sur une carte : foncée ou éclaircie juste ce qu'il faut pour s'y
+// lire dans le thème affiché (couleur_lisible_sur, tab5_core.h).
+uint32_t couleur_lisible_carte(uint32_t c);
 // Couleur `c` de la date, lisible sur la page quand l'heure y a pris l'autre palette du thème
 // (theme_horloge_fond) ; telle quelle sinon. Code dans tab5_theme.cpp.
 uint32_t couleur_lisible_horloge(uint32_t c);
