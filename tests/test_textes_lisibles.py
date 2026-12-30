@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-from tests.commun import CARTES, _jetons as jetons_resolus, charger, lire
+from tests.commun import CARTES, REPO, _jetons as jetons_resolus, charger, lire
 from tests.test_geometrie_partagee import _largeur_roboto_22
 
 LANGUES = ("de", "en", "es", "it", "nl", "tr")
@@ -71,3 +71,10 @@ def test_tester_ne_dit_pas_d_activer_le_reveil():
     """La sonnerie d'essai, réveil éteint, affichait la phrase qui dit comment l'activer."""
     assert re.search(r"id\(alarm_ring_sub\) = t\.is_valid\(\) && g_alarm_cfg\.enabled \? alarm_next_detail",
                      lire("Tab5", "paquets", "tab5-alarm.yaml"))
+
+
+def test_un_seul_mot_pour_un_volet_qui_bouge():
+    """La liste des volets disait « Mouvement » et le grand état, à côté, « En mouvement »."""
+    textes = "".join(p.read_text(encoding="utf-8") for p in sorted((REPO / "Tab5" / "ecran").glob("tab5_tuiles*.cpp")))
+    mots = re.findall(r'\btr\("([^"\n]*[Mm]ouvement[^"\n]*)"\)', textes)
+    assert len(mots) >= 3 and set(mots) == {"Mouvement"}

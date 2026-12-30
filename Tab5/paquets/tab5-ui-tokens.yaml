@@ -95,6 +95,17 @@ substitutions:
   volet_tout_l: ${ [(piece_ligne_l | int - 16) // 2, [134, (386 * (corps_w | int) // 1202 - 34) // 2] | min] | max }
   volet_tout_ecart: ${ 16 if (volet_tout_l | int) == (piece_ligne_l | int - 16) // 2 else 10 }
   volet_tout_x: ${ (386 * (corps_w | int) // 1202 - 2 * (volet_tout_l | int) - (volet_tout_ecart | int)) // 2 }
+  # Popup Volets, carte POSITION (à droite, corps_w − 402 × corps_w / 1202 de large) : Ouvrir /
+  # Stop / Fermer (largeur, pas), le dernier à 22 px du bord droit comme le volet dessiné à
+  # gauche ; il reste 36 px entre le volet et le premier sur le Tab5, 22 sur la 7B. Le nom, la
+  # position et l'état ont leur milieu à volet_droite_dx du milieu de la carte : celui des boutons.
+  # 105 px au moins par bouton : « Schließen » (99 px en roboto_22, qui ne rétrécit pas) y tient ;
+  # sur la 7B, le volet dessiné (volet_cadre_l) leur cède 27 px.
+  volet_btn_l: ${ [120 * (corps_w | int) // 1202, 105] | max }
+  volet_btn_pas: ${ [132 * (corps_w | int) // 1202, (volet_btn_l | int) + 6] | max }
+  volet_btn_x: ${ corps_w | int - 402 * (corps_w | int) // 1202 - 22 - (volet_btn_l | int) - 2 * (volet_btn_pas | int) }
+  volet_cadre_l: ${ [336 * (corps_w | int) // 1202, (volet_btn_x | int) - 44] | min }
+  volet_droite_dx: ${ (corps_w | int - 402 * (corps_w | int) // 1202) // 2 - 22 - ((volet_btn_l | int) + 2 * (volet_btn_pas | int)) // 2 }
   # Raccourcis de luminosité du popup Lumières (light_level_btn.yaml) : quatre boutons de 80 px
   # au pas de 90 depuis x 22 sur le Tab5. « 100 % » (roboto_22) fait 60 px : sur une carte où
   # le bouton ramené n'aurait pas 5 px d'air de chaque côté (70 px), les boutons prennent la

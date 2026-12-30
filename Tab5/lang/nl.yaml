@@ -122,7 +122,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Tout ouvrir": "Alles open"
 "Tout fermer": "Alles dicht"
 "Stop": "Stop"
-"En mouvement": "In beweging"
 "Partiel": "Half open"
 # Device popup (long press of a switch, scene or media tile, 2026-10-06)
 "ÉTAT": "STATUS"

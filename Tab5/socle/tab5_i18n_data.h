@@ -8,10 +8,9 @@
 static const uint8_t kI18nLangCount = 7;
 static const char* const kI18nLangNames[] = {"Français", "English", "Deutsch", "Nederlands", "Español", "Italiano", "Türkçe"};
 static const char* const kI18nLangCodes[] = {"fr", "en", "de", "nl", "es", "it", "tr"};
-static const uint16_t kI18nKeyCount = 1426;
+static const uint16_t kI18nKeyCount = 1425;
 
 static const char* const kI18nCtx[] = {
-    "",
     "",
     "",
     "",
@@ -1898,7 +1897,6 @@ static const char* const kI18nKeys[] = {
     "En lecture",
     "En ligne",
     "En mode Fixe, seuls les jours cochés comptent.",
-    "En mouvement",
     "En pause",
     "Ensoleillé",
     "Entre %d et %d %%",
@@ -3328,7 +3326,6 @@ static const char* const kI18n_en[] = {
     "Playing",  // "En lecture"
     "Online",  // "En ligne"
     "In Fixed mode, only the checked days count.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "Moving",  // "En mouvement"
     "Paused",  // "En pause"
     "Sunny",  // "Ensoleillé"
     "Between %d and %d %%",  // "Entre %d et %d %%"
@@ -4758,7 +4755,6 @@ static const char* const kI18n_de[] = {
     "Läuft",  // "En lecture"
     "Online",  // "En ligne"
     "Im Modus „Fest“ zählen nur die gewählten Tage.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "In Bewegung",  // "En mouvement"
     "Pausiert",  // "En pause"
     "Sonnig",  // "Ensoleillé"
     "Zwischen %d und %d %%",  // "Entre %d et %d %%"
@@ -5450,11 +5446,11 @@ static const char* const kI18n_de[] = {
     "Tablet hochkant drehen",  // "Tournez la tablette à la verticale"
     "Jeden Tag",  // "Tous les jours"
     "Alles wird gespeichert und übersteht Neustarts.",  // "Tout est enregistré et survit au redémarrage."
-    "Alle schließen",  // "Tout fermer"
+    "Alle zu",  // "Tout fermer"
     "Alle hier",  // "Tout ici"
     "Die ganze lokale Top 10, inkl. Highscore.",  // "Tout le Top 10 local, meilleur score compris."
     "Alle als gelesen markieren",  // "Tout marquer comme lu"
-    "Alle öffnen",  // "Tout ouvrir"
+    "Alle auf",  // "Tout ouvrir"
     "Alle trennen",  // "Tout séparer"
     "Alles lebt",  // "Tout vivant"
     "Alle aus",  // "Tout éteindre"
@@ -6188,7 +6184,6 @@ static const char* const kI18n_nl[] = {
     "Speelt",  // "En lecture"
     "Online",  // "En ligne"
     "In de modus Vast tellen alleen de aangevinkte dagen.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "In beweging",  // "En mouvement"
     "Gepauzeerd",  // "En pause"
     "Zonnig",  // "Ensoleillé"
     "Tussen %d en %d %%",  // "Entre %d et %d %%"
@@ -7618,7 +7613,6 @@ static const char* const kI18n_es[] = {
     "Reproduciendo",  // "En lecture"
     "En línea",  // "En ligne"
     "En modo Fija, solo cuentan los días marcados.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "En movimiento",  // "En mouvement"
     "En pausa",  // "En pause"
     "Soleado",  // "Ensoleillé"
     "Entre %d y %d %%",  // "Entre %d et %d %%"
@@ -9048,7 +9042,6 @@ static const char* const kI18n_it[] = {
     "In riproduzione",  // "En lecture"
     "Online",  // "En ligne"
     "In modalità Fissa contano solo i giorni selezionati.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "In movimento",  // "En mouvement"
     "In pausa",  // "En pause"
     "Soleggiato",  // "Ensoleillé"
     "Tra %d e %d %%",  // "Entre %d et %d %%"
@@ -10478,7 +10471,6 @@ static const char* const kI18n_tr[] = {
     "Çalıyor",  // "En lecture"
     "Çevrimiçi",  // "En ligne"
     "Sabit modda yalnızca işaretli günler geçerlidir.",  // "En mode Fixe, seuls les jours cochés comptent."
-    "Hareket ediyor",  // "En mouvement"
     "Duraklatıldı",  // "En pause"
     "Güneşli",  // "Ensoleillé"
     "%d ile %d %% arası",  // "Entre %d et %d %%"
@@ -11170,11 +11162,11 @@ static const char* const kI18n_tr[] = {
     "Tableti dik çevir",  // "Tournez la tablette à la verticale"
     "Her gün",  // "Tous les jours"
     "Her şey kaydedilir, yeniden başlatmada korunur.",  // "Tout est enregistré et survit au redémarrage."
-    "Tümünü kapat",  // "Tout fermer"
+    "Hepsini kapa",  // "Tout fermer"
     "Hepsi burada",  // "Tout ici"
     "Yerel ilk 10'un tamamı, en iyi skor dahil.",  // "Tout le Top 10 local, meilleur score compris."
     "Tümünü okundu işaretle",  // "Tout marquer comme lu"
-    "Tümünü aç",  // "Tout ouvrir"
+    "Hepsini aç",  // "Tout ouvrir"
     "Hepsini ayır",  // "Tout séparer"
     "Hepsi canlı",  // "Tout vivant"
     "Hepsini kapat",  // "Tout éteindre"
