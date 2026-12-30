@@ -253,13 +253,13 @@ def test_une_voix_qui_n_arrive_pas_ne_fait_pas_taire_le_reveil(alarme):
     """« En annonce » dès l'adresse reçue, même sans un son (35 s, Internet coupé) : au plus 8 s de
     silence, puis l'annonce est arrêtée. Le micro rend le bus avant, même en train de démarrer."""
     for bloc in [a["if"]["then"] for a in _cycle(alarme) if "if" in a and "is_announcing" in str(a["if"]["condition"])]:
-        assert "micro_wake_word.stop" in bloc[0]
-        fin, silence = bloc[1]["wait_until"]["condition"]["or"]
+        assert "micro_wake_word.stop" in bloc[1]
+        fin, silence = bloc[2]["wait_until"]["condition"]["or"]
         assert "is_announcing" in str(fin["not"])
         assert silence["for"]["time"] == "8s"
         annonce, muet = silence["for"]["condition"]["and"]
         assert "media_player.is_announcing" in annonce and "speaker.is_playing" in muet["not"]
-        abandon = bloc[2]["if"]
+        abandon = bloc[3]["if"]
         assert "speaker.is_playing" in str(abandon["condition"]["and"][1]["not"])
         assert abandon["then"][1]["media_player.stop"]["announcement"] in (True, "true")
     # Aucune attente de la boucle sans délai de garde.
@@ -272,6 +272,28 @@ def test_une_voix_qui_n_arrive_pas_ne_fait_pas_taire_le_reveil(alarme):
             for v in noeud:
                 yield from attentes(v)
     assert all("timeout" in a for a in attentes(_cycle(alarme)))
+
+
+def test_la_voix_ne_reste_pas_au_volume_du_debut_de_la_sonnerie(alarme):
+    """30/12/2026 : elle sortait au volume laissé par la mélodie, le bas du crescendo : 50 dB sous une
+    réponse ordinaire. Le banc (tools/reveil) mesure le niveau ; ici, ce qu'il ne joue pas."""
+    cycle = _cycle(alarme)
+    voix = [a["if"]["then"] for a in cycle if "if" in a and "is_announcing" in str(a["if"]["condition"])]
+    assert len(voix) == 2
+    for bloc in voix:
+        regle = bloc[0]["lambda"]
+        # Sur le haut-parleur : par le lecteur, il deviendrait le volume de la tablette.
+        assert "id(tab5_speaker).set_volume(alarm_voice_gain(" in regle and "speaker_player" not in regle
+        # Une piste de plus de 90 s joue encore : ce n'est pas une voix.
+        assert "if (!id(alarm_piste_en_cours))" in regle
+    assert "id(alarm_piste_en_cours) = false;" in cycle[0]["lambda"]
+    url = next(s["then"] for s in _si(cycle) if "media_player.play_media" in str(s["then"]))
+    piste = next(s["then"] for s in _si(url) if "'timeout': '90s'" in str(s["then"]))
+    assert "id(alarm_piste_en_cours) =" in piste[-1]["lambda"]
+    # Chaque carte dit ce que son codec supporte : au-dessus de 75 %, celui de la 7B sature.
+    for carte, course, maxi in (("carte-tab5.yaml", "96.0", "1.0"), ("carte-waveshare-7b.yaml", "127.5", "0.75")):
+        texte = lire("Tab5", "paquets", carte)
+        assert f'carte_volume_course_db: "{course}"' in texte and f'carte_volume_max: "{maxi}"' in texte, carte
 
 
 def test_l_ampli_est_eteint_quand_la_sortie_son_s_ouvre_et_se_ferme(alarme):

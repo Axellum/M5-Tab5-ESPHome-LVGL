@@ -42,10 +42,10 @@ interval:
       - lambda: |-
           static char avant[128] = "";
           char etat[128];
-          snprintf(etat, sizeof etat, "ETAT heure=%lld melodie=%d fenetre=%d ecran=%d volume=%.2f sourdine=%d ecoute=%d",
+          snprintf(etat, sizeof etat, "ETAT heure=%lld melodie=%d fenetre=%d ecran=%d volume=%.2f codec=%.2f sourdine=%d ecoute=%d",
                    (long long) id(sntp_time)->now().timestamp, id(alarm_rtttl)->is_playing(),
                    !lv_obj_is_hidden(id(alarm_ring_layer)), id(backlight)->remote_values.is_on(),
-                   id(speaker_player)->volume, id(tab5_speaker)->get_mute_state(), id(mww)->entend());
+                   id(speaker_player)->volume, id(tab5_speaker)->volume, id(tab5_speaker)->get_mute_state(), id(mww)->entend());
           if (strcmp(etat, avant) == 0) return;
           strcpy(avant, etat);
           ESP_LOGI("essai", "%s", etat);
@@ -74,6 +74,10 @@ api:
     - service: essai_apercu
       then:
         - script.execute: tab5_alarm_preview
+    # La réponse de Home Assistant à esphome.tab5_reveil_annonce : une voix.
+    - service: essai_voix
+      then:
+        - lambda: 'id(speaker_player)->parler();'
     # La voix juste avant la sonnerie, au moment où le micro pouvait lui prendre le bus.
     # L'horloge de l'essai n'est juste qu'à la seconde : la sonnerie part d'ici.
     - service: essai_ecoute_puis_sonnerie

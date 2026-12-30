@@ -772,6 +772,7 @@ script:
                 id(alarm_rtttl).set_gain(alarm_ring_gain(g_alarm_cfg.volume, id(alarm_ring_cycle),
                                                          id(tab5_alarm_crescendo).state));
                 id(alarm_ring_cycle) += 1;
+                id(alarm_piste_en_cours) = false;
             # Sourdine mise par Home Assistant : sans ça, la fenêtre s'affiche et rien ne
             # s'entend (27/12/2026). À chaque passage, comme le volume : elle peut arriver
             # pendant la sonnerie. Remise par tab5_alarm_restore_volume.
@@ -825,6 +826,9 @@ script:
                                 media_player.is_announcing:
                                   id: speaker_player
                             timeout: 90s
+                        - lambda: |-
+                            id(alarm_piste_en_cours) =
+                                id(speaker_player)->state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING;
                       else:
                         # Muette : la mélodie interne prend le relais, dans ce passage et
                         # jusqu'à la fin de CETTE sonnerie. Avant (25/12/2026), l'adresse
@@ -985,6 +989,16 @@ script:
                   media_player.is_announcing:
                     id: speaker_player
                 then:
+                  # [AI-WARNING] Le lecteur ne règle pas le volume quand une voix commence : elle
+                  # sortait à celui que la mélodie venait de laisser, le bas du crescendo. À 80 %,
+                  # 0,48, soit -50 dB sur l'ES8388 : inaudible, et Home Assistant montrait 100 %
+                  # (30/12/2026). Sur le haut-parleur, comme rtttl, qui reprend le sien au passage
+                  # suivant ; par le lecteur, ce volume deviendrait celui de la tablette.
+                  - lambda: |-
+                      if (!id(alarm_piste_en_cours))
+                        id(tab5_speaker).set_volume(alarm_voice_gain(
+                            g_alarm_cfg.volume, ${ carte_volume_course_db | default('96.0') }f,
+                            ${ carte_volume_max | default('1.0') }f));
                   - micro_wake_word.stop:
                   - wait_until:
                       condition:

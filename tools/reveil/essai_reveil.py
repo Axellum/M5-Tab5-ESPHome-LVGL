@@ -11,7 +11,7 @@ recommencée, fenêtre affichée, écran allumé.
 - L'horloge est celle de libfaketime (paquet `faketime`), relue dans un fichier : elle saute à
   quelques secondes du moment voulu, puis avance normalement. Jamais en arrière : un réveil
   sauté parce que l'horloge recule est un autre sujet.
-- La tablette parle par son journal (lignes ETAT, MELODIE et BANDEAU) : elle est donc aussi observée
+- La tablette parle par son journal (lignes ETAT, MELODIE, VOIX et BANDEAU) : elle est donc aussi observée
   sans Home Assistant. Un silence compte quand son heure à elle a dépassé l'heure visée.
 - Un redémarrage est un SIGKILL. Les RÉGLAGES sont enregistrés avant, par l'essai (le firmware
   le fait chaque minute) ; la sonnerie, la répétition et l'arrêt, par le firmware seul.
@@ -67,7 +67,7 @@ DUREE_MAX_S = 240
 # Entre deux annonces de rendez-vous (RDV_ECART_S, Tab5/socle/alarm_clock.h).
 ECART_RDV_S = 20
 
-LIGNE = re.compile(r"\[essai:\d+\]: (ETAT|MELODIE|BANDEAU) ([^\x1b\r\n]*)")
+LIGNE = re.compile(r"\[essai:\d+\]: (ETAT|MELODIE|VOIX|BANDEAU) ([^\x1b\r\n]*)")
 
 
 class Echec(Exception):
@@ -107,6 +107,7 @@ class Tablette:
         self.binaires: dict[int, bool] = {}
         self.etat: dict[str, str] = {}
         self.melodies: list[float] = []
+        self.voix: list[float] = []  # volume du codec pendant une voix, à chaque changement
         self.annonces: list[str] = []  # phrases confiées à Home Assistant
         self.bandeaux: list[tuple[float, str]] = []  # (instant, texte), vide = refermé
         self._lu = 0
@@ -141,7 +142,7 @@ class Tablette:
     # ─── Marche, arrêt ──────────────────────────────────────────────────────
     async def demarrer(self) -> None:
         self._demarrages += 1
-        self._lu, self.etat, self.melodies, self.bandeaux = 0, {}, [], []
+        self._lu, self.etat, self.melodies, self.voix, self.bandeaux = 0, {}, [], [], []
         self.journal = self.dossier / f"tablette-{self._demarrages}.log"
         env = {**os.environ, "TZ": "Europe/Paris", "LD_PRELOAD": str(libfaketime()),
                "FAKETIME_TIMESTAMP_FILE": str(self.horloge), "FAKETIME_CACHE_DURATION": "1",
@@ -246,6 +247,8 @@ class Tablette:
             champs = dict(c.split("=", 1) for c in reste.split() if "=" in c)
             if sorte == "ETAT":
                 self.etat = champs
+            elif sorte == "VOIX":
+                self.voix.append(float(champs["volume"]))
             elif "gain" in champs:
                 self.melodies.append(float(champs["gain"]))
 
@@ -339,6 +342,32 @@ async def a_l_heure(t: Tablette) -> None:
     await t.sonne_a(t.prochain("07:00"), "réveil de 07:00")
     if not t.melodies[0] < t.melodies[1] <= 0.8:
         raise Echec(f"volume progressif perdu : {t.melodies}")
+
+
+async def voix_du_reveil(t: Tablette) -> None:
+    """L'annonce parlée, au premier passage du crescendo : aussi forte que la mélodie à son plein volume."""
+    await t.connecter()
+    await t.armer()
+    t.nombre("Réveil : volume", 70)
+    await asyncio.sleep(0.5)
+    await t.sonne_a(t.prochain("07:00"), "réveil de 07:00")
+    await t.attendre(lambda: "esphome.tab5_reveil_annonce" in t.evenements, 25, "l'annonce n'est pas demandée")
+    await t.appeler("essai_voix")
+    await t.attendre(lambda: t.voix, 5, "la voix ne s'entend pas")
+    chantes = len(t.melodies)
+    if t.melodies[-1] >= 0.7:
+        raise Echec(f"l'essai ne prouve rien : crescendo déjà fini, {t.melodies}")
+    await t.attendre(lambda: len(t.melodies) > chantes, 15, "la mélodie ne reprend pas après la voix")
+    # ES8388 : 96 dB de course. La voix est 16 dB plus faible que la mélodie au même volume.
+    trop_faible = [f"{96 * (v - 0.7) - 16:+.0f} dB" for v in t.voix if abs(96 * (v - 0.7) - 16) > 1]
+    if trop_faible:
+        raise Echec(f"voix à {', '.join(trop_faible)} de la mélodie à plein volume (codec {t.voix})")
+    if not t.melodies[-2] <= t.melodies[-1] <= 0.7:
+        raise Echec(f"la voix change le volume de la mélodie : {t.melodies}")
+    await t.toucher(ARRETER)
+    await t.se_tait("« Arrêter »")
+    if t.etat["codec"] != t.etat["volume"]:
+        raise Echec(f"le volume de la tablette n'est pas remis : {t.etat}")
 
 
 async def arreter(t: Tablette) -> None:
@@ -761,6 +790,7 @@ async def erreur_juste_avant(t: Tablette) -> None:
 
 SCENARIOS = {
     "a-l-heure": (a_l_heure, f"{MARDI} 06:55:00"),
+    "voix-du-reveil": (voix_du_reveil, f"{MARDI} 06:55:00"),
     "arreter": (arreter, f"{MARDI} 06:55:00"),
     "repeter": (repeter, f"{MARDI} 06:55:00"),
     "minuit": (minuit, f"{DIMANCHE} 23:50:00"),
