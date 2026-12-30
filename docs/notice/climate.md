@@ -25,6 +25,8 @@
 
 The window follows your unit: its temperature range and step, and only the buttons it can do (an options group with none left disappears). While the unit is off, the controls stay in place, dimmed. Modes without a button here (heat/cool, auto, fan speeds…) stay in Home Assistant.
 
+A tap shows at once. From 3.13, if Home Assistant has not confirmed it after 10 seconds (unit unplugged, order refused), the window goes back to the unit's real state. The options (Eco, Boost, Quiet, swing) of a unit other than the blueprint's are the exception: Home Assistant sends them less often, so they follow the next change it sends, usually within 5 minutes. Unit offline: no mode is outlined, and a tap changes nothing.
+
 ### Quick actions from the room temperature
 
 A tap on the room temperature of the home screen opens the same wheel as a climate card's [quick actions](tiles.md#quick-actions), opening upwards just below it: the unit of the room shown in HA mode (the room's own climate first), otherwise the climate picked in the blueprint. In the middle, the unit: the room temperature, a gauge of its target and its name. Around it: **Off**, **Mode**, **Target** and **Options** (the unit's own, as on a card), and **Details**, this window on that unit. With several units, **Climates** takes the place of **Home**, on the left: it unfolds every unit (its target, or the off icon, and its name; the current one glows) and a tap moves the wheel to that one. Until Home Assistant has sent the unit's settings, the tap opens this window directly. A long press on the temperature still opens its [history](temperature.md).
@@ -55,6 +57,8 @@ A tap on the room temperature of the home screen opens the same wheel as a clima
 - **Oscillation** et **Brise** : le flux d'air, l'un ou l'autre.
 
 La fenêtre suit votre appareil : sa plage de températures et son pas, et seulement les boutons qu'il sait faire (un groupe d'options qui n'en garde aucun disparaît). Appareil éteint, les commandes restent en place, atténuées. Les modes sans bouton ici (chaud/froid, auto, vitesses de ventilation…) restent dans Home Assistant.
+
+Un appui s'affiche tout de suite. À partir de la 3.13, si Home Assistant ne l'a pas confirmé au bout de 10 secondes (appareil débranché, ordre refusé), la fenêtre revient à l'état réel. Exception : les options (Éco, Boost, Silence, oscillation) d'une autre clim que celle du blueprint, que Home Assistant envoie moins souvent, suivent au prochain changement qu'il envoie, en général sous 5 minutes. Appareil hors ligne : aucun mode n'est encadré, et un appui ne change rien.
 
 ### Actions rapides par la température de la pièce
 

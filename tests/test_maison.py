@@ -149,8 +149,12 @@ def test_ordre_des_enfants_d_une_ligne():
     assert "clickable: false" in pastille
     peindre = _fonction(_maison(), "dessiner_ligne")
     assert "lv_obj_t* pastille = enfant(ligne, 0);" in peindre
-    assert "ui_hidden(enfant(ligne, 3), !appui_long);" in peindre
-    assert "{pastille, enfant(pastille, 0), enfant(ligne, 1), enfant(ligne, 2)}" in peindre
+    # « ⋯ » s'efface devant un état trop long sans être caché : sa place garde son geste (un
+    # volet à confirmer ne doit pas recevoir l'ordre inverse au deuxième toucher).
+    assert "ui_hidden(plus, !appui_long);" in peindre and "place ? LV_OPA_COVER : LV_OPA_TRANSP" in peindre
+    assert "{pastille, enfant(pastille, 0), enfant(ligne, 1), etat}" in peindre
+    # Le nom a toute la largeur de la ligne : ni la pastille ni « ⋯ » ne la lui prennent.
+    assert "etat}, s_colonne - 2 * kNomX," in peindre
 
 
 def test_gestes_d_une_ligne_ceux_de_la_tuile():
@@ -220,9 +224,12 @@ def test_colonnes_dans_l_ordre_des_pieces_et_geometrie():
     # Hauteur du YAML = celle du Tab5 ; disposer() la ramène à la carte (ADR-0061).
     assert f"height: {_constexpr(cpp, 'kLigneHTab5')}" in ligne.split("widgets:", 1)[0]
     assert "hauteur(ligne, kLigneH);" in disposer
-    assert re.search(rf"x: {_constexpr(cpp, 'kTexteX')}, y: -15", ligne)
+    # Deux étages (27/12/2026) : le YAML dit ceux du Tab5, placer_etages() les ramène à la carte.
+    assert "placer_etages(ligne);" in disposer
+    assert f"text: \"\", align: TOP_LEFT, x: {_constexpr(cpp, 'kNomX')}, y: 11," in ligne
+    assert "x: 64, y: 57," in ligne and "width: 44" in ligne and "y: 48" in ligne
     plus = ligne.split("\n    - button:", 1)[1]
-    assert "width: 36" in plus and "x: -12" in plus and "kPlusPlace = 36 + 12 + 8;" in cpp
+    assert "width: 36" in plus and f"x: -{_constexpr(cpp, 'kPlusX')}" in plus and "kPlusPlace = kPlusCote + kPlusX + 4;" in cpp
 
 
 def test_repeint_seulement_affiche():
@@ -233,7 +240,7 @@ def test_repeint_seulement_affiche():
     assert _fonction(cpp, "maison_tuile_changee").lstrip().startswith("if (!affiche()")
     assert "if (affiche()) disposer();" in _fonction(cpp, "maison_definitions_changees")
     # Même dessin que les cartes du mode HA.
-    assert "peindre_vue_sur(v, w, largeur);" in _fonction(tuiles, "tuile_peindre_ligne")
+    assert "peindre_vue_sur(v, w, largeur, largeur_etat);" in _fonction(tuiles, "tuile_peindre_ligne")
 
 
 def test_tap_du_titre_de_la_piece_en_mode_ha():
