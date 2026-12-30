@@ -35,7 +35,7 @@ BOUTON = re.compile(r"file: reglages_choix_btn\.yaml, vars: \{ id: (\w+), x: \d+
 FLECHE = re.compile(r"file: bouton_pas\.yaml, .*appui: \[ script\.execute: \{ id: tab5_reglages_choisir, "
                     r"reglage: (\d+), valeur: (-?\d+) \} \]")
 # Champ de ReglagesUI de chaque réglage à boutons (le thème a ses flèches et son nom).
-CHAMPS = {"REGLAGE_EXTINCTION": "extinction", "REGLAGE_OKAY_NABU": "okay_nabu", "REGLAGE_TAPE": "tape",
+CHAMPS = {"REGLAGE_ACCUEIL": "accueil", "REGLAGE_EXTINCTION": "extinction", "REGLAGE_OKAY_NABU": "okay_nabu", "REGLAGE_TAPE": "tape",
           "REGLAGE_MODE": "mode", "REGLAGE_NUIT": "nuit", "REGLAGE_LANGUE": "langue",
           "REGLAGE_LIMITE_CHARGE": "limite", "REGLAGE_ECONOMIE": "economie",
           "REGLAGE_BATTERIE_MONTEE": "montee", "REGLAGE_MODE_CHARGE": "mode_charge",
@@ -98,6 +98,7 @@ def test_une_pastille_par_option_dans_l_ordre_du_select():
     boutons = _boutons()
     for nom, fichier, select, nb in (
             ("REGLAGE_EXTINCTION", "tab5-ha-controls.yaml", "tab5_extinction_auto", "REGLAGES_NB_EXTINCTION"),
+            ("REGLAGE_ACCUEIL", "tab5-ha-controls.yaml", "tab5_accueil", "REGLAGES_NB_ACCUEILS"),
             ("REGLAGE_MODE", "tab5-themes.yaml", "tab5_theme_mode", "REGLAGES_NB_MODES"),
             ("REGLAGE_LIMITE_CHARGE", "tab5-sensors-diagnostics.yaml", "tab5_limite_charge",
              "REGLAGES_NB_LIMITES"),

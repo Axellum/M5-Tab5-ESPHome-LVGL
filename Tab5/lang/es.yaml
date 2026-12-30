@@ -1754,3 +1754,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Canicule": "Ola de calor"
 "Avalanches": "Avalanchas"
 "Feux de forêt": "Incendio forestal"
+
+# --- Accueil au démarrage (Réglages ▸ Écran, ADR-0089) ---
+"Accueil au démarrage": "Pantalla de inicio"

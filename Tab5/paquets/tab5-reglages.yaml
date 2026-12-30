@@ -35,6 +35,8 @@ script:
           if (u.popup == nullptr) {
             u.lum_slider = id(reglages_lum_slider);
             u.lum_valeur = id(reglages_lum_valeur);
+            u.accueil[0] = id(reglages_accueil_0);
+            u.accueil[1] = id(reglages_accueil_1);
             u.extinction[0] = id(reglages_extinction_0);
             u.extinction[1] = id(reglages_extinction_1);
             u.extinction[2] = id(reglages_extinction_2);
@@ -131,6 +133,7 @@ script:
           if (g_reglages_ui.popup == nullptr) return;  // jamais ouvert : rien à peindre
           ReglagesEtat e;
           e.luminosite = (int) lroundf(id(backlight).remote_values.get_brightness() * 100.0f);
+          e.accueil = (int) id(tab5_accueil).active_index().value_or(0);
           e.extinction = (int) id(tab5_extinction_auto).active_index().value_or(0);
           e.okay_nabu = id(tab5_ecran_okay_nabu).state;
           e.tape = id(tab5_tap_to_wake).state;
@@ -165,6 +168,12 @@ script:
           switch (reglage) {
             case REGLAGE_EXTINCTION: {
               auto call = id(tab5_extinction_auto).make_call();
+              call.set_index(valeur);
+              call.perform();
+              break;
+            }
+            case REGLAGE_ACCUEIL: {
+              auto call = id(tab5_accueil).make_call();
               call.set_index(valeur);
               call.perform();
               break;

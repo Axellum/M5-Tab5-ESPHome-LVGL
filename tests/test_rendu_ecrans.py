@@ -13,7 +13,7 @@ from tests.commun import _jetons, avec_jetons, geometrie_cpp, resoudre, lire as 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 import ecrans  # noqa: E402
-from ecrans import BOUTON_HA, ECRANS, Aller, Glisser, Service, Toucher  # noqa: E402
+from ecrans import BOUTON_HA, ECRANS, Aller, Choisir, Glisser, Service, Toucher  # noqa: E402
 from scenarios import PAGE_DE_LA_PIECE, PIECES  # noqa: E402  (tools/demo, chemin ajouté par ecrans)
 
 
@@ -109,13 +109,16 @@ def _jouer(etapes, page=2, ha=False, n=5):
     """Page et mode HA après chaque étape : [(étape, page, ha avant l'étape)], page, ha.
     `n` : nombre de pièces (« pn|N » d'une poussée de tab5_maj_tuiles, ADR-0066)."""
     trace = []
+    appareils = False  # « Tab5 Accueil au démarrage » (ADR-0089) : ce que montre « Accueil »
     for etape in etapes:
         trace.append((etape, page, ha))
         n = _nombre_pousse(etape, n)
+        if isinstance(etape, Choisir) and etape.select == "Tab5 Accueil au démarrage":
+            ha = appareils = etape.option == "Devices"
         if isinstance(etape, Toucher) and (etape.x, etape.y) == BOUTON_HA:
             ha = not ha
-        elif isinstance(etape, Aller) and etape.option == "Accueil":
-            ha = False
+        elif isinstance(etape, Aller) and etape.option in ("Accueil", "Home"):
+            ha = appareils
         elif etape == ecrans.NAV_BUREAU:
             ha, page = True, PAGE_DE_LA_PIECE[ecrans.PIECE_CLIMAT]
         elif (isinstance(etape, Glisser) and not etape.dans_popup and etape.y2 >= Y_MIN_GESTE
@@ -167,9 +170,10 @@ def test_un_ecran_en_mode_ha_par_piece_de_la_demo():
         # La pièce choisie dans la roue de navigation (ADR-0042) l'est aussi par un swipe.
         # La tuile − / + pièce par pièce (« reglables-… », 14/10/2026) a ses propres maisons,
         # comme les tuiles coupées (« accueil-ha-<n>-elements », ADR-0066 lot B : le Salon
-        # chargé) ; les huit pièces (« pieces-8-… », ADR-0066 lot A) ont leurs propres captures.
+        # chargé), et l'accueil « Appareils » (ADR-0089) ; les huit pièces (« pieces-8-… », ADR-0066 lot A) ont leurs propres captures.
         if ha and not ecran.nom.startswith(("maison-", "climatisation-", "roue-clim-temperature",
-                                            "roue-navigation-", "reglables-", "pieces-8-")) \
+                                            "roue-navigation-", "reglables-", "pieces-8-",
+                                            "accueil-appareils", "accueil-ha-appui-long")) \
                 and not re.fullmatch(r"accueil-ha-\d+-elements", ecran.nom) \
                 and ecran.nom not in POPUPS_EN_MODE_HA:
             assert page not in obtenues, (ecran.nom, obtenues.get(page))

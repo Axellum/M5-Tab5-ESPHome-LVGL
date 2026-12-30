@@ -393,6 +393,7 @@ MDI_CODE_TARGETS: dict[tuple[str, str], tuple[str, ...]] = {
     ("tab5_interface.cpp", "ligne_planning"): ("icon_ha",),
     ("tab5_interface.cpp", "ligne_info"): ("icon_ha",),
     ("tab5_interface.cpp", "ligne_imposee"): ("icon_ha",),
+    ("tab5_interface.cpp", "ligne_piece"): ("icon_ha",),
     ("tab5_interface.cpp", "lignes"): ("icon_ha",),
     ("tab5_interface.cpp", "ligne_vigilance"): ("alerte_slot_*",),
     ("tab5_interface.cpp", "peindre_bande"): ("icon_clim_moins",),

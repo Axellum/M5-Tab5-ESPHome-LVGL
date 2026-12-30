@@ -1367,9 +1367,14 @@ bool rangee_element(int z, int l, int i, RangeeElement& out) {
     return true;
 }
 
+// Accueil « Appareils » (ADR-0089) voulu mais pas encore montré : avant le premier dessin,
+// ou tant qu'aucune pièce n'a d'appareil.
+static bool s_accueil_attente = false;
+
 void tuiles_appliquer_ui() {
     charger();
     CentralPanelCtx& ctx = g_central_ctx;
+    if (s_accueil_attente && !aucun_appareil()) accueil_montrer(false);
     const TuilesUI& u = g_tuiles_ui;
     // Popup Maison (ADR-0037) : définitions, zones ou thème changés, il se redispose s'il
     // est affiché (sinon rien : il se dispose à chaque ouverture).
@@ -1377,6 +1382,7 @@ void tuiles_appliquer_ui() {
     if (ctx.ha_mode) {
         if (aucun_appareil()) {
             tuiles_mode_ha(false);
+            s_accueil_attente = ctx.accueil_appareils;  // les appareils reviennent : lui aussi
             return;
         }
         // Moins de pièces qu'avant (ADR-0066) : la pièce affichée n'existe plus, la plus
@@ -1453,7 +1459,7 @@ void tuiles_appareils_meteo(bool montres) {
     pastilles_peindre();
 }
 
-void tuiles_mode_ha(bool actif) {
+void tuiles_mode_ha(bool actif, bool anime) {
     charger();
     CentralPanelCtx& ctx = g_central_ctx;
     const TuilesUI& u = g_tuiles_ui;
@@ -1501,7 +1507,16 @@ void tuiles_mode_ha(bool actif) {
         lv_obj_set_hidden(autre, true);
     }
     // Rien ne bouge si les deux sont les cartes (une page de pièce de la météo).
-    animate_crossfade_layers(avant, apres);
+    if (anime) {
+        animate_crossfade_layers(avant, apres);
+    } else if (avant != apres) {
+        for (lv_obj_t* c : {avant, apres}) {
+            lv_anim_delete(c, nullptr);
+            lv_obj_set_x(c, 0);
+            lv_obj_set_style_opa(c, LV_OPA_COVER, LV_PART_MAIN);
+            lv_obj_set_hidden(c, c != apres);
+        }
+    }
     central_mode_ha(u.titre_cadre, u.titre, ctx);
     bouton_ha_peindre();
     // Zone des températures et tuile − / + : la pièce (sa température déclarée, sa clim)
@@ -1511,11 +1526,12 @@ void tuiles_mode_ha(bool actif) {
 }
 
 // Mode HA : la pièce `r` — cartes, titre de la carte centrale, zone des températures et
-// tuile − / + (ADR-0040). Le swipe et la roue de navigation.
-static void montrer_piece_ha(int r) {
+// tuile − / + (ADR-0040). Le swipe et la roue de navigation. `nom_d_abord` : son nom prend la
+// carte centrale (accueil « Appareils », ADR-0089).
+static void montrer_piece_ha(int r, bool nom_d_abord = true) {
     aller_piece_ha(r);
     peindre_cartes();
-    central_mode_ha(g_tuiles_ui.titre_cadre, g_tuiles_ui.titre, g_central_ctx);
+    central_mode_ha(g_tuiles_ui.titre_cadre, g_tuiles_ui.titre, g_central_ctx, nom_d_abord);
     accueil_temperatures_ui();  // la nouvelle pièce, ou le salon et la serre (ADR-0040)
     reglables_clim_changee();
 }
@@ -1529,6 +1545,41 @@ static void montrer_piece_ha(int r) {
 void tuiles_swipe_ha(bool gauche) {
     charger();
     montrer_piece_ha(reglages_page_voisine(piece_courante(), pieces_nombre(), gauche));
+}
+
+void accueil_montrer(bool anime) {
+    charger();
+    CentralPanelCtx& ctx = g_central_ctx;
+    tuiles_mode_ha(ctx.accueil_appareils, anime);
+    s_accueil_attente = ctx.accueil_appareils && !ctx.ha_mode;
+    if (!ctx.ha_mode) return;
+    // Venu d'une autre page de la météo ou d'une autre pièce : la pièce de l'accueil.
+    const int r = piece_de_page(page_non_vide_proche(2, kPiecesMax, pieces_occupees()));
+    // Personne ne l'a choisie : au réveil, une alerte rouge arrivée écran éteint garde la carte.
+    if (r >= 0 && r != s_piece_ha) montrer_piece_ha(r, !central_montre_du_rouge());
+    interface_page_changee();  // interfaces « Alertes » et « Journée » : le nom de la pièce d'abord, au réveil aussi
+}
+
+void accueil_regler(bool appareils) {
+    CentralPanelCtx& ctx = g_central_ctx;
+    if (appareils == ctx.accueil_appareils) return;
+    ESP_LOGI("tab5.tuiles", "Accueil : %s", appareils ? "appareils" : "meteo");
+    if (!s_charge) {  // restauré au setup : montré au premier dessin (tuiles_appliquer_ui)
+        ctx.accueil_appareils = s_accueil_attente = appareils;
+        return;
+    }
+    if (!appareils) central_mode_ha(g_tuiles_ui.titre_cadre, g_tuiles_ui.titre, ctx);  // transitions coupées
+    ctx.accueil_appareils = appareils;
+    if (appareils && ctx.ha_mode) {  // déjà en mode HA : le haut redevient celui de l'accueil
+        central_mode_ha(g_tuiles_ui.titre_cadre, g_tuiles_ui.titre, ctx);
+        accueil_temperatures_ui();
+        reglables_clim_changee();
+    }
+    accueil_montrer(false);
+}
+
+void accueil_reveil() {
+    if (s_charge && g_central_ctx.accueil_appareils) accueil_montrer(false);
 }
 
 bool tuiles_aller_piece(int r) {

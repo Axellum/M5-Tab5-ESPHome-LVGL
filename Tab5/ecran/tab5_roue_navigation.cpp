@@ -60,7 +60,7 @@ constexpr Destination kAppareils[] = {
 };
 // Agenda : le temps qui vient, la Météo en tête (popup Météo, ADR-0043). Caméras à la fin
 // (ADR-0049, demande d'Axel du 09/10/2026) : Appareils et le premier anneau sont pleins
-// (kRoueChoix, kRoueBoutons). Toujours proposé, comme la Météo : la tablette ne connaît
+// (kRoueChoix, kRoueBoutons). Toujours proposé : la tablette ne connaît
 // les caméras qu'en les demandant ; sans caméra, le popup dit « Aucune caméra choisie ».
 // Froid après elles (ADR-0055, demande d'Axel du 10/10/2026) : la surveillance de la
 // maison, comme les caméras ; Appareils et le premier anneau sont toujours pleins. Proposé
@@ -139,7 +139,8 @@ Navigation s_nav;
 char s_noms[kPiecesMax][40];
 int s_page_pieces = 0;  // page de la famille Pièces (plus de sept pièces, ADR-0066)
 
-// Un écran d'une famille est-il proposé ? Ce que la maison a (ecran_disponible) ; Froid
+// Un écran d'une famille est-il proposé ? Ce que la maison a (ecran_disponible) ; Météo, sauf
+// quand HA a dit qu'aucune météo n'est reliée (Zone::METEO, ADR-0089) ; Froid
 // (ADR-0055), pas quand HA a dit qu'aucun appareil n'est déclaré (froid_disponible) ; Serveur
 // IA (ADR-0059), seulement quand HA a poussé un serveur (serveur_ia_disponible : le paquet
 // HA est facultatif, une maison qui ne l'a pas ne pousse jamais rien) ; Musique,
@@ -149,6 +150,7 @@ int s_page_pieces = 0;  // page de la famille Pièces (plus de sept pièces, ADR
 // montrent le popup, qui dit où choisir les lecteurs.
 bool propose(Ecran e) {
     if (!ecran_disponible(e)) return false;
+    if (e == Ecran::METEO) return !zone_absente(Zone::METEO);
     if (e == Ecran::FROID) return froid_disponible();
     if (e == Ecran::SERVEUR_IA) return serveur_ia_disponible();
     return e != Ecran::MUSIQUE || lecteur_zone_disponible();

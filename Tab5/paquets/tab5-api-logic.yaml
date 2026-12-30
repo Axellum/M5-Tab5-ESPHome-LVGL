@@ -160,6 +160,12 @@ api:
             // ([AI-WARNING] de push_unchanged, tab5_services.cpp ; 27/12/2026).
             if (push_unchanged(PushChannel::JOURS, payload.c_str(), payload.size())) return;
             parse_and_update_jours_bulk(payload);
+            // Une météo est reliée (un jour au moins est prévu) : son entrée du menu revient.
+            if (zone_absente(Zone::METEO)) {
+              bool prevu = false;
+              for (const DayForecastData& d : cal_jours_data) prevu = prevu || (!d.nom_jour.empty() && !d.est_passe);
+              if (prevu && zone_vue(Zone::METEO)) id(tab5_zones_apply).execute();
+            }
             int fp = g_central_ctx.forecast_page;
             // Tuiles journalières repeintes seulement si leur calque est affiché
             // (pages 2-4) : apply_forecast_page() les repeint au changement de page.
@@ -583,7 +589,7 @@ api:
       variables:
         absentes:
           type: string
-          description: "Clés des zones absentes, séparées par des virgules : lumiere_1, lumiere_2, lumiere_3, pc, tv, telephone, salon, serre, pot_1 à pot_5, clim, volet, planning, discussion (aucun pipeline de discussion : boutons Domo / Discu masqués). Vide : tout est là."
+          description: "Clés des zones absentes, séparées par des virgules : lumiere_1, lumiere_2, lumiere_3, pc, tv, telephone, salon, serre, pot_1 à pot_5, clim, volet, planning, discussion (aucun pipeline de discussion : boutons Domo / Discu masqués), meteo (aucune entité météo : entrée « Météo » de la roue masquée). Vide : tout est là."
           example: "clim,pot_4,pot_5"
       then:
         - lambda: 'zones_reponse_ha(absentes);'

@@ -1723,3 +1723,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Canicule": "Sıcak dalgası"
 "Avalanches": "Çığ"
 "Feux de forêt": "Orman yangını"
+
+# --- Accueil au démarrage (Réglages ▸ Écran, ADR-0089) ---
+"Accueil au démarrage": "Açılış ekranı"

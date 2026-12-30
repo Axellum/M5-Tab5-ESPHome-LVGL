@@ -1692,3 +1692,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Canicule": "Hitze"
 "Avalanches": "Lawinen"
 "Feux de forêt": "Waldbrand"
+
+# --- Accueil au démarrage (Réglages ▸ Écran, ADR-0089) ---
+"Accueil au démarrage": "Startbildschirm"

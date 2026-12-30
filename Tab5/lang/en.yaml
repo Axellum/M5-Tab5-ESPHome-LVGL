@@ -1670,3 +1670,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Canicule": "Heatwave"
 "Avalanches": "Avalanches"
 "Feux de forêt": "Wildfire"
+
+# --- Accueil au démarrage (Réglages ▸ Écran, ADR-0089) ---
+"Accueil au démarrage": "Home screen at startup"

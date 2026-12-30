@@ -61,7 +61,9 @@ struct Accueil {
 Accueil s_accueil;
 
 // Pièce que la zone montre : celle du mode HA, si elle a une température déclarée.
+// Accueil « Appareils » (ADR-0089) : la zone reste celle de l'accueil, le salon et la serre.
 int piece_montree() {
+    if (g_central_ctx.accueil_appareils) return -1;
     const int r = tuiles_piece_mode_ha();
     return (r >= 0 && r < kPiecesMax && s_pieces[r].temperature) ? r : -1;
 }
