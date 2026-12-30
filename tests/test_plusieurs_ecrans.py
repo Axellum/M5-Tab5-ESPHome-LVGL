@@ -108,7 +108,8 @@ def _env(maison=MAISON, attributs=None, plus=None):
 
     env = ImmutableSandboxedEnvironment(undefined=jinja2.ChainableUndefined,
                                         loader=jinja2.FileSystemLoader(str(HA / "custom_templates")))
-    est = lambda e, v: etats.get(e) == v  # noqa: E731
+    # Comme HA : une valeur ou une liste de valeurs ; une entité absente n'a aucun état.
+    est = lambda e, v: e in etats and etats[e] in (v if isinstance(v, list) else [v])  # noqa: E731
     env.globals.update(
         device_entities=lambda d: list(maison.get(d, (None, None, {}))[2]),
         device_attr=device_attr, device_id=device_id, is_state=est,
@@ -341,6 +342,52 @@ def test_micro_jamais_coupe_si_personne_n_est_suivi():
     for personnes, coupe, rend in (((), "False", "True"), ((sans,), "False", "True"),
                                    ((muet,), "False", "False"), ((sans, absent), "True", "False")):
         assert (rendre(suivi, *personnes), rendre(sans_appareil, *personnes)) == (coupe, rend)
+
+
+def test_micro_rendu_seulement_aux_ecrans_presents():
+    """Au retour : un écran hors ligne reste dans la liste, un écran qui se connecte est attendu,
+    et l'indicateur ne reste pas allumé pour un écran retiré de HA (il rallumerait plus tard un
+    micro coupé à la main)."""
+    sequence = _automatisation(
+        "tab5_micro_absence.yaml", "tab5_micro_absence")["actions"][0]["choose"][1]["sequence"]
+    attente, variables, boucle, fini, eteindre = sequence
+    assert attente["continue_on_timeout"] is True and eteindre["action"] == "input_boolean.turn_off"
+    tab5, sept = "switch.tab5_wake_word_active", "switch.m5stack_tab5_home_assistant_hmi_wake_word_active_2"
+    liste = "input_text.tab5_micros_coupes_absence"
+
+    def rendre(modele, etats=None, **valeurs):
+        maison = {d: (m, n, e | {k: v for k, v in (etats or {}).items() if k in e})
+                  for d, (m, n, e) in MAISON.items()}
+        plus = {k: v for k, v in (etats or {}).items() if not any(k in e for _, _, e in MAISON.values())}
+        return _env(maison, plus=plus).from_string(modele).render(**valeurs).strip()
+
+    def connexion(appareil):
+        return SimpleNamespace(platform="event", event=SimpleNamespace(
+            event_type="esphome.tab5_connected", data=SimpleNamespace(device_id=appareil)))
+
+    # L'attente ne porte que sur l'écran qui se connecte ; les autres déclencheurs passent.
+    for etats, declencheur, attendu in (
+            ({tab5: "unavailable"}, connexion("d_tab5"), "False"),
+            ({tab5: "unknown"}, connexion("d_tab5"), "False"),
+            ({tab5: "off"}, connexion("d_tab5"), "True"),
+            ({tab5: "unavailable"}, connexion("d_7b"), "True"),
+            ({tab5: "unavailable"}, SimpleNamespace(platform="numeric_state"), "True")):
+        assert rendre(attente["wait_template"], etats, trigger=declencheur) == attendu
+
+    # Un écran hors ligne n'est pas rallumé (il reste dans la liste), un écran retiré en sort.
+    for etats, attendu in (
+            ({liste: f"{tab5},{sept}", sept: "unavailable"}, [tab5]),
+            ({liste: "switch.retire_wake_word_active"}, ["switch.retire_wake_word_active"]),
+            ({liste: ""}, [tab5, sept])):
+        assert ast.literal_eval(rendre(boucle["repeat"]["for_each"], etats)) == attendu
+
+    # (liste au départ, liste après, une tablette connectée) → l'indicateur s'éteint.
+    hors_ligne = {e: "unavailable" for _, _, ents in MAISON.values() for e in ents if e.endswith("api_status")}
+    for avant, apres, etats, attendu in (
+            (tab5, "", hors_ligne, "True"), (tab5, tab5, {}, "False"),
+            ("", "", hors_ligne, "False"), ("", "", {}, "True")):
+        sans_liste = rendre(variables["variables"]["sans_liste"], {liste: avant}) == "True"
+        assert rendre(fini["value_template"], etats | {liste: apres}, sans_liste=sans_liste) == attendu
 
 
 def test_briefing_sur_l_ecran_qui_sonne():

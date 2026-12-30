@@ -156,6 +156,21 @@ automation:
                 entity_id: input_boolean.tab5_micro_coupe_absence
                 state: "on"
             sequence:
+              # Au démarrage d'un firmware 3.12.1 ou plus ancien, tab5_connected arrive avant
+              # l'état de l'interrupteur : sans cette attente, l'écran passait pour hors ligne,
+              # restait dans la liste, et la connexion suivante rallumait un micro coupé à la
+              # main entre-temps (relecture du 30/12/2026).
+              - alias: "L'écran qui se connecte a dit l'état de son micro (10 s au plus)"
+                wait_template: >-
+                  {%- from 'tab5_tablette.jinja' import tab5_appareil_connexion, tab5_entite -%}
+                  {%- set m = tab5_entite(tab5_appareil_connexion(trigger), 'micro') -%}
+                  {{ m == '' or states(m) not in ['unavailable', 'unknown'] }}
+                timeout: "00:00:10"
+                continue_on_timeout: true
+              - variables:
+                  # L'indicateur d'avant la liste : aucun écran nommé, il faut qu'une tablette
+                  # soit là pour dire que c'est rendu.
+                  sans_liste: "{{ 'switch.' not in states('input_text.tab5_micros_coupes_absence') }}"
               - repeat:
                   for_each: >-
                     {%- from 'tab5_tablette.jinja' import tab5_cibles, tab5_entite -%}
@@ -184,7 +199,8 @@ automation:
                 condition: template
                 value_template: >-
                   {%- from 'tab5_tablette.jinja' import tab5_connectee -%}
-                  {{ tab5_connectee() == 'oui' and 'switch.' not in states('input_text.tab5_micros_coupes_absence') }}
+                  {{ 'switch.' not in states('input_text.tab5_micros_coupes_absence')
+                     and (not sans_liste or tab5_connectee() == 'oui') }}
               - action: input_boolean.turn_off
                 target:
                   entity_id: input_boolean.tab5_micro_coupe_absence
