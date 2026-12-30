@@ -14,6 +14,7 @@
 #include "esphome/core/component.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
+#include "esphome/core/log.h"
 #include "esphome/core/preferences.h"
 
 namespace esphome::son_essai {
@@ -196,6 +197,9 @@ public:
     // En marche tant que la mélodie joue (composants/rtttl), comme le vrai : la sonnerie attend
     // qu'il démarre, et un haut-parleur toujours à l'arrêt lui ferait perdre 5 s par passage.
     static inline bool en_marche = false;
+    // Celui du codec, que la mélodie et le lecteur écrivent tous les deux : le dernier gagne.
+    static inline float volume = 1.0f;
+    void set_volume(float v) { volume = v; }
     bool is_running() const { return en_marche; }
     bool is_stopped() const { return !en_marche; }
     void set_mute_state(bool sourdine) { this->sourdine_ = sourdine; }
@@ -218,8 +222,13 @@ public:
     media_player::MediaPlayerTraits get_traits() override { return {}; }
     void control(const media_player::MediaPlayerCall& call) override {
         if (call.get_volume().has_value())
-            this->volume = *call.get_volume();
+            HautParleur::volume = this->volume = *call.get_volume();
+        // Toute autre adresse est morte : aucun son.
+        if (call.get_media_url().has_value() && call.get_media_url()->find("piste-longue") != std::string::npos)
+            this->jouer_("PISTE", PISTE_MS);
         if (call.get_command().has_value()) {
+            if (*call.get_command() == media_player::MEDIA_PLAYER_COMMAND_STOP)
+                this->se_taire_();
             if (*call.get_command() == media_player::MEDIA_PLAYER_COMMAND_MUTE)
                 this->couper_(true);
             else if (*call.get_command() == media_player::MEDIA_PLAYER_COMMAND_UNMUTE)
@@ -227,8 +236,51 @@ public:
         }
         this->publish_state();
     }
+    // Une voix envoyée par Home Assistant : « en annonce » dès l'adresse reçue, un son quand elle
+    // arrive et que le bus est libre. Sans toucher au volume, comme speaker_media_player.cpp.
+    void parler() { this->jouer_("VOIX", VOIX_MS); }
+    void loop() override {
+        if (this->state != media_player::MEDIA_PLAYER_STATE_ANNOUNCING)
+            return;
+        const uint32_t t = millis();
+        if (!this->bus_.tenu()) {
+            if (!this->bus_.prendre(t))
+                return;
+            this->depuis_ = t;
+            HautParleur::en_marche = true;
+        }
+        if (HautParleur::volume != this->entendu_) {
+            this->entendu_ = HautParleur::volume;
+            ESP_LOGI("essai", "%s volume=%.3f", this->son_, this->entendu_);
+        }
+        if (t - this->depuis_ >= this->duree_) {
+            this->se_taire_();
+            this->publish_state();
+        }
+    }
 
 protected:
+    static constexpr uint32_t ARRIVEE_MS = 500;
+    static constexpr uint32_t VOIX_MS = 3000;
+    static constexpr uint32_t PISTE_MS = 200000;  // plus que les 90 s d'un passage
+    // Un son en remplace un autre sans que le lecteur quitte « en annonce », comme le vrai.
+    void jouer_(const char* son, uint32_t duree) {
+        this->son_ = son;
+        this->duree_ = duree;
+        this->entendu_ = -1.0f;
+        this->state = media_player::MEDIA_PLAYER_STATE_ANNOUNCING;
+        this->publish_state();
+        this->depuis_ = millis();
+        this->bus_.essayer_des(this->depuis_ + ARRIVEE_MS);
+    }
+    void se_taire_() {
+        if (this->state != media_player::MEDIA_PLAYER_STATE_ANNOUNCING)
+            return;
+        this->state = media_player::MEDIA_PLAYER_STATE_IDLE;
+        if (this->bus_.tenu())
+            HautParleur::en_marche = false;
+        this->bus_.rendre();
+    }
     void couper_(bool sourdine) {
         this->haut_parleur_->set_mute_state(sourdine);
         this->sourdine_ = sourdine;
@@ -237,6 +289,11 @@ protected:
     HautParleur* haut_parleur_{nullptr};
     ESPPreferenceObject pref_;
     bool sourdine_{false};
+    Bus bus_;
+    const char* son_{""};
+    uint32_t depuis_{0};
+    uint32_t duree_{0};
+    float entendu_{-1.0f};
 };
 
 template <typename... Ts>
