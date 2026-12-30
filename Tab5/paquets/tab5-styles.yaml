@@ -674,6 +674,7 @@ font:
       - "\U000F0595"  # weather-partly-cloudy (mini icône : Météo)
       - "\U000F0596"  # weather-pouring
       - "\U000F05A9"  # wifi
+      - "\U000F16B5"  # wifi-alert (Wi-Fi relié, Home Assistant injoignable)
       - "\U000F05CE"  # clock-alert-outline (prévisions périmées, au-dessus des tuiles)
       - "\U000F06A5"  # power-plug (tablette sans batterie détectée)
       - "\U000F0717"  # snowflake (mini icône : Climatisation)

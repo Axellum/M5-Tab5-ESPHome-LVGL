@@ -17,7 +17,7 @@ The microphone's colour gives the state:
 | green | listening |
 | orange | thinking |
 | blue | answering: a tap on the microphone cuts the answer and listens again |
-| red | error, or not understood |
+| red | error, not understood, or Home Assistant not responding (written in the central card) |
 
 **Domo** or **Discu**, the two buttons on each side of the microphone, picks who answers: Home Assistant's assistant (commands) or your conversation assistant ([home screen](home.md)).
 
@@ -107,7 +107,7 @@ La couleur du micro donne l'état :
 | vert | écoute |
 | orange | réflexion |
 | bleu | réponse : un tap sur le micro coupe la réponse et réécoute |
-| rouge | erreur, ou pas compris |
+| rouge | erreur, pas compris, ou Home Assistant ne répond pas (écrit dans la carte centrale) |
 
 **Domo** ou **Discu**, les deux boutons de chaque côté du micro, choisit qui répond : l'assistant de Home Assistant (commandes) ou votre assistant de discussion ([écran d'accueil](home.md#version-française)).
 
