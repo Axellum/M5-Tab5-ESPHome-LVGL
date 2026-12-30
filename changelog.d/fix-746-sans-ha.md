@@ -8,3 +8,5 @@
   ne donnait aucun signe. Le micro passe au rouge et la carte centrale écrit « Home Assistant
   ne répond pas ». Un écran éteint le reste. Si Home Assistant disparaît d'un coup (panne de
   courant, réseau), la tablette ne le sait qu'au bout de 2 à 3 minutes.
+- **Icône de liaison** : quand le Wi-Fi marche mais que Home Assistant ne répond plus, l'icône en haut à
+  gauche devient orange avec un « ! », au lieu de rester verte.
