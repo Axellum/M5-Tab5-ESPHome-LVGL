@@ -5,7 +5,6 @@ nom: Feu d'artifice
 nom_ha: Fireworks   # option lue par Home Assistant (ADR-0070)
 ordre: 29
 herite: ardoise
-zones_sombres: [bandeau]
 polices:
   horloge: "Familjen Grotesk@700"
   date: "Familjen Grotesk@700"
@@ -20,8 +19,6 @@ formes:
     shadow_opa: 255
     sombre: {bg_grad_dir: HOR, border_opa: 240, shadow_color: 0xEC4899}
     clair: {border_opa: 255, border_color: 0xDB2777, shadow_color: 0xDB2777}
-  style_bandeau_page:
-    clair: {bg_color: 0x1E104A, bg_grad_color: 0x120830, border_color: 0xF472B6, border_opa: 255}
   style_onglet_jour_page:
     radius: 24
     bg_grad_dir: NONE

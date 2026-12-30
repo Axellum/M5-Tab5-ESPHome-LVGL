@@ -10,7 +10,6 @@ nom: Zen Sumi
 nom_ha: Zen Sumi   # option lue par Home Assistant (ADR-0070)
 ordre: 12
 herite: ardoise
-zones_sombres: [bandeau]
 polices:
   horloge: "Murecho@300"
   date: "Murecho@400"
@@ -23,10 +22,6 @@ formes:
     border_side: BOTTOM
     sombre: {border_opa: 102}
     clair: {border_color: 0x55534E, border_opa: 107}
-  style_bandeau_page:
-    border_width: 0
-    sombre: {bg_color: 0x1C1C1F}
-    clair: {bg_color: 0x17171A}
   style_clim_btn:
     bg_grad_dir: NONE
     radius: 6

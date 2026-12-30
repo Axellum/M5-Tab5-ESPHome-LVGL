@@ -5,7 +5,6 @@ nom: Conte victorien
 nom_ha: Victorian tale   # option lue par Home Assistant (ADR-0070)
 ordre: 26
 herite: ardoise
-zones_sombres: [bandeau]
 polices:
   horloge: "Gloock@400"
   date: "Gloock@400"
@@ -22,8 +21,6 @@ formes:
     shadow_opa: 220
     sombre: {border_opa: 240, outline_color: 0xF3CF68, outline_opa: 120, shadow_color: 0x080103}
     clair: {border_opa: 255, border_color: 0xC99A2E, outline_color: 0xC99A2E, outline_opa: 220, shadow_color: 0x061A12}
-  style_bandeau_page:
-    clair: {bg_color: 0x6E0B19, bg_grad_color: 0x4A0610, border_color: 0xE6C15A, border_opa: 255}
   style_onglet_jour_page:
     radius: 4
     bg_grad_dir: NONE

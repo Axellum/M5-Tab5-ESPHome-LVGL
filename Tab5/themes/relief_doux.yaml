@@ -1,6 +1,6 @@
 # Thème « Relief doux » : une seule matière, ardoise le soir et plâtre le jour : les
-# boutons, les onglets et les cartes météo ressortent d'un liseré clair en haut à gauche
-# et d'une ombre courte en bas à droite, pendant que l'horloge, la clim, le bandeau et les
+# boutons, les onglets, les cartes météo et le bandeau ressortent d'un liseré clair en haut à gauche
+# et d'une ombre courte en bas à droite, pendant que l'horloge, la clim et les
 # cadres des popups s'enfoncent en creux.
 #
 # Esquisse « Relief doux » du 04/10/2026 (Claude Sonnet 5.5, galerie
@@ -14,7 +14,6 @@ nom: Relief doux
 nom_ha: Soft relief   # option lue par Home Assistant (ADR-0070)
 ordre: 2
 herite: ardoise
-zones_sombres: [bandeau]
 polices:
   horloge: "Nunito@800"
   date: "Nunito@800"
@@ -36,11 +35,6 @@ formes:
     shadow_width: 0
     sombre: {bg_color: 0x1F2226, bg_grad_color: 0x2A2E34, border_color: 0x131517}
     clair: {bg_color: 0xD3D9E1, bg_grad_color: 0xE8ECF1, border_color: 0xA9B3C0}
-  style_bandeau_page:
-    bg_color: 0x14171B
-    bg_grad_color: 0x1F2328
-    shadow_width: 0
-    border_color: 0x0C0E10
   style_clim_carte_page:
     shadow_width: 0
     sombre: {bg_color: 0x1F2226, bg_grad_color: 0x2A2E34, border_color: 0x131517}

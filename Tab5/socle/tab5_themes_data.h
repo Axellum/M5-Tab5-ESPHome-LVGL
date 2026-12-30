@@ -84,7 +84,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0x9C6400,
       .HUM_GRAD_30         = 0x2A3443,
      }},
-    {tr_noop("Relief doux"), true, false,  // Tab5/themes/relief_doux.yaml
+    {tr_noop("Relief doux"), false, false,  // Tab5/themes/relief_doux.yaml
      {  // sombre
       .BG                  = 0x2B2F35,
       .GLASS_HI            = 0x1F2226,
@@ -223,7 +223,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0x9A5B00,
       .HUM_GRAD_30         = 0x3B4656,
      }},
-    {tr_noop("Relief plat"), true, false,  // Tab5/themes/relief_plat.yaml
+    {tr_noop("Relief plat"), false, false,  // Tab5/themes/relief_plat.yaml
      {  // sombre
       .BG                  = 0x2D3138,
       .GLASS_HI            = 0x24272C,
@@ -918,7 +918,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0x946000,
       .HUM_GRAD_30         = 0x3A2A1E,
      }},
-    {tr_noop("Craie et ardoise"), true, false,  // Tab5/themes/craie_et_ardoise.yaml
+    {tr_noop("Craie et ardoise"), false, false,  // Tab5/themes/craie_et_ardoise.yaml
      {  // sombre
       .BG                  = 0x0F141B,
       .GLASS_HI            = 0x283345,
@@ -1057,7 +1057,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0xB4570B,
       .HUM_GRAD_30         = 0x2E3A4E,
      }},
-    {tr_noop("Almanach"), true, false,  // Tab5/themes/almanach.yaml
+    {tr_noop("Almanach"), false, false,  // Tab5/themes/almanach.yaml
      {  // sombre
       .BG                  = 0x15110D,
       .GLASS_HI            = 0x322A22,
@@ -1196,7 +1196,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0x9F6208,
       .HUM_GRAD_30         = 0x2A241E,
      }},
-    {tr_noop("Béton brut"), true, true,  // Tab5/themes/beton_brut.yaml
+    {tr_noop("Béton brut"), false, true,  // Tab5/themes/beton_brut.yaml
      {  // sombre
       .BG                  = 0x161614,
       .GLASS_HI            = 0x232321,
@@ -1335,7 +1335,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0x9A6A00,
       .HUM_GRAD_30         = 0x3A3935,
      }},
-    {tr_noop("Néon calme"), true, false,  // Tab5/themes/neon_calme.yaml
+    {tr_noop("Néon calme"), false, false,  // Tab5/themes/neon_calme.yaml
      {  // sombre
       .BG                  = 0x04060B,
       .GLASS_HI            = 0x0B141F,
@@ -1474,7 +1474,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0xA27400,
       .HUM_GRAD_30         = 0x3A4C60,
      }},
-    {tr_noop("Zen Sumi"), true, false,  // Tab5/themes/zen_sumi.yaml
+    {tr_noop("Zen Sumi"), false, false,  // Tab5/themes/zen_sumi.yaml
      {  // sombre
       .BG                  = 0x0E0E0F,
       .GLASS_HI            = 0x202022,
@@ -1752,7 +1752,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0xA85A00,
       .HUM_GRAD_30         = 0x1E8A3C,
      }},
-    {tr_noop("Obsidienne"), true, true,  // Tab5/themes/obsidienne.yaml
+    {tr_noop("Obsidienne"), false, true,  // Tab5/themes/obsidienne.yaml
      {  // sombre
       .BG                  = 0x0B0A12,
       .GLASS_HI            = 0x15131F,
@@ -1891,7 +1891,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0x9C5C00,
       .HUM_GRAD_30         = 0x46606F,
      }},
-    {tr_noop("Platine et or"), true, false,  // Tab5/themes/platine_et_or.yaml
+    {tr_noop("Platine et or"), false, false,  // Tab5/themes/platine_et_or.yaml
      {  // sombre
       .BG                  = 0x08080B,
       .GLASS_HI            = 0x32333F,
@@ -2030,7 +2030,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0xA65A00,
       .HUM_GRAD_30         = 0x3D4052,
      }},
-    {tr_noop("Signalisation"), true, false,  // Tab5/themes/signalisation.yaml
+    {tr_noop("Signalisation"), false, false,  // Tab5/themes/signalisation.yaml
      {  // sombre
       .BG                  = 0x15181D,
       .GLASS_HI            = 0x262B33,
@@ -2169,7 +2169,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0xA16207,
       .HUM_GRAD_30         = 0x0B1220,
      }},
-    {tr_noop("Capsule"), true, false,  // Tab5/themes/capsule.yaml
+    {tr_noop("Capsule"), false, false,  // Tab5/themes/capsule.yaml
      {  // sombre
       .BG                  = 0x24150F,
       .GLASS_HI            = 0x4E3022,
@@ -2308,7 +2308,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0xA16207,
       .HUM_GRAD_30         = 0x3B2314,
      }},
-    {tr_noop("Pixel"), true, false,  // Tab5/themes/pixel.yaml
+    {tr_noop("Pixel"), false, false,  // Tab5/themes/pixel.yaml
      {  // sombre
       .BG                  = 0x1A1C2C,
       .GLASS_HI            = 0x11132A,
@@ -2447,7 +2447,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0xA85D00,
       .HUM_GRAD_30         = 0x1D2B53,
      }},
-    {tr_noop("Bonbon"), true, false,  // Tab5/themes/bonbon.yaml
+    {tr_noop("Bonbon"), false, false,  // Tab5/themes/bonbon.yaml
      {  // sombre
       .BG                  = 0x26081C,
       .GLASS_HI            = 0x4C1339,
@@ -2586,7 +2586,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0xC25E00,
       .HUM_GRAD_30         = 0x4A0D35,
      }},
-    {tr_noop("Sorbet"), true, false,  // Tab5/themes/sorbet.yaml
+    {tr_noop("Sorbet"), false, false,  // Tab5/themes/sorbet.yaml
      {  // sombre
       .BG                  = 0x2A2740,
       .GLASS_HI            = 0x403D62,
@@ -2725,7 +2725,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0xB86F00,
       .HUM_GRAD_30         = 0x3F3A5A,
      }},
-    {tr_noop("Ultraviolet"), true, false,  // Tab5/themes/ultraviolet.yaml
+    {tr_noop("Ultraviolet"), false, false,  // Tab5/themes/ultraviolet.yaml
      {  // sombre
       .BG                  = 0x000000,
       .GLASS_HI            = 0x1C1924,
@@ -2864,7 +2864,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0xA85F00,
       .HUM_GRAD_30         = 0x1A1724,
      }},
-    {tr_noop("Saint-Nicolas"), true, true,  // Tab5/themes/saint_nicolas.yaml
+    {tr_noop("Saint-Nicolas"), false, true,  // Tab5/themes/saint_nicolas.yaml
      {  // sombre
       .BG                  = 0x0D3B23,
       .GLASS_HI            = 0x1D6640,
@@ -3003,7 +3003,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0xA35200,
       .HUM_GRAD_30         = 0x4A040C,
      }},
-    {tr_noop("Sucre d'orge"), true, false,  // Tab5/themes/sucre_d_orge.yaml
+    {tr_noop("Sucre d'orge"), false, false,  // Tab5/themes/sucre_d_orge.yaml
      {  // sombre
       .BG                  = 0x420813,
       .GLASS_HI            = 0x6E1324,
@@ -3142,7 +3142,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0xA35200,
       .HUM_GRAD_30         = 0x360711,
      }},
-    {tr_noop("Chalet d'hiver"), true, false,  // Tab5/themes/chalet_epices.yaml
+    {tr_noop("Chalet d'hiver"), false, false,  // Tab5/themes/chalet_epices.yaml
      {  // sombre
       .BG                  = 0x291306,
       .GLASS_HI            = 0x522811,
@@ -3281,7 +3281,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0x944C00,
       .HUM_GRAD_30         = 0x331706,
      }},
-    {tr_noop("Givre"), true, false,  // Tab5/themes/givre_polaire.yaml
+    {tr_noop("Givre"), false, false,  // Tab5/themes/givre_polaire.yaml
      {  // sombre
       .BG                  = 0x061830,
       .GLASS_HI            = 0x154973,
@@ -3420,7 +3420,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0x995400,
       .HUM_GRAD_30         = 0x082038,
      }},
-    {tr_noop("Conte victorien"), true, false,  // Tab5/themes/conte_victorien.yaml
+    {tr_noop("Conte victorien"), false, false,  // Tab5/themes/conte_victorien.yaml
      {  // sombre
       .BG                  = 0x26050D,
       .GLASS_HI            = 0x571222,
@@ -3559,7 +3559,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0x8F4E00,
       .HUM_GRAD_30         = 0x12261C,
      }},
-    {tr_noop("Minuit champagne"), true, true,  // Tab5/themes/minuit_champagne.yaml
+    {tr_noop("Minuit champagne"), false, true,  // Tab5/themes/minuit_champagne.yaml
      {  // sombre
       .BG                  = 0x050504,
       .GLASS_HI            = 0x2B2418,
@@ -3698,7 +3698,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0x995000,
       .HUM_GRAD_30         = 0x1C1812,
      }},
-    {tr_noop("Art Déco"), true, false,  // Tab5/themes/art_deco_gala.yaml
+    {tr_noop("Art Déco"), false, false,  // Tab5/themes/art_deco_gala.yaml
      {  // sombre
       .BG                  = 0x050E1A,
       .GLASS_HI            = 0x183659,
@@ -3837,7 +3837,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0x944F00,
       .HUM_GRAD_30         = 0x0B1D30,
      }},
-    {tr_noop("Feu d'artifice"), true, false,  // Tab5/themes/feu_d_artifice.yaml
+    {tr_noop("Feu d'artifice"), false, false,  // Tab5/themes/feu_d_artifice.yaml
      {  // sombre
       .BG                  = 0x0F0626,
       .GLASS_HI            = 0x421657,
@@ -3976,7 +3976,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0xA35600,
       .HUM_GRAD_30         = 0x170E38,
      }},
-    {tr_noop("Gala miroir"), true, false,  // Tab5/themes/gala_miroir.yaml
+    {tr_noop("Gala miroir"), false, false,  // Tab5/themes/gala_miroir.yaml
      {  // sombre
       .BG                  = 0x0A0E14,
       .GLASS_HI            = 0x303D52,
@@ -4115,7 +4115,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0x995200,
       .HUM_GRAD_30         = 0x0B1320,
      }},
-    {tr_noop("Cuvée rosée"), true, false,  // Tab5/themes/cuvee_rosee.yaml
+    {tr_noop("Cuvée rosée"), false, false,  // Tab5/themes/cuvee_rosee.yaml
      {  // sombre
       .BG                  = 0x240A33,
       .GLASS_HI            = 0x4F1B6E,
@@ -4254,7 +4254,7 @@ inline constexpr Theme THEMES[] = {
       .HUM_GRAD_22         = 0x994F00,
       .HUM_GRAD_30         = 0x2E0D22,
      }},
-    {tr_noop("Anniversaire"), true, true,  // Tab5/themes/anniversaire.yaml
+    {tr_noop("Anniversaire"), false, true,  // Tab5/themes/anniversaire.yaml
      {  // sombre
       .BG                  = 0x151138,
       .GLASS_HI            = 0x302678,

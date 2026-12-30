@@ -1,7 +1,6 @@
 # Thème « Sorbet » : une vitrine de confiseur : cartes en coque de macaron lilas, boutons
 # menthe, onglets blancs, toutes cerclées d'un bord blanc de 2 px, sans ombre, heure, date et
-# titres en Quicksand ; encres poudrées mais foncées, et un bandeau indigo nuit, seul aplat
-# sombre du jour, qui porte les vigilances (FFFF00, FF0000).
+# titres en Quicksand ; encres poudrées mais foncées.
 #
 # Esquisse « Sorbet » du 04/10/2026 (Claude Fable 5.1, galerie audit_tab5/themes_2026-10-04
 # hors dépôt), convertie au lot 3 des thèmes (ADR-0029) : couleurs, formes (`formes:`) et
@@ -14,13 +13,11 @@
 #
 # Non repris : le dégradé vertical de toute la page (rose dragée -> bleu layette, jeton
 # color_bg_lo) : le fond des pages n'est pas un style de `formes:` (STYLES_FORMES), la page
-# reste à plat sur BG ; le texte du bandeau prend le texte courant de la palette sombre
-# (zone sombre), pas color_banner_text.
+# reste à plat sur BG.
 nom: Sorbet
 nom_ha: Sorbet   # option lue par Home Assistant (ADR-0070)
 ordre: 20
 herite: ardoise
-zones_sombres: [bandeau]
 polices:
   horloge: "Quicksand@700"
   date: "Quicksand@700"
@@ -31,10 +28,6 @@ formes:
     radius: 26
     border_width: 2
     clair: {border_opa: 255, border_color: 0xFFFFFF}
-  style_bandeau_page:
-    bg_grad_dir: NONE
-    sombre: {bg_color: 0x1C1A2E}
-    clair: {bg_color: 0x332D55}
   style_onglet_jour_page:
     radius: 23
     bg_grad_dir: NONE

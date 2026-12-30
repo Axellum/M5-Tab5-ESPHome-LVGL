@@ -1,7 +1,7 @@
 # Thème « Relief plat » : relief doux sans dégradé : une seule matière à plat, ardoise le
-# soir et plâtre le jour, où les boutons, les onglets et les cartes météo ressortent par
+# soir et plâtre le jour, où les boutons, les onglets, les cartes météo et le bandeau ressortent par
 # l'ombre portée de l'original de juillet et un liseré clair en haut à gauche, pendant que
-# l'horloge, la clim et le bandeau sont creusés d'un ton.
+# l'horloge et la clim sont creusées d'un ton.
 #
 # Esquisse « Relief plat » du 04/10/2026 (Claude Sonnet 5.5, galerie
 # audit_tab5/themes_2026-10-04 hors dépôt), convertie au lot 3 des thèmes (ADR-0029) :
@@ -14,7 +14,6 @@ nom: Relief plat
 nom_ha: Flat relief   # option lue par Home Assistant (ADR-0070)
 ordre: 3
 herite: ardoise
-zones_sombres: [bandeau]
 
 formes:
   style_meteo_card_page:
@@ -34,10 +33,6 @@ formes:
     shadow_width: 0
     sombre: {bg_color: 0x24272C, border_color: 0x15171A}
     clair: {bg_color: 0xD4DAE2, border_color: 0xAAB4C2}
-  style_bandeau_page:
-    bg_color: 0x1D2127
-    shadow_width: 0
-    border_color: 0x101317
   style_clim_carte_page:
     shadow_width: 0
     sombre: {bg_color: 0x24272C, border_color: 0x15171A}

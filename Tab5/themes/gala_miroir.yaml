@@ -5,7 +5,6 @@ nom: Gala miroir
 nom_ha: Mirror gala   # option lue par Home Assistant (ADR-0070)
 ordre: 30
 herite: ardoise
-zones_sombres: [bandeau]
 polices:
   horloge: "Overpass@800"
   date: "Overpass@700"
@@ -20,8 +19,6 @@ formes:
     shadow_opa: 220
     sombre: {border_opa: 230, shadow_color: 0x020406}
     clair: {border_opa: 255, border_color: 0xFFFFFF, shadow_color: 0x5C718F}
-  style_bandeau_page:
-    clair: {bg_color: 0x0F1D33, bg_grad_color: 0x08101F, border_color: 0xE2E8F0, border_opa: 255}
   style_onglet_jour_page:
     radius: 6
     bg_grad_dir: NONE
