@@ -2,15 +2,194 @@
 // 2026.12 (speaker/speaker.h, speaker/media_player/speaker_media_player.cpp). Le haut-parleur
 // a la sienne, que le volume ne lève jamais ; le lecteur garde celle que Home Assistant a
 // demandée, en flash, la pose sur le haut-parleur, et la repose au démarrage.
+// Et le bus I2S que le micro et le haut-parleur se partagent (30/12/2026), avec l'assistant
+// vocal et le mot de réveil réduits à ce qu'ils font du micro.
 #pragma once
 
+#include <string>
+
 #include "esphome/components/media_player/media_player.h"
+#include "esphome/components/rendu_muet/rendu_muet.h"
 #include "esphome/core/automation.h"
 #include "esphome/core/component.h"
+#include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
 #include "esphome/core/preferences.h"
 
 namespace esphome::son_essai {
+
+// i2s_audio.h, `lock_` : le premier qui prend le bus le garde, l'autre réessaie chaque seconde.
+class Bus {
+public:
+    bool prendre(uint32_t maintenant) {
+        if (static_cast<int32_t>(maintenant - this->essai_) < 0)
+            return false;
+        this->essai_ = maintenant + 1000;
+        if (pris)
+            return false;
+        return pris = this->tenu_ = true;
+    }
+    void rendre() {
+        if (this->tenu_)
+            pris = this->tenu_ = false;
+    }
+    bool tenu() const { return this->tenu_; }
+    void essayer_des(uint32_t maintenant) { this->essai_ = maintenant; }
+
+protected:
+    static inline bool pris = false;
+    bool tenu_{false};
+    uint32_t essai_{0};
+};
+
+// i2s_audio_microphone.cpp : ouvert tant que quelqu'un le demande. Un arrêt reçu pendant qu'il
+// s'ouvre ne compte qu'une fois ouvert.
+class Micro : public Component {
+public:
+    void start() { this->demandes_++; }
+    void stop() { this->demandes_--; }
+    bool is_running() const { return this->etat_ == OUVERT; }
+    void loop() override {
+        const uint32_t t = millis();
+        if (this->etat_ == FERME && this->demandes_ > 0) {
+            this->etat_ = OUVRE;
+            this->bus_.essayer_des(t);
+        } else if (this->etat_ == OUVRE) {
+            if (!this->bus_.tenu()) {
+                if (this->bus_.prendre(t)) {
+                    this->depuis_ = t;
+                    this->tours_ = 0;
+                }
+            } else if (++this->tours_ > 3 && t - this->depuis_ >= DELAI_MS) {
+                this->etat_ = OUVERT;
+            }
+        } else if (this->etat_ == OUVERT && this->demandes_ == 0) {
+            this->etat_ = SE_FERME;
+            this->depuis_ = t;
+        } else if (this->etat_ == SE_FERME && t - this->depuis_ >= DELAI_MS) {
+            this->bus_.rendre();
+            this->etat_ = FERME;
+        }
+    }
+
+protected:
+    enum Etat : uint8_t { FERME,
+                          OUVRE,
+                          OUVERT,
+                          SE_FERME };
+    // Un ordre de grandeur, pas une mesure : bien moins que les 250 ms que la sonnerie laisse.
+    static constexpr uint32_t DELAI_MS = 40;
+    Etat etat_{FERME};
+    int demandes_{0};
+    uint32_t depuis_{0};
+    // Un tour de boucle trop long ne doit pas l'ouvrir avant que l'assistant ait réagi.
+    uint8_t tours_{0};
+    Bus bus_;
+};
+
+// microphone_source.cpp : la prise de chacun sur le micro.
+class Prise {
+public:
+    explicit Prise(Micro* micro) : micro_(micro) {}
+    void start() {
+        if (!this->prise_)
+            this->micro_->start();
+        this->prise_ = true;
+    }
+    void stop() {
+        if (this->prise_)
+            this->micro_->stop();
+        this->prise_ = false;
+    }
+    bool is_running() const { return this->prise_ && this->micro_->is_running(); }
+
+protected:
+    Micro* micro_;
+    bool prise_{false};
+};
+
+// micro_wake_word : écoute, ou non.
+class MotDeReveil : public rendu_muet::ReveilMuet {
+public:
+    void set_prise(Prise* prise) { this->prise_ = prise; }
+    void start() {
+        this->prise_->start();
+        this->en_marche_ = true;
+    }
+    void stop() {
+        this->prise_->stop();
+        this->en_marche_ = false;
+    }
+    bool is_running() const { return this->en_marche_; }
+    // Le micro est ouvert pour lui : il entendrait « Stop ».
+    bool entend() const { return this->prise_->is_running(); }
+
+protected:
+    Prise* prise_{nullptr};
+    bool en_marche_{false};
+};
+
+// voice_assistant.cpp (2026.12.2), les états qui touchent au micro. Personne ne répond : une
+// écoute ouverte le reste. Le défaut d'ESPHome y est, STOP_MICROPHONE dans loop().
+class Assistant : public rendu_muet::AssistantMuet {
+public:
+    void set_prise(Prise* prise) { this->prise_ = prise; }
+    bool is_running() const { return this->etat_ != IDLE; }
+    bool ouvre_le_micro() const { return this->etat_ == STARTING_MICROPHONE; }
+    Trigger<std::string, std::string>* get_error_trigger() { return &this->error_trigger_; }
+    void request_start() {
+        if (this->etat_ == IDLE)
+            this->etat_ = START_MICROPHONE;
+    }
+    void request_stop() {
+        if (this->etat_ != IDLE && this->etat_ != STOPPING_MICROPHONE)
+            this->etat_ = STOP_MICROPHONE;
+    }
+    // Une erreur envoyée par Home Assistant (on_event, VOICE_ASSISTANT_ERROR).
+    void erreur() {
+        this->request_stop();
+        this->error_trigger_.trigger("essai", "essai");
+    }
+    void loop() override {
+        switch (this->etat_) {
+            case START_MICROPHONE:
+                this->prise_->start();
+                this->etat_ = STARTING_MICROPHONE;
+                break;
+            case STARTING_MICROPHONE:
+                if (this->prise_->is_running())
+                    this->etat_ = STREAMING_MICROPHONE;
+                break;
+            case STOP_MICROPHONE:
+                if (this->prise_->is_running()) {
+                    this->prise_->stop();
+                    this->etat_ = STOPPING_MICROPHONE;
+                } else {
+                    this->etat_ = IDLE;  // la prise reste prise si le micro s'ouvrait
+                }
+                break;
+            case STOPPING_MICROPHONE:
+                if (!this->prise_->is_running())
+                    this->etat_ = IDLE;
+                break;
+            default:
+                break;
+        }
+    }
+
+protected:
+    enum Etat : uint8_t {
+        IDLE,
+        START_MICROPHONE,
+        STARTING_MICROPHONE,
+        STREAMING_MICROPHONE,
+        STOP_MICROPHONE,
+        STOPPING_MICROPHONE
+    };
+    Etat etat_{IDLE};
+    Prise* prise_{nullptr};
+    Trigger<std::string, std::string> error_trigger_;
+};
 
 class HautParleur : public Component {
 public:

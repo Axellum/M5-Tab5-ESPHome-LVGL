@@ -118,6 +118,7 @@ select:
 voice_assistant:
   id: va
   microphone:
+    id: va_prise_micro        # rendue de force par la sonnerie du réveil (tab5-alarm.yaml)
     microphone: tab5_microphone
     gain_factor: 1            # [AUDIO-2026] Les 6 dB sont passes en analogique (es7210 mic_gain: 30dB)
   media_player: speaker_player
@@ -193,11 +194,10 @@ voice_assistant:
     - delay: 2s
     # Retour au gris de l'icône seule : le popup garde « Erreur » sous les yeux.
     - lambda: 'assist_set_mic_state(id(icon_mic_status), AssistState::IDLE);'
-    - if:
-        condition:
-          - switch.is_on: tab5_wake_word_active
-        then:
-          - micro_wake_word.start:
+    # [I2S-BUS] Pas de micro_wake_word.start ici : un réveil parti pendant ces 2 s y perdait
+    # le bus, et son premier passage était muet (30/12/2026). Ce script lui laisse la place,
+    # comme à un son en cours.
+    - script.execute: tab5_micro_apres_le_son
     - script.execute: tab5_vocal_disarm_stop
 
 # ─── Image de la réponse assistant (popup) ───────────────────────────────────
@@ -231,7 +231,8 @@ image:
       - lambda: 'assist_image_state_ui(id(assist_img_hint), id(assist_img_widget), AssistImage::ERROR);'
 
 script:
-  # « Ok Nabu » après une réponse ou une musique de plus de 180 s (on_end ci-dessus). Le
+  # « Ok Nabu » après une réponse ou une musique de plus de 180 s (on_end ci-dessus), ou
+  # après une erreur (on_error). Le
   # lecteur et le filet de 10 s (tab5-alarm.yaml) le relancent aussi, mais ni l'un ni
   # l'autre si le lecteur reste coincé « en annonce ».
   # [AI-WARNING] Un haut-parleur muet n'a pas forcément fini (28/12/2026) : 2 s sans données
