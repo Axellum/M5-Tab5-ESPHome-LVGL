@@ -80,6 +80,9 @@ uint32_t couleur_lisible_sur(uint32_t c, const uint32_t* fonds, int n, float cib
 // (TEXT_DIM) moins, un appareil hors ligne (INACTIVE) s'efface, comme dans les autres thèmes.
 struct Palette;
 uint32_t couleur_icone_sur_page(const Palette& p, uint32_t c);
+// Petit texte (roboto_22) de couleur `c` posé sur une carte de verre, de la page, d'un popup ou
+// dans un popup : foncé ou éclairci juste ce qu'il faut pour les trois, sinon tel quel.
+uint32_t couleur_petit_texte(const Palette& p, uint32_t c);
 // Palette de l'horloge en mode clair. Avec un fond, celle que le thème a choisie
 // (`zones_sombres:`). Sans fond, l'heure est posée sur la page : la même si elle s'y lit
 // (kContrasteTexte), sinon celle des deux qui s'y lit le mieux. L'heure blanche d'une horloge

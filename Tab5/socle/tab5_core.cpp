@@ -287,6 +287,11 @@ uint32_t couleur_lisible_sur(uint32_t c, const uint32_t* fonds, int n, float cib
     return vers * 0x010101u;
 }
 
+uint32_t couleur_petit_texte(const Palette& p, uint32_t c) {
+    const uint32_t fonds[] = {p.GLASS_HI_PAGE, p.GLASS_LO_PAGE, p.GLASS_HI_MODAL, p.GLASS_LO_MODAL, p.GLASS_HI, p.GLASS_LO};
+    return couleur_lisible_sur(c, fonds, 6);
+}
+
 uint32_t couleur_icone_sur_page(const Palette& p, uint32_t c) {
     constexpr float kEteint = 2.4f, kHorsLigne = 1.7f;
     if (c != p.INACTIVE) return couleur_lisible_sur(c, &p.BG, 1, c == p.TEXT_DIM ? kEteint : kContrasteGros);

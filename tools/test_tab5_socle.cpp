@@ -1560,18 +1560,18 @@ static void test_horloge_lisible() {
            "couleurs : un orange foncé pour être lu reste orange");
 }
 
-// Petits textes de pluie et de vent du style « Nuages » (ADR-0088) : les quatre fonds de carte,
-// comme couleur_petit_texte() (tab5_style_meteo.cpp), dans chaque thème, sombre et clair.
+// Petits textes de pluie et de vent du style « Nuages » (ADR-0088) : la vraie fonction de l'écran,
+// sur les fonds des cartes (page, popup, carte dans un popup), dans chaque thème, sombre et clair.
 static void test_petits_textes_meteo() {
     int avant = 0, apres = 0;
     for (const Theme& t : THEMES) {
         for (const Palette* p : {&t.sombre, &t.clair}) {
-            const uint32_t fonds[] = {p->GLASS_HI_PAGE, p->GLASS_LO_PAGE, p->GLASS_HI_MODAL, p->GLASS_LO_MODAL};
-            for (uint32_t c : {p->METEO_PRECIP, p->WARNING, p->METEO_THUNDER, p->TEXT_PRIMARY}) {
-                const uint32_t lu = couleur_lisible_sur(c, fonds, 4);
-                for (uint32_t f : fonds) {
+            for (uint32_t f : {p->GLASS_HI_PAGE, p->GLASS_LO_PAGE, p->GLASS_HI_MODAL, p->GLASS_LO_MODAL, p->GLASS_HI, p->GLASS_LO}) {
+                // Un vent faible garde la couleur du texte, telle quelle.
+                if (couleur_contraste(p->TEXT_PRIMARY, f) < kContrasteTexte) apres++;
+                for (uint32_t c : {p->METEO_PRECIP, p->WARNING, p->METEO_THUNDER}) {
                     if (couleur_contraste(c, f) < kContrasteTexte) avant++;
-                    if (couleur_contraste(lu, f) < kContrasteTexte) apres++;
+                    if (couleur_contraste(couleur_petit_texte(*p, c), f) < kContrasteTexte) apres++;
                 }
             }
         }

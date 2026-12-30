@@ -206,16 +206,9 @@ void dessiner(lv_event_t* e) {
 
 StyleMeteo style_meteo() { return s_style; }
 
-// Un petit texte (roboto_22) de couleur `c` se lit sur les cartes de la page et des popups :
-// foncé ou éclairci juste ce qu'il faut (contraste 4,5), sinon tel quel.
-static uint32_t couleur_petit_texte(uint32_t c) {
-    const uint32_t fonds[] = {UIColor.GLASS_HI_PAGE, UIColor.GLASS_LO_PAGE, UIColor.GLASS_HI_MODAL, UIColor.GLASS_LO_MODAL};
-    return couleur_lisible_sur(c, fonds, 4);
-}
-
 uint32_t couleur_vent(float kmh) {
     if (kmh < 20.0f) return UIColor.TEXT_PRIMARY;
-    return couleur_petit_texte(kmh < 30.0f ? UIColor.WARNING : UIColor.METEO_THUNDER);
+    return couleur_petit_texte(UIColor, kmh < 30.0f ? UIColor.WARNING : UIColor.METEO_THUNDER);
 }
 
 bool heures_ont_nuages(int premier, int n) {
@@ -382,7 +375,7 @@ void peindre_bas(int i, const HourForecastData& h) {
     int32_t libre = gauche;
     if (h.pluvio >= 0.05f) {
         snprintf(buf, sizeof(buf), h.pluvio < 9.95f ? "%.1fmm" : "%.0fmm", h.pluvio);
-        poser_texte(u.pluie, buf, couleur_petit_texte(UIColor.METEO_PRECIP), gauche, kTexteY);
+        poser_texte(u.pluie, buf, couleur_petit_texte(UIColor, UIColor.METEO_PRECIP), gauche, kTexteY);
         libre += ui_largeur_texte(u.pluie, buf) + kEcart;
     } else {
         ui_hidden(u.pluie, true);
