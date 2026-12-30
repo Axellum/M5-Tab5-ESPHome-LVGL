@@ -66,6 +66,7 @@ struct Courbe {
 // La plus haute ou la plus basse d'un jour, à son heure.
 struct Extreme {
     float t = NAN;
+    float sur = NAN;             // la courbe à cette heure
     int32_t x = 0, y = 0;
     bool heure_connue = false;   // sinon posée à une heure supposée : pas de point sur la courbe
 };
@@ -306,7 +307,7 @@ struct Noeud {
 };
 constexpr int kNoeudsMax = kJours * 26 + 2;
 constexpr float kLienMax = 4.0f;       // trait plein : 3 heures inconnues de suite au plus
-constexpr float kPointilleMax = 26.0f;  // au-delà, un jour manque : rien
+constexpr float kPointilleMax = 24.0f;  // au-delà, un jour manque : rien
 constexpr int kHeureBasse = 6, kHeureHaute = 15;
 
 float abscisse(float heure) {
@@ -330,15 +331,12 @@ bool heures_connues(const DayForecastData& q, bool aujourdhui, int& bas, int& ha
     return couvert && avant >= 0 && 24 - avant <= kLienMax;
 }
 
-// Une température extrême du jour que les heures connues ne montrent pas : son heure supposée, ou
-// `secours` si des heures connues sont déjà là ; -1 sans place.
-int heure_supposee(const DayForecastData& q, int heure, int secours) {
-    for (const int h : {heure, secours}) {
-        bool libre = true;
-        for (int k = std::max(h - 2, 0); k <= std::min(h + 2, 23); k++) libre = libre && q.temperatures[k] < 0;
-        if (libre) return h;
-    }
-    return -1;
+// Une température extrême du jour peut-elle être posée à cette heure supposée ? Pas à côté d'une
+// heure connue : elle y creuserait une fausse pointe (sources aux heures espacées de 6 h).
+bool heure_libre(const DayForecastData& q, int heure) {
+    for (int k = heure - 1; k <= std::min(heure + 1, 23); k++)
+        if (std::isfinite(q.temperature_heure(k))) return false;
+    return true;
 }
 
 // Le chiffre du jour à la place de celui de l'heure quand ils ne diffèrent que de l'arrondi.
@@ -352,16 +350,18 @@ int noeuds_du_jour(int j, Noeud* n) {
     int bas, haut, nb = 0;
     const bool couvert = heures_connues(q, s_premier + j == 0, bas, haut);
     int h_bas = bas, h_haut = haut;
-    bool bas_suppose = false, haut_suppose = false;
+    // Les heures connues ne montrent pas la plus basse ou la plus haute du jour : son chiffre est
+    // celui du jour, et la courbe y passe si la place est libre.
+    bool bas_cache = false, haut_cache = false, bas_suppose = false, haut_suppose = false;
     if (!couvert) {
-        if (std::isfinite(q.tmin) && (bas < 0 || q.temperature_heure(bas) > q.tmin + 0.75f)) {
-            const int h = heure_supposee(q, kHeureBasse, 23);
-            if (h >= 0) h_bas = h, bas_suppose = true;
-        }
-        if (std::isfinite(q.tmax) && (haut < 0 || q.temperature_heure(haut) < q.tmax - 0.75f)) {
-            const int h = heure_supposee(q, kHeureHaute, 20);
-            if (h >= 0) h_haut = h, haut_suppose = true;
-        }
+        bas_cache = std::isfinite(q.tmin) && (bas < 0 || q.temperature_heure(bas) > q.tmin + 0.75f);
+        haut_cache = std::isfinite(q.tmax) && (haut < 0 || q.temperature_heure(haut) < q.tmax - 0.75f);
+        // Matin déjà connu : la plus basse est le soir, si rien n'est connu de l'après-midi.
+        bool soir_inconnu = true;
+        for (int h = 12; h < 24; h++) soir_inconnu = soir_inconnu && !std::isfinite(q.temperature_heure(h));
+        if (bas_cache && heure_libre(q, kHeureBasse)) h_bas = kHeureBasse, bas_suppose = true;
+        else if (bas_cache && soir_inconnu) h_bas = 23, bas_suppose = true;
+        if (haut_cache && heure_libre(q, kHeureHaute)) h_haut = kHeureHaute, haut_suppose = true;
     }
     for (int h = 0; h < 24; h++) {
         const float t = q.temperature_heure(h);
@@ -369,15 +369,18 @@ int noeuds_du_jour(int j, Noeud* n) {
         else if (haut_suppose && h == h_haut) n[nb++] = {24.0f * j + h, q.tmax, false};
         else if (std::isfinite(t)) n[nb++] = {24.0f * j + h, t, true};
     }
+    // Aujourd'hui, comme Vigie : la plus haute et la plus basse des heures qui restent.
     if (h_haut >= 0) {
-        haute.t = haut_suppose ? q.tmax : chiffre(q.temperature_heure(h_haut), q.tmax);
+        haute.t = haut_cache ? q.tmax : chiffre(q.temperature_heure(h_haut), q.tmax);
         haute.x = lroundf(abscisse(24.0f * j + h_haut));
-        haute.heure_connue = !haut_suppose;
+        haute.sur = haut_suppose ? q.tmax : q.temperature_heure(h_haut);
+        haute.heure_connue = !haut_cache;
     }
     if (h_bas >= 0 && h_bas != h_haut) {
-        basse.t = bas_suppose ? q.tmin : chiffre(q.temperature_heure(h_bas), q.tmin);
+        basse.t = bas_cache ? q.tmin : chiffre(q.temperature_heure(h_bas), q.tmin);
         basse.x = lroundf(abscisse(24.0f * j + h_bas));
-        basse.heure_connue = !bas_suppose;
+        basse.sur = bas_suppose ? q.tmin : q.temperature_heure(h_bas);
+        basse.heure_connue = !bas_cache;
     }
     return nb;
 }
@@ -409,7 +412,11 @@ void calculer_courbe(int32_t y_haut, int32_t y_bas) {
         lo = milieu - 2.0f;
         hi = milieu + 2.0f;
     }
-    const auto y_de = [&](float t) { return static_cast<int16_t>(lroundf(y_bas - (t - lo) / (hi - lo) * (y_bas - y_haut))); };
+    // Bornée : la veille et le lendemain, hors de la page, ne comptent pas dans l'échelle.
+    const auto y_de = [&](float t) {
+        const float part = std::clamp((t - lo) / (hi - lo), 0.0f, 1.0f);
+        return static_cast<int16_t>(lroundf(y_bas - part * (y_bas - y_haut)));
+    };
     int k = 0;
     for (int i = 0; i < kPoints; i++) {
         const float x = static_cast<float>(debut(0) + i * kPasX);
@@ -432,7 +439,7 @@ void calculer_courbe(int32_t y_haut, int32_t y_bas) {
     }
     for (Extreme* extremes : {s_hautes, s_basses})
         for (int j = 0; j < kJours; j++)
-            if (std::isfinite(extremes[j].t)) extremes[j].y = y_de(extremes[j].t);
+            if (std::isfinite(extremes[j].t)) extremes[j].y = y_de(extremes[j].sur);
 }
 
 // Part de soleil de 9 h à 18 h, 0 à 1, d'après les nuages par étage (les hauts comptent moitié).

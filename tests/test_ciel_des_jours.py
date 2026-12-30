@@ -96,7 +96,7 @@ def test_temperature_heure_par_heure():
     heures = [_heure(0, 14, temperature=5.0), _heure(0, 15, temperature=10.0), _heure(0, 16, temperature=20.0),
               _heure(0, 17, temperature=25.0), _heure(0, 18, temperature=-9), _heure(0, 19, temperature=40)]
     vu = _plus([_jour(0), _jour(1)], heures)
-    assert vu[0] == ["", "", "", VIDE, VIDE, VIDE, VIDE, "-" * 14 + "0Fkz0z" + "-" * 4]
+    assert vu[0] == ["", "", "", VIDE, VIDE, VIDE, VIDE, "-" * 14 + "0Fkz--" + "-" * 4]
     assert vu[1] == []
 
 

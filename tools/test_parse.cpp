@@ -251,7 +251,7 @@ static void test_previsions_jours() {
     previsions_jours_lire("5|Sam|rainy|1|2|0|0|0|h", d, ancre);
     expect(std::isnan(d[5].vent) && d[5].nuages[0][3] < 0 && d[5].averses[0] < 0, "jours : champs absents = oubliés");
     vider(d);
-    previsions_jours_lire("6|Dim|sunny|10|20|0|0|0|h||||||||-0Fkz--------------------", d, ancre);
+    previsions_jours_lire("6|Dim|sunny|10|20|0|0|0|h||||||||-0Fkz-------------------", d, ancre);
     expect(std::isnan(d[6].temperature_heure(0)) && d[6].temperature_heure(1) == 5.0f && d[6].temperature_heure(4) == 25.0f &&
                std::fabs(d[6].temperature_heure(2) - 10.0f) < 0.2f && std::fabs(d[6].temperature_heure(3) - 20.0f) < 0.2f &&
                std::isnan(d[6].temperature_heure(23)),

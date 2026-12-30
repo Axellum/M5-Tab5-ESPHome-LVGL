@@ -545,7 +545,7 @@ automation:
                            pluie du jour (mm), nuages hauts, moyens, bas et force de la pluie par
                            tranche de 3 h (ciel_jours, plus haut), puis la température de chaque
                            heure, un caractère chacune : 0-9, A-Z, a-z (0 à 61) de 5 degrés sous la
-                           plus basse du jour à 5 au-dessus de la plus haute, « - » inconnue ; dix jours
+                           plus basse du jour à 5 au-dessus de la plus haute, « - » inconnue ou hors de là ; dix jours
                            seulement, pour rester sous les 2 048 octets que lit la tablette. Un firmware d'avant lit les neuf
                            premiers ; sans aucune de ces données, le jour est celui d'avant. #}
                         {% set jour = fcasts[i] if i < fcasts|length else {} %}
@@ -573,12 +573,12 @@ automation:
                              ~ "|" ~ (pluie | round(1) if pluie is not none else "")
                              ~ "|" ~ c[0] ~ "|" ~ c[1] ~ "|" ~ c[2] ~ "|" ~ ns.forces %}
                         {% set ns.temp = '' %}
-                        {% if c[6] and i < 10 %}
+                        {% if c[6] and i < 10 and tmin is number and tmax is number %}
                           {% set signes = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz' %}
                           {% for v in c[6].split(',') %}
                             {% set v = v | float(none) %}
-                            {% set ns.temp = ns.temp ~ ('-' if v is none
-                                 else signes[[0, [61, ((v - tmin + 5) * 61 / ([tmax - tmin, 0] | max + 10)) | round | int] | min] | max]) %}
+                            {% set k = ((v - tmin + 5) * 61 / ([tmax - tmin, 0] | max + 10)) | round | int if v is not none else -1 %}
+                            {% set ns.temp = ns.temp ~ (signes[k] if 0 <= k <= 61 else '-') %}
                           {% endfor %}
                         {% endif %}
                         {% if ns.temp | replace('-', '') %}{% set ns.plus = ns.plus ~ "|" ~ ns.temp %}{% endif %}
