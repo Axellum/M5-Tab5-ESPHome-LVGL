@@ -32,9 +32,21 @@ media_player:
     platform: son_essai
     haut_parleur: tab5_speaker
     internal: false
-    # Comme tab5-hardware.yaml : le micro rend le bus à la voix ou à la piste qui arrive.
+    # Comme tab5-hardware.yaml, condition comprise : un micro en train de s'ouvrir garde le bus.
     on_announcement:
-      - micro_wake_word.stop:
+      - if:
+          condition:
+            lambda: 'return id(alarm_ringing);'
+          then:
+            - globals.set:
+                id: alarm_voix_passage
+                value: 'true'
+            - switch.turn_on: speaker_enable
+      - if:
+          condition:
+            - microphone.is_capturing: tab5_microphone
+          then:
+            - micro_wake_word.stop:
 
 # Ce que l'essai lit, sans passer par l'API : le réveil doit sonner sans Home Assistant.
 # Une ligne à chaque changement, et une par seconde : une tablette figée se tait aussi, c'est

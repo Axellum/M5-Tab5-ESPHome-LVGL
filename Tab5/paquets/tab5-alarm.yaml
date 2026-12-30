@@ -839,7 +839,9 @@ script:
                         - logger.log:
                             level: WARN
                             format: "Reveil : l'URL de sonnerie ne joue pas, melodie interne"
-                        - lambda: 'id(alarm_url_muette) = true;'
+                        - lambda: |-
+                            id(alarm_url_muette) = true;
+                            id(alarm_piste_en_cours) = false;
                         - media_player.stop:
                             id: speaker_player
                             announcement: true
