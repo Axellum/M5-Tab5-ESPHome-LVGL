@@ -165,6 +165,9 @@ uint32_t utf8_suivant(const char*& p, const char* fin);
 // insécable, U+2009 fine…) devient une espace, un caractère que les polices n'ont pas
 // disparaît, la coupe tombe sur une frontière de caractère. `lignes` : les « \n » restent.
 void texte_glyphes_copier(char* dst, size_t cap, const char* src, size_t n, bool lignes = false);
+// Vrai si le filtre ne retire aucun caractère de `src` : les polices écrivent tout le texte.
+// Une espace Unicode devenue une espace n'est pas une perte ; la longueur ne compte pas.
+bool texte_glyphes_entier(const char* src, size_t n);
 // Le même filtre sur tout le texte (le résultat n'est jamais plus long que `s`).
 std::string texte_glyphes(const std::string& s, bool lignes = false);
 
@@ -300,6 +303,22 @@ const char* batterie_etat_texte(PresenceBatterie presence, bool en_charge, bool 
 // testée par tools/test_alarm_clock.cpp.
 enum class MesureBatterie : uint8_t { NIVEAU, TENSION, CONSOMMATION };
 void batterie_valeur_texte(char* buf, size_t n, PresenceBatterie presence, float valeur, MesureBatterie mesure);
+
+// ─── Un appui sur − ou + (tuile − / +, ADR-0033) ───
+// Pures, testées par tools/test_tab5_socle.cpp.
+// Un pas de plus (sens > 0) ou de moins, sur la grille du pas à partir du minimum
+// (37 % → 40 % ou 30 %, pas 10), borné ; arrondi au centième (pas de « 21.499999 »).
+float reglage_suivant(float v, float min, float max, float pas, int sens);
+// Ventilateur : la vitesse d'après ou d'avant, en % entier ; `pas` = 100 / nombre de vitesses.
+// Home Assistant montre l'entier du dessous (33 pour la première sur trois) et choisit une
+// vitesse par excès : 33,33 serait celle où il est déjà, 66,66 arrondi à 67 la troisième.
+// L'entier rendu ici est celui que Home Assistant montre pour la vitesse voulue. Entre deux
+// vitesses, la voisine du côté de l'appui ; 0 = éteint.
+float vitesse_suivante(float v, float pas, int sens);
+
+// Mesure d'une tuile ou de la rangée sous l'horloge : « 21.4 °C », « 45 % », « 1250 W », une
+// décimale sous 100 si elle compte, jamais « -0 ». Pure, testée par tools/test_tab5_socle.cpp.
+void formater_mesure(char* out, size_t n, float v, const char* unite);
 
 // Charge d'un cœur, en % entier (0 à 100), sur une fenêtre de `duree_us` µs, d'après le
 // compteur de temps de sa tâche inactive (FreeRTOS, en µs) lu au début et à la fin.

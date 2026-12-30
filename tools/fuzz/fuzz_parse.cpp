@@ -36,6 +36,10 @@ namespace {
 void heures(const std::string& p) {
     previsions_premier_creneau(p.c_str());
     previsions_heures_lire(p.c_str(), cal_heures_data);
+    float t[15];
+    temperatures_courbe(cal_heures_data, 15, t);
+    char degres[8];
+    prevision_degres(degres, sizeof(degres), t[0]);
 }
 
 void jours(const std::string& p) { previsions_jours_lire(p.c_str(), cal_jours_data, cal_jours_anchor_day); }
@@ -111,6 +115,10 @@ void emplacements(const std::string& p) {
         Champ etat, valeur;
         emplacement_etat_valeur(e.reste, etat, valeur);
         emplacement_nombre(std::string(valeur.p, valeur.n));
+        char date[32];
+        date_ha_ecrire(date, sizeof(date), std::string(etat.p, etat.n).c_str());  // capteur texte (tuiles)
+        const TuileEtatLu tuile = tuile_etat_lire(e.reste.p, e.reste.n);  // tRT, hLI, nLI
+        texte_glyphes_copier(date, sizeof(date), tuile.texte.p, tuile.texte.n);
         ClimReglages r;
         Champ nom;
         if (clim_reglages_lire(e.reste.p, e.reste.n, r, nom) == 6) {

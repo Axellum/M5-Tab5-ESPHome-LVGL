@@ -1,7 +1,7 @@
 # ═══════════════════════════════════════════════════════
 # [AI-CONTEXT]
 # @file lecteur_puce.yaml
-# @role Pastille d'un lecteur de la liste « Tab5 · lecteurs de musique » (ADR-0050), en bas
+# @role Pastille d'un lecteur de la liste « Tab5 · music players » (ADR-0050), en bas
 #       du popup Musique (lecteur_popup.yaml, 6 fois : kLecteurPuces). Toucher : ce lecteur
 #       devient le lecteur montré (lecteur_puce(n), événement « choisir »).
 # @architecture_constraint Position x, largeur, nom, icône et bord de l'active posés par

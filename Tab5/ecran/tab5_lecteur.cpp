@@ -394,7 +394,7 @@ void peindre_popup() {
     // Conseil : où choisir les lecteurs, ou comment allumer.
     const char* conseil = "";
     if (s_e.lu.etat == LecteurEtat::AUCUN && s_recu)
-        conseil = tr("Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique ».");
+        conseil = tr("Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players ».");
     ui_hidden(u.conseil, conseil[0] == '\0');
     if (conseil[0] != '\0') ui_text(u.conseil, conseil);
     ui_hidden(u.btn[LECTEUR_BTN_ALLUMER], allume() || !a(LECTEUR_F_ALLUMER));

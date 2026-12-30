@@ -290,9 +290,9 @@ def test_protocole_1_rien_de_la_tuile():
 # Le blueprint rendu : commandes de l'écran
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _regler(emplacement, action, valeur):
+def _regler(emplacement, action, valeur, etats=None):
     """(alias, action, entité, données) de la commande, ou None si rien ne part."""
-    p = _passage(bp._evenement("action", emplacement=emplacement, action=action, valeur=valeur))
+    p = _passage(bp._evenement("action", emplacement=emplacement, action=action, valeur=valeur), etats=etats)
     alias, sequence = p.aiguillage()
     if alias is None:
         return None
@@ -326,6 +326,21 @@ def test_regler_par_domaine(emplacement, valeur, attendu):
     rendu = _regler(emplacement, "regler", valeur)
     assert rendu is not None and rendu[0].startswith("Tuile − / + : régler"), rendu
     assert rendu[1:] == attendu
+
+
+def test_ventilateur_sans_vitesse():
+    """Un ventilateur tout ou rien (supported_features 48 : allumer, éteindre) refuse
+    fan.set_percentage : + l'allume, − l'éteint, comme une lampe sans variateur."""
+    etats = [bp.Etat("fan.ventilo", "off", supported_features=48) if e.entity_id == "fan.ventilo" else e
+             for e in _maison()]
+    p = _passage(etats=etats)
+    assert p["reglables_bornes"]["r5"] == [0, 100, 100, "%"]
+    # 40 : un écran qui a encore l'ancien pas de 10.
+    for valeur, attendu in [("100", "fan.turn_on"), ("40", "fan.turn_on"), ("0", "fan.turn_off")]:
+        assert _regler("r5", "regler", valeur, etats)[1:] == (attendu, "fan.ventilo", {}), valeur
+    # HA démarre, l'appareil ne s'est pas encore décrit : le pas ordinaire, pas tout ou rien.
+    etats = [bp.Etat("fan.ventilo", "unavailable") if e.entity_id == "fan.ventilo" else e for e in _maison()]
+    assert _passage(etats=etats)["reglables_bornes"]["r5"] == [0, 100, 10, "%"]
 
 
 def test_consigne_d_une_clim_de_la_liste():
@@ -442,6 +457,14 @@ def test_moins_plus_et_valeur_passent_par_le_module():
     assert "if (!reglables_clim_choisie()) {\n                      reglables_valeur_appui();" in CARTE
     # Clim choisie : le chemin d'avant (consigne optimiste, débounce, popup).
     assert CARTE.count("- lambda: 'clim_carte_pas(") == 2
+
+
+def test_un_ventilateur_change_de_vitesse_pas_de_grille():
+    """Les calculs sont exécutés par test_un_appui (tools/test_tab5_socle.cpp) ; ici, qui s'en sert."""
+    pas = _lire("Tab5", "ecran", "tab5_reglables.cpp").split("void reglables_pas(int sens) {", 1)[1].split("\n}", 1)[0]
+    assert "type_de(d) == Type::VEN ? vitesse_suivante(e.valeur, d.pas, sens)" in pas
+    assert ": reglage_suivant(e.valeur, d.min, d.max, d.pas, sens)" in pas
+    assert "ha_injoignable()" in pas
 
 
 def _boite(bloc, champs=("x", "y", "width", "height")):

@@ -88,7 +88,7 @@ The microphone icon in the UI changes color to reflect the current pipeline stat
 | Wake word detected | Green | Actively capturing speech |
 | Processing | Orange | HA pipeline analyzing the command |
 | Speaking | Blue | TTS audio playing back |
-| Error / not understood | Red | Pipeline returned no result |
+| Error / not understood / Home Assistant not responding | Red | Pipeline returned no result, or cannot start |
 | Wake word disabled | Dim grey | Detection switched off |
 
 ESPHome's voice assistant component fires callbacks (`on_listening`, `on_stt_end`, `on_tts_start`, `on_end`, `on_error`) declared in `tab5-assist.yaml`; each one calls `assist_set_pipeline_state()` (`tab5_assist.cpp`), which sets the icon, its `UIColor.` colour (the active palette) and the status label from a single table. There is no separate state variable — the icon color *is* the state indicator.
@@ -207,7 +207,7 @@ L'icône microphone dans l'UI change de couleur pour refléter l'état courant d
 | Wake word détecté | Vert | Capture vocale active |
 | Traitement | Orange | Pipeline HA analyse la commande |
 | Synthèse | Bleu | Audio TTS en lecture |
-| Erreur / non compris | Rouge | Pipeline n'a retourné aucun résultat |
+| Erreur / non compris / Home Assistant ne répond pas | Rouge | Pipeline n'a retourné aucun résultat, ou ne peut pas démarrer |
 | Wake word désactivé | Gris sombre | Détection coupée |
 
 Les callbacks du composant assistant vocal ESPHome (`on_listening`, `on_stt_end`, `on_tts_start`, `on_end`, `on_error`) sont déclarés dans `tab5-assist.yaml` ; chacun appelle `assist_set_pipeline_state()` (`tab5_assist.cpp`), qui règle l'icône, sa couleur et le libellé d'état depuis une seule table — anciennement, chaque callback réglait directement la couleur via `lv_obj_set_style_text_color` avec un token `UIColor::`. Il n'y a pas de variable d'état séparée — la couleur de l'icône *est* l'indicateur d'état.
