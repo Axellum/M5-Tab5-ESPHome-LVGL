@@ -208,6 +208,13 @@ jobs:
             tools/test_parse.cpp Tab5/socle/tab5_parse.cpp Tab5/socle/tab5_champs.cpp \
             Tab5/socle/tab5_core.cpp Tab5/socle/tab5_i18n.cpp
           "$RUNNER_TEMP/test_parse"
+      - name: Ciel peint du style « Ciel dessiné » (tab5_ciel.cpp, sous ASan + UBSan)
+        # ADR-0091 : jour et nuit, nuages, pluie, données absentes, même image par tranches.
+        run: |
+          g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer \
+            -Wall -Wextra -I Tab5/socle -o "$RUNNER_TEMP/test_ciel" \
+            tools/test_ciel.cpp Tab5/socle/tab5_ciel.cpp Tab5/socle/tab5_core.cpp Tab5/socle/tab5_i18n.cpp
+          "$RUNNER_TEMP/test_ciel"
       - name: Lecteur de musique (le vrai tab5_lecteur.cpp, sous ASan + UBSan)
         # Pochette du morceau montré, pochette ratée, appui sans Home Assistant : widgets et
         # horloge factices (tools/hote/lecteur/). Copié hors de Tab5/ecran/, à côté des

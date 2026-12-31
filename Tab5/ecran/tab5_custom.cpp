@@ -42,4 +42,5 @@ HaAlertSlotUI g_ha_alert_slots[kHaAlertSlotCount];
 // lues par la carte centrale, les services et le calendrier.
 DayForecastData cal_jours_data[15];
 HourForecastData cal_heures_data[15];
+SoleilJour cal_soleil;
 int32_t cal_jours_anchor_day = -1;  // jour local de cal_jours_data[0], -1 = inconnu

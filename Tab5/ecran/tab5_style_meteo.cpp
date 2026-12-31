@@ -15,6 +15,7 @@
  *       suite de points posés à la main.
  */
 #include "tab5_style_meteo.h"
+#include "tab5_ciel_page.h"
 #include "tab5_custom.h"
 #include "tab5_internal.h"
 #include "tab5_geometrie.h"
@@ -432,7 +433,9 @@ void peindre_bas(int i, const HourForecastData& h) {
 bool style_accueil_preparer() {
     // « Journée » (ADR-0090) déplace et agrandit ces cartes : elle garde les siennes, le tracé est
     // posé aux places de l'accueil classique. interface_appliquer() rappelle ici à chaque passage.
-    const StyleMeteo voulu = interface_journee() ? StyleMeteo::CLASSIQUE : s_style;
+    // « Ciel dessiné » (ADR-0091) : le ciel est dans le popup ; l'accueil prend les tuiles de « Nuages ».
+    const StyleMeteo voulu =
+        interface_journee() || s_style == StyleMeteo::CLASSIQUE ? StyleMeteo::CLASSIQUE : StyleMeteo::NUAGES;
     const bool nuages = voulu == StyleMeteo::NUAGES;
     if (!nuages && s_forme == StyleMeteo::CLASSIQUE) return false;  // jamais quitté : rien n'est touché
     if (!construire(g_tuiles_ui.calque_heures)) return false;
@@ -506,9 +509,12 @@ void style_accueil_peindre(int premier) {
 }
 
 void style_meteo_appliquer(int index) {
-    const StyleMeteo voulu = index == static_cast<int>(StyleMeteo::NUAGES) ? StyleMeteo::NUAGES : StyleMeteo::CLASSIQUE;
+    const StyleMeteo voulu = index == static_cast<int>(StyleMeteo::NUAGES) ? StyleMeteo::NUAGES
+                             : index == static_cast<int>(StyleMeteo::CIEL) ? StyleMeteo::CIEL
+                                                                           : StyleMeteo::CLASSIQUE;
     if (voulu == s_style) return;
     s_style = voulu;
+    ciel_page_actualiser();
     // Au démarrage (préférence relue), rien n'est encore peint : les deux ne font rien.
     forecast_rejouer_style(g_style_meteo_ui.carte, g_style_meteo_ui.carte_petite);
     meteo_donnees_changees();

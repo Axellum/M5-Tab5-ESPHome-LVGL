@@ -1572,9 +1572,16 @@ def ciel_jour_demo(i: int, condition: str, tmin: float, tmax: float) -> tuple:
             *([temperatures_jour(tmin, tmax)] if i < 3 else []))
 
 
-def build_heures_bulk_payload(records) -> str:
+# Le soleil inventé de la démo (ADR-0091) : lever, coucher, hauteur à midi en degrés.
+SOLEIL_DEMO = "06:20|21:50|69"
+
+
+def build_heures_bulk_payload(records, soleil=None) -> str:
+    """`soleil` (premier bloc) : « lever|coucher|hauteur », "" si HA ne sait pas, None : payload d'avant."""
     parts = [f"{r.idx}|{r.heure_texte}|{r.condition}|{r.temp}|{r.pluvio}"
              + "".join(f"|{'' if v is None else v}" for v in r.ciel) for r in records]
+    if soleil is not None:
+        parts.append(f"soleil|{soleil}")
     payload = ";".join(parts) + ";"
     taille = len(payload.encode("utf-8"))
     assert taille <= BULK_MAX_OCTETS, f"payload heures trop long ({taille} octets, rejeté par le firmware)"
