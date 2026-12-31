@@ -203,7 +203,7 @@ async def glissements(t: Tablette) -> None:
 
     async def pastille(nom: str) -> tuple[int, int]:
         """La pastille d'une ligne, à gauche de son nom (coupé faute de place : son début suffit)."""
-        noms = [o for o in await t.voir() if o.texte.startswith(nom) and o.y1 > 100]
+        noms = [o for o in await t.voir() if o.texte.startswith(nom) and o.y1 > 80]  # sous le titre
         if not noms:
             raise Echec(f"aucune ligne « {nom} » dans la fenêtre {t.etat['fenetre']}")
         o = min(noms, key=lambda o: o.x1)
@@ -222,9 +222,24 @@ async def glissements(t: Tablette) -> None:
     await commande("la première couleur", (x - 8, y + 105), ("t02", "couleur", "gold"))  # sous « Chaud »
     await commande("la pastille d'une lampe", await pastille("Lampe d'am"), ("t02", "basculer", ""))
     await t.ouvrir("Shutter")
+    await commande("« Ouvrir » du volet", (await t.trouver("Ouvrir")).centre, ("t01", "ouvrir", ""))
+    # Un second volet dans la pièce : « Tout… » et › répondent au toucher, jamais à un glissement.
+    await deux_volets(t, "t01|open|50|;t05|open|50|;")
     for texte, action in (("Tout ouvrir", "ouvrir"), ("Tout fermer", "fermer")):
-        await commande(f"« {texte} »", (await t.trouver(texte)).centre, ("t01", action, ""))
-    await commande("la pastille du volet", await pastille("Volet du"), ("t01", "fermer", ""))
+        x, y = (await t.trouver(texte)).centre
+        t.oublier()
+        await t.glisser((x, y), (x - 160, y))
+        await asyncio.sleep(0.4)
+        t.lire()
+        if t.ordres():
+            raise Echec(f"glissement parti de « {texte} » : {t.ordres()}")
+        await tout_ordonner(t, texte, action)
+    x, y = (await t.trouver(SUIVANT)).centre
+    await t.glisser((x, y), (x - 160, y))
+    if "Volet du salon" not in await t.textes():
+        raise Echec("› touché en glissant change de volet")
+    await t.appeler("tab5_maj_tuiles", payload=build_tuiles_payload(salon, RANGEE, REGLABLES))
+    await etat(t, "t01|open|50|;")
     # Ni la fenêtre d'un appareil ni la roue n'ont de pages.
     t.choisir("Aller à l'écran", "Home")
     await t.attendre_fenetre("Home", "la fenêtre Volets ne se ferme pas")
@@ -471,8 +486,29 @@ async def tablier(t: Tablette) -> tuple[int, int]:
     return dessin.centre
 
 
+async def deux_volets(t: Tablette, etats: str) -> None:
+    """Le salon seul, avec un second volet, « Store » (t05) ; la fenêtre Volets ouverte sur le premier."""
+    salon = {0: dataclasses.replace(PIECES[0], tuiles={**PIECES[0].tuiles, 5: Tuile("vol", "Store", "store")})}
+    await t.appeler("tab5_maj_tuiles", payload=build_tuiles_payload(salon, RANGEE, REGLABLES))
+    await etat(t, etats)
+    await t.ouvrir("Shutter")
+    await t.attendre_vue(lambda vus: {"Volet du salon", "Tout ouvrir"} <= {o.texte for o in vus}, 3,
+                         "deux volets dans la pièce : « Tout ouvrir » ne s'affiche pas")
+
+
+async def tout_ordonner(t: Tablette, texte: str, action: str) -> None:
+    """« Tout ouvrir » ou « Tout fermer » : un ordre par volet de la pièce."""
+    t.oublier()
+    await t.toucher((await t.trouver(texte)).centre)
+    await t.attendre(lambda: len(t.ordres()) >= 2, 3, f"« {texte} » : un volet manque")
+    await asyncio.sleep(0.4)
+    t.lire()
+    if sorted(t.ordres()) != [("t01", action, ""), ("t05", action, "")]:
+        raise Echec(f"« {texte} » : {t.ordres()}")
+
+
 async def volets(t: Tablette) -> None:
-    """Un volet : ouvrir, fermer, arrêter, selon ce qu'il fait ; sa position s'affiche."""
+    """Un volet : ouvrir, fermer, arrêter, selon ce qu'il fait ; sa position s'affiche ; ‹ › passent au suivant."""
     await maison(t)
     for payload, commande in (("t01|opening|45|;", "arreter"), ("t01|open|100|;", "fermer"), ("t01|closed|0|;", "ouvrir")):
         await etat(t, payload)
@@ -509,6 +545,17 @@ async def volets(t: Tablette) -> None:
         [(cle, action, valeur), *reste] = t.ordres()
         if reste or (cle, action) != ("t01", "position") or not mini <= float(valeur) <= maxi:
             raise Echec(f"volet à 50 % glissé vers le {sens} : {t.ordres()}, entre {mini} et {maxi} % attendu")
+    # Seul dans sa pièce : rien à faire défiler, rien à commander d'un coup.
+    if de_trop := {"Tout ouvrir", "Tout fermer", PRECEDENT, SUIVANT} & set(await t.textes()):
+        raise Echec(f"un seul volet dans la pièce, et pourtant {de_trop}")
+    # Deux volets : › et ‹ montrent l'autre avec sa position, et les commandes vont à celui qu'on voit.
+    await deux_volets(t, "t01|open|50|;t05|open|20|;")
+    for fleche, nom, position, cle in ((SUIVANT, "Store", "20", "t05"), (SUIVANT, "Volet du salon", "50", "t01"),
+                                       (PRECEDENT, "Store", "20", "t05")):
+        await t.toucher((await t.trouver(fleche)).centre)
+        await t.attendre_vue(lambda vus: {nom, position} <= {o.texte for o in vus}, 3, f"la flèche ne montre pas {nom}")
+        await bouton(t, "Fermer", (cle, "fermer", ""))
+    await tout_ordonner(t, "Tout ouvrir", "ouvrir")
 
 
 async def appareils(t: Tablette) -> None:
@@ -993,7 +1040,7 @@ async def volume(t: Tablette) -> None:
     t.choisir("Aller à l'écran", "System console")
     await t.attendre_fenetre("Settings", "la page Système ne s'ouvre pas")
     icone = await t.trouver(HAUT_PARLEUR)
-    await t.toucher((icone.x1 - 200, icone.centre[1]))
+    await t.toucher((icone.x2 + 500, icone.centre[1]))  # vers le milieu de la réglette, à droite de l'icône
     await asyncio.sleep(0.5)
     vu = next((x for x in await t.textes() if re.fullmatch(r"\d+ ?%", x)), None)
     regle = int(re.match(r"\d+", vu).group()) / 100 if vu else 1.0
