@@ -3,7 +3,7 @@
 
 Le YAML (meteo_popup.yaml, meteo_carte.yaml) pose les cartes et les zones des tracés,
 ramenées au corps de la carte ; tab5_meteo.cpp dessine dans ces zones avec leurs hauteurs
-(kZoneHeuresH, kZoneJoursH, kZonePluieH) et place ses lignes et ses colonnes, la page
+(kZoneHeuresH, kZonePluieH) et place ses lignes et ses colonnes, la page
 « Normale » (tab5_meteo_normale.cpp, ADR-0087) dans la sienne (kZoneNormaleH). Ce fichier
 vérifie, carte par carte, que les deux côtés donnent les mêmes nombres, que tout tient
 dans sa zone et dans le corps, et que le Tab5 garde ses valeurs au pixel."""
@@ -38,21 +38,13 @@ def test_zones_des_traces_egales_au_cpp(carte):
     jetons = jetons_fenetre("meteo_popup.yaml", carte)
     k = constantes_cpp(CPP, carte)
     corps_h = int(jetons["corps_h"])
-    (m_y, m_h), (h_y, h_h), (j_y, j_h), (p_y, p_h), _normale = _cartes(jetons)
+    (m_y, m_h), (h_y, h_h), (p_y, p_h), _normale = _cartes(jetons)
     # Aujourd'hui : « Maintenant » puis les heures, 16 px d'écart, jusqu'au bas du corps.
     assert m_y == 0 and h_y == m_h + 16 and h_y + h_h == corps_h
     zy, zh = _zone("meteo_zone_heures", jetons)
     assert zh == k["kZoneHeuresH"] == constantes_cpp(CPP_CIEL, carte)["kH"] and zy + zh <= h_h
     assert k["kCourbeHaut"] < k["kCourbeBas"] < k["kPluieBase"] - k["kPluieH"]
     assert k["kPluieTexteY"] + 26 <= k["kZoneHeuresH"], "hauteur d'eau sous les barres, dans la zone"
-    # 10 jours : une carte du corps entier ; la zone a l'écart icône − ligne de plus.
-    assert (j_y, j_h) == (0, corps_h)
-    zy, zh = _zone("meteo_zone_jours", jetons)
-    assert zh == k["kZoneJoursH"] and zy >= 0 and zy + zh <= corps_h
-    assert k["kLignesY0"] + 10 * k["kLigneH"] <= k["kZoneJoursH"]
-    assert k["kNomX"] + k["kNomL"] <= k["kJourIconeX"] and k["kJourIconeX"] + k["kJourIconeL"] <= k["kMinX"]
-    assert k["kMinX"] + k["kTempL"] <= k["kPisteX"] and k["kPisteX"] + k["kPisteL"] < k["kMaxX"]
-    assert k["kMaxX"] + k["kTempL"] <= k["kGraphiqueL"]
     # Détails : la pluie dans l'heure, puis les quatre cartes jusqu'au bas du corps.
     assert p_y == 0
     zy, zh = _zone("meteo_zone_pluie", jetons)
@@ -62,9 +54,7 @@ def test_zones_des_traces_egales_au_cpp(carte):
     if carte == "tab5":
         assert (m_h, h_y, h_h, zh) == (134, 150, 386, 259)
         assert (k["kZoneHeuresH"], k["kPluieBase"], k["kPluieTexteY"], k["kCourbeBas"]) == (360, 306, 312, 227)
-        assert (k["kLigneH"], k["kLignesY0"], k["kZoneJoursH"]) == (51, 3, 517)
-        assert (k["kMaxX"], k["kPisteL"], k["kTempsX1"], k["kPiedY"], k["kNiveauH"], k["kAxeY"]) == (
-            1060, 580, 1150, 195, 40, 213)
+        assert (k["kTempsX1"], k["kPiedY"], k["kNiveauH"], k["kAxeY"]) == (1150, 195, 40, 213)
 
 
 @pytest.mark.parametrize("carte", CARTES)
@@ -74,7 +64,7 @@ def test_page_normale_dans_sa_zone(carte):
     jetons = jetons_fenetre("meteo_popup.yaml", carte)
     k = constantes_cpp(CPP_NORMALE, carte)
     corps_h = int(jetons["corps_h"])
-    assert _cartes(jetons)[4] == (0, corps_h)
+    assert _cartes(jetons)[3] == (0, corps_h)
     zy, zh = _zone("meteo_zone_normale", jetons)
     assert zh == k["kZoneNormaleH"] and zy >= 0 and zy + zh <= corps_h
     assert k["kPisteX"] > 0 and k["kPisteX"] + k["kPisteL"] < k["kL"]
@@ -92,10 +82,18 @@ def test_cartes_des_details_dans_le_corps(carte):
     m = re.search(r"  x: (.+)\n  y: (.+)\n  width: (.+)\n  height: (.+)\n", CARTE.replace("\r\n", "\n"))
     y, w, h = (int(resoudre(v.strip(), jetons)) for v in m.groups()[1:])
     places = [int(resoudre(m.group(1).replace("(x | int)", str(x)), jetons)) for x in xs]
-    _p_y, p_h = _cartes(jetons)[3]
+    _p_y, p_h = _cartes(jetons)[2]
     assert y == p_h + 16 and y + h == corps_h, "sous la pluie dans l'heure, jusqu'au bas du corps"
     for a, b in zip(places, places[1:]):
         assert a + w < b, "cartes séparées"
     assert places[-1] + w <= 24 + corps_w
     if carte == "tab5":
         assert (places, y, w, h) == ([24, 329, 633, 938], 349, 288, 187)
+
+
+def test_les_jours_ont_la_page_des_heures():
+    """« N jours » reprend la page d'« Aujourd'hui » : mêmes cadres, donc mêmes marges et tailles."""
+    script = lire("Tab5", "paquets", "tab5-meteo.yaml")
+    for page in ("METEO_PAGE_JOUR", "METEO_PAGE_JOURS"):
+        assert f"u.page[{page}] = id(meteo_page_jour);" in script
+    assert "u.page[i] != u.page[page]" in CPP, "le conteneur commun ne doit pas être masqué par l'autre page"

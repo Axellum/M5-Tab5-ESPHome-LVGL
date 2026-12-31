@@ -30,9 +30,9 @@ class Font;
 //     maximum du jour, pluie prévue), puis les heures qui viennent (15 au plus) en
 //     courbe des températures, icônes au-dessus, barres de pluie dessous, l'heure en
 //     cours marquée ;
-//   - « 10 jours » : une ligne par jour, minimum et maximum en barre sur une échelle
-//     commune (dégradé des couleurs de la température), icône ; la température du
-//     moment en point sur la ligne d'aujourd'hui ;
+//   - « N jours » : la même page, une colonne par jour, 14 au plus, autant que la
+//     source en donne (l'onglet dit combien) ; le jour choisi au doigt (« Ciel
+//     dessiné »), sinon aujourd'hui, est sur la carte du haut ;
 //   - « Détails » : la pluie dans l'heure (9 barres, la phrase de la carte centrale),
 //     puis l'humidité, l'indice UV, et les probabilités de gel et de neige ;
 //   - « Normale » (ADR-0087, tab5_meteo_normale.cpp) : aujourd'hui face aux normales du
@@ -79,8 +79,6 @@ struct MeteoUI {
     lv_obj_t* pluie_titre = nullptr;                    // meteo_pluie_titre (« Pluie sur 15 h »)
     lv_obj_t* pluie_total = nullptr;                    // meteo_pluie_total
     lv_obj_t* zone_heures = nullptr;                    // meteo_zone_heures (1166 × 404)
-    // Page 10 jours.
-    lv_obj_t* zone_jours = nullptr;                     // meteo_zone_jours (1166 × 580)
     // Page Détails.
     lv_obj_t* pluie_phrase = nullptr;                   // meteo_pluie_phrase
     lv_obj_t* zone_pluie = nullptr;                     // meteo_zone_pluie (1166 × 290)
@@ -106,9 +104,11 @@ void meteo_ouvrir(int page);
 // Montre une page (MeteoPage) : les autres masquées, son nom en couleur d'accent, peinte.
 // Un nom en bas (pages_onglet.yaml) et le geste gauche / droite du popup.
 void meteo_afficher_page(int page);
-// Style « Ciel dessiné » : une heure vient d'être choisie au doigt (ciel_page_heure) ; la carte du
-// haut la montre.
-void meteo_heure_choisie();
+// Style « Ciel dessiné » : une heure ou un jour vient d'être choisi au doigt (ciel_page_choisie) ; la
+// carte du haut le montre.
+void meteo_colonne_choisie();
+// Le contenu de la zone a changé de largeur : le défilement et ses sens suivent.
+void meteo_zone_recaler();
 // Action tab5_maj_meteo_actuelle : condition (état météo de HA), température (°C, NAN si
 // illisible), humidité (%, NAN si illisible). Gardées ; le popup affiché se repeint.
 void meteo_actuelle_recue(const std::string& condition, float temperature, float humidite);

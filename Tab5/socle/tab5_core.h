@@ -231,6 +231,8 @@ const char* ha_day_name(const std::string& nom);
 // « Wednesday, August 5 ». "" si l'heure n'est pas synchronisée.
 std::string format_short_day_label(int jour_offset);
 std::string format_long_day_label(int jour_offset);
+// « Mercredi 05 » : le jour en entier, pour une colonne large (page des jours de la météo).
+std::string format_full_day_label(int jour_offset);
 
 // ─── Découpe de texte (audit du 26/09/2026, lot 7.1) ───
 // Copie de `s` sans les espaces, tabulations, CR et LF de début et de fin ; ""

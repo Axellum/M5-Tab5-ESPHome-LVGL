@@ -1462,6 +1462,7 @@ static const char* const kI18nKeys[] = {
     "%d heures",
     "%d heures %d",
     "%d indispo",
+    "%d jours",
     "%d min",
     "%d objet(s) en votre possession   -   %d emplacement(s)",
     "%d objet(s) trouvé(s) sur %d",
@@ -1526,7 +1527,6 @@ static const char* const kI18nKeys[] = {
     "1 min",
     "1 titre",
     "1 à 6 équipes",
-    "10 jours",
     "10 min",
     "10,0 cases/s - réflexes exigés",
     "12 derniers mois",
@@ -2891,6 +2891,7 @@ static const char* const kI18n_en[] = {
     "%d:00",  // "%d heures"
     "%d:%02d",  // "%d heures %d"
     "%d unavailable",  // "%d indispo"
+    "%d days",  // "%d jours"
     "%d min",  // "%d min"
     "%d item(s) owned   -   %d slot(s)",  // "%d objet(s) en votre possession   -   %d emplacement(s)"
     "%d of %d items found",  // "%d objet(s) trouvé(s) sur %d"
@@ -2955,7 +2956,6 @@ static const char* const kI18n_en[] = {
     "1 min",  // "1 min"
     "1 track",  // "1 titre"
     "1 to 6 teams",  // "1 à 6 équipes"
-    "10 days",  // "10 jours"
     "10 min",  // "10 min"
     "10.0 tiles/s - quick reflexes",  // "10,0 cases/s - réflexes exigés"
     "Last 12 months",  // "12 derniers mois"
@@ -4320,6 +4320,7 @@ static const char* const kI18n_de[] = {
     "%d Uhr",  // "%d heures"
     "%d Uhr %d",  // "%d heures %d"
     "%d offline",  // "%d indispo"
+    "%d Tage",  // "%d jours"
     "%d min",  // "%d min"
     "Gegenstände: %d   -   Plätze: %d",  // "%d objet(s) en votre possession   -   %d emplacement(s)"
     "%d von %d Gegenständen gefunden",  // "%d objet(s) trouvé(s) sur %d"
@@ -4384,7 +4385,6 @@ static const char* const kI18n_de[] = {
     "1 min",  // "1 min"
     "1 Titel",  // "1 titre"
     "1 bis 6 Teams",  // "1 à 6 équipes"
-    "10 Tage",  // "10 jours"
     "10 min",  // "10 min"
     "10,0 Felder/s - schnelle Reflexe",  // "10,0 cases/s - réflexes exigés"
     "Letzte 12 Monate",  // "12 derniers mois"
@@ -5749,6 +5749,7 @@ static const char* const kI18n_nl[] = {
     "%d uur",  // "%d heures"
     "%d uur %d",  // "%d heures %d"
     "%d onbeschikbaar",  // "%d indispo"
+    "%d dagen",  // "%d jours"
     "%d min",  // "%d min"
     "%d voorwerp(en) in bezit   -   %d vak(ken)",  // "%d objet(s) en votre possession   -   %d emplacement(s)"
     "%d van %d voorwerpen gevonden",  // "%d objet(s) trouvé(s) sur %d"
@@ -5813,7 +5814,6 @@ static const char* const kI18n_nl[] = {
     "1 min",  // "1 min"
     "1 nummer",  // "1 titre"
     "1 tot 6 teams",  // "1 à 6 équipes"
-    "10 dagen",  // "10 jours"
     "10 min",  // "10 min"
     "10,0 vakjes/s - snelle reflexen",  // "10,0 cases/s - réflexes exigés"
     "Laatste 12 maanden",  // "12 derniers mois"
@@ -7178,6 +7178,7 @@ static const char* const kI18n_es[] = {
     "%d horas",  // "%d heures"
     "%d y %d",  // "%d heures %d"
     "%d no disponibles",  // "%d indispo"
+    "%d días",  // "%d jours"
     "%d min",  // "%d min"
     "%d objeto(s) en tu poder   -   %d ranura(s)",  // "%d objet(s) en votre possession   -   %d emplacement(s)"
     "%d de %d objetos encontrados",  // "%d objet(s) trouvé(s) sur %d"
@@ -7242,7 +7243,6 @@ static const char* const kI18n_es[] = {
     "1 min",  // "1 min"
     "1 tema",  // "1 titre"
     "1 a 6 equipos",  // "1 à 6 équipes"
-    "10 días",  // "10 jours"
     "10 min",  // "10 min"
     "10,0 casillas/s - reflejos rápidos",  // "10,0 cases/s - réflexes exigés"
     "Últimos 12 meses",  // "12 derniers mois"
@@ -8607,6 +8607,7 @@ static const char* const kI18n_it[] = {
     "%d",  // "%d heures"
     "%d e %d",  // "%d heures %d"
     "%d non disp.",  // "%d indispo"
+    "%d giorni",  // "%d jours"
     "%d min",  // "%d min"
     "Oggetti posseduti: %d   -   Slot: %d",  // "%d objet(s) en votre possession   -   %d emplacement(s)"
     "Oggetti trovati: %d su %d",  // "%d objet(s) trouvé(s) sur %d"
@@ -8671,7 +8672,6 @@ static const char* const kI18n_it[] = {
     "1 min",  // "1 min"
     "1 brano",  // "1 titre"
     "1–6 squadre",  // "1 à 6 équipes"
-    "10 giorni",  // "10 jours"
     "10 min",  // "10 min"
     "10,0 caselle/s - riflessi pronti",  // "10,0 cases/s - réflexes exigés"
     "Ultimi 12 mesi",  // "12 derniers mois"
@@ -10036,6 +10036,7 @@ static const char* const kI18n_tr[] = {
     "%d:00",  // "%d heures"
     "%d:%02d",  // "%d heures %d"
     "%d erişilemez",  // "%d indispo"
+    "%d gün",  // "%d jours"
     "%d dk",  // "%d min"
     "%d eşya sende   -   %d yuva",  // "%d objet(s) en votre possession   -   %d emplacement(s)"
     "%d / %d eşya bulundu",  // "%d objet(s) trouvé(s) sur %d"
@@ -10100,7 +10101,6 @@ static const char* const kI18n_tr[] = {
     "1 dk",  // "1 min"
     "1 parça",  // "1 titre"
     "1-6 takım",  // "1 à 6 équipes"
-    "10 gün",  // "10 jours"
     "10 dk",  // "10 min"
     "10,0 kare/sn - refleks şart",  // "10,0 cases/s - réflexes exigés"
     "Son 12 ay",  // "12 derniers mois"

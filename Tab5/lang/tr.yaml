@@ -1410,7 +1410,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Jeux": "Oyunlar"
 # Popup Météo (ADR-0043, 09/10/2026). Contexte « uv » : niveau d'indice UV.
 "Météo": "Hava durumu"
-"10 jours": "10 gün"
+"%d jours": "%d gün"
 "Pluie dans l'heure": "Önümüzdeki saatte yağmur"
 "Pluie sur %d h": "%d saatte yağmur"
 "Minimum %s · Maximum %s": "En düşük %s · En yüksek %s"

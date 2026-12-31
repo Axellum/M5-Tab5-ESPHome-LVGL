@@ -1986,7 +1986,7 @@ ECRANS: tuple[Ecran, ...] = (
           (Long(*SALON_TEMP), _historique("salon", "jour"), Toucher(*TEMPERATURE_VUES["semaine"]),
            _historique("salon", "semaine"), Toucher(*TEMPERATURE_ONGLETS["p3"]), _historique("p3", "semaine"))),
     # Popup Météo (ADR-0043) : ses trois pages, avec des données qui varient ; la page
-    # « 10 jours » par un geste dans le popup, « Détails » par son nom en haut.
+    # « N jours » par un geste dans le popup, « Détails » par son nom en haut.
     Ecran("meteo-aujourdhui", METEO_DONNEES + (Aller("Weather"),), METEO_SCENE_3),
     Ecran("meteo-jours", METEO_DONNEES + (Aller("Weather"), METEO_GLISSER), METEO_SCENE_3),
     Ecran("meteo-details", METEO_DONNEES + (Aller("Weather"), Toucher(*METEO_PAGES["details"])), METEO_SCENE_3),

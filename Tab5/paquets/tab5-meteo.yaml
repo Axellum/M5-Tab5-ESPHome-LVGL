@@ -20,8 +20,8 @@
 select:
   # Style météo (27/12/2026, planche choisie par Axel) : « Classic » (le défaut, l'écran
   # d'avant) ou « Clouds » (nuages par étage, lumière, pluie, vent), sur les cartes des
-  # heures et des jours de l'accueil et la page « Aujourd'hui » du popup Météo ; « Painted sky »
-  # (ADR-0091) : le ciel de la journée peint sur cette page, l'accueil comme « Clouds ». Gardé en mémoire.
+  # heures et des jours de l'accueil et les pages « Aujourd'hui » et « N jours » du popup Météo ;
+  # « Painted sky » (ADR-0091) : le ciel peint sur ces deux pages, l'accueil comme « Clouds ». Gardé en mémoire.
   - platform: template
     id: tab5_style_meteo
     name: "Tab5 Style météo"
@@ -56,7 +56,7 @@ script:
           MeteoUI& u = g_meteo_ui;
           if (u.popup == nullptr) {
             u.page[METEO_PAGE_JOUR] = id(meteo_page_jour);
-            u.page[METEO_PAGE_JOURS] = id(meteo_page_jours);
+            u.page[METEO_PAGE_JOURS] = id(meteo_page_jour);  // même page, autres colonnes
             u.page[METEO_PAGE_DETAILS] = id(meteo_page_details);
             u.page[METEO_PAGE_NORMALE] = id(meteo_page_normale);
             u.onglet[METEO_PAGE_JOUR] = id(meteo_onglet_jour);
@@ -72,7 +72,6 @@ script:
             u.pluie_titre = id(meteo_pluie_titre);
             u.pluie_total = id(meteo_pluie_total);
             u.zone_heures = id(meteo_zone_heures);
-            u.zone_jours = id(meteo_zone_jours);
             u.pluie_phrase = id(meteo_pluie_phrase);
             u.zone_pluie = id(meteo_zone_pluie);
             u.zone_normale = id(meteo_zone_normale);
