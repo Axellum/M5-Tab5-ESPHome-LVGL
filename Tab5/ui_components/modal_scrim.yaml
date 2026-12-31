@@ -18,6 +18,10 @@ button:
   # Coins carrés : un bouton reçoit un rayon du thème LVGL, et un voile arrondi
   # n'est plus « couvrant » — LVGL redessinerait tout le tableau de bord dessous.
   radius: 0
+  # Le thème LVGL assombrit un bouton appuyé (35 sur 255). Le fond d'une fenêtre ne ferme rien :
+  # un doigt dans sa marge ne doit rien changer à l'écran.
+  pressed:
+    recolor_opa: ${ "0%" if (scrim_opa | int) == 100 else "14%" }
   on_short_click:
     # Juste au-dessus d'un onglet de Musique, c'est l'onglet qui est touché (zones_entete_poser).
     - lambda: 'if (!voile_onglet_touche()) { ${ close_lambda | default(("animate_popup_close(id(" ~ popup_id ~ "));") if popup_id is defined else "") } }'

@@ -663,9 +663,9 @@ void volets_afficher(int page) {
         animate_popup_close(PopupVolet::conteneur());
 }
 
-// Brique des popups à pages (tab5_pages.cpp) : le glissement de page en page. Un
-// glissement sur le volet dessiné le règle et ne remonte pas jusque-là (son cadre garde
-// le geste, tuiles_brancher_popup_volet).
+// Brique des popups à pages (tab5_pages.cpp) : le glissement de page en page. Parti du volet
+// dessiné, de haut en bas il le règle et ne remonte pas jusque-là ; de côté, il change de pièce
+// (volet_cadre_rappel).
 int volets_nombre() { return s_pv.nb; }
 int volets_page() { return s_pv.ouvert() && s_pv.nb > 0 ? s_pv.page : -1; }
 PagesPopup s_pages_volets{nullptr, volets_nombre, volets_page, volets_afficher};
@@ -703,6 +703,8 @@ void volet_cadre_rappel(lv_event_t* ev) {
     switch (lv_event_get_code(ev)) {
         case LV_EVENT_PRESSED:
             s_pv.glisse = false;
+            // Écran éteint doigt posé : ni RELEASED ni PRESS_LOST ne l'avaient rendu.
+            lv_obj_set_gesture_bubble(lv_event_get_current_target_obj(ev), true);
             s_pv.saisi = popup_volet_valide() && vol_position_connue(s_etats[s_pv.piece][s_pv.tuile]);
             s_pv.x_appui = p.x;
             s_pv.y_appui = p.y;
@@ -714,8 +716,9 @@ void volet_cadre_rappel(lv_event_t* ev) {
             const int32_t dy = p.y - s_pv.y_appui;
             if (!s_pv.glisse) {
                 // De côté d'abord : c'est la pièce qui change (geste de la page), le volet ne bouge pas.
+                // Une seule pièce : rien à changer, le volet reste pris.
                 const int32_t dx = std::abs(p.x - s_pv.x_appui);
-                if (dx >= kVoletSeuilGlisse && dx > std::abs(dy)) {
+                if (s_pv.nb >= 2 && dx >= kVoletSeuilGlisse && dx > std::abs(dy)) {
                     s_pv.saisi = false;
                     break;
                 }

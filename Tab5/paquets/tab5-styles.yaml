@@ -1135,8 +1135,6 @@ lvgl:
       text_color: !lambda 'return lv_color_hex(UIColor.TEXT_ON_ACCENT);'
     - id: style_text_console_label
       text_color: !lambda 'return lv_color_hex(UIColor.CONSOLE_LABEL);'
-    - id: style_text_console_value
-      text_color: !lambda 'return lv_color_hex(UIColor.CONSOLE_VALUE);'
     - id: style_text_error
       text_color: !lambda 'return lv_color_hex(UIColor.ERROR);'
     - id: style_text_gold

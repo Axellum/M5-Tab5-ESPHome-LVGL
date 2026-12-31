@@ -284,7 +284,7 @@ void tracer(int i, int32_t x0, int32_t x1, int32_t y_haut, int32_t y_bas) {
     lv_line_set_points(t.ligne, s_pts[i], static_cast<uint32_t>(np));
     ui_hidden(t.ligne, false);
     ui_style_couleur(t.point, LV_STYLE_BG_COLOR, couleur_niveau(a));
-    ui_style_couleur(t.point, LV_STYLE_BORDER_COLOR, UIColor.BG);
+    ui_style_couleur(t.point, LV_STYLE_BORDER_COLOR, UIColor.PAGE);
     const int32_t px = static_cast<int32_t>(lroundf(xs[m - 1])), py = static_cast<int32_t>(lroundf(ys[m - 1]));
     ui_poser(t.point, px - kPoint / 2, py - kPoint / 2, kPoint, kPoint);
 }

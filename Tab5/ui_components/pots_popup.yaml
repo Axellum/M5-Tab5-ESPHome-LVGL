@@ -1,7 +1,7 @@
 # ═══════════════════════════════════════════════════════
 # [AI-CONTEXT]
 # @file pots_popup.yaml
-# @role Popup plein écran détails plantes (carte 1250×690, 15 px des bords écran 1280×720).
+# @role Popup plein écran détails plantes (ADR-0092).
 #       5 cartes de verre FIXES (carte N = capteur moisture_N, MÊME icône que le dashboard) :
 #       nom, icône colorée par l'humidité, % humidité, statut (OK / Bientôt sec /
 #       À arroser / Hors ligne) + 4 métriques (fertilité EC, éclairement, température,

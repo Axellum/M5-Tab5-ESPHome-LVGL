@@ -3,7 +3,7 @@
  * @file tab5_meteo.cpp
  * @role Popup « Météo » (ADR-0043, 09/10/2026, demande d'Axel : « une météo graphique
  *       beaucoup plus visuelle, belle, claire et pratique, en plusieurs parties »). Trois
- *       pages, changées comme celles des Réglages (noms en haut, geste gauche / droite,
+ *       pages, changées comme celles des Réglages (noms en bas, geste gauche / droite,
  *       instantané) :
  *         - « Aujourd'hui » : carte « Maintenant » (icône, température, condition, minimum
  *           et maximum du jour, pluie prévue sur les heures montrées), puis les heures qui
@@ -546,7 +546,7 @@ void couleurs_heures() {
     for (lv_obj_t* o : s_h.pluie) ui_text_color(o, UIColor.RAIN_VALUE);
     for (lv_obj_t* o : s_h.point) {
         ui_style_num(o, LV_STYLE_BORDER_WIDTH, 2);
-        ui_style_couleur(o, LV_STYLE_BORDER_COLOR, UIColor.BG);
+        ui_style_couleur(o, LV_STYLE_BORDER_COLOR, UIColor.PAGE);
         ui_style_num(o, LV_STYLE_BORDER_OPA, LV_OPA_COVER);
     }
 }

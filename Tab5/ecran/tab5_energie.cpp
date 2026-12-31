@@ -2480,7 +2480,7 @@ void couleurs_voitures_bilan() {
     BilanVoituresUI& o = s_bvu;
     if (o.cont == nullptr) return;
     for (lv_obj_t* f : {o.gauche, o.carte[0].fond, o.carte[1].fond}) {
-        ui_style_couleur(f, LV_STYLE_BG_COLOR, UIColor.BG);
+        ui_style_couleur(f, LV_STYLE_BG_COLOR, UIColor.PAGE);
         contour(f, UIColor.GLASS_RIM, 2, LV_OPA_60);
     }
     ui_text_color(o.anneau_pct, UIColor.TEXT_PRIMARY);
@@ -2663,7 +2663,7 @@ void couleurs() {
     BilanUI& b = s_bil;
     ui_text_color(b.titre, UIColor.ACCENT);
     ui_text_color(b.sous, UIColor.TEXT_PRIMARY);
-    ui_style_couleur(b.jauge, LV_STYLE_BG_COLOR, UIColor.BG);
+    ui_style_couleur(b.jauge, LV_STYLE_BG_COLOR, UIColor.PAGE);
     contour(b.jauge, UIColor.TEXT_DIM, kJaugeBord, LV_OPA_COVER);
     ui_style_couleur(b.jauge_bout, LV_STYLE_BG_COLOR, UIColor.TEXT_DIM);
     ui_style_couleur(b.jauge_zero, LV_STYLE_BG_COLOR, UIColor.TEXT_DIM);
@@ -2683,7 +2683,7 @@ void couleurs() {
     ui_style_couleur(b.zero, LV_STYLE_BG_COLOR, UIColor.TEXT_DIM);
     ui_style_couleur(b.courbe, LV_STYLE_LINE_COLOR, UIColor.ACCENT);
     for (lv_obj_t* p : b.proj) ui_style_couleur(p, LV_STYLE_BG_COLOR, UIColor.ACCENT);
-    ui_style_couleur(b.point, LV_STYLE_BG_COLOR, UIColor.BG);
+    ui_style_couleur(b.point, LV_STYLE_BG_COLOR, UIColor.PAGE);
     contour(b.point, UIColor.ACCENT, 4, LV_OPA_COVER);
     ui_style_couleur(b.bulle, LV_STYLE_BG_COLOR, UIColor.ACCENT);
     ui_text_color(b.bulle_texte, UIColor.TEXT_ON_ACCENT);

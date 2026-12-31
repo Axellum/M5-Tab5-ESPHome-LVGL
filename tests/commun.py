@@ -423,10 +423,9 @@ def _constexpr_evaluer(texte: str, valeurs: dict[str, int]) -> dict[str, int]:
         return f
     fonctions = {"largeur_carte": _ramene("kCorpsW", "kCorpsWTab5"), "hauteur_carte": _ramene("kCorpsH", "kCorpsHTab5")}
     fonctions["taille_carte"] = lambda v: min(fonctions["largeur_carte"](v), fonctions["hauteur_carte"](v))
-    # hauteur_page(), taille_page() : les mêmes pour une fenêtre à onglets (« plein écran »,
-    # 31/12/2026), dont le corps s'arrête au-dessus d'eux (kPageH).
+    # hauteur_page() : la même pour une fenêtre à onglets (« plein écran », 31/12/2026), dont le
+    # corps s'arrête au-dessus d'eux (kPageH).
     fonctions["hauteur_page"] = _ramene("kPageH", "kCorpsHTab5")
-    fonctions["taille_page"] = lambda v: min(fonctions["largeur_carte"](v), fonctions["hauteur_page"](v))
     # acc_x(), acc_y() : une longueur du Tab5 ramenée à l'écran, arrondie au plus proche.
     fonctions["acc_x"] = lambda v: (v * valeurs["kEcranL"] + 640) // 1280
     fonctions["acc_y"] = lambda v: (v * valeurs["kEcranH"] + 360) // 720

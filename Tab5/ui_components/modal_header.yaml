@@ -6,7 +6,7 @@
 #
 # Bande de ${modal_body_y} de haut (88 px, 80 sur la 7B), où LVGL centre le titre et la croix ;
 # le corps commence dessous. Un bouton de plus sur cette ligne (mois du calendrier, « Tout
-# marquer comme lu ») est un FRÈRE de cet include, en `y: ${modal_option_y}`, `height: 44`.
+# marquer comme lu ») est un FRÈRE de cet include, en `y: ${modal_option_y}`, `height: ${modal_croix}`.
 #
 # vars : title, title_id (id LVGL du label titre — obligatoire même si jamais mis à jour,
 #        contrainte ESPHome), close_btn_id, et pour fermer : popup_id (id du popup :

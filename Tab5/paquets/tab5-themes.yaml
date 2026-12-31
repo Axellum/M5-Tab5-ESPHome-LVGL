@@ -439,7 +439,6 @@ script:
           lv_style_set_text_color(id(style_text_accent_alt), lv_color_hex(UIColor.ACCENT_ALT));
           lv_style_set_text_color(id(style_text_on_accent), lv_color_hex(UIColor.TEXT_ON_ACCENT));
           lv_style_set_text_color(id(style_text_console_label), lv_color_hex(UIColor.CONSOLE_LABEL));
-          lv_style_set_text_color(id(style_text_console_value), lv_color_hex(UIColor.CONSOLE_VALUE));
           lv_style_set_text_color(id(style_text_error), lv_color_hex(UIColor.ERROR));
           lv_style_set_text_color(id(style_text_gold), lv_color_hex(UIColor.GOLD));
           lv_style_set_text_color(id(style_text_inactive), lv_color_hex(UIColor.INACTIVE));

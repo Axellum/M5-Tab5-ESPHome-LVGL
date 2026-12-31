@@ -137,16 +137,14 @@ constexpr int32_t taille_carte(int32_t v) { return largeur_carte(v) < hauteur_ca
 // Onglets (noms des pages : pages_onglet.yaml, ADR-0046), toujours en bas de la fenêtre, centrés
 // dans leur piste (jetons onglets_y, onglets_h ; pages_onglets(), tab5_pages.cpp). Une fenêtre
 // à onglets a donc un corps moins haut : kPageH (jeton page_h, reçu comme `corps_h` à son
-// inclusion, tab5-lvgl.yaml), 536 sur le Tab5, 441 sur la 7B ; son C++ se sert de kPageH,
-// hauteur_page() et taille_page() là où les autres prennent kCorpsH, hauteur_carte(),
-// taille_carte().
+// inclusion, tab5-lvgl.yaml), 536 sur le Tab5, 441 sur la 7B ; son C++ se sert de kPageH et de
+// hauteur_page() là où les autres prennent kCorpsH et hauteur_carte().
 constexpr int32_t kOngletsH = kEcranH / 12;
 constexpr int32_t kOngletsY = kEcranH - kEcranH / 36 - kOngletsH;
 constexpr int32_t kPageAirBas = kEcranH / 45;  // entre une page et ses onglets
 constexpr int32_t kPageH = kOngletsY - kPageAirBas - kCorpsY;
 constexpr int32_t kPageHTab5 = 536;
 constexpr int32_t hauteur_page(int32_t v) { return v < 0 ? -hauteur_page(-v) : v * kPageH / kCorpsHTab5; }
-constexpr int32_t taille_page(int32_t v) { return largeur_carte(v) < hauteur_page(v) ? largeur_carte(v) : hauteur_page(v); }
 
 // Colonnes de la grille du calendrier (cal_grid_build, tab5_calendar.cpp ; en-têtes « Lun »…
 // « Dim » de calendar_popup.yaml, jetons cal_col_*) : sept colonnes au pas de 172 px, cases de

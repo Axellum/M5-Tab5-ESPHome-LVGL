@@ -76,9 +76,9 @@ substitutions:
   cal_col_pas: ${ (modal_card_w | int - 46) // 7 }
   cal_col_w: ${ cal_col_pas | int - 4 }
   cal_col_x0: ${ (modal_card_w | int - 7 * (cal_col_pas | int) + 4) // 2 }
-  # En-tête du calendrier (calendar_popup.yaml) : ‹ et › (80 px) à cal_nav_x du milieu de
+  # En-tête du calendrier (calendar_popup.yaml) : ‹ et › (56 px, 52) à cal_nav_x du milieu de
   # la carte (278), le mois entre eux (cal_mois_l, 420). Sur une carte plus étroite, › garde
-  # 16 px d'air avant « Aujourd'hui » (150 px, à 100 px du bord droit) et le mois 16 px de
+  # 30 px d'air avant « Aujourd'hui » (150 px, à 92 px du bord droit) et le mois 28 px de
   # chaque côté : 199 et 286 sur la 7B, où › était caché sous « Aujourd'hui » (18/10/2026).
   cal_nav_x: ${ [278, (modal_card_w | int) // 2 - 306] | min }
   cal_mois_l: ${ [420, 2 * ([278, (modal_card_w | int) // 2 - 306] | min) - 112] | min }
@@ -94,15 +94,15 @@ substitutions:
   sys_ligne_h: ${ (page_h | int - 22 * (page_h | int) // 100 - ((page_h | int - 32) // 3 - 16) // 2 - 32) // 6 }
   sys_volume_y: ${ page_h | int - 22 * (page_h | int) // 100 - 16 - ((page_h | int - 32) // 3 - 16) // 2 }
   # Lumières (light_popup.yaml) : trois colonnes, 32 px entre elles : les lampes de la pièce
-  # (30 % du corps : 360 sur le Tab5, 292 sur la 7B), la luminosité (418, 328), les couleurs
-  # (360, 292). En bas, sur une même ligne, « Tout éteindre » et les niveaux (volet_tout_h).
+  # (30 % du corps : 360 sur le Tab5, 288 sur la 7B), la luminosité (418, 322), les couleurs
+  # (360, 288). En bas, sur une même ligne, « Tout éteindre » et les niveaux (volet_tout_h).
   lum_col_l: ${ 30 * (corps_w | int) // 100 }
   lum_mil_x: ${ 24 + 30 * (corps_w | int) // 100 + 32 }
   lum_mil_l: ${ corps_w | int - 2 * (30 * (corps_w | int) // 100) - 64 }
   lum_droite_x: ${ 24 + (corps_w | int) - 30 * (corps_w | int) // 100 }
   # L'arc : la largeur de sa colonne moins 40 px, ou la hauteur qui reste au-dessus des niveaux.
   lum_arc: ${ [corps_w | int - 2 * (30 * (corps_w | int) // 100) - 104, page_h | int - 16 * (page_h | int) // 100 - 24] | min }
-  # Quatre niveaux, 12 px entre deux (95, 73) ; trois blancs, 12 px entre deux (112, 89).
+  # Quatre niveaux, 8 px entre deux (98, 74) ; trois blancs, 12 px entre deux (112, 88).
   lum_niveau_l: ${ (corps_w | int - 2 * (30 * (corps_w | int) // 100) - 64 - 24) // 4 }
   lum_blanc_l: ${ (30 * (corps_w | int) // 100 - 24) // 3 }
   lum_blanc_h: ${ 22 * (page_h | int) // 100 }
@@ -113,13 +113,12 @@ substitutions:
   piece_ligne_pas: ${ (page_h | int - 16 * (page_h | int) // 100 - 4) // 5 }
   piece_ligne_h: ${ piece_ligne_pas | int - 12 }
   piece_ligne_l: ${lum_col_l}
-  # Début du nom et de l'état dans la ligne : 14 px après la pastille (hauteur − 12, à x 10),
+  # Début du nom et de l'état dans la ligne : 10 px après la pastille (hauteur − 16, à x 8),
   # comme kPieceLigneTexteX.
   piece_ligne_texte_x: ${ (piece_ligne_h | int) + 10 }
   # Volets (volet_popup.yaml) : la fenêtre dessinée à gauche (52 % du corps : 625 sur le Tab5,
   # 500 sur la 7B ; 12 lames entières, 42 et 34 px, et 12 px de cadre autour), les commandes
   # à droite, 32 px plus loin (545, 430), leur bas aligné sur celui de la fenêtre.
-  volet_lame_h: ${ (page_h | int - 24) // 12 }
   volet_h: ${ 12 * ((page_h | int - 24) // 12) + 24 }
   volet_l: ${ 52 * (corps_w | int) // 100 }
   volet_col_x: ${ 24 + 52 * (corps_w | int) // 100 + 32 }

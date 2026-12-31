@@ -341,7 +341,7 @@ def charger(dossier: Path = THEMES_DIR, tokens: Path = TOKENS) -> list[Theme]:
                 if role not in connus:
                     raise ErreurTheme(f"{stem}.yaml, {mode} : rôle inconnu `{role}` (struct Palette)")
                 if isinstance(valeur, str):
-                    # Renvoi à un autre rôle du même mode (« CONSOLE_VALUE: TEXT_PRIMARY ») :
+                    # Renvoi à un autre rôle du même mode (« CONSOLE_LABEL: TEXT_DIM ») :
                     # résolu après l'héritage, donc avec la valeur du thème qui hérite.
                     if valeur not in connus or valeur == role:
                         raise ErreurTheme(f"{stem}.yaml, {mode}.{role} : rôle inconnu `{valeur}` (struct Palette)")

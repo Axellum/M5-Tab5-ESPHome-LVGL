@@ -42,7 +42,7 @@ def test_seuls_la_croix_et_les_onglets_sont_marques():
     marques = {f.name for f in TAB5.rglob("*.yaml") if re.search(r"^\s*adv_hittest: true", lire(f), re.M)}
     assert marques == {"modal_header.yaml", *ONGLETS}
     assert "lv_obj_check_type(o, &lv_button_class) && lv_obj_is_adv_hittest(o)" in ANIM
-    assert "zone_tactile(o, croix ? kZoneCroix : kZoneOnglet);" in ANIM
+    assert "zone_tactile(o, croix ? kZoneCroix : (titre ? kZoneOngletTitre : kZoneOnglet));" in ANIM
     assert "zones_entete_poser(obj);" in lire(TAB5 / "ecran" / "tab5_registry.cpp")
 
 
@@ -76,8 +76,35 @@ def test_zones_de_la_croix_et_des_onglets(carte):
     assert a_onglets >= 9
 
 
+@pytest.mark.parametrize("carte", CARTES)
+def test_onglets_de_musique_sur_la_ligne_du_titre(carte):
+    """Musique, petite fenêtre : onglets, puce « + n » et application au milieu de la bande du titre,
+    comme la croix. Leur zone va du haut de la carte à la page dessous ; au-dessus de la carte, le
+    voile leur rend 20 px de plus, sinon un onglet raté de peu fermait la fenêtre."""
+    lecteur, calques = lire(UI / "lecteur_popup.yaml"), lire(UI / "musique_calques.yaml")
+    bande = int(re.search(r"modal_header\.yaml, vars: \{ hdr_h: (\d+)", lecteur).group(1))
+    onglets = re.findall(r"id: musique_onglet_\d, .*?y: (\d+), h: (\d+) \}", calques)
+    assert len(onglets) == 4 and len(set(onglets)) == 1
+    (y, h), = {(int(a), int(b)) for a, b in onglets}
+    assert 2 * y + h == bande <= jeton("modal_body_y", carte) and y < constantes_cpp(lire(TAB5 / "socle" / "tab5_geometrie.h"), carte)["kCorpsY"]
+    for texte, ident in ((calques, "musique_groupe"), (lecteur, "lecteur_app")):
+        bloc = texte.split(f"id: {ident}\n", 1)[1]
+        assert 2 * _nombre(bloc, "y") + _nombre(bloc, "height") == bande, ident
+    assert _zone("kZoneOngletTitre") == (0, y, 0, bande - y - h), "du haut de la carte à la page"
+    assert _zone("kZoneOngletVoile") == (0, y + 20, 0, 0)
+    titre_x = int(re.search(r"align: LEFT_MID\n\s+x: (\d+)", lire(UI / "modal_header.yaml")).group(1))
+    assert f"constexpr int32_t kTitreX = {titre_x};" in lire(TAB5 / "ecran" / "tab5_musique.cpp"), "la puce suit le nom"
+
+
 def test_le_voile_demande_d_abord_aux_onglets():
     assert "if (!voile_onglet_touche()) {" in lire(UI / "modal_scrim.yaml")
+    assert "if (!dans_zone(o, kZoneOngletVoile, p)) continue;" in ANIM
+
+
+def test_un_appui_dans_la_marge_d_une_fenetre_ne_change_rien():
+    """Le fond d'une fenêtre est un bouton (il protège l'accueil dessous) : le thème LVGL l'assombrissait
+    en entier tant que le doigt restait dans la marge."""
+    assert 'pressed:\n    recolor_opa: ${ "0%" if (scrim_opa | int) == 100 else "14%" }\n' in lire(UI / "modal_scrim.yaml")
 
 
 def test_la_croix_repond_seule():
@@ -85,7 +112,7 @@ def test_la_croix_repond_seule():
     à la place de la croix (barre_rappel, jusqu'au 31/12/2026). Un doigt qui se pose sur elle la
     presse comme n'importe quel bouton : LVGL ne ferme que si l'appui est parti d'elle."""
     poser = ANIM.split("static void zones_marques_poser(", 1)[1].split("\n}\n", 1)[0]
-    assert "barre_rappel" not in ANIM and "zone_tactile(o, croix ? kZoneCroix : kZoneOnglet);" in poser
+    assert "barre_rappel" not in ANIM and "zone_tactile(o, croix ? kZoneCroix : (" in poser
     assert "if (!croix) s_onglets.push_back(o);" in poser
 
 

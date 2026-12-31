@@ -16,8 +16,8 @@
 #       si périmées (> 10 min → refresh silencieux). Pré-fetch boot + reconnect HA
 #       (tab5_cal_prefetch_boot) + mois adjacents (M-1, M+1) à chaque rendu.
 #       Eviction : max 3 mois en cache (cal_cache_evict_distant).
-# @ai_instruction Cadre modal v4 (ADR-0009) : barre de titre modal_header.yaml, grille
-#       à partir de y=72. Cellules : cal_grid_build() (tab5_calendar.cpp), à la
+# @ai_instruction Fenêtre plein écran (ADR-0092) : titre et croix modal_header.yaml, grille
+#       à partir de ${cal_grid_y}. Cellules : cal_grid_build() (tab5_calendar.cpp), à la
 #       première ouverture (tab5_calendar_open), juste avant cal_legend ; colonnes
 #       25+c*172, lignes réparties par cal_render_month() sur ${cal_grid_h} selon le
 #       nombre de semaines du mois (4 à 6), les lignes en trop masquées. Depuis le

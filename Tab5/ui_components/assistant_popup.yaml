@@ -1,7 +1,7 @@
 # ═══════════════════════════════════════════════════════════════════════════
 # [AI-CONTEXT]
 # @file assistant_popup.yaml
-# @role Popup plein écran de l'Assistant vocal (carte modale standard 1250×690, cadre v4).
+# @role Popup plein écran de l'Assistant vocal (ADR-0092).
 #       Gauche = réglages (choix LLM/pipeline, Ok Nabu, muet, volume, taille texte).
 #       Droite = "Votre demande" (STT) + "Réponse" écrite (Markdown : tableaux
 #       alignés approximativement + image via online_image). Barre d'action en bas.
@@ -16,7 +16,7 @@
 #       roboto_22, qui ne rétrécit pas). tests/test_assistant_popup.py.
 # @open Ouvert par appui long sur la zone micro (tab5-lvgl.yaml), par une demande
 #       vocale (on_stt_end -> tab5_assist_on_request) ou par le service HA
-#       tab5_assist_reponse. Fermé par le scrim, la croix ou "Fermer".
+#       tab5_assist_reponse. Fermé par la croix ou "Fermer".
 # ═══════════════════════════════════════════════════════════════════════════
 obj:
   id: assistant_popup
@@ -27,10 +27,10 @@ obj:
   scrollable: false
   styles: style_invisible
   widgets:
-    # Voile modal (ferme au tap)
+    # Fond de la fenêtre (ne ferme rien)
     - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100" } }
 
-    # Carte modale
+    # La fenêtre
     - obj:
         align: CENTER
         width: ${modal_card_w}

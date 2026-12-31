@@ -24,7 +24,7 @@
 #       se redessinait sous la carte à l'ouverture. Coordonnées dans la
 #       carte (940 × 536) : pochette x 24..384, y 72..432 ; colonne de droite x 408..916
 #       (508 px, kTexteL de tab5_lecteur.cpp) ;
-#       noms des pages sur la ligne du titre, jusqu'à 12 px avant la croix ; pastilles
+#       noms des pages sur la ligne du titre, jusqu'à 30 px avant la croix ; pastilles
 #       y 456..512. Tout ce qui bouge
 #       (textes, glyphes, masquages, couleurs d'état, pastilles) est écrit par
 #       tab5_lecteur.cpp : aucune valeur posée ici.
@@ -54,7 +54,7 @@ obj:
         scrollable: false
         widgets:
 
-          # ═══ BARRE DE TITRE : icône, nom du lecteur (tab5_lecteur.cpp), croix ═══
+          # ═══ BARRE DE TITRE : nom du lecteur (tab5_lecteur.cpp), croix ═══
           - !include { file: modal_header.yaml, vars: { hdr_h: 72, croix: 48, titre_style: style_police_titre, title: "Musique", title_id: "lecteur_popup_titre", close_btn_id: "btn_lecteur_close", popup_id: lecteur_popup } }
 
           # Options d'en-tête : l'application du lecteur (Spotify, Netflix…), une pastille
@@ -63,7 +63,7 @@ obj:
               id: lecteur_app
               align: TOP_RIGHT
               x: -100
-              y: 4
+              y: 14
               width: SIZE_CONTENT
               height: 44
               pad_left: 16

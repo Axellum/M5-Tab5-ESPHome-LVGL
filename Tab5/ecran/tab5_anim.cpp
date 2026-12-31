@@ -827,8 +827,12 @@ void zone_curseur(lv_obj_t* curseur, ZoneTactile z) {
 
 // La croix est au milieu de sa bande (modal_header.yaml) : la zone en prend toute la hauteur et
 // va jusqu'au bord. Les onglets, en bas : jusqu'au bord de l'écran, et presque tout l'air
-// au-dessus de leur piste ; rien sur les côtés, le voisin est à 4 px.
+// au-dessus de leur piste ; rien sur les côtés, le voisin est à 4 px. Ceux de Musique, sur la ligne
+// du titre : jusqu'en haut de sa carte et jusqu'à la page dessous ; au-dessus de la carte, le voile
+// leur rend encore 20 px (voile_onglet_touche).
 static constexpr ZoneTactile kZoneOnglet = {0, 14, 0, 20};
+static constexpr ZoneTactile kZoneOngletTitre = {0, 14, 0, 14};
+static constexpr ZoneTactile kZoneOngletVoile = {0, 34, 0, 0};
 static constexpr ZoneTactile kZoneCroix = {0, 16, 24, 16};
 
 static std::vector<lv_obj_t*> s_onglets;  // tous les onglets, posés une fois
@@ -842,7 +846,8 @@ static void zones_marques_poser(lv_obj_t* parent) {
             (o->spec_attr == nullptr || o->spec_attr->ext_click_pad == 0)) {
             // La croix est dans l'en-tête, premier enfant de la fenêtre ; un onglet, non.
             const bool croix = lv_obj_get_index(parent) == 0;
-            zone_tactile(o, croix ? kZoneCroix : kZoneOnglet);
+            const bool titre = lv_obj_get_style_y(o, LV_PART_MAIN) < kCorpsY;
+            zone_tactile(o, croix ? kZoneCroix : (titre ? kZoneOngletTitre : kZoneOnglet));
             if (!croix) s_onglets.push_back(o);
         }
         zones_marques_poser(o);
@@ -863,7 +868,7 @@ bool voile_onglet_touche() {
     lv_indev_get_point(indev, &p);
     const lv_obj_t* const popup = lv_obj_get_parent(voile);
     for (lv_obj_t* const o : s_onglets) {
-        if (!dans_zone(o, kZoneOnglet, p)) continue;
+        if (!dans_zone(o, kZoneOngletVoile, p)) continue;
         // Visible, et dans la fenêtre de ce voile.
         const lv_obj_t* a = o;
         while (a != nullptr && a != popup && !lv_obj_is_hidden(a)) a = lv_obj_get_parent(a);

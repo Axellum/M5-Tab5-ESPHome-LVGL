@@ -8,7 +8,7 @@
 
 ![Home Assistant wall screen (ESP32-P4): the shutter window: the drawn shutter at 45 %, moving, Open, Stop and Close](../images/notice/volet-en.webp)
 
-**One page per room**: every shutter of the house, room by room, like the [lights](lights.md). The names of the rooms are at the bottom: **swipe left or right** (except on the drawn shutter) or **tap a room's name**. One room only: no names, no swipe.
+**One page per room**: every shutter of the house, room by room, like the [lights](lights.md). The names of the rooms are at the bottom: **swipe left or right** or **tap a room's name**. One room only: no names, no swipe.
 
 **One shutter at a time**, large. **‹** and **›**, on each side of its name, go to the previous or the next shutter of the room; with one shutter in the room, there are no arrows.
 
@@ -38,7 +38,7 @@ A shutter card set to *confirm* or *read-only* in the blueprint is not in this w
 
 ![Écran mural Home Assistant (ESP32-P4) : la fenêtre du volet : le volet dessiné à 45 %, en mouvement, Ouvrir, Stop et Fermer](../images/notice/volet-fr.webp)
 
-**Une page par pièce** : tous les volets de la maison, pièce par pièce, comme les [lumières](lights.md#version-française). Les noms des pièces sont en bas : **glissez à gauche ou à droite** (sauf sur le volet dessiné) ou **touchez le nom d'une pièce**. Une seule pièce : ni noms ni glissement.
+**Une page par pièce** : tous les volets de la maison, pièce par pièce, comme les [lumières](lights.md#version-française). Les noms des pièces sont en bas : **glissez à gauche ou à droite** ou **touchez le nom d'une pièce**. Une seule pièce : ni noms ni glissement.
 
 **Un volet à la fois**, en grand. **‹** et **›**, de chaque côté de son nom, passent au volet précédent ou suivant de la pièce ; avec un seul volet dans la pièce, pas de flèches.
 

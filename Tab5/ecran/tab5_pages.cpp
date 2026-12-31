@@ -106,9 +106,9 @@ void pages_brancher(PagesPopup* p) {
 void choix_fond(lv_obj_t* b, bool on) {
     if (on) {
         ui_style_couleur(b, LV_STYLE_BG_COLOR, UIColor.ACCENT);
-        lv_obj_set_style_bg_grad_dir(b, LV_GRAD_DIR_NONE, LV_PART_MAIN);
-        lv_obj_set_style_bg_opa(b, LV_OPA_COVER, LV_PART_MAIN);
-        lv_obj_set_style_border_opa(b, LV_OPA_TRANSP, LV_PART_MAIN);
+        ui_style_num(b, LV_STYLE_BG_GRAD_DIR, LV_GRAD_DIR_NONE);
+        ui_style_num(b, LV_STYLE_BG_OPA, LV_OPA_COVER);
+        ui_style_num(b, LV_STYLE_BORDER_OPA, LV_OPA_TRANSP);
         return;
     }
     for (lv_style_prop_t p : {LV_STYLE_BG_COLOR, LV_STYLE_BG_GRAD_DIR, LV_STYLE_BG_OPA, LV_STYLE_BORDER_OPA})

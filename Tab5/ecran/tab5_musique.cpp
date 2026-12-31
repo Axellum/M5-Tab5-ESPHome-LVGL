@@ -72,17 +72,17 @@ static_assert(kMusiqueElements == kMusiqueElementsMax, "une case de la grille pa
 constexpr const char* kTag = "tab5.musique";
 
 // ─── Géométrie (coordonnées dans la carte du lecteur, 940 × 536 sur les deux cartes) ───
-// Noms des pages sur la ligne du titre, collés à la croix (modal_header.yaml : 80 px à 10 px
-// du bord ; ils finissent 12 px avant elle), chacun à
+// Noms des pages sur la ligne du titre (72 px, centrés comme lui), jusqu'à 30 px avant la croix
+// (modal_header.yaml : 48 px à 24 px du bord), chacun à
 // la largeur de son nom ; la pastille de l'application passe à leur gauche.
 constexpr int32_t kOngletsFinX = kLecteurCarteL - 102;
 constexpr int32_t kOngletEcart = 10;
 constexpr int32_t kOngletMarge = 16;  // de chaque côté du nom
 constexpr int32_t kOngletMinL = 96;
 constexpr int32_t kOngletMaxL = 200;
-// Puce « + n » après le nom du lecteur : le titre de l'en-tête est à x 52 (modal_header.yaml),
+// Puce « + n » après le nom du lecteur : le titre de l'en-tête est à x 24 (modal_header.yaml),
 // la puce à kGroupeEcart de son texte, kGroupeMarge de chaque côté de « + n ».
-constexpr int32_t kTitreX = 52;
+constexpr int32_t kTitreX = 24;
 constexpr int32_t kGroupeEcart = 12;
 constexpr int32_t kGroupeMarge = 12;
 // Ligne « À suivre » : la colonne de droite du popup (x 408, 508 px, lecteur_popup.yaml).

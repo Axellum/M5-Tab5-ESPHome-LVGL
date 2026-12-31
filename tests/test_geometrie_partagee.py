@@ -352,8 +352,8 @@ def test_une_fenetre_a_onglets_a_le_corps_d_une_page(fichier):
 
 
 def test_le_cpp_d_une_fenetre_a_onglets_compte_en_pages():
-    """Le même choix en C++ : un fichier qui pose des onglets (pages_onglets) mesure avec kPageH,
-    hauteur_page() et taille_page(), jamais avec le corps des fenêtres sans onglets. À part :
+    """Le même choix en C++ : un fichier qui pose des onglets (pages_onglets) mesure avec kPageH
+    et hauteur_page(), jamais avec le corps des fenêtres sans onglets. À part :
     la brique elle-même, Musique (petite fenêtre) et la page d'un appareil (kAppareil…, sans
     onglets, à côté des Volets et des Lumières)."""
     vus = set()

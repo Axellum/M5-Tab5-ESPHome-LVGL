@@ -434,6 +434,14 @@ async def doigt_imprecis(t: Tablette) -> None:
         t.lire()
         if not any(e == "esphome.tab5_lecteur" and d["action"] == "volume" for e, d in t.evenements):
             rates.append(f"curseur du volume à {dy} px : {t.evenements}")
+    # Ses onglets, sur la ligne du titre (44 px, 14 px sous le haut de la carte) : dans la carte, puis
+    # au-dessus, sur le voile qui sinon fermerait la fenêtre.
+    pieces = ecrans.MUSIQUE_PIECES_MA
+    for dy in (-22 - 10, -22 - 14 - 12, 22 + 8):
+        await t.appeler(pieces.nom, **dict(pieces.donnees))
+        await t.ouvrir("Music")
+        await a_cote(f"onglet « Pièces » de Musique à {dy} px", await t.trouver("Pièces"), 0, dy, "Music", page="Tout séparer")
+        await t.ouvrir("Weather")  # Musique rouvre sur sa première page
     await glissements_imprecis(t, rates)
     if rates:
         raise Echec(" ; ".join(rates))

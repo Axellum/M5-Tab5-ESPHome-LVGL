@@ -1,7 +1,7 @@
 # ═══════════════════════════════════════════════════════
 # [AI-CONTEXT]
 # @file climate_popup.yaml
-# @role Popup plein écran clim (carte 1250×690, 15 px des bords écran 1280×720).
+# @role Popup plein écran clim (ADR-0092).
 #       3 cartes de verre : MODE (Froid/Chaud/Sec/Ventil./Éteint), TEMPÉRATURE
 #       (arc 320 px + cible au centre + boutons ± + température pièce) et OPTIONS
 #       (presets Éco/Boost, Silence, flux d'air Oscillation/Brise).
@@ -303,10 +303,7 @@ obj:
           # ═══ PASTILLES DU CARROUSEL (ADR-0038) : une par clim, celle affichée large ═══
           # Comme celles de la carte centrale (16 × 4, la page courante 30 de large et
           # opaque : pagination_afficher). Masquées sous deux clims ; au plus 8
-          # (kClimPastilles, ecran/tab5_clim.h). Sous les trois cartes : le contenu de la
-          # carte modale fait 686 px de haut (690 moins la bordure de 2), les cartes
-          # finissent à 670 ; les pastilles occupent 676-680, 6 px sous elles et au-dessus
-          # du bord.
+          # (kClimPastilles, ecran/tab5_clim.h). Sous les trois cartes, avant le bord.
           - obj:
               id: clim_pastilles
               align: BOTTOM_MID

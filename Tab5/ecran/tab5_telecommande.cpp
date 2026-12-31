@@ -4,7 +4,7 @@
  * @role Popup télécommande à plusieurs télécommandes (ADR-0056, 10/10/2026, demande
  *       d'Axel : TV Samsung, Apple TV et Freebox Player) : une page par télécommande que le
  *       blueprint pousse (clé « telecommandes » de tab5_maj_emplacements, lue par
- *       telecommandes_lire, tab5_parse.h section 13), leurs noms en haut et le glissement
+ *       telecommandes_lire, tab5_parse.h section 13), leurs noms en bas et le glissement
  *       gauche / droite (la brique commune des popups à pages, tab5_pages.cpp, ADR-0046).
  *       La page montrée décide :
  *         - l'emplacement des événements esphome.tab5_action de toutes les touches

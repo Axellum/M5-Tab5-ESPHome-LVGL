@@ -29,7 +29,6 @@ sombre:
   TEXT_PRIMARY: 0xFFFFFF
   TEXT_DIM: 0x94A3B8           # slate-400
   CONSOLE_LABEL: 0x8595AD
-  CONSOLE_VALUE: 0xFFFFFF
   TEXT_ON_ACCENT: 0xF1F5F9     # le texte courant, comme avant ce rôle
   # --- Sémantiques ---
   SUCCESS: 0x34D399            # emerald-400
@@ -102,10 +101,9 @@ clair:
   TEXT_PRIMARY: 0x0E141B
   TEXT_DIM: 0x4F5A69
   # Console système en clair : l'encre du thème (renvois résolus après l'héritage, chaque
-  # thème clair y met son TEXT_DIM / TEXT_PRIMARY). Avant le 05/10/2026 : gris 8595AD et
-  # blanc de la console sombre, illisibles sur le verre clair (retour d'Axel).
+  # thème clair y met son TEXT_DIM). Avant le 05/10/2026 : gris 8595AD de la console
+  # sombre, illisible sur le verre clair (retour d'Axel).
   CONSOLE_LABEL: TEXT_DIM
-  CONSOLE_VALUE: TEXT_PRIMARY
   TEXT_ON_ACCENT: 0xFFFFFF
   # --- Sémantiques : mêmes teintes, assombries pour se lire sur du blanc ---
   SUCCESS: 0x12785A

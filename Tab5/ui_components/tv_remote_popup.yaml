@@ -1,11 +1,11 @@
 # ═══════════════════════════════════════════════════════
 # [AI-CONTEXT]
 # @file tv_remote_popup.yaml
-# @role Popup télécommande (carte modale standard 1250×690, cadre v4, ADR-0009), une page
+# @role Popup télécommande plein écran (ADR-0092), une page
 #       par télécommande (ADR-0056, 10/10/2026, demande d'Axel) : TV Samsung, Apple TV,
 #       Freebox Player… quatre au plus, choisies dans le blueprint « Tab5 — emplacements »
-#       (« Télécommande de la TV », puis « Autres télécommandes »). Leurs noms en haut, sur
-#       la ligne du titre (pages_onglet.yaml), et le glissement gauche / droite pour passer
+#       (« Télécommande de la TV », puis « Autres télécommandes »). Leurs noms en bas
+#       (pages_onglet.yaml), et le glissement gauche / droite pour passer
 #       de l'une à l'autre : la brique commune des popups à pages (tab5_pages.cpp,
 #       ADR-0046). Une seule télécommande (ou un blueprint plus ancien) : ni onglets ni
 #       glissement, la page d'avant.

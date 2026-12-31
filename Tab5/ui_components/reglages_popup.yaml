@@ -32,7 +32,7 @@
 # @geometry « Plein écran » (31/12/2026) : une page = un conteneur sans fond à y
 #       ${modal_body_y}, ${page_h} de haut (536 sur le Tab5, au-dessus des onglets). Deux
 #       colonnes, trois rangs de cartes (reglage_carte.yaml : jetons reglage_l, reglage_h,
-#       reglage_pas, tab5-ui-tokens.yaml) : icône et nom en haut, les choix dans une piste
+#       tab5-ui-tokens.yaml) : icône et nom en haut, les choix dans une piste
 #       dessous. Un interrupteur (reglage_bascule.yaml) prend une demi-case.
 # @ai_instruction Une icône de plus = son glyphe dans mdi_font_32 (tab5-styles.yaml). Un
 #       réglage ou une page de plus : voir l'en-tête de tab5_reglages.cpp.

@@ -37,8 +37,8 @@
 #       règle 5) et leur style, dont il pose les couleurs (palette du thème) à chaque repeint.
 #       Hauteur de la fenêtre et des lames : kVoletFenetreH / kVoletLameH de
 #       tab5_tuiles_popups.cpp (tests/test_tuiles_firmware.py compare les deux).
-#       Glisser sur le volet dessiné le règle ; ce n'est pas un changement de pièce (la
-#       brique des pages, tab5_pages.cpp, ne voit pas ce geste : le cadre le garde).
+#       Glisser de haut en bas sur le volet dessiné le règle ; de côté, le geste remonte à la
+#       brique des pages (tab5_pages.cpp) et change de pièce (volet_cadre_rappel).
 # @ai_instruction `scrollable: false` partout — NE PAS retirer. `clickable: false` sur la
 #       fenêtre et le tablier : le toucher doit arriver au cadre, seul à porter les
 #       événements du glissement. Le label volet_nombre est dans la police de l'horloge

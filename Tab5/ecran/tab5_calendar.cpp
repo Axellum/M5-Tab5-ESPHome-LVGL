@@ -165,7 +165,7 @@ static void cal_cell_tap_cb(lv_event_t* e) {
 // simplement passée à 100 % serait gris clair sous des chiffres gris (week-end, jours
 // passés : TEXT_DIM), illisibles.
 static lv_color_t cal_fond_case(uint32_t teinte, lv_opa_t opa) {
-    return lv_color_mix(lv_color_hex(teinte), lv_color_hex(UIColor.BG), opa);
+    return lv_color_mix(lv_color_hex(teinte), lv_color_hex(UIColor.PAGE), opa);
 }
 
 // Styles partagés des 42 cases (audit des conteneurs du 01/10/2026) : ce qui est commun

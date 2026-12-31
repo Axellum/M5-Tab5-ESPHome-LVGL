@@ -148,7 +148,7 @@ int tracer(const Capteur& s, const Courbe& c, lv_point_precise_t* pts, int32_t x
     lv_line_set_points(c.ligne, pts, static_cast<uint32_t>(np));
     ui_hidden(c.ligne, false);
     ui_style_couleur(c.point, LV_STYLE_BG_COLOR, couleur_courbe(sens));
-    ui_style_couleur(c.point, LV_STYLE_BORDER_COLOR, UIColor.BG);
+    ui_style_couleur(c.point, LV_STYLE_BORDER_COLOR, UIColor.PAGE);
     const int32_t px = static_cast<int32_t>(lroundf(xs[m - 1])), py = static_cast<int32_t>(lroundf(ys[m - 1]));
     ui_poser(c.point, px - kPoint / 2, py - kPoint / 2, kPoint, kPoint);
     return np;

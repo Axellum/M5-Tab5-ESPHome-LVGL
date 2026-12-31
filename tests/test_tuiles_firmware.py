@@ -822,7 +822,7 @@ def test_un_balayage_de_cote_sur_le_volet_change_de_piece_sans_rien_envoyer():
     glisse = rappel.split("case LV_EVENT_PRESSING:", 1)[1].split("case LV_EVENT_RELEASED:", 1)[0]
     relache = rappel.split("case LV_EVENT_PRESS_LOST:", 1)[1].split("default:", 1)[0]
     # De côté : jugé avant le seuil vertical, et seulement tant que le tablier n'est pas pris.
-    cote = re.search(r"if \(dx >= kVoletSeuilGlisse && dx > std::abs\(dy\)\) \{\s+s_pv\.saisi = false;\s+break;\s+\}", glisse)
+    cote = re.search(r"if \(s_pv\.nb >= 2 && dx >= kVoletSeuilGlisse && dx > std::abs\(dy\)\) \{\s+s_pv\.saisi = false;\s+break;\s+\}", glisse)
     assert cote, "un départ de côté lâche le tablier"
     prise = glisse.index("s_pv.glisse = true;")
     assert glisse.index("if (!s_pv.glisse) {") < cote.start() < prise < glisse.index("popup_volet_dessiner(pos, false);")
