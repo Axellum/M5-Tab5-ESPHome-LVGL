@@ -142,10 +142,13 @@ def test_un_onglet_n_est_jamais_dans_un_premier_enfant():
     """Sinon zones_marques_poser() le prendrait pour une croix. Les onglets sont des enfants directs
     de la carte, après la barre de titre, et le voile passe avant la carte."""
     a_onglets = {f.name for f in TAB5.rglob("*.yaml") if _retraits(_lignes(f), *ONGLETS)}
-    # Musique : ses onglets sont dans un calque, inclus dans la carte après la barre de titre.
-    assert "musique_calques.yaml" in a_onglets and len(a_onglets) >= 11
+    # Musique, et la page Caméra des Réglages : leurs onglets sont dans un calque, inclus dans la
+    # carte après la barre de titre.
+    calques = {"musique_calques.yaml": ("lecteur_popup.yaml", "musique_calques.yaml"),
+               "reglages_camera.yaml": ("reglages_popup.yaml", "reglages_camera${")}
+    assert set(calques) <= a_onglets and len(a_onglets) >= 11
     for nom in sorted(a_onglets):
-        fenetre, modeles = (nom, ONGLETS) if nom != "musique_calques.yaml" else ("lecteur_popup.yaml", (nom,))
+        fenetre, *modeles = calques.get(nom, (nom, *ONGLETS))
         lignes = _lignes(UI / fenetre)
         premier = lignes[lignes.index("  widgets:") + 1]
         assert premier.startswith("    - !include { file: modal_scrim.yaml"), (fenetre, "le voile d'abord")

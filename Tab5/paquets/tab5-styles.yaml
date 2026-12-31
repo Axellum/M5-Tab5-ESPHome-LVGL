@@ -498,6 +498,7 @@ font:
       - "\U000F0450"  # refresh
       - "\U000F0474"  # school
       - "\U000F04C5"  # speedometer (popup Serveur IA : tokens par seconde, ADR-0059)
+      - "\U000F07AE"  # cctv (Réglages : page Caméra)
       - "\U000F0533"  # trending-down (baisse d'un capteur suivi, ADR-0054)
       - "\U000F0534"  # trending-neutral (capteur suivi stable)
       - "\U000F0535"  # trending-up (hausse d'un capteur suivi)
@@ -573,7 +574,6 @@ font:
       - "\U000F081B"  # door-closed (porte)
       - "\U000F081C"  # door-open (porte)
       - "\U000F081D"  # fan-off (ventilateur)
-      - "\U000F07AE"  # cctv (Réglages : page Caméra)
       - "\U000F083B"  # television-off (tv)
       - "\U000F08DD"  # floor-lamp (lampadaire)
       - "\U000F091C"  # wall-sconce (applique)
