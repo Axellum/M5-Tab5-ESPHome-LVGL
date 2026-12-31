@@ -69,6 +69,18 @@ struct HourForecastData {
     float lumiere = NAN;                  // rayonnement solaire, W/m²
 };
 
+// Le soleil du jour (style « Ciel dessiné », ADR-0091) : minutes depuis minuit, heure locale.
+struct SoleilJour {
+    enum class Cycle : uint8_t { INCONNU,
+                                 NORMAL,
+                                 JOUR,
+                                 NUIT };  // JOUR / NUIT : soleil de minuit, nuit polaire
+    Cycle cycle = Cycle::INCONNU;
+    int lever = 0, coucher = 0;
+    float midi = NAN;                     // hauteur du soleil à midi, degrés
+};
+extern SoleilJour cal_soleil;
+
 extern DayForecastData cal_jours_data[15];
 extern HourForecastData cal_heures_data[15];
 

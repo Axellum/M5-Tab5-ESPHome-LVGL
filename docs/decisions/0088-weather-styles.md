@@ -9,7 +9,7 @@ The Vigie app draws its hours in three styles: « Classique », « Nuages » (cl
 
 ## Decision
 
-- **A select « Tab5 Style météo »** (Classic by default, Clouds), kept in memory, in Home Assistant and in Settings › Apparence next to the theme. One choice for the home screen's hours and days and the popup's page. The popup's other pages do not change.
+- **A select « Tab5 Style météo »** (Classic by default, Clouds, and Painted sky since [ADR-0091](0091-painted-sky.md)), kept in memory, in Home Assistant and in Settings › Apparence next to the theme. One choice for the home screen's hours and days and the popup's page. The popup's other pages do not change.
 - **« Classique » is untouched**: its tiles and constants stay, and nothing is created until the other style is chosen.
 - **« Nuages »**: three strips (high, middle, low clouds; the more opaque, the more cloud), the curve of temperatures, the light as a dotted line, the rain as a veil, the wind (arrow towards where it blows, mean, gust). One object drawn in `LV_EVENT_DRAW_MAIN` (`TraceHeures`, `Tab5/ecran/tab5_style_meteo.cpp`), shared by the two screens; the texts are labels.
 - **The same service, eight optional fields** at the end of each hour of `tab5_maj_previsions_heures_bulk`: mean wind and gust (km/h), direction (degrees, where it comes from), clouds in % (total, low, middle, high), light (W/m²). A firmware from before reads its five fields and ignores the rest; a Home Assistant from before sends five and the rest is unknown. Both orders of update work, the contract does not change.
@@ -20,7 +20,7 @@ The Vigie app draws its hours in three styles: « Classique », « Nuages » (cl
 - **Home layouts ([ADR-0090](0090-home-layouts.md))**: « Alerts » leaves the hour tiles where they are, so « Nuages » shows there; « Today » moves and enlarges hours and days and keeps its own cards (the popup still follows the style), and « Nuages » comes back when one leaves it.
 - **Names read in the forecast**: the wind, its gust, its bearing and `cloud_coverage` are Home Assistant's own. Clouds by level and light have no field there: the package reads `cloud_coverage_low`, `cloud_coverage_mid`, `cloud_coverage_high` and `solar_irradiance` if the weather integration adds them (Home Assistant passes unknown keys of a forecast through, read in `_convert_forecast`, 2026.9.0). Vigie's integration does not add them yet.
 
-« Ciel dessiné » is left for later, on the popup's page first, after the time to paint it has been measured on the tablet.
+« Ciel dessiné » came next, on the popup's page: [ADR-0091](0091-painted-sky.md).
 
 ## Consequences
 
@@ -28,4 +28,4 @@ The Vigie app draws its hours in three styles: « Classique », « Nuages » (cl
 - The wind and the sky alone never write the flash memory, for the days as for the hours (`previsions_meme_base()`).
 - Until Vigie's integration gives the clouds by level and the light, « Nuages » shows one strip and no dotted line at home.
 - On the 7B (1024×600), the fonts do not shrink: the popup's strips are tighter and the gusts are not shown; on the home tiles the gust gives way when the three texts do not fit.
-- **Not verified**: the drawing time on the tablet, and the look on a real screen.
+- Look approved by the author on a 7B (hours on 2026-12-30, days on 2026-12-31). **Not verified**: the drawing time on a device.

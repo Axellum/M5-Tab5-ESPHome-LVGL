@@ -176,6 +176,40 @@ int previsions_heures_lire(const char* payload, HourForecastData heures[15]) {
     return ignores;
 }
 
+bool previsions_soleil_lire(const char* payload, SoleilJour& soleil) {
+    static constexpr char kCle[] = "soleil|";
+    const char* p = payload;
+    while (p != nullptr && std::strncmp(p, kCle, sizeof(kCle) - 1) != 0) {
+        p = std::strchr(p, ';');
+        if (p != nullptr) p++;
+    }
+    if (p == nullptr) return false;
+    p += sizeof(kCle) - 1;
+    const char* fin = std::strchr(p, ';');
+    Champ f[3] = {};
+    const size_t taille = fin != nullptr ? static_cast<size_t>(fin - p) : std::strlen(p);
+    const int n = champs_decouper(p, taille, '|', f, 3);
+    SoleilJour lu;
+    if (n == 0 || f[0].n == 0) {
+        soleil = lu;
+        return true;
+    }
+    if (champ_est(f[0], "jour") || champ_est(f[0], "nuit")) {
+        lu.cycle = champ_est(f[0], "jour") ? SoleilJour::Cycle::JOUR : SoleilJour::Cycle::NUIT;
+        soleil = lu;
+        return true;
+    }
+    if (n < 2) return false;
+    lu.lever = hhmm_minutes(std::string(f[0].p, f[0].n));
+    lu.coucher = hhmm_minutes(std::string(f[1].p, f[1].n));
+    if (lu.lever < 0 || lu.coucher < 0 || lu.lever == lu.coucher) return false;
+    lu.cycle = SoleilJour::Cycle::NORMAL;
+    const float midi = n > 2 ? champ_nombre(f[2], NAN) : NAN;
+    if (midi > 0.0f && midi <= 90.0f) lu.midi = midi;
+    soleil = lu;
+    return true;
+}
+
 int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_t& ancre) {
     char buf[kPrevisionsMax + 1];
     strncpy(buf, payload, sizeof(buf) - 1);

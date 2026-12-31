@@ -72,6 +72,7 @@ struct MeteoUI {
     // Page Aujourd'hui, carte « Maintenant ».
     lv_obj_t* icone_l1 = nullptr;                       // meteo_maintenant_l1 (font_meteo_card)
     lv_obj_t* icone_l2 = nullptr;                       // meteo_maintenant_l2
+    lv_obj_t* titre = nullptr;                          // meteo_maintenant_titre (« Maintenant » ou une heure)
     lv_obj_t* temperature = nullptr;                    // meteo_maintenant_temperature (roboto_55_b)
     lv_obj_t* condition = nullptr;                      // meteo_maintenant_condition
     lv_obj_t* min_max = nullptr;                        // meteo_maintenant_min_max
@@ -105,6 +106,9 @@ void meteo_ouvrir(int page);
 // Montre une page (MeteoPage) : les autres masquées, son nom en couleur d'accent, peinte.
 // Un nom en bas (pages_onglet.yaml) et le geste gauche / droite du popup.
 void meteo_afficher_page(int page);
+// Style « Ciel dessiné » : une heure vient d'être choisie au doigt (ciel_page_heure) ; la carte du
+// haut la montre.
+void meteo_heure_choisie();
 // Action tab5_maj_meteo_actuelle : condition (état météo de HA), température (°C, NAN si
 // illisible), humidité (%, NAN si illisible). Gardées ; le popup affiché se repeint.
 void meteo_actuelle_recue(const std::string& condition, float temperature, float humidite);

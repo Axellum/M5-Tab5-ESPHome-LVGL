@@ -498,7 +498,8 @@ void peindre_carte(int j) {
 
 bool style_jours_preparer() {
     // « Journée » (ADR-0090) garde ses cartes, comme pour les heures.
-    const bool nuages = style_meteo() == StyleMeteo::NUAGES && !interface_journee();
+    // « Ciel dessiné » (ADR-0091) prend les cartes de « Nuages », comme pour les heures.
+    const bool nuages = style_meteo() != StyleMeteo::CLASSIQUE && !interface_journee();
     if (!nuages && !s_forme) return false;  // jamais quitté « Classique » : rien n'est touché
     if (!construire()) return false;
     if (s_forme == nuages) return nuages;

@@ -1703,6 +1703,9 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Style météo": "Hava durumu stili"
 "Nuages": "Bulutlar"
 "raf. %d": "hamle %d"
+"Ciel dessiné": "Gök resmi"
+"Vent %d km/h, rafales %d": "Rüzgâr %d km/sa, hamle %d"
+"Vent %d km/h": "Rüzgâr %d km/sa"
 
 # --- Interface « Alertes » (tab5_interface.cpp, tab5_services.cpp, ADR-0090) ---
 "Interface": "Arayüz"

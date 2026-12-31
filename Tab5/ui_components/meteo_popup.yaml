@@ -107,7 +107,7 @@ obj:
                             - label: { id: meteo_maintenant_l2, text: "", hidden: true, align: CENTER, text_font: font_meteo_card }
                             - label: { id: meteo_maintenant_l1, text: "", hidden: true, align: CENTER, text_font: font_meteo_card }
                       - label: { id: meteo_maintenant_temperature, text: "--°", align: LEFT_MID, x: "${ 172 * (corps_w | int) // 1202 }", y: 0, width: "${ 160 * (corps_w | int) // 1202 }", long_mode: CLIP, text_font: roboto_55_b }
-                      - label: { text: "Maintenant", align: TOP_LEFT, x: "${ 340 * (corps_w | int) // 1202 }", y: "${ 20 * (corps_h | int) // 598 }", styles: style_text_accent }
+                      - label: { id: meteo_maintenant_titre, text: "Maintenant", align: TOP_LEFT, x: "${ 340 * (corps_w | int) // 1202 }", y: "${ 20 * (corps_h | int) // 598 }", styles: style_text_accent }
                       - label: { id: meteo_maintenant_condition, text: "", align: TOP_LEFT, x: "${ 340 * (corps_w | int) // 1202 }", y: "${ 50 * (corps_h | int) // 598 }", width: "${ 460 * (corps_w | int) // 1202 }", long_mode: DOT, text_font: roboto_32_b }
                       - label: { id: meteo_maintenant_min_max, text: "", align: TOP_LEFT, x: "${ 340 * (corps_w | int) // 1202 }", y: "${ 98 * (corps_h | int) // 598 }", width: "${ 460 * (corps_w | int) // 1202 }", long_mode: DOT, styles: style_text_dim }
                       - label: { id: meteo_pluie_titre, text: "", align: TOP_RIGHT, x: -24, y: "${ 34 * (corps_h | int) // 598 }", styles: style_text_dim }

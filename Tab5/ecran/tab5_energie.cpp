@@ -98,6 +98,7 @@
 #include "tab5_geometrie.h"
 #include "tab5_parse.h"
 #include "lvgl.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -493,6 +494,8 @@ constexpr int32_t kBvGTexteY = 210;         // trois lignes de 26 px au plus
 constexpr int32_t kBvGFiletY = 292;
 constexpr int32_t kBvGSoleilY = 298;        // le titre, sa valeur 26 px dessous
 constexpr int32_t kBvGReseauY = 368;
+constexpr int32_t kBvGReseauL = 104;         // « 888.8 kWh » 97 px ; « Réseau », 72 px, dans le reste
+constexpr int32_t kBvGKwhDy = 9;             // roboto_22 sur la ligne de base de roboto_32_b
 // Une carte : icône et nom, le grand nombre de kWh, sa légende, la part du soleil et sa barre, le réseau,
 // un filet, puis km et kWh/100 km (chacun : sa valeur et sa légende dessous).
 constexpr int32_t kBvIconeL = 52;
@@ -2394,9 +2397,11 @@ void peindre_voitures_bilan() {
     if (soleil_kwh) {
         kwh(t, sizeof(t), tot.soleil_kwh);
         ui_text(o.soleil_kwh, t);
-        ui_x(o.soleil_kwh, kBvGPad + ui_largeur_texte(o.soleil_valeur, x) + 10);
+        // Au bord droit du bloc, comme la valeur du réseau dessous ; après le pourcentage au plus près.
+        ui_x(o.soleil_kwh, std::max(kBvGPad + ui_largeur_texte(o.soleil_valeur, x) + 8,
+                                    kBvGPad + kBvGL - ui_largeur_texte(o.soleil_kwh, t)));
     }
-    texte_ha_coupe(o.reseau_titre, tr_ctx("energie", "Réseau"), kBvGL - kBvReseauL);
+    texte_ha_coupe(o.reseau_titre, tr_ctx("energie", "Réseau"), kBvGL - kBvGReseauL);
     kwh(x, sizeof(x), tot.reseau);
     ui_text(o.reseau_valeur, x);
 
@@ -2925,9 +2930,9 @@ void construire_voitures_bilan() {
     ui_poser(o.filet, kBvGPad, kBvGFiletY, gl, 1);
     o.soleil_titre = texte_bv(g, u.police, kBvGPad, kBvGSoleilY, gl);
     o.soleil_valeur = texte_bv(g, u.police_grasse, kBvGPad, kBvGSoleilY + 26, 0);
-    o.soleil_kwh = texte_bv(g, u.police, kBvGPad, kBvGSoleilY + 26 + kHerosUniteDy, 0);
-    o.reseau_titre = texte_bv(g, u.police, kBvGPad, kBvGReseauY, gl - kBvReseauL);
-    o.reseau_valeur = texte_bv(g, u.police, kBvGPad + gl - kBvReseauL, kBvGReseauY, kBvReseauL, LV_TEXT_ALIGN_RIGHT);
+    o.soleil_kwh = texte_bv(g, u.police, kBvGPad, kBvGSoleilY + 26 + kBvGKwhDy, 0);
+    o.reseau_titre = texte_bv(g, u.police, kBvGPad, kBvGReseauY, gl - kBvGReseauL);
+    o.reseau_valeur = texte_bv(g, u.police, kBvGPad + gl - kBvGReseauL, kBvGReseauY, kBvGReseauL, LV_TEXT_ALIGN_RIGHT);
 
     // Une carte par voiture : fond, puis ses textes, enfants du fond (x depuis son bord gauche, ou la droite
     // pour ce qui s'aligne à droite : la largeur de la carte ne compte pas).

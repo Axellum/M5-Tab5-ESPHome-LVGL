@@ -20,7 +20,8 @@
 select:
   # Style météo (27/12/2026, planche choisie par Axel) : « Classic » (le défaut, l'écran
   # d'avant) ou « Clouds » (nuages par étage, lumière, pluie, vent), sur les cartes des
-  # heures et des jours de l'accueil et la page « Aujourd'hui » du popup Météo. Gardé en mémoire.
+  # heures et des jours de l'accueil et la page « Aujourd'hui » du popup Météo ; « Painted sky »
+  # (ADR-0091) : le ciel de la journée peint sur cette page, l'accueil comme « Clouds ». Gardé en mémoire.
   - platform: template
     id: tab5_style_meteo
     name: "Tab5 Style météo"
@@ -31,6 +32,7 @@ select:
     options:
       - "Classic"
       - "Clouds"
+      - "Painted sky"
     initial_option: "Classic"
     on_value:
       - lambda: |-
@@ -63,6 +65,7 @@ script:
             u.onglet[METEO_PAGE_NORMALE] = id(meteo_onglet_normale);
             u.icone_l1 = id(meteo_maintenant_l1);
             u.icone_l2 = id(meteo_maintenant_l2);
+            u.titre = id(meteo_maintenant_titre);
             u.temperature = id(meteo_maintenant_temperature);
             u.condition = id(meteo_maintenant_condition);
             u.min_max = id(meteo_maintenant_min_max);

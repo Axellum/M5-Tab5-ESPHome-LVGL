@@ -23,6 +23,8 @@
  *           sans elles, ni page ni onglet, et le geste tourne sur les trois autres.
  *       Style « Nuages » (ADR-0088) : la page « Aujourd'hui » pose en plus le tracé commun de
  *       tab5_style_meteo.cpp (bandes des nuages, voile de pluie, lumière, vent).
+ *       Style « Ciel dessiné » (ADR-0091) : tab5_ciel_page.cpp couvre la zone des heures ; le
+ *       doigt y choisit une heure, la carte du haut la détaille (peindre_heure_choisie).
  *       Ouvert par « Aller à l'écran → Météo », un geste de l'accueil (code « meteo »,
  *       ADR-0039) ou un appui long sur une tuile de prévision, hors de son appareil
  *       (forecast_hour_card.yaml, forecast_day_body.yaml).
@@ -48,6 +50,7 @@
  */
 #include "tab5_internal.h"
 #include "tab5_parse.h"
+#include "tab5_ciel_page.h"
 #include "tab5_geometrie.h"
 #include "lvgl.h"
 #include <algorithm>
@@ -383,11 +386,29 @@ void peindre_vent(int k, const HourForecastData& d, int32_t cx, int32_t lib, int
     ui_poser(s_h.rafale[k], cx - lib / 2, y + kNuagesLigne, lib, LV_SIZE_CONTENT);
 }
 
+// Colonne de l'heure en cours : celle dont l'heure est celle de l'horloge, -1 sinon.
+int colonne_en_cours(int n) {
+    struct tm t{};
+    if (!heure_locale(t)) return -1;
+    for (int k = 0; k < std::min(n, 2); k++)
+        if (hhmm_minutes(cal_heures_data[k].heure_texte) / 60 == t.tm_hour) return k;
+    return -1;
+}
+
+// « Ciel dessiné » : vrai s'il couvre la zone des heures.
+bool peindre_ciel(int n) {
+    if (ciel_page_montrer(n, colonne_en_cours(n))) return true;
+    ciel_page_cacher();
+    return false;
+}
+
 void peindre_heures(int n) {
     if (s_h.courbe == nullptr) return;
     // Géométrie du style : « Classique » garde les cotes d'avant ; « Nuages » prend la place
     // des bandes et du vent seulement si Home Assistant les a envoyés.
-    const bool nuages = n > 0 && style_meteo() == StyleMeteo::NUAGES;
+    const bool ciel = peindre_ciel(n);
+    // « Ciel dessiné » sans PSRAM pour son image : « Nuages ».
+    const bool nuages = !ciel && n > 0 && style_meteo() != StyleMeteo::CLASSIQUE;
     const bool bandes = nuages && heures_ont_nuages(0, n);
     const bool vents = nuages && heures_ont_vent(0, n);
     const int32_t haut = bandes ? kNuagesCourbeHaut : kCourbeHaut;
@@ -397,13 +418,16 @@ void peindre_heures(int n) {
     if (nuages) construire_nuages();
     ui_hidden(s_trace.obj, !nuages);
     ui_hidden(s_h.vide, n > 0);
+    if (ciel) {
+        for (lv_obj_t* o : {s_h.colonne, s_h.minuit, s_h.base, s_h.courbe}) ui_hidden(o, true);
+        cacher_heures(0);
+        return;
+    }
     if (n == 0) {
         ui_text(s_h.vide, tr("En attente de Home Assistant"));
         ui_text_color(s_h.vide, UIColor.TEXT_DIM);
         for (lv_obj_t* o : {s_h.colonne, s_h.minuit, s_h.base, s_h.courbe, s_trace.obj}) ui_hidden(o, true);
         cacher_heures(0);
-        ui_text(g_meteo_ui.pluie_titre, "");
-        ui_text(g_meteo_ui.pluie_total, "");
         return;
     }
     const float largeur = static_cast<float>(kGraphiqueL) / n;
@@ -411,30 +435,26 @@ void peindre_heures(int n) {
     // Échelle des températures (4 degrés au moins) et de la pluie.
     float ts[kHeuresMax];
     const int connues = temperatures_courbe(cal_heures_data, n, ts);
-    float lo = ts[0], hi = lo, mm_max = kPluieEchelleMin, somme = 0.0f;
+    float lo = ts[0], hi = lo, mm_max = kPluieEchelleMin;
     for (int k = 0; k < n; k++) {
         const HourForecastData& d = cal_heures_data[k];
         lo = std::fmin(lo, ts[k]);
         hi = std::fmax(hi, ts[k]);
         mm_max = std::fmax(mm_max, d.pluvio);
-        somme += d.pluvio;
     }
     if (hi - lo < 4.0f) {
         const float c = (lo + hi) / 2.0f;
         lo = c - 2.0f;
         hi = c + 2.0f;
     }
-    // Heure en cours : la colonne dont l'heure est celle de l'horloge.
-    struct tm t{};
-    const int maintenant = heure_locale(t) ? t.tm_hour : -1;
-    int colonne = -1, minuit = -1;
+    const int colonne = colonne_en_cours(n);
+    int minuit = -1;
     float xs[kHeuresMax], ys[kHeuresMax];
     float moyenne = 0.0f;
     char buf[24];
     for (int k = 0; k < n; k++) {
         const HourForecastData& d = cal_heures_data[k];
         const int h = hhmm_minutes(d.heure_texte) / 60;
-        if (colonne < 0 && h == maintenant && k < 2) colonne = k;
         if (minuit < 0 && k > 0 && h < hhmm_minutes(cal_heures_data[k - 1].heure_texte) / 60) minuit = k;
         const int32_t cx = static_cast<int32_t>(lroundf((k + 0.5f) * largeur));
         xs[k] = static_cast<float>(cx);
@@ -514,18 +534,6 @@ void peindre_heures(int n) {
         lv_obj_set_style_line_color(s_h.courbe, lv_color_hex(get_temperature_color(moyenne)), LV_PART_MAIN);
         lv_line_set_points(s_h.courbe, s_courbe_pts, static_cast<uint32_t>(np));
     }
-    // Carte « Maintenant » : pluie prévue sur les heures montrées.
-    const MeteoUI& u = g_meteo_ui;
-    snprintf(buf, sizeof(buf), tr("Pluie sur %d h"), n);
-    ui_text(u.pluie_titre, buf);
-    if (somme >= 0.05f) {
-        snprintf(buf, sizeof(buf), "%.1f mm", somme);
-        ui_text(u.pluie_total, buf);
-        ui_text_color(u.pluie_total, couleur_lisible_carte(couleur_pluie_mm(somme)));
-    } else {
-        ui_text(u.pluie_total, tr("Aucune"));
-        ui_text_color(u.pluie_total, UIColor.TEXT_PRIMARY);
-    }
 }
 
 // Couleurs fixes de ce qui est créé ici (le reste suit les valeurs à chaque peinture).
@@ -545,15 +553,9 @@ void couleurs_heures() {
 // L'icône de la carte « Maintenant » est écrite sans comparer : seulement si elle change.
 char s_icone_maintenant[24] = {};
 
-// Carte « Maintenant » : la météo actuelle poussée, sinon la première heure.
-void peindre_maintenant(int n) {
+// L'icône et le texte d'une condition ("" : cachée), écrits seulement s'ils changent.
+void peindre_condition(const char* cond) {
     const MeteoUI& u = g_meteo_ui;
-    const char* cond = s_actuelle.condition;
-    // Sans condition poussée (source indisponible), la température gardée ne vaut rien
-    // non plus : HA envoie alors 0 (tab5_push.yaml), soit « 0° ». La première heure, sinon.
-    float temp = cond[0] != '\0' ? s_actuelle.temperature : NAN;
-    if (cond[0] == '\0' && n > 0) cond = cal_heures_data[0].condition.c_str();
-    if (!std::isfinite(temp) && n > 0) temp = cal_heures_data[0].temp;
     if (cond[0] != '\0' && std::strncmp(s_icone_maintenant, cond, sizeof(s_icone_maintenant) - 1) != 0) {
         snprintf(s_icone_maintenant, sizeof(s_icone_maintenant), "%s", cond);
         update_meteo_icon(u.icone_l1, u.icone_l2, cond, u.icone, u.icone_petite);
@@ -564,11 +566,59 @@ void peindre_maintenant(int n) {
         ui_hidden(u.icone_l2, true);
         s_icone_maintenant[0] = '\0';
     }
+    ui_text(u.condition, cond[0] != '\0' ? texte_condition(cond) : tr("En attente de Home Assistant"));
+}
+
+void peindre_pluie_total(const char* titre, float mm) {
+    const MeteoUI& u = g_meteo_ui;
+    char buf[16];
+    ui_text(u.pluie_titre, titre);
+    if (mm >= 0.05f) {
+        snprintf(buf, sizeof(buf), "%.1f mm", mm);
+        ui_text(u.pluie_total, buf);
+        ui_text_color(u.pluie_total, couleur_lisible_carte(couleur_pluie_mm(mm)));
+    } else {
+        ui_text(u.pluie_total, tr("Aucune"));
+        ui_text_color(u.pluie_total, UIColor.TEXT_PRIMARY);
+    }
+}
+
+// « Ciel dessiné » : l'heure sous le doigt, à la place de « Maintenant ».
+void peindre_heure_choisie(int k) {
+    const MeteoUI& u = g_meteo_ui;
+    const HourForecastData& h = cal_heures_data[k];
+    char buf[64];
+    ui_text(u.titre, h.heure_texte.c_str());
+    peindre_condition(h.condition.c_str());
+    degres(buf, sizeof(buf), h.temp);
+    ui_text(u.temperature, buf);
+    ui_text_color(u.temperature, get_temperature_color(h.temp));
+    if (std::isfinite(h.vent) && std::isfinite(h.rafale))
+        snprintf(buf, sizeof(buf), tr("Vent %d km/h, rafales %d"), static_cast<int>(lroundf(h.vent)),
+                 static_cast<int>(lroundf(h.rafale)));
+    else if (std::isfinite(h.vent))
+        snprintf(buf, sizeof(buf), tr("Vent %d km/h"), static_cast<int>(lroundf(h.vent)));
+    else
+        buf[0] = '\0';
+    ui_text(u.min_max, buf);
+    peindre_pluie_total(tr("Pluie"), h.pluvio);
+}
+
+// Carte « Maintenant » : la météo actuelle poussée, sinon la première heure.
+void peindre_maintenant(int n) {
+    const MeteoUI& u = g_meteo_ui;
+    const char* cond = s_actuelle.condition;
+    // Sans condition poussée (source indisponible), la température gardée ne vaut rien
+    // non plus : HA envoie alors 0 (tab5_push.yaml), soit « 0° ». La première heure, sinon.
+    float temp = cond[0] != '\0' ? s_actuelle.temperature : NAN;
+    if (cond[0] == '\0' && n > 0) cond = cal_heures_data[0].condition.c_str();
+    if (!std::isfinite(temp) && n > 0) temp = cal_heures_data[0].temp;
+    ui_text(u.titre, tr("Maintenant"));
+    peindre_condition(cond);
     char buf[48];
     degres(buf, sizeof(buf), temp);
     ui_text(u.temperature, buf);
     ui_text_color(u.temperature, std::isfinite(temp) ? get_temperature_color(temp) : UIColor.TEXT_DIM);
-    ui_text(u.condition, cond[0] != '\0' ? texte_condition(cond) : tr("En attente de Home Assistant"));
     // Minimum et maximum d'aujourd'hui (prévision du jour).
     const int j = cal_index_for_offset(0);
     if (j >= 0 && !cal_jours_data[j].condition.empty()) {
@@ -581,6 +631,23 @@ void peindre_maintenant(int n) {
     } else {
         ui_text(u.min_max, "");
     }
+    // Pluie prévue sur les heures montrées.
+    if (n == 0) {
+        ui_text(u.pluie_titre, "");
+        ui_text(u.pluie_total, "");
+        return;
+    }
+    float somme = 0.0f;
+    for (int k = 0; k < n; k++) somme += cal_heures_data[k].pluvio;
+    snprintf(buf, sizeof(buf), tr("Pluie sur %d h"), n);
+    peindre_pluie_total(buf, somme);
+}
+
+// La carte du haut : l'heure choisie sur le ciel, sinon le moment présent.
+void peindre_carte_haut(int n) {
+    const int k = ciel_page_heure();
+    if (k >= 0 && k < n) peindre_heure_choisie(k);
+    else peindre_maintenant(n);
 }
 
 // ─── Page « 10 jours » (meteo_zone_jours, kGraphiqueL × kZoneJoursH) ─────────────────────
@@ -947,8 +1014,8 @@ void peindre() {
     switch (s_page) {
         case METEO_PAGE_JOUR: {
             const int n = std::min(previsions_heures_lisibles(), kHeuresMontrees);
-            peindre_maintenant(n);
             peindre_heures(n);
+            peindre_carte_haut(n);
             break;
         }
         case METEO_PAGE_JOURS:
@@ -983,6 +1050,7 @@ void meteo_ouvrir(int page) {
         s_pages.popup = u.popup;
         pages_brancher(&s_pages);
     }
+    ciel_page_oublier_heure();
     meteo_afficher_page(page);
 }
 
@@ -1023,6 +1091,10 @@ void meteo_probabilites_recues(float uv, float gel, float neige) {
     s_probas.gel = gel;
     s_probas.neige = neige;
     meteo_donnees_changees();
+}
+
+void meteo_heure_choisie() {
+    if (visible() && s_page == METEO_PAGE_JOUR) peindre_carte_haut(std::min(previsions_heures_lisibles(), kHeuresMontrees));
 }
 
 bool meteo_tuile_libre(lv_obj_t* bouton_appareil) {

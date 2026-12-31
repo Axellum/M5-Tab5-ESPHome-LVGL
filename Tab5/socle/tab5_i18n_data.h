@@ -8,9 +8,12 @@
 static const uint8_t kI18nLangCount = 7;
 static const char* const kI18nLangNames[] = {"Français", "English", "Deutsch", "Nederlands", "Español", "Italiano", "Türkçe"};
 static const char* const kI18nLangCodes[] = {"fr", "en", "de", "nl", "es", "it", "tr"};
-static const uint16_t kI18nKeyCount = 1422;
+static const uint16_t kI18nKeyCount = 1425;
 
 static const char* const kI18nCtx[] = {
+    "",
+    "",
+    "",
     "",
     "",
     "",
@@ -1763,6 +1766,7 @@ static const char* const kI18nKeys[] = {
     "Choix du mode, de la couleur, du niveau et de la pendule",
     "Chute nette. Reprends ton souffle.",
     "Ciel clair",
+    "Ciel dessiné",
     "Clair",
     "Clair ou sombre",
     "Classement",
@@ -2626,6 +2630,8 @@ static const char* const kI18nKeys[] = {
     "Valider le score",
     "Variante, mode, niveau",
     "Ven",
+    "Vent %d km/h",
+    "Vent %d km/h, rafales %d",
     "Vent violent",
     "Venteux",
     "Ventilation",
@@ -3189,6 +3195,7 @@ static const char* const kI18n_en[] = {
     "Choose mode, color, level and clock",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Clean fall. Catch your breath.",  // "Chute nette. Reprends ton souffle."
     "Clear sky",  // "Ciel clair"
+    "Painted sky",  // "Ciel dessiné"
     "Light",  // "Clair"
     "Light or dark",  // "Clair ou sombre"
     "Leaderboard",  // "Classement"
@@ -4052,6 +4059,8 @@ static const char* const kI18n_en[] = {
     "Confirm score",  // "Valider le score"
     "Set variant / mode / level",  // "Variante, mode, niveau"
     "Fri",  // "Ven"
+    "Wind %d km/h",  // "Vent %d km/h"
+    "Wind %d km/h, gusts %d",  // "Vent %d km/h, rafales %d"
     "High winds",  // "Vent violent"
     "Windy",  // "Venteux"
     "Fan",  // "Ventilation"
@@ -4615,6 +4624,7 @@ static const char* const kI18n_de[] = {
     "Modus, Farbe, Stufe und Uhr wählen",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Glatter Sturz. Atme durch.",  // "Chute nette. Reprends ton souffle."
     "Klarer Himmel",  // "Ciel clair"
+    "Himmelsbild",  // "Ciel dessiné"
     "Hell",  // "Clair"
     "Hell oder dunkel",  // "Clair ou sombre"
     "Bestenliste",  // "Classement"
@@ -5478,6 +5488,8 @@ static const char* const kI18n_de[] = {
     "Score bestätigen",  // "Valider le score"
     "Setup: Variante / Modus / Stufe",  // "Variante, mode, niveau"
     "Fr",  // "Ven"
+    "Wind %d km/h",  // "Vent %d km/h"
+    "Wind %d km/h, Böen %d",  // "Vent %d km/h, rafales %d"
     "Sturm",  // "Vent violent"
     "Windig",  // "Venteux"
     "Lüften",  // "Ventilation"
@@ -6041,6 +6053,7 @@ static const char* const kI18n_nl[] = {
     "Kies modus, kleur, niveau en klok",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Zuivere val. Kom even op adem.",  // "Chute nette. Reprends ton souffle."
     "Heldere hemel",  // "Ciel clair"
+    "Geschilderd",  // "Ciel dessiné"
     "Licht",  // "Clair"
     "Licht of donker",  // "Clair ou sombre"
     "Ranglijst",  // "Classement"
@@ -6904,6 +6917,8 @@ static const char* const kI18n_nl[] = {
     "Score bevestigen",  // "Valider le score"
     "Variant / modus / niveau kiezen",  // "Variante, mode, niveau"
     "Vr",  // "Ven"
+    "Wind %d km/h",  // "Vent %d km/h"
+    "Wind %d km/h, vlagen %d",  // "Vent %d km/h, rafales %d"
     "Harde wind",  // "Vent violent"
     "Winderig",  // "Venteux"
     "Ventilatie",  // "Ventilation"
@@ -7467,6 +7482,7 @@ static const char* const kI18n_es[] = {
     "Elige modo, color, nivel y reloj",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Caída limpia. Recupera el aliento.",  // "Chute nette. Reprends ton souffle."
     "Cielo despejado",  // "Ciel clair"
+    "Cielo pintado",  // "Ciel dessiné"
     "Claro",  // "Clair"
     "Claro u oscuro",  // "Clair ou sombre"
     "Clasificación",  // "Classement"
@@ -8330,6 +8346,8 @@ static const char* const kI18n_es[] = {
     "Validar resultado",  // "Valider le score"
     "Variante, modo, nivel",  // "Variante, mode, niveau"
     "Vie",  // "Ven"
+    "Viento %d km/h",  // "Vent %d km/h"
+    "Viento %d km/h, rachas %d",  // "Vent %d km/h, rafales %d"
     "Viento fuerte",  // "Vent violent"
     "Ventoso",  // "Venteux"
     "Ventilación",  // "Ventilation"
@@ -8893,6 +8911,7 @@ static const char* const kI18n_it[] = {
     "Scegli modalità, colore, livello e orologio",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Caduta netta. Riprendi fiato.",  // "Chute nette. Reprends ton souffle."
     "Cielo sereno",  // "Ciel clair"
+    "Cielo dipinto",  // "Ciel dessiné"
     "Chiaro",  // "Clair"
     "Chiaro o scuro",  // "Clair ou sombre"
     "Classifica",  // "Classement"
@@ -9756,6 +9775,8 @@ static const char* const kI18n_it[] = {
     "Conferma punteggio",  // "Valider le score"
     "Variante, modalità, livello",  // "Variante, mode, niveau"
     "Ven",  // "Ven"
+    "Vento %d km/h",  // "Vent %d km/h"
+    "Vento %d km/h, raffiche %d",  // "Vent %d km/h, rafales %d"
     "Vento forte",  // "Vent violent"
     "Ventoso",  // "Venteux"
     "Ventilazione",  // "Ventilation"
@@ -10319,6 +10340,7 @@ static const char* const kI18n_tr[] = {
     "Mod, renk, seviye ve saat seçimi",  // "Choix du mode, de la couleur, du niveau et de la pendule"
     "Temiz bir düşüş. Nefes al.",  // "Chute nette. Reprends ton souffle."
     "Açık gökyüzü",  // "Ciel clair"
+    "Gök resmi",  // "Ciel dessiné"
     "Açık",  // "Clair"
     "Açık veya koyu",  // "Clair ou sombre"
     "Sıralama",  // "Classement"
@@ -11182,6 +11204,8 @@ static const char* const kI18n_tr[] = {
     "Skoru onayla",  // "Valider le score"
     "Varyant, mod, seviye",  // "Variante, mode, niveau"
     "Cum",  // "Ven"
+    "Rüzgâr %d km/sa",  // "Vent %d km/h"
+    "Rüzgâr %d km/sa, hamle %d",  // "Vent %d km/h, rafales %d"
     "Şiddetli rüzgâr",  // "Vent violent"
     "Rüzgârlı",  // "Venteux"
     "Fan",  // "Ventilation"

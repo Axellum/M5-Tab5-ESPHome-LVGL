@@ -42,6 +42,8 @@ void heures(const std::string& p) {
     temperatures_courbe(cal_heures_data, 15, t);
     char degres[8];
     prevision_degres(degres, sizeof(degres), t[0]);
+    SoleilJour soleil;
+    previsions_soleil_lire(p.c_str(), soleil);
 }
 
 void jours(const std::string& p) { previsions_jours_lire(p.c_str(), cal_jours_data, cal_jours_anchor_day); }

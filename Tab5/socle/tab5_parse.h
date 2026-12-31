@@ -81,6 +81,11 @@ void prevision_degres(char* out, size_t n, float t);
 // ligne ne tombe pas à 0. Une position, pas une mesure : ce qui s'écrit reste
 // `heures[k].temp`. Renvoie le nombre d'heures connues ; 0 : `t` est rempli de zéros.
 int temperatures_courbe(const HourForecastData* heures, int n, float* t);
+// Le soleil du jour, dans le même payload (ADR-0091) : « soleil|07:12|21:40|62 » (lever,
+// coucher, hauteur à midi en degrés, facultative), « soleil|jour » ou « soleil|nuit » (il ne se
+// couche ou ne se lève pas), « soleil| » : HA ne le sait plus. Faux, sans rien écrire, si
+// l'enregistrement manque ou ne se lit pas. previsions_heures_lire() le saute (moins de 5 champs).
+bool previsions_soleil_lire(const char* payload, SoleilJour& soleil);
 
 // Jours : enregistrement d'au moins 9 champs et de jour 0 à 14 → jours[jour] ; les trois
 // drapeaux valent vrai si le champ commence par « 1 ». Le jour 0 date le lot :

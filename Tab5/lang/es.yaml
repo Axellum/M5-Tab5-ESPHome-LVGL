@@ -1734,6 +1734,9 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Style météo": "Estilo del tiempo"
 "Nuages": "Nubes"
 "raf. %d": "racha %d"
+"Ciel dessiné": "Cielo pintado"
+"Vent %d km/h, rafales %d": "Viento %d km/h, rachas %d"
+"Vent %d km/h": "Viento %d km/h"
 
 # --- Interface « Alertes » (tab5_interface.cpp, tab5_services.cpp, ADR-0090) ---
 "Interface": "Interfaz"

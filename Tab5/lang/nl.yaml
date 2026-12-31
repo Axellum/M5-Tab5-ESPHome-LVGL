@@ -1652,6 +1652,9 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Style météo": "Weerstijl"
 "Nuages": "Wolken"
 "raf. %d": "vlaag %d"
+"Ciel dessiné": "Geschilderd"
+"Vent %d km/h, rafales %d": "Wind %d km/h, vlagen %d"
+"Vent %d km/h": "Wind %d km/h"
 
 # --- Interface « Alertes » (tab5_interface.cpp, tab5_services.cpp, ADR-0090) ---
 "Interface": "Weergave"
