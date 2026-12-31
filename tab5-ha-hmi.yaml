@@ -176,6 +176,7 @@ esphome:
     - Tab5/ecran/tab5_meteo.h
     - Tab5/ecran/tab5_style_meteo.h
     - Tab5/ecran/tab5_ciel_page.h
+    - Tab5/ecran/tab5_frise_jours.h
     - Tab5/ecran/tab5_zone_gauche.h
     - Tab5/ecran/tab5_interface.h
     - Tab5/ecran/tab5_interface_priv.h
@@ -269,11 +270,12 @@ esphome:
     - Tab5/ecran/tab5_piece_climat.cpp
     # Popups à pages : glisser de page en page et noms des pages en haut (ADR-0046, 09/10/2026).
     - Tab5/ecran/tab5_pages.cpp
-    # Popup Météo : la météo en graphiques, heures, dix jours et détails (ADR-0043, 09/10/2026).
+    # Popup Météo : la météo en graphiques, heures, jours et détails (ADR-0043, 09/10/2026).
     - Tab5/ecran/tab5_meteo.cpp
     - Tab5/ecran/tab5_meteo_normale.cpp
     - Tab5/ecran/tab5_style_meteo.cpp
     - Tab5/ecran/tab5_style_jours.cpp
+    - Tab5/ecran/tab5_frise_jours.cpp
     - Tab5/ecran/tab5_ciel_page.cpp
     # Zone à gauche de l'horloge au choix : le vocal ou les prévisions des heures qui
     # viennent en graphique (ADR-0051, 10/10/2026).

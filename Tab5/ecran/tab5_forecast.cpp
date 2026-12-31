@@ -271,7 +271,7 @@ static bool parse_and_update_heures_bulk(const std::string& payload) {
     // l'envoie pas (ou plus) : inconnu, pas celui d'avant.
     if (!previsions_soleil_lire(payload.c_str(), cal_soleil) && previsions_premier_creneau(payload.c_str()) == 0)
         cal_soleil = SoleilJour{};
-    ciel_page_actualiser();
+    ciel_page_actualiser(CielVue::HEURES);
     meteo_donnees_changees();  // popup Météo affiché : repeint (ADR-0043)
     zone_gauche_donnees_changees();  // graphique à gauche de l'horloge (ADR-0051)
     return lisible;
@@ -305,6 +305,7 @@ void parse_and_update_jours_bulk(const std::string& payload) {
         payload_refuse("tab5.forecast", "jours : jour(s) illisible(s) ignoré(s)", payload.size());
     else
         garder_jours(payload);
+    ciel_page_actualiser(CielVue::JOURS);
     meteo_donnees_changees();
 }
 
@@ -391,7 +392,8 @@ void previsions_relire(WeatherDaySlot jours[], WeatherHourSlot heures[],
         g_previsions_recues = static_cast<time_t>(r.t);
     ESP_LOGI("tab5.forecast", "Prévisions relues de la NVS : jours %s, %d bloc(s) d'heures",
              jours_lus ? "oui" : "non", n_heures);
-    ciel_page_actualiser();
+    ciel_page_actualiser(CielVue::HEURES);
+    ciel_page_actualiser(CielVue::JOURS);
     meteo_donnees_changees();
     zone_gauche_donnees_changees();
     alarm_invalidate();

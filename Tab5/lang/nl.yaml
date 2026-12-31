@@ -1372,7 +1372,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Jeux": "Spellen"
 # Popup Météo (ADR-0043, 09/10/2026). Contexte « uv » : niveau d'indice UV.
 "Météo": "Weer"
-"10 jours": "10 dagen"
+"%d jours": "%d dagen"
 "Pluie dans l'heure": "Regen het komende uur"
 "Pluie sur %d h": "Regen in %d u"
 "Minimum %s · Maximum %s": "Min. %s · Max. %s"

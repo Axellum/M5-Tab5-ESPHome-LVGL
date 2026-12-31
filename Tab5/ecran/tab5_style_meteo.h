@@ -5,9 +5,9 @@
  * @role Style des prévisions, heures et jours (ADR-0088, 27/12/2026, planche choisie par Axel, les
  *       styles de l'appli Vigie) : « Classique » (l'écran d'avant, au départ) ou « Nuages »
  *       (nuages par étage, courbe des températures, lumière en pointillé, pluie, vent), sur
- *       les tuiles des heures et des jours de l'accueil et la page « Aujourd'hui » du popup
- *       Météo.
- *       « Ciel dessiné » (ADR-0091) peint cette page (tab5_ciel_page.cpp) ; l'accueil prend
+ *       les tuiles des heures et des jours de l'accueil et les pages « Aujourd'hui » et
+ *       « N jours » du popup Météo.
+ *       « Ciel dessiné » (ADR-0091) peint ces deux pages (tab5_ciel_page.cpp) ; l'accueil prend
  *       alors les tuiles de « Nuages », heures et jours.
  * @ai_instruction Un style de plus : sa valeur ici, son option dans le select « Tab5 Style
  *       météo » (tab5-meteo.yaml, même ordre) et son bouton (reglages_popup.yaml).
@@ -95,6 +95,10 @@ void rectangle(lv_layer_t* layer, const lv_draw_rect_dsc_t& d, int32_t x, int32_
 lv_opa_t opacite_nuage(float pct);  // 10 à 100 %
 // Flèche pleine centrée en (cx, cy), dans le sens où va le vent (direction = d'où il vient).
 void fleche_vent(lv_layer_t* layer, int32_t cx, int32_t cy, float direction, uint32_t couleur);
+// Voile de pluie sous la courbe `pts` (abscisses croissantes), de x0 à x1, jusqu'à l'ordonnée
+// `base`. `i` : 0 au départ, à reprendre d'un appel à l'autre tant que x croît.
+void voile_pluie(lv_layer_t* layer, const lv_point_precise_t* pts, int n, int& i, int32_t x0, int32_t x1, int32_t base,
+                 int32_t ox, int32_t oy);
 // Label vide, caché, non cliquable ; puis son texte posé à (x, y), à sa largeur naturelle.
 lv_obj_t* style_etiquette(lv_obj_t* parent, esphome::font::Font* police);
 void style_texte(lv_obj_t* l, const char* txt, uint32_t couleur, int32_t x, int32_t y);

@@ -199,7 +199,7 @@ NON_MONTREES = {
     "volets-une-piece": "aller-volet montre la même fenêtre ; une seule pièce, décrite dans shutters.md",
     # Popup Météo (ADR-0043, 09/10/2026), décrit dans weather.md : images à tirer du rendu
     # de la PR, puis citées.
-    "meteo-jours": "page 10 jours du popup Météo, décrite dans weather.md ; image à tirer du rendu",
+    "meteo-jours": "page des jours du popup Météo, décrite dans weather.md ; image à tirer du rendu",
     "meteo-details": "page Détails du popup Météo, décrite dans weather.md ; image à tirer du rendu",
     "meteo-aujourdhui-inconnues": "meteo-aujourdhui avec des heures sans température ; contrôle du rendu",
     "meteo-jours-inconnues": "meteo-jours avec des jours sans mini ou sans maxi ; contrôle du rendu",

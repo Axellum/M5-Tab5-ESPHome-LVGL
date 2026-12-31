@@ -11,10 +11,12 @@
  *           températures (points et valeurs à la couleur de la température), barres de
  *           pluie en mm ; l'heure en cours sur une colonne teintée, « Demain » au passage
  *           de minuit ;
- *         - « 10 jours » : une ligne par jour à partir d'aujourd'hui (cal_jours_data, par
- *           cal_index_for_offset) : nom, icône, minimum, barre du minimum au maximum sur
- *           l'échelle commune des dix jours (dégradé des couleurs de la température),
- *           maximum ; la température du moment en point sur la ligne d'aujourd'hui ;
+ *         - « N jours » : la même carte et les mêmes frises, une colonne par jour à partir
+ *           d'aujourd'hui (cal_jours_data) : nom, icône, courbe unique des températures heure
+ *           par heure (tab5_frise_jours.h, comme les cartes des jours de l'accueil), la plus
+ *           haute et la plus basse à leur heure, pluie du jour ; la carte du haut montre
+ *           aujourd'hui. Mêmes objets que les heures (meteo_page_jour) : une seule des deux
+ *           pages est peinte à la fois ;
  *         - « Détails » : la pluie dans l'heure (les 9 barres de la carte centrale, à
  *           l'échelle du temps : 5 min puis 10 min, et sa phrase) ; humidité, indice UV,
  *           probabilités de gel et de neige ;
@@ -51,6 +53,7 @@
 #include "tab5_internal.h"
 #include "tab5_parse.h"
 #include "tab5_ciel_page.h"
+#include "tab5_frise_jours.h"
 #include "tab5_geometrie.h"
 #include "lvgl.h"
 #include <algorithm>
@@ -280,6 +283,18 @@ constexpr int32_t nuages_base(bool vents) {
 constexpr int32_t nuages_bas(bool vents) { return nuages_base(vents) - kNuagesPluieH - hauteur_carte(24); }
 static_assert(nuages_bas(true) - kNuagesCourbeHaut >= 30, "Nuages : la courbe n'a plus de place");
 
+// Ordonnées du style, communes aux heures et aux jours : « Classique » garde les cotes d'avant ;
+// « Nuages » prend la place des bandes et du vent seulement si Home Assistant les a envoyés.
+struct Cotes {
+    int32_t haut, bas;     // courbe
+    int32_t base;          // pied de la pluie
+    int32_t texte_y;       // sa quantité, dessous
+};
+constexpr Cotes cotes(bool nuages, bool bandes, bool vents) {
+    return {bandes ? kNuagesCourbeHaut : kCourbeHaut, nuages ? nuages_bas(vents) : kCourbeBas, nuages_base(vents),
+            vents ? nuages_base(vents) + 2 : kPluieTexteY};
+}
+
 struct Heures {
     lv_obj_t* colonne = nullptr;                // l'heure en cours, teintée
     lv_obj_t* minuit = nullptr;                 // trait au passage de minuit
@@ -361,21 +376,39 @@ void cacher_heures(int depuis) {
     }
 }
 
-// Vent et rafale d'une heure (« Nuages ») : flèche et valeur, puis « raf. 41 » dessous.
-void peindre_vent(int k, const HourForecastData& d, int32_t cx, int32_t lib, int32_t y) {
-    s_trace.fleche_x[k] = 0;
-    ui_hidden(s_h.vent[k], !std::isfinite(d.vent));
-    ui_hidden(s_h.rafale[k], !kNuagesRafale || !std::isfinite(d.vent) || !std::isfinite(d.rafale));
-    if (!std::isfinite(d.vent)) return;
-    const uint32_t couleur = couleur_vent(d.vent);
+// Tout ce qui est aux heures ou aux jours dans la zone.
+void cacher_traces() {
+    for (lv_obj_t* o : {s_h.colonne, s_h.minuit, s_h.base, s_h.courbe, s_trace.obj}) ui_hidden(o, true);
+    cacher_heures(0);
+}
+
+void peindre_attente(bool vide) {
+    ui_hidden(s_h.vide, !vide);
+    if (!vide) return;
+    ui_text(s_h.vide, tr("En attente de Home Assistant"));
+    ui_text_color(s_h.vide, UIColor.TEXT_DIM);
+}
+
+struct Vent {
+    float vitesse, rafale, direction;
+};
+
+// Vent et rafale d'une colonne (« Nuages ») : flèche et valeur, puis « raf. 41 » dessous.
+// `fleche_x` : abscisse de la flèche, dessinée par le tracé ; 0 sans direction.
+void peindre_vent(int k, const Vent& d, int32_t& fleche_x, int32_t cx, int32_t lib, int32_t y) {
+    fleche_x = 0;
+    ui_hidden(s_h.vent[k], !std::isfinite(d.vitesse));
+    ui_hidden(s_h.rafale[k], !kNuagesRafale || !std::isfinite(d.vitesse) || !std::isfinite(d.rafale));
+    if (!std::isfinite(d.vitesse)) return;
+    const uint32_t couleur = couleur_vent(d.vitesse);
     char buf[24];
-    snprintf(buf, sizeof(buf), "%ld", lroundf(d.vent));
+    snprintf(buf, sizeof(buf), "%ld", lroundf(d.vitesse));
     ui_text(s_h.vent[k], buf);
     ui_text_color(s_h.vent[k], couleur);
     const int32_t l = ui_largeur_texte(s_h.vent[k], buf);
     const bool fleche = std::isfinite(d.direction);
     const int32_t gauche = cx - (l + (fleche ? 22 : 0)) / 2;
-    if (fleche) s_trace.fleche_x[k] = gauche + 9;
+    if (fleche) fleche_x = gauche + 9;
     ui_poser(s_h.vent[k], gauche + (fleche ? 22 : 0), y, l + 2, LV_SIZE_CONTENT);
     if (!kNuagesRafale || !std::isfinite(d.rafale)) return;
     const int rafale = static_cast<int>(lroundf(d.rafale));
@@ -395,41 +428,31 @@ int colonne_en_cours(int n) {
     return -1;
 }
 
-// « Ciel dessiné » : vrai s'il couvre la zone des heures.
-bool peindre_ciel(int n) {
-    if (ciel_page_montrer(n, colonne_en_cours(n))) return true;
+// « Ciel dessiné » : vrai s'il couvre la zone.
+bool peindre_ciel(CielVue vue, int n, int en_cours) {
+    if (ciel_page_montrer(vue, n, en_cours)) return true;
     ciel_page_cacher();
     return false;
 }
 
+void cacher_jours();
+
 void peindre_heures(int n) {
     if (s_h.courbe == nullptr) return;
-    // Géométrie du style : « Classique » garde les cotes d'avant ; « Nuages » prend la place
-    // des bandes et du vent seulement si Home Assistant les a envoyés.
-    const bool ciel = peindre_ciel(n);
+    cacher_jours();
+    const bool ciel = peindre_ciel(CielVue::HEURES, n, colonne_en_cours(n));
+    peindre_attente(n == 0);
+    if (ciel || n == 0) {
+        cacher_traces();
+        return;
+    }
     // « Ciel dessiné » sans PSRAM pour son image : « Nuages ».
-    const bool nuages = !ciel && n > 0 && style_meteo() != StyleMeteo::CLASSIQUE;
+    const bool nuages = style_meteo() != StyleMeteo::CLASSIQUE;
     const bool bandes = nuages && heures_ont_nuages(0, n);
     const bool vents = nuages && heures_ont_vent(0, n);
-    const int32_t haut = bandes ? kNuagesCourbeHaut : kCourbeHaut;
-    const int32_t base = nuages_base(vents);
-    const int32_t texte_y = vents ? base + 2 : kPluieTexteY;
-    const int32_t bas = nuages ? nuages_bas(vents) : kCourbeBas;
+    const auto [haut, bas, base, texte_y] = cotes(nuages, bandes, vents);
     if (nuages) construire_nuages();
     ui_hidden(s_trace.obj, !nuages);
-    ui_hidden(s_h.vide, n > 0);
-    if (ciel) {
-        for (lv_obj_t* o : {s_h.colonne, s_h.minuit, s_h.base, s_h.courbe}) ui_hidden(o, true);
-        cacher_heures(0);
-        return;
-    }
-    if (n == 0) {
-        ui_text(s_h.vide, tr("En attente de Home Assistant"));
-        ui_text_color(s_h.vide, UIColor.TEXT_DIM);
-        for (lv_obj_t* o : {s_h.colonne, s_h.minuit, s_h.base, s_h.courbe, s_trace.obj}) ui_hidden(o, true);
-        cacher_heures(0);
-        return;
-    }
     const float largeur = static_cast<float>(kGraphiqueL) / n;
     const int32_t lib = largeur < 80.0f ? static_cast<int32_t>(largeur) : 80;
     // Échelle des températures (4 degrés au moins) et de la pluie.
@@ -482,7 +505,7 @@ void peindre_heures(int n) {
         const bool pleut = d.pluvio >= 0.05f;
         if (nuages) {
             s_trace.cx[k] = cx;
-            peindre_vent(k, d, cx, lib, texte_y + kNuagesLigne);
+            peindre_vent(k, {d.vent, d.rafale, d.direction}, s_trace.fleche_x[k], cx, lib, texte_y + kNuagesLigne);
         } else {
             ui_hidden(s_h.vent[k], true);
             ui_hidden(s_h.rafale[k], true);
@@ -569,14 +592,15 @@ void peindre_condition(const char* cond) {
     ui_text(u.condition, cond[0] != '\0' ? texte_condition(cond) : tr("En attente de Home Assistant"));
 }
 
-void peindre_pluie_total(const char* titre, float mm) {
+// `forte` : la plus forte heure (mm), pour la couleur.
+void peindre_pluie_total(const char* titre, float mm, float forte) {
     const MeteoUI& u = g_meteo_ui;
     char buf[16];
     ui_text(u.pluie_titre, titre);
     if (mm >= 0.05f) {
         snprintf(buf, sizeof(buf), "%.1f mm", mm);
         ui_text(u.pluie_total, buf);
-        ui_text_color(u.pluie_total, couleur_lisible_carte(couleur_pluie_mm(mm)));
+        ui_text_color(u.pluie_total, couleur_lisible_carte(couleur_pluie_mm(forte)));
     } else {
         ui_text(u.pluie_total, tr("Aucune"));
         ui_text_color(u.pluie_total, UIColor.TEXT_PRIMARY);
@@ -601,7 +625,7 @@ void peindre_heure_choisie(int k) {
     else
         buf[0] = '\0';
     ui_text(u.min_max, buf);
-    peindre_pluie_total(tr("Pluie"), h.pluvio);
+    peindre_pluie_total(tr("Pluie"), h.pluvio, h.pluvio);
 }
 
 // Carte « Maintenant » : la météo actuelle poussée, sinon la première heure.
@@ -640,178 +664,254 @@ void peindre_maintenant(int n) {
     float somme = 0.0f;
     for (int k = 0; k < n; k++) somme += cal_heures_data[k].pluvio;
     snprintf(buf, sizeof(buf), tr("Pluie sur %d h"), n);
-    peindre_pluie_total(buf, somme);
+    peindre_pluie_total(buf, somme, somme);
 }
 
 // La carte du haut : l'heure choisie sur le ciel, sinon le moment présent.
 void peindre_carte_haut(int n) {
-    const int k = ciel_page_heure();
+    const int k = ciel_page_choisie();
     if (k >= 0 && k < n) peindre_heure_choisie(k);
     else peindre_maintenant(n);
 }
 
-// ─── Page « 10 jours » (meteo_zone_jours, kGraphiqueL × kZoneJoursH) ─────────────────────
-// Sur le Tab5 : dix lignes de 58 px (580). Sur une autre carte (lot 4 du portage), des
-// lignes ramenées (hauteur_carte(58)), mais la boîte de l'icône garde 58 px (police fixe de
-// 48 px, décalée de 5 px pour la pluie) : elle déborde de sa ligne de moitié de l'écart
-// en haut et en bas, la zone a cet écart de plus et les lignes commencent à kLignesY0.
-// Colonnes ramenées au corps (largeur_carte), la température maximale contre le bord.
+// ─── Page « N jours » : les mêmes frises, un jour par colonne ───────────────────────────
+// Les objets des heures (nom, icône, barre, quantité, valeur, vent) servent aux jours ; la
+// courbe, les bandes et le voile de pluie sont dessinés d'un trait par s_j.obj.
 
-constexpr int kJours = 10;
-constexpr int32_t kLigneH = hauteur_carte(58);
-constexpr int32_t kJourIconeH = 58;
-constexpr int32_t kLignesY0 = (kJourIconeH - kLigneH) / 2;
-constexpr int32_t kZoneJoursH = (kJours - 1) * kLigneH + kJourIconeH;
-constexpr int32_t kNomX = 12, kNomL = largeur_carte(230);
-constexpr int32_t kJourIconeX = largeur_carte(252), kJourIconeL = largeur_carte(80);
-constexpr int32_t kMinX = largeur_carte(340), kTempL = largeur_carte(100);
-constexpr int32_t kMaxX = kGraphiqueL - 6 - kTempL;   // 1060 sur le Tab5
-constexpr int32_t kPisteX = largeur_carte(460), kPisteL = kMaxX - 20 - kPisteX, kPisteH = 10;
-constexpr int32_t kPointJour = 18;
-constexpr int32_t kTexteDy = hauteur_carte(10);  // texte de 38 px dans une ligne de 58
+constexpr int kJours = kCielJours;
+constexpr int kPluieSousPoints = 3;             // points du voile par tranche de 3 h
+constexpr float kPluieJourMin = 5.0f;           // mm : la barre d'un jour de bruine reste petite
+constexpr float kPluieTrancheMin = 3.0f;        // mm en 3 h : le voile d'une bruine reste bas
+constexpr int32_t kSousDy = 6;                  // la plus basse, sous son point
+static_assert(kJours <= kHeuresMax, "un objet des heures par jour");
 
-struct Jours {
-    lv_obj_t* vide = nullptr;
-    lv_obj_t* nom[kJours] = {};
-    Icone icone[kJours];
-    lv_obj_t* tmin[kJours] = {};
-    lv_obj_t* piste[kJours] = {};
-    lv_obj_t* barre[kJours] = {};
-    lv_obj_t* tmax[kJours] = {};
-    lv_obj_t* sep[kJours] = {};
-    lv_obj_t* point = nullptr;                  // la température du moment, ligne 0
+struct FriseUI {
+    lv_obj_t* obj;                              // sous les textes des heures
+    lv_obj_t* basse[kJours];                    // la plus basse ; la plus haute : s_h.valeur
+    bool nuages;
+    int32_t base;
+    int32_t fleche_x[kJours], fleche_y;
+    uint32_t fleche_couleur[kJours];
+    int n_pluie;
+    lv_point_precise_t pluie[kCielCreneaux * kPluieSousPoints + 1];
 };
-Jours s_j;
+EXT_RAM_BSS_ATTR FriseUI s_j;
+EXT_RAM_BSS_ATTR FriseJours s_frise;
+
+void dessiner_frise(lv_event_t* e) {
+    lv_layer_t* layer = lv_event_get_layer(e);
+    lv_area_t c;
+    lv_obj_get_coords(lv_event_get_target_obj(e), &c);
+    const FriseJours& f = s_frise;
+    lv_draw_rect_dsc_t trait;
+    lv_draw_rect_dsc_init(&trait);
+    trait.bg_color = lv_color_hex(UIColor.GLASS_RIM);
+    trait.bg_opa = fondu(layer, LV_OPA_40);
+    int i = 0;
+    for (int j = 0; j < f.n; j++) {
+        const int32_t x0 = f.tranche_x(j, 0), x1 = f.tranche_x(j + 1, 0);
+        if (j > 0) rectangle(layer, trait, c.x1 + x0, c.y1 + kIconeY, 1, s_j.base - kIconeY);  // minuit
+        if (!s_j.nuages) continue;
+        voile_pluie(layer, s_j.pluie, s_j.n_pluie, i, x0, x1, s_j.base, c.x1, c.y1);
+        const DayForecastData& q = cal_jours_data[f.premier + j];
+        if (frise_jour_vide(q) || hors_decoupe(layer, c.x1 + x0, c.y1, x1 - x0, kZoneHeuresH)) continue;
+        if (f.bande_h > 0) frise_dessiner_nuages(f, layer, j, c.x1, c.y1, frise_derniere_tranche(q));
+        if (s_j.fleche_x[j] > 0) fleche_vent(layer, c.x1 + s_j.fleche_x[j], c.y1 + s_j.fleche_y, q.direction, s_j.fleche_couleur[j]);
+    }
+    frise_dessiner_courbe(f, layer, c.x1, c.y1);
+}
 
 void construire_jours() {
-    lv_obj_t* z = g_meteo_ui.zone_jours;
-    if (z == nullptr || s_j.vide != nullptr) return;
-    esphome::font::Font* p = g_meteo_ui.police_grasse;
-    for (int r = 0; r < kJours; r++) {
-        s_j.sep[r] = ui_rectangle(z, LV_OPA_40, 0);
-        s_j.nom[r] = texte(z, p, kNomL, LV_TEXT_ALIGN_LEFT);
-        lv_label_set_long_mode(s_j.nom[r], LV_LABEL_LONG_MODE_DOTS);
-        icone_creer(s_j.icone[r], z, kJourIconeL, kJourIconeH);
-        s_j.tmin[r] = texte(z, p, kTempL, LV_TEXT_ALIGN_RIGHT);
-        s_j.piste[r] = ui_rectangle(z, LV_OPA_COVER, LV_RADIUS_CIRCLE);
-        s_j.barre[r] = ui_rectangle(z, LV_OPA_COVER, LV_RADIUS_CIRCLE);
-        lv_obj_set_style_bg_grad_dir(s_j.barre[r], LV_GRAD_DIR_HOR, LV_PART_MAIN);
-        s_j.tmax[r] = texte(z, p, kTempL, LV_TEXT_ALIGN_LEFT);
-    }
-    s_j.point = ui_rectangle(z, LV_OPA_COVER, LV_RADIUS_CIRCLE);
-    lv_obj_set_style_border_width(s_j.point, 3, LV_PART_MAIN);
-    lv_obj_set_style_border_opa(s_j.point, LV_OPA_COVER, LV_PART_MAIN);
-    s_j.vide = texte(z, p, kGraphiqueL, LV_TEXT_ALIGN_CENTER);
-    lv_obj_align(s_j.vide, LV_ALIGN_CENTER, 0, 0);
+    if (s_j.obj != nullptr) return;
+    lv_obj_t* z = g_meteo_ui.zone_heures;
+    s_j.obj = ui_rectangle(z, LV_OPA_TRANSP, 0);
+    lv_obj_add_event_cb(s_j.obj, dessiner_frise, LV_EVENT_DRAW_MAIN, nullptr);
+    lv_obj_set_scrollable(s_j.obj, false);
+    lv_obj_move_to_index(s_j.obj, lv_obj_get_index(s_h.courbe));
+    ui_poser(s_j.obj, 0, 0, kGraphiqueL, kZoneHeuresH);
+    for (lv_obj_t*& o : s_j.basse) o = texte(z, g_meteo_ui.police, 80, LV_TEXT_ALIGN_CENTER);
 }
 
-// Case de cal_jours_data du jour J+o : cal_index_for_offset() ; l'horloge pas encore
-// réglée, la case o (les tuiles font de même).
-int case_du_jour(int o) {
-    const int j = cal_index_for_offset(o);
-    if (j >= 0) return j;
-    return local_day_number_today() < 0 ? o : -1;
+void cacher_jours() {
+    if (s_j.obj == nullptr) return;
+    ui_hidden(s_j.obj, true);
+    for (lv_obj_t* o : s_j.basse) ui_hidden(o, true);
 }
 
-void peindre_jours() {
-    if (s_j.vide == nullptr) return;
-    int cases[kJours], decalage[kJours];
-    int n = 0;
-    float lo = NAN, hi = NAN;
-    for (int o = 0; o < 15 && n < kJours; o++) {
-        const int j = case_du_jour(o);
-        // est_passe : HA n'a pas de prévision pour ce jour, il n'a pas de ligne.
-        if (j < 0 || cal_jours_data[j].condition.empty() || cal_jours_data[j].est_passe) continue;
-        decalage[n] = o;
-        cases[n++] = j;
-        for (float t : {cal_jours_data[j].tmin, cal_jours_data[j].tmax}) {
-            lo = std::fmin(lo, t);  // une température inconnue (NAN) ne compte pas
-            hi = std::fmax(hi, t);
+// « Aujourd'hui », « Demain » si la place le permet, sinon « Mer 17 » (l'horloge pas encore réglée :
+// le nom poussé par HA). `l` nul : toujours la place.
+std::string nom_du_jour(int j, int premier, bool date, lv_obj_t* l, int32_t largeur) {
+    if (!date) return ha_day_name(cal_jours_data[premier + j].nom_jour);
+    const char* mot = j == 0 ? tr("Aujourd'hui") : (j == 1 ? tr("Demain") : nullptr);
+    if (mot != nullptr && (l == nullptr || tient(l, mot, largeur))) return mot;
+    std::string court = format_short_day_label(j);
+    if (l != nullptr && !tient(l, court.c_str(), largeur)) court.resize(std::min(court.find(' '), court.size()));
+    return court;
+}
+
+// Un extrême du jour, près de la courbe, sans sortir de sa colonne.
+void peindre_extreme(lv_obj_t* l, const FriseJours::Extreme& p, int32_t gauche, int32_t droite, int32_t dy) {
+    if (!std::isfinite(p.t)) {
+        ui_hidden(l, true);
+        return;
+    }
+    char buf[16];
+    degres(buf, sizeof(buf), p.t);
+    ui_text(l, buf);
+    ui_text_color(l, get_temperature_color(p.t));
+    const int32_t w = ui_largeur_texte(l, buf) + 2;
+    ui_poser(l, std::clamp<int32_t>(p.x - w / 2, gauche, std::max(gauche, droite - w)), p.y + dy, w, LV_SIZE_CONTENT);
+}
+
+// Le voile de pluie, tranche par tranche, adouci entre deux milieux ; vrai s'il pleut.
+bool voile_des_jours(const FriseJours& f, int32_t base) {
+    constexpr int kT = FriseJours::kTranches;
+    float mm[kCielCreneaux];
+    float maxi = 0.0f;
+    const int n = f.n * kT;
+    for (int j = 0; j < f.n; j++) {
+        float jour[kT];
+        jour_pluie_tranches(cal_jours_data[f.premier + j], jour);
+        const bool vide = frise_jour_vide(cal_jours_data[f.premier + j]);
+        for (int b = 0; b < kT; b++) {
+            mm[j * kT + b] = vide ? 0.0f : jour[b];
+            maxi = std::fmax(maxi, mm[j * kT + b]);
         }
     }
-    const float actuelle = s_actuelle.temperature;
-    if (n > 0 && std::isfinite(actuelle)) {
-        lo = std::fmin(lo, actuelle);
-        hi = std::fmax(hi, actuelle);
+    s_j.n_pluie = 0;
+    if (maxi < 0.05f) return false;
+    const float echelle = kNuagesPluieH / std::fmax(maxi, kPluieTrancheMin);
+    const float pas = f.pas / kT;
+    for (int i = 0; i <= (n - 1) * kPluieSousPoints; i++) {
+        const int k = i / kPluieSousPoints, r = i % kPluieSousPoints;
+        const float t = static_cast<float>(r) / kPluieSousPoints, u = t * t * (3.0f - 2.0f * t);
+        const float v = r == 0 ? mm[k] : mm[k] + (mm[k + 1] - mm[k]) * u;
+        s_j.pluie[i].x = static_cast<lv_value_precise_t>(lroundf((k + 0.5f + t) * pas));
+        s_j.pluie[i].y = static_cast<lv_value_precise_t>(lroundf(base - v * echelle));
+        s_j.n_pluie = i + 1;
     }
-    ui_hidden(s_j.vide, n > 0);
-    if (n == 0) {
-        ui_text(s_j.vide, tr("En attente de Home Assistant"));
-        ui_text_color(s_j.vide, UIColor.TEXT_DIM);
+    return true;
+}
+
+// La pluie de la tranche la plus arrosée, en mm par heure : la couleur d'un jour.
+float pluie_forte(const DayForecastData& q) {
+    float mm[FriseJours::kTranches];
+    jour_pluie_tranches(q, mm);
+    return *std::max_element(mm, mm + FriseJours::kTranches) * FriseJours::kTranches / 24.0f;
+}
+
+void peindre_jours(int n, int premier, bool date) {
+    if (s_h.courbe == nullptr) return;
+    construire_jours();
+    const bool ciel = peindre_ciel(CielVue::JOURS, n, date ? 0 : -1);
+    peindre_attente(n == 0);
+    cacher_traces();
+    if (ciel || n == 0) {
+        cacher_jours();
+        return;
     }
-    if (std::isnan(lo)) lo = hi = 0.0f;  // aucune température connue : aucune barre
-    if (hi - lo < 1.0f) hi = lo + 1.0f;
-    const auto x_de = [lo, hi](float t) {
-        return kPisteX + static_cast<int32_t>(lroundf((t - lo) / (hi - lo) * kPisteL));
-    };
-    const bool jour_connu = cal_index_for_offset(0) >= 0;
-    char buf[32];
-    for (int r = 0; r < kJours; r++) {
-        const bool montre = r < n;
-        for (lv_obj_t* o : {s_j.nom[r], s_j.tmin[r], s_j.piste[r], s_j.barre[r], s_j.tmax[r], s_j.icone[r].boite})
-            if (!montre) ui_hidden(o, true);
-        if (!montre || r == n - 1) ui_hidden(s_j.sep[r], true);
-        if (!montre) continue;
-        const DayForecastData& d = cal_jours_data[cases[r]];
-        const int32_t y = kLignesY0 + r * kLigneH;
-        // Nom : « Aujourd'hui », « Demain », puis « Mer 17 » (l'horloge pas encore réglée :
-        // le nom poussé par HA).
-        const int o = decalage[r];
-        if (o == 0 && jour_connu) {
-            ui_text(s_j.nom[r], tr("Aujourd'hui"));
-        } else if (o == 1 && jour_connu) {
-            ui_text(s_j.nom[r], tr("Demain"));
-        } else if (jour_connu) {
-            const std::string lib = format_short_day_label(o);
-            ui_text(s_j.nom[r], lib.c_str());
-        } else {
-            ui_text(s_j.nom[r], ha_day_name(d.nom_jour));
+    const bool nuages = style_meteo() != StyleMeteo::CLASSIQUE;
+    bool bandes = false, vents = false;
+    float mm_max = kPluieJourMin, moyenne = 0.0f;
+    int connues = 0;
+    for (int j = 0; j < n; j++) {
+        const DayForecastData& q = cal_jours_data[premier + j];
+        if (frise_jour_vide(q)) continue;
+        bandes |= nuages && frise_derniere_tranche(q) >= 0;
+        vents |= nuages && std::isfinite(q.vent);
+        mm_max = std::fmax(mm_max, q.pluie);  // une quantité inconnue (NAN) ne compte pas
+        for (float t : {q.tmin, q.tmax}) {
+            if (!std::isfinite(t)) continue;
+            moyenne += t;
+            connues++;
         }
-        ui_text_color(s_j.nom[r], o == 0 && jour_connu ? UIColor.INFO : UIColor.TEXT_PRIMARY);
-        ui_poser(s_j.nom[r], kNomX, y + kTexteDy, kNomL, hauteur_ligne(s_j.nom[r]));
-        icone_peindre(s_j.icone[r], d.condition);
-        ui_poser(s_j.icone[r].boite, kJourIconeX, y - kLignesY0, kJourIconeL, kJourIconeH);
-        degres(buf, sizeof(buf), d.tmin);
-        ui_text(s_j.tmin[r], buf);
-        ui_text_color(s_j.tmin[r], get_temperature_color(d.tmin));
-        ui_poser(s_j.tmin[r], kMinX, y + kTexteDy, kTempL, LV_SIZE_CONTENT);
-        degres(buf, sizeof(buf), d.tmax);
-        ui_text(s_j.tmax[r], buf);
-        ui_text_color(s_j.tmax[r], get_temperature_color(d.tmax));
-        ui_poser(s_j.tmax[r], kMaxX, y + kTexteDy, kTempL, LV_SIZE_CONTENT);
-        const int32_t yb = y + (kLigneH - kPisteH) / 2;
-        ui_poser(s_j.piste[r], kPisteX, yb, kPisteL, kPisteH);
-        if (r < n - 1) ui_poser(s_j.sep[r], kNomX, y + kLigneH - 1, kGraphiqueL - 2 * kNomX, 1);
-        // Une barre va d'une température à l'autre : s'il en manque une, la piste seule.
-        if (!std::isfinite(d.tmin) || !std::isfinite(d.tmax)) {
-            ui_hidden(s_j.barre[r], true);
-            continue;
-        }
-        int32_t x0 = x_de(d.tmin), x1 = x_de(d.tmax);
-        if (x1 - x0 < kPisteH) {
-            const int32_t c = (x0 + x1) / 2;
-            x0 = c - kPisteH / 2;
-            x1 = c + kPisteH / 2;
-        }
-        ui_style_couleur(s_j.barre[r], LV_STYLE_BG_COLOR, get_temperature_color(d.tmin));
-        ui_style_couleur(s_j.barre[r], LV_STYLE_BG_GRAD_COLOR, get_temperature_color(d.tmax));
-        ui_poser(s_j.barre[r], x0, yb, x1 - x0, kPisteH);
     }
-    // La température du moment sur la ligne d'aujourd'hui.
-    if (n > 0 && jour_connu && decalage[0] == 0 && std::isfinite(actuelle)) {
-        ui_style_couleur(s_j.point, LV_STYLE_BG_COLOR, get_temperature_color(actuelle));
-        ui_poser(s_j.point, x_de(actuelle) - kPointJour / 2, kLignesY0 + (kLigneH - kPointJour) / 2, kPointJour,
-                 kPointJour);
+    const auto [haut, bas, base, texte_y] = cotes(nuages, bandes, vents);
+    FriseJours& f = s_frise;
+    f.premier = premier;
+    f.n = n;
+    f.x0 = 0.0f;
+    f.pas = f.journee = static_cast<float>(kGraphiqueL) / static_cast<float>(n);
+    f.y_haut = haut;
+    f.y_bas = bas;
+    f.bande_y = kNuagesBandeY;
+    f.bande_pas = kNuagesBandePas;
+    f.bande_h = bandes ? kNuagesBandeH : 0;
+    f.bande_marge = 5;
+    f.seule_y = kNuagesBandeY + kNuagesBandePas - 2;
+    f.seule_h = kNuagesBandeH + 4;
+    f.couleur_unie = connues > 0 ? get_temperature_color(moyenne / static_cast<float>(connues)) : UIColor.TEXT_DIM;
+    frise_calculer(f);
+    s_j.nuages = nuages;
+    s_j.base = base;
+    s_j.fleche_y = texte_y + kNuagesLigne + 13;
+    s_j.n_pluie = 0;
+    if (nuages) {
+        construire_nuages();  // les textes du vent
+        voile_des_jours(f, base);
+    }
+    char buf[16];
+    for (int j = 0; j < n; j++) {
+        const DayForecastData& q = cal_jours_data[premier + j];
+        const bool vide = frise_jour_vide(q);
+        const int32_t x0 = f.tranche_x(j, 0), x1 = f.tranche_x(j + 1, 0), lib = x1 - x0, cx = (x0 + x1) / 2;
+        lv_obj_t* l = s_h.heure[j];
+        ui_text(l, nom_du_jour(j, premier, date, l, lib).c_str());
+        ui_text_color(l, j == 0 && date ? UIColor.ACCENT : UIColor.TEXT_SOFT);
+        ui_poser(l, x0, kHeureY, lib, LV_SIZE_CONTENT);
+        icone_peindre(s_h.icone[j], q.condition);
+        if (vide) ui_hidden(s_h.icone[j].boite, true);
+        else ui_poser(s_h.icone[j].boite, cx - kIconeL / 2, kIconeY, kIconeL, kIconeH);
+        peindre_extreme(s_h.valeur[j], f.hautes[j], x0, x1, -kValeurDy);
+        peindre_extreme(s_j.basse[j], f.basses[j], x0, x1, kSousDy);
+        // Pluie du jour : une barre (« Nuages » : le voile), et sa quantité, comme l'accueil.
+        const bool pleut = !vide && q.pluie >= 0.5f;
+        if (pleut && !nuages) {
+            const int32_t lb = 34, hb = std::max<int32_t>(4, lroundf(q.pluie / mm_max * kPluieH));
+            ui_style_couleur(s_h.barre[j], LV_STYLE_BG_COLOR, couleur_pluie_mm(pluie_forte(q)));
+            ui_poser(s_h.barre[j], cx - lb / 2, base - hb, lb, hb);
+        }
+        if (pleut) {
+            // Sans l'unité si « 88 mm » déborde (quatorze jours sur la 7B) : la carte du haut l'écrit.
+            snprintf(buf, sizeof(buf), tient(s_h.pluie[j], "88 mm", lib) ? "%ld mm" : "%ld", lroundf(q.pluie));
+            ui_text(s_h.pluie[j], buf);
+            ui_poser(s_h.pluie[j], x0, texte_y, lib, LV_SIZE_CONTENT);
+        }
+        s_j.fleche_x[j] = 0;
+        if (nuages && !vide) {
+            peindre_vent(j, {q.vent, NAN, q.direction}, s_j.fleche_x[j], cx, lib, texte_y + kNuagesLigne);
+            if (std::isfinite(q.vent)) s_j.fleche_couleur[j] = couleur_vent(q.vent);
+        }
+    }
+    for (int j = n; j < kJours; j++) ui_hidden(s_j.basse[j], true);
+    if (date) ui_poser(s_h.colonne, 3, 0, f.tranche_x(1, 0) - 6, kZoneHeuresH);
+    ui_poser(s_h.base, 0, base, kGraphiqueL, 1);
+    ui_hidden(s_j.obj, false);
+    lv_obj_invalidate(s_j.obj);
+}
+
+// La carte du haut, page des jours : le jour choisi sur le ciel, sinon le premier.
+void peindre_jour_haut(int n, int premier, bool date) {
+    const MeteoUI& u = g_meteo_ui;
+    const int j = std::max(ciel_page_choisie(), 0);
+    const bool absent = j >= n || frise_jour_vide(cal_jours_data[premier + j]);
+    const DayForecastData& q = cal_jours_data[premier + j];
+    ui_text(u.titre, n > 0 ? nom_du_jour(j, premier, date, nullptr, 0).c_str() : "");
+    peindre_condition(absent ? "" : q.condition.c_str());
+    if (absent && n > 0) ui_text(u.condition, "");  // un jour sans prévision : rien n'est attendu
+    char mn[16], mx[16], buf[48];
+    degres(mn, sizeof(mn), absent ? NAN : q.tmin);
+    degres(mx, sizeof(mx), absent ? NAN : q.tmax);
+    ui_text(u.temperature, mx);
+    ui_text_color(u.temperature, !absent && std::isfinite(q.tmax) ? get_temperature_color(q.tmax) : UIColor.TEXT_DIM);
+    snprintf(buf, sizeof(buf), tr("Minimum %s · Maximum %s"), mn, mx);
+    ui_text(u.min_max, absent ? "" : buf);
+    if (!absent && std::isfinite(q.pluie)) {
+        peindre_pluie_total(tr("Pluie"), q.pluie, pluie_forte(q));
     } else {
-        ui_hidden(s_j.point, true);
+        ui_text(u.pluie_titre, "");
+        ui_text(u.pluie_total, "");
     }
-}
-
-void couleurs_jours() {
-    if (s_j.vide == nullptr) return;
-    for (lv_obj_t* o : s_j.sep) ui_style_couleur(o, LV_STYLE_BG_COLOR, UIColor.GLASS_RIM);
-    for (lv_obj_t* o : s_j.piste) ui_style_couleur(o, LV_STYLE_BG_COLOR, UIColor.ARC_TRACK);
-    ui_style_couleur(s_j.point, LV_STYLE_BORDER_COLOR, UIColor.TEXT_PRIMARY);
 }
 
 // ─── Page « Détails » : pluie dans l'heure (meteo_zone_pluie, kGraphiqueL × kZonePluieH) ─
@@ -1001,11 +1101,9 @@ void construire() {
     for (lv_obj_t* o : {u.condition, u.min_max, u.pluie_phrase}) une_ligne(o);
     for (lv_obj_t* o : u.carte_detail) une_ligne(o);
     construire_heures();
-    construire_jours();
     construire_pluie();
     normale_construire();
     couleurs_heures();
-    couleurs_jours();
     couleurs_pluie();
     normale_couleurs();
 }
@@ -1018,9 +1116,14 @@ void peindre() {
             peindre_carte_haut(n);
             break;
         }
-        case METEO_PAGE_JOURS:
-            peindre_jours();
+        case METEO_PAGE_JOURS: {
+            int premier;
+            bool date;
+            const int n = frise_jours_montres(premier, date);
+            peindre_jours(n, premier, date);
+            peindre_jour_haut(n, premier, date);
             break;
+        }
         case METEO_PAGE_DETAILS:
             peindre_pluie();
             peindre_cartes();
@@ -1037,6 +1140,19 @@ void peindre() {
 // gauche = page suivante, droite = précédente, en boucle. Les noms des pages restent aux
 // places fixes du YAML (reglages_onglet.yaml), comme ceux des Réglages. La Normale, la
 // dernière, n'existe qu'avec des normales reçues (ADR-0087).
+// Le nom de la page des jours dit combien la source météo en donne ; « Jours » sans prévision.
+void nommer_jours() {
+    lv_obj_t* o = g_meteo_ui.onglet[METEO_PAGE_JOURS];
+    lv_obj_t* l = o != nullptr ? lv_obj_get_child(o, 0) : nullptr;
+    if (l == nullptr) return;
+    int premier;
+    bool date;
+    const int n = frise_jours_montres(premier, date);
+    char buf[32];
+    snprintf(buf, sizeof(buf), tr("%d jours"), n);
+    ui_text(l, n > 1 ? buf : tr("Jours"));
+}
+
 int nombre_pages() { return normale_recue() ? METEO_NB_PAGES : METEO_PAGE_NORMALE; }
 int page_courante() { return s_page; }
 PagesPopup s_pages{nullptr, nombre_pages, page_courante, meteo_afficher_page};
@@ -1051,7 +1167,7 @@ void meteo_ouvrir(int page) {
         s_pages.popup = u.popup;
         pages_brancher(&s_pages);
     }
-    ciel_page_oublier_heure();
+    ciel_page_oublier_choix();
     meteo_afficher_page(page);
 }
 
@@ -1059,9 +1175,11 @@ void meteo_afficher_page(int page) {
     const MeteoUI& u = g_meteo_ui;
     if (u.popup == nullptr) return;
     if (page < 0 || page >= nombre_pages()) page = METEO_PAGE_JOUR;
+    if (page != s_page) ciel_page_oublier_choix();  // chaque page s'ouvre sur le moment présent
     s_page = page;
-    for (int i = 0; i < METEO_NB_PAGES; i++) ui_hidden(u.page[i], i != page);
+    for (int i = 0; i < METEO_NB_PAGES; i++) ui_hidden(u.page[i], u.page[i] != u.page[page]);
     ui_hidden(u.onglet[METEO_PAGE_NORMALE], !normale_recue());
+    nommer_jours();
     choix_peindre(u.onglet, METEO_NB_PAGES, page);
     peindre();
 }
@@ -1092,8 +1210,16 @@ void meteo_probabilites_recues(float uv, float gel, float neige) {
     meteo_donnees_changees();
 }
 
-void meteo_heure_choisie() {
-    if (visible() && s_page == METEO_PAGE_JOUR) peindre_carte_haut(std::min(previsions_heures_lisibles(), kHeuresMontrees));
+void meteo_colonne_choisie() {
+    if (!visible()) return;
+    if (s_page == METEO_PAGE_JOUR) {
+        peindre_carte_haut(std::min(previsions_heures_lisibles(), kHeuresMontrees));
+    } else if (s_page == METEO_PAGE_JOURS) {
+        int premier;
+        bool date;
+        const int n = frise_jours_montres(premier, date);
+        peindre_jour_haut(n, premier, date);
+    }
 }
 
 bool meteo_tuile_libre(lv_obj_t* bouton_appareil) {
@@ -1101,7 +1227,9 @@ bool meteo_tuile_libre(lv_obj_t* bouton_appareil) {
 }
 
 void meteo_donnees_changees() {
-    if (visible()) peindre();
+    if (!visible()) return;
+    nommer_jours();
+    peindre();
 }
 
 // Changement de thème (theme_rejouer_ui, tab5_theme.cpp) : couleurs fixes, icônes
@@ -1110,11 +1238,9 @@ void meteo_donnees_changees() {
 void meteo_rejouer_theme() {
     if (g_meteo_ui.popup == nullptr || s_h.courbe == nullptr) return;
     couleurs_heures();
-    couleurs_jours();
     couleurs_pluie();
     normale_couleurs();
     for (Icone& i : s_h.icone) i.cond[0] = '\0';
-    for (Icone& i : s_j.icone) i.cond[0] = '\0';
     s_icone_maintenant[0] = '\0';
     if (!visible()) return;
     choix_peindre(g_meteo_ui.onglet, METEO_NB_PAGES, s_page);

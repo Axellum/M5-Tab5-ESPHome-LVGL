@@ -313,7 +313,7 @@ api:
           example: "sunny"
         temperature:
           type: string
-          description: "Température extérieure en degrés Celsius : carte « Maintenant » et point du jour sur la page « 10 jours » du popup Météo."
+          description: "Température extérieure en degrés Celsius : carte « Maintenant » du popup Météo."
           example: "22.4"
         humidite:
           type: string

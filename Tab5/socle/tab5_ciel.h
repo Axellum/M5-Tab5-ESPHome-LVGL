@@ -25,6 +25,8 @@
 #include "tab5_core.h"
 
 constexpr int kCielHeures = 15;
+constexpr int kCielJours = 14;
+constexpr int kCielCreneaux = kCielJours * DayForecastData::kTranches;  // jours par tranche de 3 h
 constexpr int kCielHauteurMax = 420;
 
 // Les couleurs du ciel : une image, la même sous tous les thèmes, clairs ou sombres.
@@ -71,21 +73,21 @@ constexpr CielPalette kCielPalette = {
 };
 
 struct CielScene {
-    int n = 0;                              // heures, 0 à kCielHeures ; 0 : rien à peindre
-    int debut[kCielHeures + 1] = {};        // début de chaque créneau (et fin du dernier), en minutes
+    int n = 0;                              // créneaux, 0 à kCielCreneaux ; 0 : rien à peindre
+    int debut[kCielCreneaux + 1] = {};        // début de chaque créneau (et fin du dernier), en minutes
                                             // depuis le minuit d'avant la première heure : croissant
     SoleilJour soleil;
-    float nappe[3][kCielHeures] = {};       // couverture 0..1 : hauts, moyens, bas
-    float part[kCielHeures] = {};           // part du soleil qui passe, 0..1 (couleur du ciel)
-    float lumiere[kCielHeures] = {};        // l'aire dorée, NAN sans lumière connue : part de l'arc si
+    float nappe[3][kCielCreneaux] = {};       // couverture 0..1 : hauts, moyens, bas
+    float part[kCielCreneaux] = {};           // part du soleil qui passe, 0..1 (couleur du ciel)
+    float lumiere[kCielCreneaux] = {};        // l'aire dorée, NAN sans lumière connue : part de l'arc si
                                             // le soleil est connu, sinon part de kCielLumiereRef
-    float pluie[kCielHeures] = {};          // mm
+    float pluie[kCielCreneaux] = {};          // mm par heure
     float pluie_max = 2.0f;                 // échelle : une bruine reste basse
-    float brume[kCielHeures] = {};          // 0..1
-    float jour[kCielHeures] = {};           // 0 nuit, 1 jour : sans lever ni coucher connus
-    uint32_t vent[kCielHeures] = {};        // couleur de la bande du vent
-    bool neige[kCielHeures] = {};
-    bool orage[kCielHeures] = {};
+    float brume[kCielCreneaux] = {};          // 0..1
+    float jour[kCielCreneaux] = {};           // 0 nuit, 1 jour : sans lever ni coucher connus
+    uint32_t vent[kCielCreneaux] = {};        // couleur de la bande du vent
+    bool neige[kCielCreneaux] = {};
+    bool orage[kCielCreneaux] = {};
 };
 
 // Où tombe chaque chose, en pixels du tampon ; `echelle` 1 = le Tab5.
@@ -98,6 +100,8 @@ struct CielGeometrie {
     int pluie_h = 0;                // hauteur de l'eau à pluie_max
     int gouttes_y = 0, gouttes_h = 0;
     float echelle = 1.0f;
+    float unite = 1.0f;             // créneaux dans la largeur d'une heure : au-delà de 1 (les jours),
+                                    // nuages, gouttes et étoiles gardent la taille qu'ils ont sur les heures
 };
 constexpr float kCielSoleilRef = 70.0f;
 constexpr float kCielLumiereRef = 1000.0f;  // W/m², sans lever ni coucher connus
@@ -112,11 +116,25 @@ struct CielColonne {
 constexpr float kCielSansCourbe = -1.0f;
 struct CielCourbe {
     const float* y = nullptr;       // `largeur` valeurs, ou nul
-    uint32_t couleur[kCielHeures] = {};
+    const float* opacite = nullptr; // `largeur` valeurs, ou nul : pleine partout
+    uint32_t couleur[kCielCreneaux] = {};
 };
 
 // Compose le ciel des `n` premières heures ; faux (et scène vide) si la première n'a pas d'heure.
 bool ciel_composer(const HourForecastData* heures, int n, const SoleilJour& soleil, CielScene& s);
+
+// Les `n` jours de `jours` (kCielJours au plus), par tranche de 3 h depuis 0 h. Les tranches sans
+// nuages par étage prennent ce que dit le temps du jour ; la nuit vient du soleil, sinon de l'heure.
+bool ciel_composer_jours(const DayForecastData* jours, int n, const SoleilJour& soleil, CielScene& s);
+
+// ─── Un jour par tranche de 3 h, commun à tous les styles ───
+// Force de la pluie, 0 à 4. Quantité inconnue mais pluie annoncée : un signe une tranche sur deux.
+void jour_forces_pluie(const DayForecastData& d, int (&force)[DayForecastData::kTranches]);
+// La pluie du jour partagée entre ses tranches selon leur force (mm) ; toute la journée si seul le
+// total est connu.
+void jour_pluie_tranches(const DayForecastData& d, float (&mm)[DayForecastData::kTranches]);
+// La tranche la plus arrosée, à défaut l'après-midi : la place de l'éclair.
+int jour_tranche_forte(const int (&force)[DayForecastData::kTranches]);
 
 // Peint les colonnes [x0, x1) dans `px` (tampon entier, `pas` pixels par ligne). Le même pixel,
 // quel que soit le découpage en tranches.

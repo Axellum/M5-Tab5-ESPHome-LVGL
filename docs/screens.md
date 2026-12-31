@@ -252,7 +252,7 @@ Every room at once, like a Home Assistant dashboard: one column per room of the 
 
 ## Weather popup — the forecast in graphs
 
-The weather in graphs, on pages named at the top (tap a name or swipe): **Today** (now: icon, temperature, condition, low and high, and the rain expected; then the next hours with a temperature curve and rain bars), **10 days** (one row per day with a bar from the low to the high on a common scale), **Details** (the rain in the next hour, humidity, UV index, frost and snow probabilities) and, in France with Vigie, **Normal** (today against the normals and records of the month). It opens with a long press on a weather card that holds no device, from the navigation wheel, or from Home Assistant.
+The weather in graphs, on pages named at the top (tap a name or swipe): **Today** (now: icon, temperature, condition, low and high, and the rain expected; then the next hours with a temperature curve and rain bars), **the next days** (as many as your weather source gives, 14 at most: the same page, one column per day), **Details** (the rain in the next hour, humidity, UV index, frost and snow probabilities) and, in France with Vigie, **Normal** (today against the normals and records of the month). It opens with a long press on a weather card that holds no device, from the navigation wheel, or from Home Assistant.
 
 ![Home Assistant wall screen (ESP32-P4): the weather window, Today page: temperature and rain hour by hour](images/notice/meteo-aujourdhui-en.webp)
 
@@ -634,7 +634,7 @@ Toutes les pièces d'un coup, comme un tableau de bord Home Assistant : une colo
 
 ## Popup Météo — les prévisions en graphiques
 
-La météo en graphiques, sur des pages nommées en haut (touchez un nom ou glissez) : **Aujourd'hui** (maintenant : icône, température, conditions, minimum et maximum, pluie attendue ; puis les prochaines heures avec une courbe de température et des barres de pluie), **10 jours** (une ligne par jour avec une barre du minimum au maximum sur une échelle commune), **Détails** (la pluie dans l'heure, l'humidité, l'indice UV, les probabilités de gel et de neige) et, en France avec Vigie, **Normale** (aujourd'hui face aux normales et aux records du mois). Elle s'ouvre par un appui long sur une carte météo sans appareil, depuis la roue de navigation, ou depuis Home Assistant.
+La météo en graphiques, sur des pages nommées en haut (touchez un nom ou glissez) : **Aujourd'hui** (maintenant : icône, température, conditions, minimum et maximum, pluie attendue ; puis les prochaines heures avec une courbe de température et des barres de pluie), **les prochains jours** (autant que votre source météo en donne, 14 au plus : la même page, une colonne par jour), **Détails** (la pluie dans l'heure, l'humidité, l'indice UV, les probabilités de gel et de neige) et, en France avec Vigie, **Normale** (aujourd'hui face aux normales et aux records du mois). Elle s'ouvre par un appui long sur une carte météo sans appareil, depuis la roue de navigation, ou depuis Home Assistant.
 
 ![Écran mural Home Assistant (ESP32-P4) : la fenêtre de la météo, page Aujourd'hui : température et pluie heure par heure](images/notice/meteo-aujourdhui-fr.webp)
 

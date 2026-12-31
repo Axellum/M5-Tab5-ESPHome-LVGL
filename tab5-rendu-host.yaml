@@ -103,6 +103,7 @@ esphome:
     - Tab5/ecran/tab5_meteo.h
     - Tab5/ecran/tab5_style_meteo.h
     - Tab5/ecran/tab5_ciel_page.h
+    - Tab5/ecran/tab5_frise_jours.h
     - Tab5/ecran/tab5_zone_gauche.h
     - Tab5/ecran/tab5_interface.h
     - Tab5/ecran/tab5_interface_priv.h
@@ -167,6 +168,7 @@ esphome:
     - Tab5/ecran/tab5_meteo_normale.cpp
     - Tab5/ecran/tab5_style_meteo.cpp
     - Tab5/ecran/tab5_style_jours.cpp
+    - Tab5/ecran/tab5_frise_jours.cpp
     - Tab5/ecran/tab5_ciel_page.cpp
     - Tab5/ecran/tab5_zone_gauche.cpp
     - Tab5/ecran/tab5_interface.cpp
