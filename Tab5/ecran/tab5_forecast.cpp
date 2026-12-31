@@ -606,15 +606,13 @@ void forecast_rejouer_style(esphome::font::Font* f_card, esphome::font::Font* f_
 // Thèmes (ADR-0029) : caches d'icônes vidés (la prochaine peinture de chaque tuile les
 // repeint, sans rouleau), puis les tuiles du calque affiché si elles ont déjà été peintes.
 void forecast_rejouer_theme(esphome::font::Font* f_card, esphome::font::Font* f_card_s) {
-    // Un jour dessiné (« Nuages ») n'a pas d'icône en cache.
-    const bool jours = s_jours_peints;
-    bool heures = false;
+    // Peintes ou non, et pas « une icône en cache » : un jour dessiné (« Nuages ») et une heure
+    // au temps inconnu n'en ont pas.
     for (int i = 0; i < 5; i++) {
-        heures |= s_hour_icon_cond[i][0] != '\0';
         s_day_icon_cond[i][0] = '\0';
         s_hour_icon_cond[i][0] = '\0';
     }
     const int fp = g_central_ctx.forecast_page;
-    if (fp >= 2 && jours) refresh_daily_forecast(g_day_slots, fp - 2, f_card, f_card_s);
-    else if (fp < 2 && heures) refresh_hourly_forecast(g_hour_slots, 1 - fp, f_card, f_card_s);
+    if (fp >= 2 && s_jours_peints) refresh_daily_forecast(g_day_slots, fp - 2, f_card, f_card_s);
+    else if (fp < 2 && s_heures_peintes) refresh_hourly_forecast(g_hour_slots, 1 - fp, f_card, f_card_s);
 }
