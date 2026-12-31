@@ -11,7 +11,7 @@ nom: Obsidienne
 nom_ha: Obsidian   # option lue par Home Assistant (ADR-0070)
 ordre: 14
 herite: ardoise
-zones_sombres: [bandeau, horloge]
+zones_sombres: [horloge]
 polices:
   horloge: "Gloock@400"
   date: "Gloock@400"
@@ -25,9 +25,6 @@ formes:
     sombre: {border_opa: 191}
     clair: {border_opa: 216}
   style_horloge_page:
-    border_opa: 229
-    clair: {bg_color: 0x29263F, bg_grad_color: 0x131122}
-  style_bandeau_page:
     border_opa: 229
     clair: {bg_color: 0x29263F, bg_grad_color: 0x131122}
   style_clim_btn:

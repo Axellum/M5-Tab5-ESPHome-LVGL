@@ -39,6 +39,28 @@ def test_relecture_avant_la_premiere_image():
     assert "previsions_relire(g_day_slots, g_hour_slots," in script
 
 
+def test_vent_et_nuages_seuls_n_usent_pas_la_memoire():
+    """ADR-0088 : un bloc dont seuls le vent, les nuages ou la lumière changent n'est pas réécrit
+    (48 écritures par jour au lieu de 74, relevé du 30/12/2026) ; la comparaison elle-même est
+    testée dans tools/test_parse.cpp."""
+    garder = source("tab5_forecast.cpp").read_text(encoding="utf-8")
+    garder = garder[garder.index("void garder_heures("):]
+    garder = garder[: garder.index("\n}\n")]
+    garde = ("if (s_heures_nvs.n[bloc] > 0 && previsions_meme_base(s_heures_nvs.p[bloc], "
+             "payload.c_str(), kPrevisionHeureBase)) return;")
+    assert garder.index(garde) < garder.index("copier_payload(") < garder.index("s_pref_heures.save(")
+
+
+def test_le_ciel_des_jours_seul_n_use_pas_la_memoire():
+    """La même règle pour les jours, tant que la date du jour 0 gardée est la bonne."""
+    garder = source("tab5_forecast.cpp").read_text(encoding="utf-8")
+    garder = garder[garder.index("void garder_jours("):]
+    garder = garder[: garder.index("\n}\n")]
+    assert "s_jours_nvs.ancre == cal_jours_anchor_day" in garder
+    garde = "previsions_meme_base(s_jours_nvs.p, payload.c_str(), kPrevisionJourBase)) return;"
+    assert garder.index(garde) < garder.index("copier_payload(") < garder.index("s_pref_jours.save(")
+
+
 def test_gardees_apres_chaque_lecture_qui_change():
     cpp = source("tab5_forecast.cpp").read_text(encoding="utf-8")
     heures = cpp[cpp.index("bool accept_heures_bulk("):]

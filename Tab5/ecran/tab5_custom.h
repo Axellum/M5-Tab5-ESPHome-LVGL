@@ -46,6 +46,8 @@
 #include "tab5_reglages.h"
 #include "tab5_historique.h"
 #include "tab5_meteo.h"
+#include "tab5_style_meteo.h"
+#include "tab5_ciel_page.h"
 #include "tab5_zone_gauche.h"
 #include "tab5_interface.h"
 #include "tab5_lecteur.h"

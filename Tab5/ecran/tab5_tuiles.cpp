@@ -15,7 +15,7 @@
  *           (disposition_piece → Tab5/socle/tab5_disposition.h). Une place entière garde sa
  *           carte du mode HA et ses épaules en mode météo ; une place coupée a ses cases
  *           (tab5_tuiles_cases.cpp), sans épaules en mode météo.
- *         - États : clés « tRT|état|valeur|couleur » de tab5_maj_emplacements, routées par
+ *         - États : clés « tRT|état|valeur|couleur[|mot] » de tab5_maj_emplacements, routées par
  *           emplacements_appliquer() (tab5_zones.cpp) avant la table des emplacements 3.x.
  *           Pas gardés : « -- » grisé jusqu'à la première poussée.
  *         - Mode héritage : tant qu'aucune définition n'est arrivée (drapeau en NVS), la
@@ -68,6 +68,7 @@
 #include "tab5_tuiles_priv.h"
 #include "tab5_geometrie.h"
 #include "tab5_modele_ha.h"
+#include "tab5_parse.h"
 #include "tab5_tuiles_icones.h"
 #include "lvgl.h"
 #include <esp_attr.h>
@@ -230,6 +231,12 @@ void copier_texte(char* dst, size_t cap, const char* src, size_t n) {
     texte_glyphes_copier(dst, cap, propre.data(), propre.size());
 }
 
+// Nom d'un appareil ou d'une pièce : trop long pour kNom, il finit par « … ».
+void copier_nom(char (&dst)[kNom], const char* src, size_t n) {
+    const std::string propre = normalize_text_utf8(std::string(src, n));
+    texte_glyphes_copier_nom(dst, kNom, propre.data(), propre.size());
+}
+
 uint8_t lire_options(const char* s, size_t n) {
     uint8_t o = 0;
     for (size_t i = 0; i < n; i++) {
@@ -261,7 +268,7 @@ void lire_def(const Champ* f, int nf, Def& d) {
     if (nf > 2) copier_icone(d.icone, f[2].p, f[2].n);
     if (nf > 3) d.options = lire_options(f[3].p, f[3].n);
     if (nf > 4) copier_texte(d.complement, kComplement, f[4].p, f[4].n);
-    if (nf > 5) copier_texte(d.nom, kNom, f[5].p, f[5].n);
+    if (nf > 5) copier_nom(d.nom, f[5].p, f[5].n);
     if (d.type == static_cast<uint8_t>(Type::VIDE)) d = Def{};
 }
 
@@ -313,7 +320,7 @@ void lire_entree(const char* s, size_t n, Modele& m, ModeleRangee (&zones)[RANGE
         return;
     }
     if (f[0].n == 2 && f[0].p[0] == 'p' && piece_index(f[0].p[1], r)) {
-        copier_texte(m.pieces[r], kNom, f[1].p, f[1].n);
+        copier_nom(m.pieces[r], f[1].p, f[1].n);
         return;
     }
     const int z = zone_de_lettre(f[0].p[0]);
@@ -474,35 +481,6 @@ bool vol_ordre_affiche(int r, int t) {
     return minuterie_sur(s_ordre, r, t) && modele_ha::volet_sans_etat(s_etats[r][t].brut);
 }
 
-// Couleur propre d'une lumière (rgb_color), éclaircie vers le blanc si elle se perdrait
-// sur le fond sombre des cartes (luminance < 110 sur 255) ; sur un thème clair (ADR-0029),
-// assombrie vers le noir si elle se perdrait sur le blanc (luminance > 150).
-uint32_t couleur_lisible(uint32_t c) {
-    const int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
-    const int y = (2126 * r + 7152 * g + 722 * b) / 10000;
-    if (palette_claire(UIColor)) {
-        constexpr int kMax = 150;
-        if (y <= kMax) return c;
-        const int k = kMax * 256 / y;
-        auto vers_noir = [k](int v) { return v * k / 256; };
-        return (static_cast<uint32_t>(vers_noir(r)) << 16) | (static_cast<uint32_t>(vers_noir(g)) << 8) |
-               static_cast<uint32_t>(vers_noir(b));
-    }
-    constexpr int kMin = 110;
-    if (y >= kMin) return c;
-    const int k = (kMin - y) * 256 / (255 - y);
-    auto vers_blanc = [k](int v) { return v + ((255 - v) * k) / 256; };
-    return (static_cast<uint32_t>(vers_blanc(r)) << 16) | (static_cast<uint32_t>(vers_blanc(g)) << 8) |
-           static_cast<uint32_t>(vers_blanc(b));
-}
-
-// « 21.4 °C », « 45 % », « 1250 W » : une décimale sous 100 si elle compte.
-void formater_mesure(char* out, size_t n, float v, const char* unite) {
-    const bool entier = std::fabs(v) >= 100.0f || std::fabs(v - std::round(v)) < 0.05f;
-    if (unite[0] != '\0') snprintf(out, n, entier ? "%.0f %s" : "%.1f %s", v, unite);
-    else snprintf(out, n, entier ? "%.0f" : "%.1f", v);
-}
-
 // Familles de classes d'appareil d'un `bin` : quels mots pour « actif » / « inactif ».
 enum class Famille : uint8_t { OUVERTURE, DETECTION, PRESENCE, VERROU, AUTRE };
 Famille famille_bin(const char* classe) {
@@ -645,7 +623,7 @@ void vue_def(const Def& d, const Etat& e, int r, int t, Vue& v) {
             } else {
                 snprintf(v.ligne, sizeof(v.ligne), "%s", actif ? tr("Allumé") : tr("Éteint"));
             }
-            c = actif ? (e.a_couleur ? couleur_lisible(e.couleur) : UIColor.INFO) : UIColor.TEXT_DIM;
+            c = actif ? (e.a_couleur ? couleur_lisible_carte(e.couleur) : UIColor.INFO) : UIColor.TEXT_DIM;
             v.droite = glyphe_ampoule(actif);
             v.couleur_droite = c;
             break;
@@ -688,8 +666,10 @@ void vue_def(const Def& d, const Etat& e, int r, int t, Vue& v) {
         case Type::CAP:
             actif = true;
             // Option e : W / kW, kWh / MWh en unités courtes (« 3.45 kW »), comme le popup.
-            if (std::isnan(e.valeur)) snprintf(v.ligne, sizeof(v.ligne), "%s", s);
-            else if (!((d.options & OPT_E) && energie_formater(v.ligne, sizeof(v.ligne), e.valeur, d.complement)))
+            // Un texte : une date écrite en clair, sinon tel que HA l'a donné.
+            if (std::isnan(e.valeur)) {
+                if (!date_ha_ecrire(v.ligne, sizeof(v.ligne), s)) snprintf(v.ligne, sizeof(v.ligne), "%s", s);
+            } else if (!((d.options & OPT_E) && energie_formater(v.ligne, sizeof(v.ligne), e.valeur, d.complement)))
                 formater_mesure(v.ligne, sizeof(v.ligne), e.valeur, d.complement);
             c = (d.complement[0] != '\0' && std::strncmp(d.complement, "\xC2\xB0", 2) == 0 && !std::isnan(e.valeur))
                     ? get_temperature_color(e.valeur) : UIColor.INFO;
@@ -735,7 +715,7 @@ void vue_def(const Def& d, const Etat& e, int r, int t, Vue& v) {
     }
     uint32_t c_ligne = c;
     // Pas encore d'état depuis le démarrage (les états ne sont pas gardés) : « -- » grisé.
-    // unavailable / unknown : « Hors ligne », grisé (un script ou une scène n'en a pas ; un
+    // unavailable / unknown : « Hors ligne », l'icône grisée (un script ou une scène n'en a pas ; un
     // volet « unknown » obéit sans rien dire : « Prêt », volet_sans_etat).
     if (!e.recu) {
         actif = false;
@@ -743,8 +723,11 @@ void vue_def(const Def& d, const Etat& e, int r, int t, Vue& v) {
         v.droite = nullptr;
         snprintf(v.ligne, sizeof(v.ligne), "--");
     } else if (est(s, "unavailable") || (est(s, "unknown") && type != Type::ACT && type != Type::VOL)) {
+        // L'icône pâle, le mot dans le gris des textes : c'est l'état à remarquer (INACTIVE se
+        // fond dans la carte, contraste de 1,0 à 2,6 dans la plupart des thèmes).
         actif = false;
-        c = c_ligne = UIColor.INACTIVE;
+        c = UIColor.INACTIVE;
+        c_ligne = couleur_lisible_carte(UIColor.TEXT_DIM);
         v.droite = nullptr;
         snprintf(v.ligne, sizeof(v.ligne), "%s", tr("Hors ligne"));
     } else if (type == Type::CLI && !std::isnan(e.valeur)) {
@@ -1180,33 +1163,33 @@ bool rangee_definir(int z, const ModeleRangee& neuf) {
     return true;
 }
 
-// « état|valeur|couleur » (le reste d'une entrée tRT ou hLI de tab5_maj_emplacements).
+// État reçu d'une tuile ou d'un élément de rangée ; ce qui s'affiche (mot de HA ou code) est
+// choisi par tuile_etat_lire (tab5_parse.h, testée sur PC). Coupé ici, si le texte est trop
+// long, entre deux caractères et jamais au milieu d'un accent.
 void etat_lire(Etat& e, const char* reste, size_t n_reste) {
-    Champ f[3];
-    const int nf = decouper(reste, n_reste, f, 3);
-    const size_t n = nf > 0 ? std::min(f[0].n, kEtat - 1) : 0;
-    std::memset(e.brut, 0, sizeof(e.brut));
-    if (n > 0) std::memcpy(e.brut, f[0].p, n);
-    // Inconnue (NaN) si vide, illisible ou non finie (« nan », « inf »).
-    e.valeur = nf > 1 ? champ_nombre(f[1], NAN) : NAN;
-    e.a_couleur = false;
-    if (nf > 2 && f[2].n == 6) {
-        char tmp[7];
-        std::memcpy(tmp, f[2].p, 6);
-        tmp[6] = '\0';
-        char* bout = nullptr;
-        const unsigned long c = strtoul(tmp, &bout, 16);
-        if (bout == tmp + 6) {
-            e.couleur = static_cast<uint32_t>(c);
-            e.a_couleur = true;
-        }
-    }
+    const TuileEtatLu lu = tuile_etat_lire(reste, n_reste);
+    copier_texte(e.brut, sizeof(e.brut), lu.texte.p, lu.texte.n);
+    e.valeur = lu.valeur;
+    e.a_couleur = lu.a_couleur;
+    if (lu.a_couleur) e.couleur = lu.couleur;
     e.recu = true;
 }
 
 }  // namespace tuiles
 
 TuilesUI g_tuiles_ui;
+
+// Les verres du thème, et le fond des lignes de Lumières et Volets (style_clim_btn), qu'un
+// thème peut dessiner à part (`formes:`) : lu sur l'une d'elles.
+uint32_t couleur_lisible_carte(uint32_t c) {
+    uint32_t fonds[6] = {UIColor.GLASS_HI, UIColor.GLASS_LO, UIColor.GLASS_HI_PAGE, UIColor.GLASS_LO_PAGE};
+    int n = 4;
+    if (lv_obj_t* ligne = g_tuiles_ui.lum_ligne[0]; ligne != nullptr) {
+        fonds[n++] = lv_color_to_u32(lv_obj_get_style_bg_color(ligne, LV_PART_MAIN)) & 0xFFFFFF;
+        fonds[n++] = lv_color_to_u32(lv_obj_get_style_bg_grad_color(ligne, LV_PART_MAIN)) & 0xFFFFFF;
+    }
+    return couleur_lisible_sur(c, fonds, n);
+}
 
 // Pour les autres unités (titre du popup clim, ADR-0026) : un nom venu de HA suit les
 // mêmes règles que ceux des tuiles. Déclarées dans tab5_internal.h.
@@ -1354,6 +1337,11 @@ bool rangee_element(int z, int l, int i, RangeeElement& out) {
     vue_def(g.d, e, -1, i, v);
     out.icone = v.icone;
     out.couleur = v.couleur;
+    // La vue a réglé la couleur d'une lampe pour une carte. Sous l'horloge elle est posée sur la
+    // page : repartir de la vraie, sinon elle perd sa teinte là où la page est foncée et les
+    // cartes claires (couleur_icone_page la garde telle quelle : elle s'y lit déjà).
+    if (z == RANGEE_HORLOGE && type == Type::LUM && e.a_couleur && est(e.brut, "on"))
+        out.couleur = couleur_lisible_sur(e.couleur, &UIColor.BG, 1, kContrasteGros);
     out.mesure = type == Type::CAP || type == Type::CLI;
     if (!out.mesure) return true;
     snprintf(out.texte, sizeof(out.texte), "%s", v.ligne);
@@ -1379,9 +1367,14 @@ bool rangee_element(int z, int l, int i, RangeeElement& out) {
     return true;
 }
 
+// Accueil « Appareils » (ADR-0089) voulu mais pas encore montré : avant le premier dessin,
+// ou tant qu'aucune pièce n'a d'appareil.
+static bool s_accueil_attente = false;
+
 void tuiles_appliquer_ui() {
     charger();
     CentralPanelCtx& ctx = g_central_ctx;
+    if (s_accueil_attente && !aucun_appareil()) accueil_montrer(false);
     const TuilesUI& u = g_tuiles_ui;
     // Popup Maison (ADR-0037) : définitions, zones ou thème changés, il se redispose s'il
     // est affiché (sinon rien : il se dispose à chaque ouverture).
@@ -1389,6 +1382,7 @@ void tuiles_appliquer_ui() {
     if (ctx.ha_mode) {
         if (aucun_appareil()) {
             tuiles_mode_ha(false);
+            s_accueil_attente = ctx.accueil_appareils;  // les appareils reviennent : lui aussi
             return;
         }
         // Moins de pièces qu'avant (ADR-0066) : la pièce affichée n'existe plus, la plus
@@ -1465,7 +1459,7 @@ void tuiles_appareils_meteo(bool montres) {
     pastilles_peindre();
 }
 
-void tuiles_mode_ha(bool actif) {
+void tuiles_mode_ha(bool actif, bool anime) {
     charger();
     CentralPanelCtx& ctx = g_central_ctx;
     const TuilesUI& u = g_tuiles_ui;
@@ -1513,7 +1507,16 @@ void tuiles_mode_ha(bool actif) {
         lv_obj_set_hidden(autre, true);
     }
     // Rien ne bouge si les deux sont les cartes (une page de pièce de la météo).
-    animate_crossfade_layers(avant, apres);
+    if (anime) {
+        animate_crossfade_layers(avant, apres);
+    } else if (avant != apres) {
+        for (lv_obj_t* c : {avant, apres}) {
+            lv_anim_delete(c, nullptr);
+            lv_obj_set_x(c, 0);
+            lv_obj_set_style_opa(c, LV_OPA_COVER, LV_PART_MAIN);
+            lv_obj_set_hidden(c, c != apres);
+        }
+    }
     central_mode_ha(u.titre_cadre, u.titre, ctx);
     bouton_ha_peindre();
     // Zone des températures et tuile − / + : la pièce (sa température déclarée, sa clim)
@@ -1523,11 +1526,12 @@ void tuiles_mode_ha(bool actif) {
 }
 
 // Mode HA : la pièce `r` — cartes, titre de la carte centrale, zone des températures et
-// tuile − / + (ADR-0040). Le swipe et la roue de navigation.
-static void montrer_piece_ha(int r) {
+// tuile − / + (ADR-0040). Le swipe et la roue de navigation. `nom_d_abord` : son nom prend la
+// carte centrale (accueil « Appareils », ADR-0089).
+static void montrer_piece_ha(int r, bool nom_d_abord = true) {
     aller_piece_ha(r);
     peindre_cartes();
-    central_mode_ha(g_tuiles_ui.titre_cadre, g_tuiles_ui.titre, g_central_ctx);
+    central_mode_ha(g_tuiles_ui.titre_cadre, g_tuiles_ui.titre, g_central_ctx, nom_d_abord);
     accueil_temperatures_ui();  // la nouvelle pièce, ou le salon et la serre (ADR-0040)
     reglables_clim_changee();
 }
@@ -1541,6 +1545,41 @@ static void montrer_piece_ha(int r) {
 void tuiles_swipe_ha(bool gauche) {
     charger();
     montrer_piece_ha(reglages_page_voisine(piece_courante(), pieces_nombre(), gauche));
+}
+
+void accueil_montrer(bool anime) {
+    charger();
+    CentralPanelCtx& ctx = g_central_ctx;
+    tuiles_mode_ha(ctx.accueil_appareils, anime);
+    s_accueil_attente = ctx.accueil_appareils && !ctx.ha_mode;
+    if (!ctx.ha_mode) return;
+    // Venu d'une autre page de la météo ou d'une autre pièce : la pièce de l'accueil.
+    const int r = piece_de_page(page_non_vide_proche(2, kPiecesMax, pieces_occupees()));
+    // Personne ne l'a choisie : au réveil, une alerte rouge arrivée écran éteint garde la carte.
+    if (r >= 0 && r != s_piece_ha) montrer_piece_ha(r, !central_montre_du_rouge());
+    interface_page_changee();  // interfaces « Alertes » et « Journée » : le nom de la pièce d'abord, au réveil aussi
+}
+
+void accueil_regler(bool appareils) {
+    CentralPanelCtx& ctx = g_central_ctx;
+    if (appareils == ctx.accueil_appareils) return;
+    ESP_LOGI("tab5.tuiles", "Accueil : %s", appareils ? "appareils" : "meteo");
+    if (!s_charge) {  // restauré au setup : montré au premier dessin (tuiles_appliquer_ui)
+        ctx.accueil_appareils = s_accueil_attente = appareils;
+        return;
+    }
+    if (!appareils) central_mode_ha(g_tuiles_ui.titre_cadre, g_tuiles_ui.titre, ctx);  // transitions coupées
+    ctx.accueil_appareils = appareils;
+    if (appareils && ctx.ha_mode) {  // déjà en mode HA : le haut redevient celui de l'accueil
+        central_mode_ha(g_tuiles_ui.titre_cadre, g_tuiles_ui.titre, ctx);
+        accueil_temperatures_ui();
+        reglables_clim_changee();
+    }
+    accueil_montrer(false);
+}
+
+void accueil_reveil() {
+    if (s_charge && g_central_ctx.accueil_appareils) accueil_montrer(false);
 }
 
 bool tuiles_aller_piece(int r) {

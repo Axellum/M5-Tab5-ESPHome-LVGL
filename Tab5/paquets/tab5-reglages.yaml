@@ -35,6 +35,8 @@ script:
           if (u.popup == nullptr) {
             u.lum_slider = id(reglages_lum_slider);
             u.lum_valeur = id(reglages_lum_valeur);
+            u.accueil[0] = id(reglages_accueil_0);
+            u.accueil[1] = id(reglages_accueil_1);
             u.extinction[0] = id(reglages_extinction_0);
             u.extinction[1] = id(reglages_extinction_1);
             u.extinction[2] = id(reglages_extinction_2);
@@ -81,6 +83,9 @@ script:
             u.wifi_eco[0] = id(reglages_wifi_eco_0);
             u.wifi_eco[1] = id(reglages_wifi_eco_1);
             u.wifi_eco[2] = id(reglages_wifi_eco_2);
+            u.style_meteo[0] = id(reglages_style_meteo_0);
+            u.style_meteo[1] = id(reglages_style_meteo_1);
+            u.style_meteo[2] = id(reglages_style_meteo_2);
             u.animations[0] = id(reglages_animations_0);
             u.animations[1] = id(reglages_animations_1);
             u.animations[2] = id(reglages_animations_2);
@@ -133,6 +138,7 @@ script:
           if (g_reglages_ui.popup == nullptr) return;  // jamais ouvert : rien à peindre
           ReglagesEtat e;
           e.luminosite = (int) lroundf(id(backlight).remote_values.get_brightness() * 100.0f);
+          e.accueil = (int) id(tab5_accueil).active_index().value_or(0);
           e.extinction = (int) id(tab5_extinction_auto).active_index().value_or(0);
           e.okay_nabu = id(tab5_ecran_okay_nabu).state;
           e.tape = id(tab5_tap_to_wake).state;
@@ -146,6 +152,7 @@ script:
           e.mode_charge = (int) id(tab5_mode_charge).active_index().value_or(0);
           e.wifi_eco = (int) id(tab5_wifi_eco).active_index().value_or(0);
           e.animations = (int) id(tab5_animations).active_index().value_or(0);
+          e.style_meteo = (int) id(tab5_style_meteo).active_index().value_or(0);
           e.horloge_fond = id(tab5_horloge_fond).state;
           e.interface = (int) id(tab5_interface).active_index().value_or(0);
           if (g_reglages_ui.camera_lire != nullptr) g_reglages_ui.camera_lire(e);
@@ -168,6 +175,12 @@ script:
           switch (reglage) {
             case REGLAGE_EXTINCTION: {
               auto call = id(tab5_extinction_auto).make_call();
+              call.set_index(valeur);
+              call.perform();
+              break;
+            }
+            case REGLAGE_ACCUEIL: {
+              auto call = id(tab5_accueil).make_call();
               call.set_index(valeur);
               call.perform();
               break;
@@ -225,6 +238,12 @@ script:
             }
             case REGLAGE_ANIMATIONS: {
               auto call = id(tab5_animations).make_call();
+              call.set_index(valeur);
+              call.perform();
+              break;
+            }
+            case REGLAGE_STYLE_METEO: {
+              auto call = id(tab5_style_meteo).make_call();
               call.set_index(valeur);
               call.perform();
               break;

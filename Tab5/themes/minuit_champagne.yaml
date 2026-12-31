@@ -1,11 +1,11 @@
 # Thème « Minuit champagne » (Nouvel An 1) : robe champagne doré lumineux avec
-# horloge et bandeau smoking noir à filet or le jour, noir laqué et lueur dorée
+# horloge smoking noir à filet or le jour, noir laqué et lueur dorée
 # la nuit. Polices Bodoni Moda 700 + Manrope 700. Décors animés : bulles dorées.
 nom: Minuit champagne
 nom_ha: Midnight champagne   # option lue par Home Assistant (ADR-0070)
 ordre: 27
 herite: ardoise
-zones_sombres: [bandeau, horloge]
+zones_sombres: [horloge]
 polices:
   horloge: "Bodoni Moda@700"
   date: "Manrope@700"
@@ -19,8 +19,6 @@ formes:
     clair: {border_opa: 255, border_color: 0xFFFFFF, shadow_width: 10, shadow_ofs_y: 4, shadow_opa: 70, shadow_color: 0x402E0A}
   style_horloge_page:
     sombre: {bg_color: 0x2E2514, bg_grad_color: 0x141008, border_color: 0xFDE047, border_opa: 255}
-    clair: {bg_color: 0x1F1B15, bg_grad_color: 0x0F0D0A, border_color: 0xF5D06F, border_opa: 255}
-  style_bandeau_page:
     clair: {bg_color: 0x1F1B15, bg_grad_color: 0x0F0D0A, border_color: 0xF5D06F, border_opa: 255}
   style_onglet_jour_page:
     radius: 14

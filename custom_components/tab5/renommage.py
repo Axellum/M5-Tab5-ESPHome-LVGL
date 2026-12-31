@@ -61,6 +61,7 @@ ESPHOME: dict[tuple[str, str], str] = {
     ("binary_sensor", "Tab5 Sur batterie"): "On battery",
     # Commandes (tab5-ha-controls.yaml)
     ("select", "Langue"): "Language",
+    ("select", "Tab5 Accueil au démarrage"): "Home screen at startup",
     ("select", "Tab5 Extinction auto de l'écran"): "Screen auto-off",
     ("switch", "Tab5 Extinction auto sur batterie seulement"): "Screen auto-off on battery only",
     ("switch", "Tab5 Nuit (écran éteint)"): "Night (screen off)",
@@ -69,6 +70,8 @@ ESPHOME: dict[tuple[str, str], str] = {
     ("switch", "Tab5 Appareils sur la météo"): "Devices on the weather",
     ("switch", "Tab5 Rallumer l'écran à Okay Nabu"): "Wake screen on Okay Nabu",
     ("button", "Recharger le calendrier"): "Reload calendar",
+    # Météo (tab5-meteo.yaml)
+    ("select", "Tab5 Style météo"): "Weather style",
     # Matériel (tab5-hardware.yaml, carte-waveshare-7b.yaml, tab5-imu.yaml)
     ("select", "Tab5 DAC Output"): "DAC Output",
     ("media_player", "tab5_media_player"): "Media Player",

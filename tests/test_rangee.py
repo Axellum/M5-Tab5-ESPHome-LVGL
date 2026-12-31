@@ -50,10 +50,10 @@ def _entrees():
 def test_la_rangee_tourne_juste_avant_la_carte_centrale():
     scripts = _lire("Tab5", "paquets", "tab5-scripts.yaml")
     rotateur = scripts.split("  - id: tab5_central_rotator_auto\n", 1)[1].split("\n  - id:", 1)[0]
-    etapes = re.findall(r"- delay: (\d+)ms|rangee_tour\(\);|advance_central_panel_rotator\(", rotateur)
+    etapes = re.findall(r"- delay: (\d+)ms|rangee_tour\(\);|central_tour_auto\(", rotateur)
     # [7800, rangee_tour, 200, advance] : findall rend '' pour les deux appels.
     assert etapes == ["7800", "", "200", ""], etapes
-    assert rotateur.index("rangee_tour();") < rotateur.index("advance_central_panel_rotator(")
+    assert rotateur.index("rangee_tour();") < rotateur.index("central_tour_auto(")
     assert (7800 + 200) == TOUR * 1000, "un tour de la rangée = une période de la carte centrale"
     # La rangée tourne écran allumé et sans fenêtre ouverte (comme la carte centrale),
     # sur toutes les pages des prévisions (l'horloge ne change pas de page).

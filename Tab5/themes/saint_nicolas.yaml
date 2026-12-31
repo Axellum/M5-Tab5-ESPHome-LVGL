@@ -1,12 +1,12 @@
 # Thème « Saint-Nicolas » (Noël 1) : manteau rouge vif et cartes blanc neige bordées
 # d'or le jour (capsules de contraste automatiques derrière les textes hors cartes),
-# vrai vert sapin franc et arêtes blanc neige la nuit ; horloge et bandeau velours
+# vrai vert sapin franc et arêtes blanc neige la nuit ; horloge velours
 # rouge le jour. Polices Fraunces 700 + Figtree 700. Décors animés : neige & guirlande.
 nom: Saint-Nicolas
 nom_ha: Saint Nicholas   # option lue par Home Assistant (ADR-0070)
 ordre: 22
 herite: ardoise
-zones_sombres: [bandeau, horloge]
+zones_sombres: [horloge]
 polices:
   horloge: "Fraunces@700"
   date: "Fraunces@700"
@@ -23,8 +23,6 @@ formes:
     clair: {border_opa: 255, border_color: 0xFCD34D, shadow_color: 0x69060F}
   style_horloge_page:
     clair: {bg_color: 0x8C0B16, bg_grad_color: 0x5E060E, border_color: 0xFDE047, border_opa: 255}
-  style_bandeau_page:
-    clair: {bg_color: 0x7D0914, bg_grad_color: 0x59050D, border_color: 0xFDE047, border_opa: 255}
   style_onglet_jour_page:
     radius: 16
     bg_grad_dir: NONE

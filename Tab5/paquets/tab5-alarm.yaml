@@ -699,20 +699,40 @@ script:
           id: alarm_ringing
           value: 'true'
       - script.stop: tab5_alarm_ampli_rendre
+      # Une mélodie écoutée dans les réglages : sa fin remettait le volume de la tablette et
+      # rouvrait le micro en pleine sonnerie. Sans elle, pas de rtttl.stop : il coupe aussi le
+      # haut-parleur.
+      - if:
+          condition:
+            script.is_running: tab5_alarm_preview
+          then:
+            - script.stop: tab5_alarm_preview
+            - rtttl.stop:
+                id: alarm_rtttl
+      # Micro touché juste avant : l'écoute attend 500 ms, puis s'ouvrirait sur la sonnerie.
+      - script.stop: tab5_vocal_interrupt_and_listen
       # Libérer le haut-parleur AVANT de sonner : rtttl attend que le
       # haut-parleur soit à l'arrêt (état INIT), donc une réponse vocale en cours
       # retarderait la sonnerie de toute sa durée.
       - script.execute: tab5_vocal_couper
+      # [AI-WARNING][I2S-BUS] Pas en double de voice_assistant.stop, que tab5_vocal_couper vient
+      # de faire : arrêté pendant que le micro s'ouvre, ESPHome (2026.12.2, STOP_MICROPHONE) ne
+      # rend pas sa prise. Le micro s'ouvrait ensuite pour personne et gardait le bus : réveil
+      # muet jusqu'à la durée maximale. APRÈS l'arrêt : avant, l'assistant attendrait sans fin
+      # un micro qu'on lui a retiré.
+      - lambda: 'id(va_prise_micro)->stop();'
       # Crescendo : remis à 0 seulement pour une NOUVELLE sonnerie. Un retour de
       # snooze (snooze_count > 0) reprend au volume déjà atteint — c'est le
       # contrat documenté sur alarm_ring_cycle.
       - lambda: |-
           if (alarm_snooze_count() == 0) id(alarm_ring_cycle) = 0;
           id(alarm_url_muette) = false;
+          id(alarm_piste_en_cours) = false;
           id(alarm_annonce_due) = false;
           id(tab5_alarm_is_ringing).publish_state(true);
           auto t = id(sntp_time).now();
-          id(alarm_ring_sub) = t.is_valid() ? alarm_next_detail(t.timestamp) : std::string("");
+          // Réveil éteint (bouton « Tester ») : le détail dit comment l'activer, sans objet ici.
+          id(alarm_ring_sub) = t.is_valid() && g_alarm_cfg.enabled ? alarm_next_detail(t.timestamp) : std::string("");
       # L'écran peut être éteint (extinction sur absence WiFi) : le rallumer fait
       # partie du réveil, pas du confort.
       - light.turn_on: backlight
@@ -764,10 +784,16 @@ script:
                 id(alarm_rtttl).set_gain(alarm_ring_gain(g_alarm_cfg.volume, id(alarm_ring_cycle),
                                                          id(tab5_alarm_crescendo).state));
                 id(alarm_ring_cycle) += 1;
+                if (id(speaker_player)->state != media_player::MEDIA_PLAYER_STATE_ANNOUNCING)
+                  id(alarm_piste_en_cours) = false;
             # Sourdine mise par Home Assistant : sans ça, la fenêtre s'affiche et rien ne
             # s'entend (27/12/2026). À chaque passage, comme le volume : elle peut arriver
             # pendant la sonnerie. Remise par tab5_alarm_restore_volume.
             - speaker.mute_off: tab5_speaker
+            # [AI-WARNING][I2S-BUS] La même prise oubliée peut arriver pendant la sonnerie (Home
+            # Assistant déconnecté pendant que l'écoute s'ouvre). Seulement assistant au repos :
+            # sinon le micro est vraiment à lui. « Stop » a sa propre prise, elle n'y perd rien.
+            - lambda: 'if (!id(va)->is_running()) id(va_prise_micro)->stop();'
             - script.execute: { id: tab5_alarm_overlay, montrer: false }
             - if:
                 condition:
@@ -813,6 +839,9 @@ script:
                                 media_player.is_announcing:
                                   id: speaker_player
                             timeout: 90s
+                        - lambda: |-
+                            id(alarm_piste_en_cours) =
+                                id(speaker_player)->state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING;
                       else:
                         # Muette : la mélodie interne prend le relais, dans ce passage et
                         # jusqu'à la fin de CETTE sonnerie. Avant (25/12/2026), l'adresse
@@ -821,7 +850,9 @@ script:
                         - logger.log:
                             level: WARN
                             format: "Reveil : l'URL de sonnerie ne joue pas, melodie interne"
-                        - lambda: 'id(alarm_url_muette) = true;'
+                        - lambda: |-
+                            id(alarm_url_muette) = true;
+                            id(alarm_piste_en_cours) = false;
                         - media_player.stop:
                             id: speaker_player
                             announcement: true
@@ -956,6 +987,22 @@ script:
                   - globals.set:
                       id: alarm_annonce_due
                       value: 'false'
+                  # Une piste de plus de 90 s joue encore : la voix la remplacerait sans que le
+                  # lecteur le dise, et garderait son volume. Arrêtée d'abord.
+                  - if:
+                      condition:
+                        lambda: 'return id(alarm_piste_en_cours);'
+                      then:
+                        - media_player.stop:
+                            id: speaker_player
+                            announcement: true
+                        - wait_until:
+                            condition:
+                              not:
+                                media_player.is_announcing:
+                                  id: speaker_player
+                            timeout: 3s
+                        - lambda: 'id(alarm_piste_en_cours) = false;'
                   - homeassistant.event:
                       event: esphome.tab5_reveil_annonce
                   # HA muet : la sonnerie reprend sans l'annonce.
@@ -973,6 +1020,16 @@ script:
                   media_player.is_announcing:
                     id: speaker_player
                 then:
+                  # [AI-WARNING] Le lecteur ne règle pas le volume quand une voix commence : elle
+                  # sortait à celui que la mélodie venait de laisser, le bas du crescendo. À 80 %,
+                  # 0,48, soit -50 dB sur l'ES8388 : inaudible, et Home Assistant montrait 100 %
+                  # (30/12/2026). Sur le haut-parleur, comme rtttl, qui reprend le sien au passage
+                  # suivant ; par le lecteur, ce volume deviendrait celui de la tablette.
+                  - lambda: |-
+                      if (!id(alarm_piste_en_cours))
+                        id(tab5_speaker).set_volume(alarm_voice_gain(
+                            g_alarm_cfg.volume, ${ carte_volume_course_db | default('96.0') }f,
+                            ${ carte_volume_max | default('1.0') }f));
                   - micro_wake_word.stop:
                   - wait_until:
                       condition:
@@ -1354,7 +1411,8 @@ interval:
   # un second tap sur une mélodie tue l'instance en cours avant sa restauration).
   # Plutôt que de fiabiliser chaque appelant un par un, on réconcilie ici.
   # Toutes les conditions « quelque chose est en train de jouer » sont testées :
-  # ce filet ne doit JAMAIS reprendre le bus à un son en cours.
+  # ce filet ne doit JAMAIS reprendre le bus à un son en cours. L'aperçu compte dès
+  # qu'il coupe le micro : 250 ms passent avant son premier son (écoute muette, 30/12/2026).
   - interval: 10s
     then:
       - if:
@@ -1369,6 +1427,8 @@ interval:
               - not:
                   media_player.is_announcing:
                     id: speaker_player
+              - not:
+                  script.is_running: tab5_alarm_preview
               - not:
                   speaker.is_playing: tab5_speaker
           then:

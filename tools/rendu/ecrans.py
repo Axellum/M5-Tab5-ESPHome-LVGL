@@ -32,12 +32,12 @@ from scenarios import (ENERGIE_INSTANTANE_VOITURES, ENERGIE_INSTANTANE_VOITURES_
                        HeureForecast, JourForecast, Piece,
                        Tuile, build_alerte_payload, build_climat_pieces, build_energie_bilan, build_energie_payload,
                        build_etats_tuiles,
-                       build_heures_bulk_payload, build_historique, build_jours_bulk_payload,
+                       SOLEIL_DEMO, build_heures_bulk_payload, build_historique, build_jours_bulk_payload,
                        build_pluie_1h_bulk_payload, build_serveur_ia_payload, build_tuiles_payload,
                        build_charges_payload, build_conso_jour, build_energie_soleil, build_trajets_payload,
                        build_voiture_payload, build_zones_absentes, code_pluie,
                        CONSO_JOUR_RANGS, TRAJETS, VOITURE_BILAN, build_voiture_bilan,
-                       NORMALE_BIARRITZ, build_normale_payload)
+                       NORMALE_BIARRITZ, build_normale_payload, temperatures_jour)
 
 
 @dataclass(frozen=True)
@@ -226,6 +226,19 @@ def _vigilance(payload: str, scene: int) -> tuple:
             Service("tab5_maj_info_texte", (("texte", texte), ("couleur", couleur), ("meteo_id", meteo_id))))
 
 
+# Accueil au démarrage (ADR-0089).
+ACCUEIL_APPAREILS = Choisir("Tab5 Accueil au démarrage", "Devices")
+ACCUEIL_METEO = (Choisir("Tab5 Accueil au démarrage", "Weather"), _panneau(3))
+# Ce que Home Assistant envoie sans aucune entité météo (tab5_push.yaml, blueprint) : conditions
+# inconnues, « @- » (pas de source de pluie), barres vides, zone « meteo » absente.
+SANS_METEO = (
+    Service("tab5_maj_zones", (("absentes", build_zones_absentes(frozenset({"meteo"}))),)),
+    Service("tab5_maj_meteo_actuelle", (("condition", "unknown"), ("temperature", "nan"), ("humidite", "nan"))),
+    Service("tab5_maj_alerte_meteo_france", (("payload", build_alerte_payload(phrase_pluie="@-")),)),
+    Service("tab5_maj_pluie_1h_bulk", (("payload", "".join(f"{i}|0;" for i in range(9))),)),
+)
+
+
 # ---------------------------------------------------------------------------
 # Écran principal (paysage 1280×720).
 # ---------------------------------------------------------------------------
@@ -278,8 +291,8 @@ VOLET_DE_LA_DEMO = Service("tab5_maj_emplacements", (("payload", "t01|opening|45
 # de 456 px, de 45 % à 13 % (volet_cadre_rappel, tab5_tuiles_popups.cpp). Vertical, au-dessus
 # des tuiles : ni swipe de page ni bouton sous le doigt. Le relâcher envoie « position »,
 # que personne n'applique ici : la capture montre le volet là où le doigt l'a laissé.
-# Depuis l'ADR-0046 le volet dessiné est dans la carte de droite (x 426 + 56 dans la carte
-# modale) : écran x 497 à 833.
+# Depuis l'ADR-0046 le volet dessiné est dans la carte de droite (x 426 + 22 dans la carte
+# modale) : écran x 463 à 799.
 VOLET_TIRE = Glisser(665, 250, 665, 400)
 # Popups Lumières et Volets, une page par pièce (ADR-0046, 09/10/2026). La démo a des
 # lumières au Salon, dans la Chambre d'amis et au Jardin (l'Applique de l'Entrée est en
@@ -659,11 +672,11 @@ REGLAGES_ANNULER = (510, 446)
 # Gestes dans le popup : vers la gauche = page suivante, en boucle. Le premier part du
 # bouton « Non » de « Rallumer l'écran d'une tape » (x 606-1185, y 523-579 de la carte) :
 # la page change et le bouton ne se déclenche pas au relâché (« reglages », capturé
-# ensuite, montre toujours « Oui »). Le second glisse le curseur de luminosité (x 69-719,
-# y 205-225 à l'écran) : son réglage, pas une page ; le dernier le remet à 100 %.
+# ensuite, montre toujours « Oui »). Le second glisse le curseur de luminosité (x 70-617, y 205-225
+# à l'écran) : son réglage, pas une page ; le dernier le remet à 100 %.
 REGLAGES_GLISSER_DEPUIS_UN_BOUTON = Glisser(1100, 638, 500, 638, dans_popup=True)
-REGLAGES_GLISSER_CURSEUR = Glisser(640, 215, 400, 215, dans_popup=True)
-REGLAGES_CURSEUR_A_100 = Glisser(400, 215, 1270, 215, dans_popup=True)
+REGLAGES_GLISSER_CURSEUR = Glisser(300, 215, 130, 215, dans_popup=True)
+REGLAGES_CURSEUR_A_100 = Glisser(130, 215, 600, 215, dans_popup=True)
 
 # Popup Température (ADR-0032, historique_popup.yaml) : appui long sur la température de
 # la pièce (btn_reglables_liste, aussi le carrousel des clims au toucher court ; x 859-1051
@@ -974,6 +987,46 @@ def ecrans_reglables_clims(pieces: dict) -> tuple:
     return tuple(ecrans)
 
 
+# L'accueil « Appareils » (ADR-0089) reprend le mode HA tel quel. Chaque écran a son jumeau du
+# mode HA, à comparer au pixel près (JUMEAUX_DU_MODE_HA) ; seule la zone des températures, en
+# haut à droite, y reste celle de l'accueil dans une pièce qui a les siennes.
+JUMEAUX_DU_MODE_HA: dict[str, str] = {"accueil-appareils-piece": "accueil-ha-piece-1"}
+PIECE_REGLABLE_HA = 2           # la seule que la maison « clims-n » change (tuile − / + à 21°)
+CARTE_LAMPE_HA = (640, 572)     # troisième carte de la bande, « Lampe d'ambiance »
+QUART_DE_CARTE_HA = (80, 505)   # à 20 éléments : premier quart de la première carte
+
+
+def ecrans_comme_le_mode_ha(pieces: dict) -> tuple:
+    ecrans = []
+
+    def paire(nom: str, jumeau: str, preparer: tuple, aller: tuple, retour: tuple, remettre: tuple,
+              dessus: tuple = (), fermer: tuple = ()) -> None:
+        # Sans geste, la carte centrale est amenée sur le nom de la pièce.
+        titre = () if aller else (_panneau(8),)
+        ecrans.append(Ecran(nom, preparer + (ACCUEIL_APPAREILS,) + aller + titre + dessus,
+                            fermer + ACCUEIL_METEO + retour + remettre))
+        JUMEAUX_DU_MODE_HA[nom] = jumeau
+
+    for n in NOMBRES_COUPES:
+        paire(f"accueil-appareils-{n}-elements", f"accueil-ha-{n}-elements", salon_de(n), (), (), SALON_DE_LA_DEMO)
+    for r in sorted(pieces):
+        if r < 2 or not pieces[r].tuiles:
+            continue  # Salon et Entrée : accueil-appareils-piece et -piece-2
+        aller, retour = vers_la_piece(pieces, r)
+        paire(f"accueil-appareils-piece-{r + 1}", f"accueil-ha-piece-{r + 1}", (), aller[1:], retour[1:], ())
+        if r == PIECE_REGLABLE_HA:
+            paire(f"accueil-appareils-reglables-piece-{r + 1}", f"reglables-clims-n-piece-{r + 1}",
+                  REGLABLES_MAISONS["clims-n"], aller[1:], retour[1:], REGLABLES_MAISON_DE_LA_DEMO)
+    for suite, preparer, carte, remettre in (("", (), CARTE_LAMPE_HA, ()),
+                                             ("-20-elements", salon_de(20), QUART_DE_CARTE_HA, SALON_DE_LA_DEMO)):
+        jumeau = f"accueil-ha-appui-long{suite}"
+        ecrans.append(Ecran(jumeau, preparer + (Toucher(*BOUTON_HA), Long(*carte)),
+                            (ROUE_FERMER, Toucher(*BOUTON_HA)) + remettre))
+        paire(f"accueil-appareils-appui-long{suite}", jumeau, preparer, (), (), remettre,
+              (Long(*carte),), (ROUE_FERMER,))
+    return tuple(ecrans)
+
+
 # Geste dans le popup, vers la gauche : la clim suivante. Il part du bas de la carte
 # OPTIONS (verre vide sous ses boutons, x 857-1243 et y 631-687 à l'écran) et finit sur la
 # carte TEMPÉRATURE, sous l'arc et ses boutons.
@@ -1215,16 +1268,94 @@ _METEO_JOURS = (
     ("sunny", 13.3, 24.9), ("windy", 12.0, 20.5), ("fog", 8.7, 15.1), ("snowy-rainy", 1.4, 6.2),
     ("partlycloudy", 7.9, 14.8), ("sunny", 10.1, 19.0), ("hail", 9.2, 13.5),
 )
-_METEO_HEURES_PAYLOADS = tuple(build_heures_bulk_payload([
-    HeureForecast(i, f"{7 + i:02d}:00", c, t, p) for i, (c, t, p) in enumerate(_METEO_HEURES)][d:d + 5])
-    for d in (0, 5, 10))
-_METEO_JOURS_PAYLOAD = build_jours_bulk_payload([
-    JourForecast(i, "Auj" if i == 0 else JOURS_FR[((MOMENT_DES_CAPTURES + _dt.timedelta(days=i)).weekday() + 1) % 7],
-                 c, tmin, tmax, (MOMENT_DES_CAPTURES + _dt.timedelta(days=i)).weekday() >= 5,
-                 (MOMENT_DES_CAPTURES + _dt.timedelta(days=i)).weekday() == 6)
-    for i, (c, tmin, tmax) in enumerate(_METEO_JOURS)])
+
+
+def _payloads_heures(sans: tuple[int, ...] = ()) -> tuple[str, ...]:
+    """Les trois envois des quinze heures ; `sans` : heures à la température inconnue."""
+    heures = [HeureForecast(i, f"{7 + i:02d}:00", c, "" if i in sans else t, p)
+              for i, (c, t, p) in enumerate(_METEO_HEURES)]
+    return tuple(build_heures_bulk_payload(heures[d:d + 5]) for d in (0, 5, 10))
+
+
+def _payload_jours(sans_min: tuple[int, ...] = (), sans_max: tuple[int, ...] = ()) -> str:
+    """L'envoi des quinze jours ; `sans_min`, `sans_max` : jours à la température inconnue."""
+    jours = []
+    for i, (c, tmin, tmax) in enumerate(_METEO_JOURS):
+        semaine = (MOMENT_DES_CAPTURES + _dt.timedelta(days=i)).weekday()
+        jours.append(JourForecast(i, "Auj" if i == 0 else JOURS_FR[(semaine + 1) % 7], c,
+                                  "" if i in sans_min else tmin, "" if i in sans_max else tmax,
+                                  semaine >= 5, semaine == 6))
+    return build_jours_bulk_payload(jours)
+
+
+_METEO_HEURES_PAYLOADS = _payloads_heures()
+_METEO_JOURS_PAYLOAD = _payload_jours()
 _METEO_PLUIE_1H = ("Temps sec", "Temps sec", "Pluie faible", "Pluie modérée", "Pluie forte", "Pluie très forte",
                    "Pluie modérée", "Pluie faible", "Temps sec")
+# Styles météo (ADR-0088) : les mêmes heures, avec vent, rafale, direction, nuages (total,
+# bas, moyens, hauts) et lumière, inventés ; puis la couverture totale seule (une source
+# sans étages), et enfin rien de plus (le payload d'avant).
+_METEO_CIEL = (
+    (8, 14, 90, 45, 45, 20, 35, 180), (8, 15, 95, 15, 5, 5, 15, 360), (9, 16, 110, 10, 0, 0, 10, 520),
+    (10, 18, 130, 10, 5, 0, 10, 660), (11, 21, 160, 35, 30, 20, 30, 700), (12, 24, 190, 50, 35, 40, 50, 690),
+    (15, 30, 215, 85, 60, 70, 85, 480), (22, 41, 235, 95, 90, 85, 75, 260), (28, 55, 250, 100, 100, 95, 80, 150),
+    (31, 68, 270, 100, 100, 100, 85, 110), (24, 46, 290, 95, 90, 80, 70, 190), (18, 33, 295, 80, 75, 60, 55, 230),
+    (14, 26, 300, 50, 40, 25, 45, 200), (11, 20, 305, 40, 30, 15, 40, 90), (9, 16, 310, 10, 5, 0, 10, 0),
+)
+
+
+def _heures_avec_ciel(ciel, soleil=None) -> tuple:
+    return tuple(Service("tab5_maj_previsions_heures_bulk", (("payload", build_heures_bulk_payload([
+        HeureForecast(i, f"{7 + i:02d}:00", c, t, p, ciel(i)) for i, (c, t, p) in enumerate(_METEO_HEURES)][d:d + 5],
+        soleil if d == 0 else None)),))
+        for d in (0, 5, 10))
+
+
+METEO_CIEL = _heures_avec_ciel(lambda i: _METEO_CIEL[i])
+METEO_CIEL_TOTAL = _heures_avec_ciel(lambda i: _METEO_CIEL[i][:4] + (None,) * 4)
+# Les cartes des jours en « Nuages » (30/12/2026), inventées : orage, soleil, neige, brouillard et
+# pluie, puis deux jours sans nuages par étage (la bande unique), la fin du dernier jour connu et une
+# semaine de plus ; ensuite les mêmes jours sans étages, et enfin rien de plus (le payload d'avant).
+_JOURS_CIEL = (
+    ("lightning-rainy", 12.1, 24.3, (28, 200, 14.0, "--789999", "--368998", "--135886", "--000342")),
+    ("sunny", 14.0, 27.5, (8, 90, 0.0, "11000112", "00000000", "00000000", "00000000")),
+    ("snowy", -3.0, 1.2, (14, 30, 9.0, "99999999", "99999999", "89999998", "11223210")),
+    ("fog", 2.4, 8.1, (3, 120, 0.0, "0000----", "0000----", "9999----", "00000000")),
+    ("pouring", 7.0, 11.8, (36, 270, 32.0, "88999999", "78999988", "68999987", "01344431")),
+    ("partlycloudy", 5.2, 13.0, (12, 300, 0.0, *["-" * 8] * 3, "00000000")),
+    ("lightning-rainy", 9.0, 21.0, (22, 210, 16.0, *["-" * 8] * 3, "22222222")),
+    ("cloudy", 8.0, 14.0, (15, 240, 1.0, *["-" * 8] * 3, "01010101")),
+    ("snowy-rainy", 0.4, 4.0, (None, None, 5.0, *["-" * 8] * 3, "11111111")),
+    ("sunny", 1.0, 9.0, (9, 40, None, *["-" * 8] * 4)),
+)
+
+
+# Températures heure par heure (de, à) : le premier jour commence à 8 h, le cinquième s'arrête à
+# 11 h ; après, rien : la courbe continue en pointillé.
+_JOURS_HEURES = ((8, 24), (0, 24), (0, 24), (0, 24), (0, 11))
+
+
+def _jours_avec_ciel(ciel) -> Service:
+    jours = [MOMENT_DES_CAPTURES + _dt.timedelta(days=i) for i in range(len(_JOURS_CIEL))]
+    return Service("tab5_maj_previsions_jours_bulk", (("payload", build_jours_bulk_payload([
+        JourForecast(i, "Auj" if i == 0 else JOURS_FR[(j.weekday() + 1) % 7], c, tmin, tmax, j.weekday() >= 5,
+                     j.weekday() == 6, ciel=ciel(i, plus))
+        for i, (j, (c, tmin, tmax, plus)) in enumerate(zip(jours, _JOURS_CIEL))])),))
+
+
+METEO_JOURS_CIEL = _jours_avec_ciel(
+    lambda i, plus: (*plus, *([temperatures_jour(*_JOURS_CIEL[i][1:3], *_JOURS_HEURES[i])] if i < len(_JOURS_HEURES) else [])))
+METEO_JOURS_SANS_ETAGES = _jours_avec_ciel(lambda i, plus: (*plus[:3], *["-" * 8] * 3, plus[6]))
+METEO_JOURS_D_AVANT = _jours_avec_ciel(lambda i, plus: ())
+# Style « Ciel dessiné » (ADR-0091) : avec le soleil ; sans rien de plus que le payload
+# d'avant ; et une nuit de neige (heures décalées de 12 h, 16 degrés de moins).
+METEO_SOLEIL = _heures_avec_ciel(lambda i: _METEO_CIEL[i], SOLEIL_DEMO)
+METEO_SOLEIL_TOTAL = _heures_avec_ciel(lambda i: _METEO_CIEL[i][:4] + (None,) * 4, SOLEIL_DEMO)
+METEO_SANS_SOLEIL = _heures_avec_ciel(lambda i: (), "")
+_NEIGE = {"rainy": "snowy", "pouring": "snowy", "lightning-rainy": "snowy", "clear": "clear-night", "sunny": "clear-night"}
+METEO_NEIGE = tuple(Service("tab5_maj_previsions_heures_bulk", (("payload", build_heures_bulk_payload([
+    HeureForecast(i, f"{(19 + i) % 24:02d}:00", _NEIGE.get(c, c), round(t - 16, 1), p, _METEO_CIEL[i][:7] + (0,))
+    for i, (c, t, p) in enumerate(_METEO_HEURES)][d:d + 5], "08:30|17:00|23" if d == 0 else None)),)) for d in (0, 5, 10))
 METEO_DONNEES = (
     Service("tab5_maj_meteo_actuelle", (("condition", "partlycloudy"), ("temperature", "15.3"), ("humidite", "72"))),
     Service("tab5_maj_probabilites", (("uv", "6"), ("gel", "0"), ("neige", "0"))),
@@ -1233,6 +1364,14 @@ METEO_DONNEES = (
     Service("tab5_maj_pluie_1h_bulk", (("payload", build_pluie_1h_bulk_payload(_METEO_PLUIE_1H)),)),
     Service("tab5_maj_alerte_meteo_france",
             (("payload", build_alerte_payload(phrase_pluie=code_pluie(1, 10), **SCENES[2].alerte)),)),
+)
+# Des températures que la source ne donne pas (champ vide, comme tab5_push.yaml) : la première
+# heure, deux au milieu et la dernière, sans point sur la courbe ; un jour sans minimale, un
+# sans maximale, un sans les deux, sans barre. Le reste vient de METEO_DONNEES.
+METEO_INCONNUES = (
+    *(Service("tab5_maj_previsions_heures_bulk", (("payload", p),)) for p in _payloads_heures(sans=(0, 5, 6, 14))),
+    Service("tab5_maj_previsions_jours_bulk",
+            (("payload", _payload_jours(sans_min=(1, 4), sans_max=(3, 4))),)),
 )
 _S3 = SCENES[2]
 METEO_SCENE_3 = (
@@ -1245,6 +1384,11 @@ METEO_SCENE_3 = (
     Service("tab5_maj_pluie_1h_bulk", (("payload", build_pluie_1h_bulk_payload(_S3.pluie_1h)),)),
     Service("tab5_maj_alerte_meteo_france", (("payload", VIGILANCE_SCENE_3),)),
 )
+STYLE_NUAGES = Choisir("Tab5 Style météo", "Clouds")
+STYLE_CIEL = Choisir("Tab5 Style météo", "Painted sky")
+STYLE_CLASSIQUE = Choisir("Tab5 Style météo", "Classic")
+# Retour de la météo après SANS_METEO (accueil-appareils-sans-meteo).
+AVEC_METEO = (Service("tab5_maj_zones", (("absentes", build_zones_absentes(frozenset())),)),) + METEO_SCENE_3
 # Noms des pages en haut (reglages_onglet.yaml, mêmes places que ceux des Réglages) et un
 # geste dans le popup, vers la gauche (page suivante), parti du verre de la carte des
 # heures, sous ses barres de pluie (y 645 à l'écran : zone 1166 × 404 à y 87 + 166 + 14).
@@ -1253,6 +1397,8 @@ METEO_PAGES = {"jour": (433, 41), "jours": (643, 41), "details": (853, 41), "nor
 # pousse à chaque scène) ; sans normales (payload vide), ni page ni onglet.
 METEO_NORMALE = Service("tab5_maj_normale", (("payload", build_normale_payload(NORMALE_BIARRITZ)),))
 METEO_SANS_NORMALE = Service("tab5_maj_normale", (("payload", build_normale_payload(None)),))
+# L'heure de 16 h sur le ciel dessiné (dixième colonne sur quinze, zone x 57, large de 1166).
+CIEL_HEURE_9 = Toucher(795, 500)
 METEO_GLISSER = Glisser(1100, 675, 500, 675, dans_popup=True)
 
 # Popup Caméras (ADR-0049, ADR-0057, cameras_popup.yaml) : la liste que le blueprint
@@ -1391,6 +1537,24 @@ ECRANS: tuple[Ecran, ...] = (
     # Mode HA : les cartes de chaque pièce (remplace « accueil-interrupteurs », les cinq
     # cartes fixes d'avant la 3.2, devenu « accueil-ha-piece-1 »).
     *ecrans_des_pieces(PIECES),
+    # Accueil « Appareils » (ADR-0089) : le haut de l'accueil, les cartes de la pièce ; le nom de
+    # la pièce (son tour, puis une autre pièce choisie) ; une vigilance ; les alertes de HA ;
+    # « Home » demandé depuis la météo ; aucune météo reliée ; et le retour à « Météo »,
+    # identique à l'accueil.
+    Ecran("accueil-appareils", (ACCUEIL_APPAREILS, _panneau(3)), ACCUEIL_METEO),
+    Ecran("accueil-appareils-piece", (ACCUEIL_APPAREILS, _panneau(8)), ACCUEIL_METEO),
+    Ecran("accueil-appareils-piece-2", (ACCUEIL_APPAREILS, HA_VERS_LA_GAUCHE), (HA_VERS_LA_DROITE,) + ACCUEIL_METEO),
+    Ecran("accueil-appareils-sans-meteo", (ACCUEIL_APPAREILS,) + SANS_METEO + (_panneau(0),),
+          AVEC_METEO + ACCUEIL_METEO),
+    Ecran("accueil-appareils-vigilance",
+          (ACCUEIL_APPAREILS, Service("tab5_maj_alerte_meteo_france", (("payload", VIGILANCE_ORANGE),)), _panneau(2)),
+          (Service("tab5_maj_alerte_meteo_france", (("payload", VIGILANCE_SCENE_3),)),) + ACCUEIL_METEO),
+    Ecran("accueil-appareils-alertes-ha",
+          (ACCUEIL_APPAREILS, Service("tab5_maj_alertes_ha_bulk", (("payload", ALERTES_HA),)), _panneau(4)),
+          (Service("tab5_maj_alertes_ha_bulk", (("payload", ""),)),) + ACCUEIL_METEO),
+    *ecrans_comme_le_mode_ha(PIECES),
+    Ecran("accueil-appareils-home", (ACCUEIL_APPAREILS, Toucher(*BOUTON_HA), Aller("Home"), _panneau(3)), ACCUEIL_METEO),
+    Ecran("accueil-appareils-retour-meteo", (ACCUEIL_APPAREILS,) + ACCUEIL_METEO),
     # Tuiles coupées (ADR-0066) : le Salon à 6, 8, 11 et 20 éléments, en mode HA ; à 8, la
     # météo (places coupées sans épaules).
     *(Ecran(f"accueil-ha-{n}-elements", salon_de(n) + (Toucher(*BOUTON_HA),), (Toucher(*BOUTON_HA),) + SALON_DE_LA_DEMO)
@@ -1639,6 +1803,11 @@ ECRANS: tuple[Ecran, ...] = (
     Ecran("roue-navigation-tablette", (Long(*CARTE_CENTRALE), nav(NAV_TABLETTE)), (ROUE_FERMER, ROUE_FERMER)),
     # Agenda ▸ : Météo (ADR-0043) en tête, puis Calendrier, Réveil et Caméras (ADR-0049).
     Ecran("roue-navigation-agenda", (Long(*CARTE_CENTRALE), nav(NAV_AGENDA)), (ROUE_FERMER, ROUE_FERMER)),
+    # Aucune météo reliée à HA (ADR-0089) : la même famille sans « Météo ».
+    Ecran("roue-navigation-agenda-sans-meteo",
+          (Service("tab5_maj_zones", (("absentes", build_zones_absentes(frozenset({"meteo"}))),)),
+           Long(*CARTE_CENTRALE), nav(NAV_AGENDA)),
+          (ROUE_FERMER, ROUE_FERMER, Service("tab5_maj_zones", (("absentes", build_zones_absentes(frozenset())),)))),
     # Une pièce choisie dans la roue : le mode HA sur elle, sans swipe.
     Ecran("roue-navigation-bureau", (Long(*CARTE_CENTRALE), nav(NAV_PIECES), NAV_BUREAU), RETOUR_PIECE_CLIMAT),
     # Les popups d'une tuile ouverts sans tuile (ADR-0042) : les lumières de la pièce
@@ -1814,11 +1983,77 @@ ECRANS: tuple[Ecran, ...] = (
     Ecran("meteo-aujourdhui", METEO_DONNEES + (Aller("Weather"),), METEO_SCENE_3),
     Ecran("meteo-jours", METEO_DONNEES + (Aller("Weather"), METEO_GLISSER), METEO_SCENE_3),
     Ecran("meteo-details", METEO_DONNEES + (Aller("Weather"), Toucher(*METEO_PAGES["details"])), METEO_SCENE_3),
+    # Des températures inconnues : points masqués sur la courbe, jours sans barre, « --° ».
+    Ecran("meteo-aujourdhui-inconnues", METEO_DONNEES + METEO_INCONNUES + (Aller("Weather"),), METEO_SCENE_3),
+    Ecran("meteo-jours-inconnues", METEO_DONNEES + METEO_INCONNUES + (Aller("Weather"), METEO_GLISSER), METEO_SCENE_3),
     # Page « Normale » (ADR-0087) par son nom en haut ; sans normales, le popup à trois pages.
     Ecran("meteo-normale", METEO_DONNEES + (METEO_NORMALE, Aller("Weather"), Toucher(*METEO_PAGES["normale"])),
           METEO_SCENE_3),
     Ecran("meteo-sans-normale", METEO_DONNEES + (METEO_SANS_NORMALE, Aller("Weather")),
           METEO_SCENE_3 + (METEO_NORMALE,)),
+    # Style « Nuages » (ADR-0088) : l'accueil (les deux pages d'heures) et la page Météo, avec
+    # tout, avec la couverture totale seule, puis avec le payload d'avant ; et le retour à
+    # « Classique », identique à accueil-previsions-heures-1 aux heures près.
+    Ecran("accueil-nuages-1", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, VERS_LA_DROITE),
+          (VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    Ecran("accueil-nuages-2", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, VERS_LA_DROITE, VERS_LA_DROITE),
+          (VERS_LA_GAUCHE, VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    Ecran("accueil-nuages-total", METEO_DONNEES + METEO_CIEL_TOTAL + (STYLE_NUAGES, VERS_LA_DROITE),
+          (VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    Ecran("accueil-nuages-sans-donnees", METEO_DONNEES + (STYLE_NUAGES, VERS_LA_DROITE),
+          (VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    Ecran("accueil-nuages-retour-classique", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, VERS_LA_DROITE, STYLE_CLASSIQUE),
+          (VERS_LA_GAUCHE,) + METEO_SCENE_3),
+    # Avec les interfaces (ADR-0090) : « Alertes » garde ces tuiles, « Journée » montre les
+    # siennes, et « Nuages » revient en la quittant.
+    Ecran("accueil-nuages-interface-alertes", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, INTERFACE_ALERTES, VERS_LA_DROITE),
+          (VERS_LA_GAUCHE, INTERFACE_CLASSIQUE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    Ecran("accueil-nuages-interface-journee", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, VERS_LA_DROITE, INTERFACE_JOURNEE),
+          (VERS_LA_GAUCHE, INTERFACE_CLASSIQUE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    Ecran("accueil-nuages-retour-journee", METEO_DONNEES + METEO_CIEL_TOTAL
+          + (STYLE_NUAGES, VERS_LA_DROITE, INTERFACE_JOURNEE, VERS_LA_DROITE, INTERFACE_CLASSIQUE),
+          (VERS_LA_GAUCHE, VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    # Les cartes des jours : tout, la page suivante, sans nuages par étage, avec le payload d'avant,
+    # puis le retour à « Classique » et l'interface « Journée », qui gardent les leurs.
+    Ecran("accueil-nuages-jours-1", METEO_DONNEES + (METEO_JOURS_CIEL, STYLE_NUAGES), (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("accueil-nuages-jours-2", METEO_DONNEES + (METEO_JOURS_CIEL, STYLE_NUAGES, VERS_LA_GAUCHE),
+          (VERS_LA_DROITE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    Ecran("accueil-nuages-jours-sans-etages", METEO_DONNEES + (METEO_JOURS_SANS_ETAGES, STYLE_NUAGES),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("accueil-nuages-jours-sans-donnees", METEO_DONNEES + (METEO_JOURS_D_AVANT, STYLE_NUAGES),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("accueil-nuages-jours-retour-classique", METEO_DONNEES + (METEO_JOURS_CIEL, STYLE_NUAGES, STYLE_CLASSIQUE),
+          METEO_SCENE_3),
+    Ecran("accueil-nuages-jours-journee", METEO_DONNEES + (METEO_JOURS_CIEL, STYLE_NUAGES, INTERFACE_JOURNEE),
+          (INTERFACE_CLASSIQUE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    Ecran("nuages-meteo", METEO_DONNEES + METEO_CIEL + (STYLE_NUAGES, Aller("Weather")),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("nuages-meteo-total", METEO_DONNEES + METEO_CIEL_TOTAL + (STYLE_NUAGES, Aller("Weather")),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("nuages-meteo-sans-donnees", METEO_DONNEES + (STYLE_NUAGES, Aller("Weather")),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    # Style « Ciel dessiné » (ADR-0091) : la page Météo avec tout, une heure choisie au doigt,
+    # la couverture totale seule, le payload d'avant, une nuit de neige ; l'accueil, qui
+    # prend les tuiles de « Nuages » ; et le retour à « Classique » (la nuit de neige : avec
+    # les heures d'avant, l'image serait celle de meteo-aujourdhui, prise pour un écran fermé).
+    Ecran("ciel-meteo", METEO_DONNEES + METEO_SOLEIL + (STYLE_CIEL, Aller("Weather"), Attendre(2.0)),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("ciel-meteo-heure", METEO_DONNEES + METEO_SOLEIL + (STYLE_CIEL, Aller("Weather"), Attendre(2.0), CIEL_HEURE_9),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("ciel-meteo-total", METEO_DONNEES + METEO_SOLEIL_TOTAL + (STYLE_CIEL, Aller("Weather"), Attendre(2.0)),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("ciel-meteo-sans-donnees", METEO_DONNEES + METEO_SANS_SOLEIL + (STYLE_CIEL, Aller("Weather"), Attendre(2.0)),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("ciel-meteo-neige", METEO_DONNEES + METEO_NEIGE + (STYLE_CIEL, Aller("Weather"), Attendre(2.0)),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("ciel-meteo-retour-classique", METEO_DONNEES + METEO_NEIGE + (STYLE_CIEL, Aller("Weather"), Attendre(2.0),
+          STYLE_CLASSIQUE), METEO_SCENE_3),
+    Ecran("accueil-ciel", METEO_DONNEES + METEO_SOLEIL + (STYLE_CIEL, VERS_LA_DROITE),
+          (VERS_LA_GAUCHE, STYLE_CLASSIQUE) + METEO_SCENE_3),
+    # Les jours aussi prennent « Nuages ». Page et données qu'aucun écran « accueil-nuages-jours-* »
+    # ne montre ensemble : la même image passerait pour un écran fermé.
+    Ecran("accueil-ciel-jours", METEO_DONNEES + (METEO_JOURS_SANS_ETAGES, STYLE_CIEL, VERS_LA_GAUCHE),
+          (VERS_LA_DROITE, STYLE_CLASSIQUE) + METEO_SCENE_3),
     # Popup Musique (ADR-0050) : vide (« En attente de Home Assistant »), en pause avec ses
     # trois lecteurs, éteint ; la barre « en lecture » de l'accueil, sur le cadre Ok Nabu.
     Ecran("musique-vide", (Aller("Music"),), (LECTEUR_VOILE,)),

@@ -35,6 +35,8 @@ APPUIS_LONGS_CPP = {
     "tab5_interface.cpp": "home.md",
     # Nom de la pièce de l'interface « Journée » : la même roue.
     "tab5_interface_journee.cpp": "home.md",
+    # Celui de la carte d'une pièce, relayé depuis la zone de son curseur (zone_curseur).
+    "tab5_anim.cpp": "music.md",
 }
 
 APPUIS_LONGS = {
@@ -64,6 +66,19 @@ APPUIS_LONGS = {
 
 # Fenêtres du rendu que la notice ne montre pas, exprès.
 NON_MONTREES = {
+    # Style « Nuages » des heures (ADR-0088, 27/12/2026) : à décrire dans weather.md une fois le
+    # rendu validé par Axel (images à tirer du rendu de la PR), puis retirer ces lignes.
+    "nuages-meteo": "style Nuages dans le popup Météo ; à décrire, image à tirer du rendu",
+    "nuages-meteo-total": "nuages-meteo avec la couverture totale seule (contrôle du rendu)",
+    "nuages-meteo-sans-donnees": "nuages-meteo sans nuages ni vent reçus (contrôle du rendu)",
+    # ADR-0089, 27/12/2026.
+    "roue-navigation-agenda-sans-meteo": "roue-navigation-agenda sans « Météo » (contrôle du rendu)",
+    "ciel-meteo": "style Ciel dessiné dans le popup Météo ; à décrire, image à tirer du rendu",
+    "ciel-meteo-heure": "ciel-meteo, une heure choisie au doigt (contrôle du rendu)",
+    "ciel-meteo-total": "ciel-meteo avec la couverture totale seule (contrôle du rendu)",
+    "ciel-meteo-sans-donnees": "ciel-meteo sans nuages, vent ni soleil reçus (contrôle du rendu)",
+    "ciel-meteo-neige": "ciel-meteo, une nuit de neige (contrôle du rendu)",
+    "ciel-meteo-retour-classique": "retour de Ciel dessiné à Classique (contrôle du rendu)",
     # Caméra interne (26/12/2026) : seulement dans un firmware compilé avec elle.
     "reglages-camera": "page Écran des Réglages avec la caméra interne, absente des binaires publiés",
     # Page « Normale » du popup Météo (ADR-0087, 29/11/2026) : pas encore décrite dans weather.md ;
@@ -188,6 +203,8 @@ NON_MONTREES = {
     # de la PR, puis citées.
     "meteo-jours": "page 10 jours du popup Météo, décrite dans weather.md ; image à tirer du rendu",
     "meteo-details": "page Détails du popup Météo, décrite dans weather.md ; image à tirer du rendu",
+    "meteo-aujourdhui-inconnues": "meteo-aujourdhui avec des heures sans température ; contrôle du rendu",
+    "meteo-jours-inconnues": "meteo-jours avec des jours sans mini ou sans maxi ; contrôle du rendu",
     # Popup Musique (ADR-0050, 10/10/2026), décrit dans music.md : images à tirer du rendu
     # de la PR, puis citées.
     "musique-vide": "musique montre la même fenêtre ; l'attente de Home Assistant est décrite dans music.md",

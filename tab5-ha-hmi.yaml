@@ -127,6 +127,8 @@ esphome:
     # pure, testée sur PC par tools/test_parse.cpp et fuzzée (lot F de l'audit du 30/09/2026).
     - Tab5/socle/tab5_parse.h
     - Tab5/socle/tab5_parse.cpp
+    - Tab5/socle/tab5_ciel.h
+    - Tab5/socle/tab5_ciel.cpp
     # Images d'un flux MJPEG de HA (popup Caméras en vidéo, ADR-0073) : en-tête seul et pur,
     # testé sur PC par tools/test_tab5_socle.cpp.
     - Tab5/socle/tab5_flux_mjpeg.h
@@ -172,6 +174,8 @@ esphome:
     - Tab5/ecran/tab5_maison.h
     - Tab5/ecran/tab5_piece_climat.h
     - Tab5/ecran/tab5_meteo.h
+    - Tab5/ecran/tab5_style_meteo.h
+    - Tab5/ecran/tab5_ciel_page.h
     - Tab5/ecran/tab5_zone_gauche.h
     - Tab5/ecran/tab5_interface.h
     - Tab5/ecran/tab5_interface_priv.h
@@ -268,6 +272,9 @@ esphome:
     # Popup Météo : la météo en graphiques, heures, dix jours et détails (ADR-0043, 09/10/2026).
     - Tab5/ecran/tab5_meteo.cpp
     - Tab5/ecran/tab5_meteo_normale.cpp
+    - Tab5/ecran/tab5_style_meteo.cpp
+    - Tab5/ecran/tab5_style_jours.cpp
+    - Tab5/ecran/tab5_ciel_page.cpp
     # Zone à gauche de l'horloge au choix : le vocal ou les prévisions des heures qui
     # viennent en graphique (ADR-0051, 10/10/2026).
     - Tab5/ecran/tab5_zone_gauche.cpp

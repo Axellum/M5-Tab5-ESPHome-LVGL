@@ -63,19 +63,22 @@ enum ReglageId : int {
     REGLAGE_CAMERA = 14,            // interrupteur « Tab5 Caméra »
     REGLAGE_CAMERA_MOUVEMENT = 15,  // interrupteur « Tab5 Caméra Détection mouvement »
     REGLAGE_CAMERA_REVEIL = 16,     // interrupteur « Tab5 Caméra Réveil écran »
-    // 17 et 18 : réservés à des réglages en cours d'écriture sur d'autres branches.
+    REGLAGE_STYLE_METEO = 17,     // select « Tab5 Style météo » (ADR-0088)
+    REGLAGE_ACCUEIL = 18,         // select « Tab5 Accueil au démarrage » (ADR-0089)
     REGLAGE_INTERFACE = 19,       // select « Tab5 Interface » (index, ADR-0090)
 };
 
 // Boutons à choix : autant que d'options (Oui/Non : 0 = Oui, 1 = Non). Langues : une
 // pastille par langue de Tab5/lang/, nom natif écrit par reglages_preparer().
 constexpr int REGLAGES_NB_EXTINCTION = 6;
+constexpr int REGLAGES_NB_ACCUEILS = 2;  // « Météo », « Appareils »
 constexpr int REGLAGES_NB_MODES = 3;
 constexpr int REGLAGES_NB_LANGUES = 7;
 constexpr int REGLAGES_NB_LIMITES = 2;   // « 100 % », « 80 % » (LimiteCharge, tab5_batterie.h)
 constexpr int REGLAGES_NB_ECONOMIE = 3;  // « Jamais », « Sur batterie », « Toujours »
 constexpr int REGLAGES_NB_MODES_CHARGE = 2;  // « Classique », « Rapide » (ModeCharge, tab5_batterie.h)
 constexpr int REGLAGES_NB_WIFI_ECO = 3;      // « Jamais », « Sur batterie », « Toujours »
+constexpr int REGLAGES_NB_STYLES_METEO = 3;  // « Classique », « Nuages », « Ciel dessiné »
 constexpr int REGLAGES_NB_INTERFACES = 3;    // « Classique », « Alertes », « Journée » (InterfaceAccueil, tab5_interface.h)
 constexpr int REGLAGES_NB_ANIMATIONS = 3;    // « Complètes », « Essentielles », « Aucune »
 
@@ -86,6 +89,7 @@ struct ReglagesUI {
     lv_obj_t* popup = nullptr;                        // reglages_popup
     lv_obj_t* lum_slider = nullptr;                   // reglages_lum_slider
     lv_obj_t* lum_valeur = nullptr;                   // reglages_lum_valeur (« 80 % »)
+    lv_obj_t* accueil[REGLAGES_NB_ACCUEILS] = {};
     lv_obj_t* extinction[REGLAGES_NB_EXTINCTION] = {};
     lv_obj_t* okay_nabu[2] = {};
     lv_obj_t* tape[2] = {};
@@ -107,6 +111,7 @@ struct ReglagesUI {
     lv_obj_t* mode_charge[REGLAGES_NB_MODES_CHARGE] = {};
     lv_obj_t* wifi_eco[REGLAGES_NB_WIFI_ECO] = {};
     // Page Apparence (09/10/2026).
+    lv_obj_t* style_meteo[REGLAGES_NB_STYLES_METEO] = {};
     lv_obj_t* animations[REGLAGES_NB_ANIMATIONS] = {};
     lv_obj_t* batt_etat = nullptr;                    // reglages_batt_etat (« En charge »…)
     lv_obj_t* batt_niveau = nullptr;                  // reglages_batt_niveau
@@ -133,6 +138,7 @@ extern ReglagesUI g_reglages_ui;
 // luminosité du rétroéclairage en %).
 struct ReglagesEtat {
     int luminosite = 100;
+    int accueil = 0;
     int extinction = 0;
     bool okay_nabu = true;
     bool tape = true;
@@ -145,6 +151,7 @@ struct ReglagesEtat {
     bool montee = false;
     int mode_charge = 0;
     int wifi_eco = 0;
+    int style_meteo = 0;
     int animations = 0;
     bool horloge_fond = false;
     bool camera = false;

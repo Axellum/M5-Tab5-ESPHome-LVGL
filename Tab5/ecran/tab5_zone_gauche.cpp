@@ -51,6 +51,7 @@
  *       tests/test_zone_gauche.py compare. Un texte affiché passe par tr().
  */
 #include "tab5_internal.h"
+#include "tab5_parse.h"
 #include "lvgl.h"
 #include "lvgl_private.h"  // lv_image_cache_drop() (cache d'images, hors de lvgl.h en 9.5)
 #include <esp_heap_caps.h>
@@ -87,7 +88,7 @@ struct Etat {
 Etat s_etat;
 
 // Ce que l'écran sait montrer. Le lecteur compact (lot 2) : sauté quand HA a dit
-// qu'aucun lecteur n'est choisi (sa liste « Tab5 · lecteurs de musique » est vide) ; avant
+// qu'aucun lecteur n'est choisi (sa liste « Tab5 · music players » est vide) ; avant
 // toute poussée, il se montre (« En attente de Home Assistant »). Le capteur suivi
 // (ADR-0054) de même avec la liste « Tab5 · capteurs suivis ».
 bool disponible(ZoneGauche z) {
@@ -253,7 +254,7 @@ int32_t utile(bool largeur) {
 }
 
 // Étalée sur la grande carte de l'interface « Alertes » (ADR-0090), la courbe prend les
-// couleurs de cette carte, sombre dans certains thèmes clairs.
+// couleurs de cette carte (UIBandeau).
 bool etalee() { return interface_grande() && !interface_journee(); }
 const Palette& palette_courbe() { return etalee() ? UIBandeau : UIColor; }
 
@@ -266,7 +267,7 @@ void couleurs() {
     ui_text_color(s_g.vide, c.TEXT_DIM);
     for (lv_obj_t* o : s_g.point) {
         ui_style_num(o, LV_STYLE_BORDER_WIDTH, kAnneau);
-        ui_style_couleur(o, LV_STYLE_BORDER_COLOR, c.BG);
+        ui_style_couleur(o, LV_STYLE_BORDER_COLOR, etalee() ? c.GLASS_HI_PAGE : c.BG);  // le fond autour du point
         ui_style_num(o, LV_STYLE_BORDER_OPA, LV_OPA_COVER);
     }
 }
@@ -559,28 +560,31 @@ void peindre() {
     // celui de tab5_meteo.cpp.
     const int n = std::min(previsions_heures_lisibles(), kHeuresMax);
     const int32_t w = utile(true), h = utile(false);
-    ui_hidden(s_g.vide, n >= 2);
-    if (n < 2) {
+    float ts[kHeuresMax];
+    const bool montre = n >= 2 && temperatures_courbe(cal_heures_data, n, ts) > 0;
+    ui_hidden(s_g.vide, montre);
+    if (!montre) {
         cacher_tout();
         poser_texte(s_g.vide, tr("En attente de Home Assistant"), w / 2, (h - hauteur_ligne(s_g.vide)) / 2, 0, w);
         return;
     }
     // Échelles : températures (kEcartMin au moins), pluie (kPluieEchelleMin au moins).
-    float lo = cal_heures_data[0].temp, hi = lo, mm_max = kPluieEchelleMin, somme = 0.0f, moyenne = 0.0f;
+    float lo = NAN, hi = NAN, mm_max = kPluieEchelleMin, somme = 0.0f, moyenne = 0.0f;
     int k_chaud = 0, k_froid = 0;
     for (int k = 0; k < n; k++) {
         const HourForecastData& d = cal_heures_data[k];
-        if (d.temp > hi) {
+        // Les deux repères ne vont que sur une heure connue (d.temp NAN : aucun des deux tests).
+        if (d.temp > hi || (std::isnan(hi) && std::isfinite(d.temp))) {
             hi = d.temp;
             k_chaud = k;
         }
-        if (d.temp < lo) {
+        if (d.temp < lo || (std::isnan(lo) && std::isfinite(d.temp))) {
             lo = d.temp;
             k_froid = k;
         }
         mm_max = std::fmax(mm_max, d.pluvio);
         somme += d.pluvio;
-        moyenne += d.temp / n;
+        moyenne += ts[k] / n;
     }
     const bool plat = hi - lo < 0.5f;  // un seul repère : les deux diraient la même valeur
     float bas_t = lo, haut_t = hi;
@@ -605,7 +609,7 @@ void peindre() {
     for (int k = 0; k < n; k++) {
         const HourForecastData& d = cal_heures_data[k];
         xs[k] = kMarge + (k + 0.5f) * pas;
-        ys[k] = y_bas - (d.temp - bas_t) / (haut_t - bas_t) * (y_bas - y_haut);
+        ys[k] = y_bas - (ts[k] - bas_t) / (haut_t - bas_t) * (y_bas - y_haut);
         if (!(d.pluvio > 0.0f)) {
             ui_hidden(s_g.barre[k], true);
             continue;

@@ -96,6 +96,40 @@ static void test_previsions_heures() {
     previsions_heures_lire("5|a|b|1|2|x|y|z", h);
     expect(h[5].heure_texte == "a" && h[5].pluvio == 2.0f, "heures : champs en trop ignorés");
 
+    // Styles météo (ADR-0088) : huit champs facultatifs. Vide, absent ou aberrant = inconnu,
+    // jamais 0, sans perdre le créneau ; un vrai 0 reste 0.
+    vider(h);
+    int refuses = previsions_heures_lire(
+        "0|10:00|rainy|15|1.2|22|41|250|95|90|80|0|310;1|11:00|sunny|16|0|12||||||;"
+        "2|12:00|sunny|17|0|-3|900|400|101|nan|x|1e99|-1;3|13:00|sunny|18|0",
+        h);
+    expect(h[0].vent == 22.0f && h[0].rafale == 41.0f && h[0].direction == 250.0f && h[0].nuages == 95.0f &&
+               h[0].nuages_bas == 90.0f && h[0].nuages_moyens == 80.0f && h[0].nuages_hauts == 0.0f &&
+               h[0].lumiere == 310.0f,
+           "heures : vent, nuages et lumière lus, un vrai 0 gardé");
+    expect(h[1].vent == 12.0f && std::isnan(h[1].rafale) && std::isnan(h[1].nuages) && std::isnan(h[1].lumiere),
+           "heures : champ facultatif vide = inconnu");
+    expect(refuses == 0 && h[2].temp == 17.0f && std::isnan(h[2].vent) && std::isnan(h[2].rafale) &&
+               std::isnan(h[2].direction) && std::isnan(h[2].nuages) && std::isnan(h[2].nuages_bas) &&
+               std::isnan(h[2].nuages_moyens) && std::isnan(h[2].nuages_hauts) && std::isnan(h[2].lumiere),
+           "heures : facultatif aberrant = inconnu, créneau gardé");
+    expect(h[3].temp == 18.0f && std::isnan(h[3].vent), "heures : payload d'avant (cinq champs) = inconnu");
+    // Une poussée sans ces champs efface ceux de la poussée d'avant.
+    previsions_heures_lire("0|10:00|rainy|15|1.2", h);
+    expect(std::isnan(h[0].vent) && std::isnan(h[0].lumiere), "heures : champs absents = oubliés");
+
+    // Écriture en mémoire : seuls les cinq premiers champs comptent.
+    expect(previsions_meme_base("0|10:00|rainy|15|1.2|22|41;1|11:00|sunny|16|0|3;",
+                                "0|10:00|rainy|15|1.2|25|50|9;1|11:00|sunny|16|0;", kPrevisionHeureBase),
+           "heures : vent et nuages seuls = même base");
+    expect(!previsions_meme_base("0|10:00|rainy|15|1.2|22;", "0|10:00|rainy|15|1.3|22;", kPrevisionHeureBase) &&
+               !previsions_meme_base("0|10:00|rainy|15|1;", "0|10:00|rainy|15|12;", kPrevisionHeureBase) &&
+               !previsions_meme_base("0|10:00|rainy|15|1.2;", "0|11:00|rainy|15|1.2;", kPrevisionHeureBase),
+           "heures : pluie, heure ou température = autre base");
+    expect(!previsions_meme_base("0|a|b|1|2;1|a|b|1|2;", "0|a|b|1|2;", kPrevisionHeureBase) && !previsions_meme_base("", "0|a|b|1|2;", kPrevisionHeureBase) &&
+               !previsions_meme_base("0|a|b|1", "0|a|b|1|", kPrevisionHeureBase) && previsions_meme_base("", "", kPrevisionHeureBase),
+           "heures : créneau de plus, vide ou tronqué = autre base");
+
     vider(h);
     previsions_heures_lire("15|a|b|1|2;-1|a|b|1|2;99999999999|a|b|1|2", h);
     bool rien = true;
@@ -120,7 +154,13 @@ static void test_previsions_heures() {
     vider(h);
     ign = previsions_heures_lire("6|a|b|abc|", h);
     expect(h[6].heure_texte == "a" && h[6].temp == 0.0f && h[6].pluvio == 0.0f && ign == 0,
-           "heures [figé] : nombre illisible ou vide = 0 (atof ; HA envoie 0 pour une valeur absente)");
+           "heures [figé] : nombre illisible, ou pluie vide = 0 (atof ; HA envoie 0 pour une pluie absente)");
+
+    // Température absente (27/12/2026) : inconnue, pas 0.
+    vider(h);
+    ign = previsions_heures_lire("6|14:00|cloudy||0.4", h);
+    expect(std::isnan(h[6].temp) && h[6].pluvio == 0.4f && h[6].condition == "cloudy" && ign == 0,
+           "heures : température vide = inconnue, le reste du créneau gardé");
 
     // Nombres non finis ou hors des bornes plausibles : enregistrement ignoré, le créneau
     // garde sa valeur d'avant (pas de « nan° » ni d'infini à l'écran).
@@ -165,6 +205,29 @@ static void test_previsions_heures() {
                previsions_premier_creneau("|10h") < 0 && previsions_premier_creneau("-3|") < 0 &&
                previsions_premier_creneau("15|") >= 15 && previsions_premier_creneau("99999999999999999999|") >= 15,
            "premier créneau [corrigé] : illisible = refusé par l'appelant (plus le bloc 0), hors bornes aussi");
+
+    // Le soleil du jour (ADR-0091), au bout du premier bloc.
+    using Cycle = SoleilJour::Cycle;
+    SoleilJour s;
+    vider(h);
+    const char* bloc = "0|10:00|sunny|15|0;soleil|07:12|21:40|62;";
+    expect(previsions_soleil_lire(bloc, s) && s.cycle == Cycle::NORMAL && s.lever == 432 && s.coucher == 1300 &&
+               s.midi == 62.0f,
+           "soleil : lever, coucher, hauteur à midi");
+    expect(previsions_heures_lire(bloc, h) == 0 && h[0].temp == 15.0f && h[1].heure_texte.empty(),
+           "soleil : ignoré par la lecture des heures, comme par un firmware d'avant");
+    expect(!previsions_soleil_lire("5|10:00|sunny|15|0;", s) && !previsions_soleil_lire("", s) && s.lever == 432,
+           "soleil absent (blocs suivants) : celui d'avant reste");
+    expect(!previsions_soleil_lire("soleil|7h|21:40|62", s) && !previsions_soleil_lire("soleil|07:12", s) &&
+               !previsions_soleil_lire("soleil|07:12|07:12|3", s) && s.lever == 432,
+           "soleil illisible : rien n'est écrit");
+    expect(previsions_soleil_lire("soleil|07:12|21:40|", s) && std::isnan(s.midi) &&
+               previsions_soleil_lire("soleil|07:12|21:40|120", s) && std::isnan(s.midi),
+           "soleil : hauteur vide ou aberrante = inconnue");
+    expect(previsions_soleil_lire("soleil|jour;", s) && s.cycle == Cycle::JOUR &&
+               previsions_soleil_lire("soleil|nuit", s) && s.cycle == Cycle::NUIT,
+           "soleil de minuit et nuit polaire");
+    expect(previsions_soleil_lire("soleil|;", s) && s.cycle == Cycle::INCONNU, "soleil vide : HA ne le sait plus");
 }
 
 static void test_previsions_jours() {
@@ -200,6 +263,35 @@ static void test_previsions_jours() {
     previsions_jours_lire("4|Ven|a|1|2|0|0|0|h|x|y", d, ancre);
     expect(d[4].nom_jour == "Ven" && d[4].heures_ouverture == "h", "jours : champs en trop ignorés");
 
+    // Style « Nuages » (ADR-0088) : huit champs facultatifs, inconnus s'ils manquent.
+    vider(d);
+    previsions_jours_lire("5|Sam|rainy|1|2|0|0|0|h|22|250|3.4|01239999|--------|0000000-|--012349", d, ancre);
+    expect(d[5].vent == 22.0f && d[5].direction == 250.0f && d[5].pluie == 3.4f && d[5].nuages[0][3] == 3 &&
+               d[5].nuages[0][7] == 9 && d[5].nuages[1][0] == -1 && d[5].nuages[2][0] == 0 && d[5].nuages[2][7] == -1,
+           "jours : vent, pluie et nuages par tranche lus, « - » = inconnu, un vrai 0 gardé");
+    expect(d[5].averses[1] == -1 && d[5].averses[2] == 0 && d[5].averses[6] == 4 && d[5].averses[7] == -1,
+           "jours : force de la pluie de 0 à 4, au-delà inconnue");
+    previsions_jours_lire("5|Sam|rainy|1|2|0|0|0|h|-1|400|x|0123|012345678|abcdefgh|", d, ancre);
+    bool inconnu = std::isnan(d[5].vent) && std::isnan(d[5].direction) && std::isnan(d[5].pluie);
+    for (int b = 0; b < DayForecastData::kTranches; b++)
+        inconnu = inconnu && d[5].nuages[0][b] < 0 && d[5].nuages[1][b] < 0 && d[5].nuages[2][b] < 0 && d[5].averses[b] < 0;
+    expect(inconnu && d[5].tmax == 2.0f, "jours : champ facultatif aberrant ou de mauvaise longueur = inconnu, jour gardé");
+    previsions_jours_lire("5|Sam|rainy|1|2|0|0|0|h|22|250|3.4|01239999|01239999|01239999|00000000", d, ancre);
+    previsions_jours_lire("5|Sam|rainy|1|2|0|0|0|h", d, ancre);
+    expect(std::isnan(d[5].vent) && d[5].nuages[0][3] < 0 && d[5].averses[0] < 0, "jours : champs absents = oubliés");
+    vider(d);
+    previsions_jours_lire("6|Dim|sunny|10|20|0|0|0|h||||||||-0Fkz-------------------", d, ancre);
+    expect(std::isnan(d[6].temperature_heure(0)) && d[6].temperature_heure(1) == 5.0f && d[6].temperature_heure(4) == 25.0f &&
+               std::fabs(d[6].temperature_heure(2) - 10.0f) < 0.2f && std::fabs(d[6].temperature_heure(3) - 20.0f) < 0.2f &&
+               std::isnan(d[6].temperature_heure(23)),
+           "jours : température des heures, de 5 degrés sous la plus basse à 5 au-dessus de la plus haute");
+    previsions_jours_lire("6|Dim|sunny|10|20|0|0|0|h||||||||0Fkz", d, ancre);
+    expect(std::isnan(d[6].temperature_heure(0)), "jours : températures de mauvaise longueur = inconnues");
+    expect(previsions_meme_base("0|a|b|1|2|0|0|0|h|22|250|1|0;1|a|b|1|2|0|0|0|;",
+                                "0|a|b|1|2|0|0|0|h;1|a|b|1|2|0|0|0||9;", kPrevisionJourBase) &&
+               !previsions_meme_base("0|a|b|1|2|0|0|0|h|22", "0|a|b|1|2|0|0|0|i|22", kPrevisionJourBase),
+           "jours : ciel et vent seuls = même base ; heures de travail = autre base");
+
     vider(d);
     previsions_jours_lire("15|a|b|1|2|0|0|0|h;-1|a|b|1|2|0|0|0|h", d, ancre);
     bool rien = true;
@@ -220,6 +312,112 @@ static void test_previsions_jours() {
     expect(d[0].nom_jour.empty() && d[2].nom_jour.empty() && ancre == -7 && ign == 3,
            "jours [corrigé] : index illisible ignoré (plus le jour 0), jour 0 refusé sans toucher l'ancre, "
            "température au-delà de 150 refusée");
+
+    vider(d);
+    ign = previsions_jours_lire("0|Auj|sunny||2|0|0|0|;1|Lun|sunny|-3||0|0|0|", d, ancre);
+    expect(std::isnan(d[0].tmin) && d[0].tmax == 2.0f && d[1].tmin == -3.0f && std::isnan(d[1].tmax) && ign == 0,
+           "jours : mini ou maxi vide = inconnue, l'autre gardée");
+}
+
+static void test_temperatures_ecrites() {
+    const auto ecrit = [](float t) {
+        char b[8];
+        prevision_degres(b, sizeof(b), t);
+        return std::string(b);
+    };
+    expect(ecrit(-0.3f) == "0" && ecrit(-0.5f) == "-1" && ecrit(0.4f) == "0" && ecrit(-12.6f) == "-13" &&
+               ecrit(150.0f) == "150",
+           "température écrite : entier le plus proche, jamais « -0 »");
+    expect(ecrit(NAN) == "--", "température écrite : inconnue = « -- »");
+
+    HourForecastData h[15];
+    float t[15];
+    vider(h);
+    for (int k = 0; k < 6; k++) h[k].temp = NAN;
+    expect(temperatures_courbe(h, 6, t) == 0 && t[0] == 0.0f && t[5] == 0.0f, "courbe : rien de connu");
+    h[1].temp = 10.0f;
+    h[4].temp = 16.0f;
+    expect(temperatures_courbe(h, 6, t) == 2 && t[0] == 10.0f && t[1] == 10.0f && t[2] == 12.0f && t[3] == 14.0f &&
+               t[4] == 16.0f && t[5] == 16.0f,
+           "courbe : une heure inconnue entre ses voisines, la plus proche en bout");
+    expect(std::isnan(h[2].temp), "courbe : les données restent inconnues");
+}
+
+static void test_date_capteur() {
+    setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+    tzset();
+    g_now = 1798390000;  // 27 décembre 2026
+    const auto ecrit = [](const char* iso) {
+        char b[40] = "intact";
+        const bool lu = date_ha_ecrire(b, sizeof(b), iso);
+        return (lu ? std::string() : std::string("non:")) + b;
+    };
+    expect(ecrit("2026-12-28T05:30:00+00:00") ==
+               "28 D\xC3\xA9"
+               "c, 6 h 30",
+           "date : UTC ramenée à l'heure locale");
+    expect(ecrit("2026-12-28T23:30:00.123456Z") ==
+               "29 D\xC3\xA9"
+               "c, 0 h 30",
+           "date : fractions, Z, jour suivant");
+    expect(ecrit("2026-07-01T10:05:00-04:00") == "1 Juil, 16 h 05", "date : décalage négatif, heure d'été");
+    expect(ecrit("2026-12-28 06:30:00") ==
+               "28 D\xC3\xA9"
+               "c, 6 h 30",
+           "date : sans fuseau, déjà locale");
+    expect(ecrit("2026-12-28") ==
+               "28 D\xC3\xA9"
+               "c",
+           "date : jour seul");
+    expect(ecrit("2031-05-01T10:00:00+00:00") == "1 Mai 2031", "date : lointaine, l'année");
+    for (const char* t : {"", "En charge", "2026", "2026-13-01", "2026-02-30", "2026-12-28 au soir", "2026-12-28T06:3",
+                          "2026-12-28T25:00:00", "2026-12-28T06:30:00+0", "+026-12-28", "12-28-2026"})
+        expect(ecrit(t) == "non:intact", "date : un autre texte reste tel quel");
+}
+
+// « état|valeur|couleur[|mot] » : ce que la tuile écrit, copié comme le fait etat_lire
+// (tab5_tuiles.cpp) dans les 40 octets de kTexteEtat.
+static void test_tuile_etat() {
+    const auto ecrit = [](const std::string& reste) {
+        const TuileEtatLu lu = tuile_etat_lire(reste.data(), reste.size());
+        char b[40];
+        texte_glyphes_copier(b, sizeof(b), lu.texte.p, lu.texte.n);
+        return std::string(b);
+    };
+    // Mot écrit : accents, ligature, lettres turques ; une espace insécable n'est pas une perte.
+    expect(ecrit("charging|||En charge") == "En charge", "tuile : le mot de HA remplace le code");
+    expect(ecrit("full|||Pr\xC3\xAAte") == "Pr\xC3\xAAte", "tuile : mot accentué");
+    expect(ecrit("on|||A\xC3\xA7\xC4\xB1k") == "A\xC3\xA7\xC4\xB1k", "tuile : mot turc, dans les polices");
+    expect(ecrit("low|||12\xC2\xA0%") == "12 %", "tuile : l'espace insécable du mot devient une espace");
+    // Mot perdu en entier : russe, grec, chinois.
+    expect(ecrit("charging|||\xD0\x97\xD0\xB0\xD1\x80\xD1\x8F\xD0\xB4") == "charging", "tuile : mot russe, le code reste");
+    expect(ecrit("charging|||\xCE\xA6\xCE\xBF\xCF\x81") == "charging", "tuile : mot grec, le code reste");
+    expect(ecrit("charging|||\xE5\x85\x85\xE7\x94\xB5") == "charging", "tuile : mot chinois, le code reste");
+    // Mot mutilé : une seule lettre absente suffit, au début comme à la fin.
+    expect(ecrit("charging|||\xC5\x81"
+                 "adowanie") == "charging",
+           "tuile : polonais, jamais « adowanie »");
+    expect(ecrit("charging|||Nab\xC3\xADjen\xC4\x9B") == "charging", "tuile : dernière lettre absente, le code reste");
+    expect(ecrit("charging|||En\xFF") == "charging", "tuile : UTF-8 invalide, le code reste");
+    // Mot long : coupé, pas refusé, et jamais au milieu d'un accent (39 octets au plus).
+    const std::string l38(38, 'a');
+    expect(ecrit("code|||" + l38 + "bcd") == l38 + "b", "tuile : mot long coupé, pas remplacé par le code");
+    expect(ecrit("code|||" + l38 + "\xC3\xA9t\xC3\xA9") == l38, "tuile : coupé avant l'accent, pas dedans");
+    // Une lettre absente au-delà de la coupe compte aussi : la règle porte sur le mot entier.
+    expect(ecrit("code|||" + l38 + "bcd\xC5\x81") == "code", "tuile : lettre absente après la coupe, le code reste");
+    // Champ absent ou vide : fichiers HA d'avant, capteur sans traduction.
+    for (const char* r : {"charging", "charging|", "charging||", "charging|||", "charging|12.5|ff8800", "charging||||En charge"})
+        expect(ecrit(r) == "charging", "tuile : sans mot, le code reste");
+    expect(ecrit("").empty() && ecrit("|||\xD0\x97").empty(), "tuile : ni code ni mot lisible, vide");
+    expect(ecrit("charging|||En charge|suite") == "En charge", "tuile : un champ de plus est ignoré");
+
+    // Les deux autres champs, avec et sans mot.
+    TuileEtatLu lu = tuile_etat_lire("on|42.5|ff8800|Allum\xC3\xA9", 22);
+    expect(lu.valeur == 42.5f && lu.a_couleur && lu.couleur == 0xFF8800, "tuile : valeur et couleur avec un mot");
+    lu = tuile_etat_lire("on|nan|ff88", 11);
+    expect(std::isnan(lu.valeur) && !lu.a_couleur, "tuile : « nan » inconnue, couleur trop courte refusée");
+    lu = tuile_etat_lire("on||zz8800", 10);
+    expect(std::isnan(lu.valeur) && !lu.a_couleur, "tuile : valeur vide inconnue, couleur illisible refusée");
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -2796,6 +2994,9 @@ int main() {
 
     test_previsions_heures();
     test_previsions_jours();
+    test_temperatures_ecrites();
+    test_date_capteur();
+    test_tuile_etat();
     test_vigilance();
     test_alertes_ha();
     test_alerte_texte();

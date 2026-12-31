@@ -13,7 +13,6 @@ nom: Néon calme
 nom_ha: Calm neon   # option lue par Home Assistant (ADR-0070)
 ordre: 11
 herite: ardoise
-zones_sombres: [bandeau]
 polices:
   horloge: "Oxanium@700"
   date: "Oxanium@700"
@@ -26,11 +25,6 @@ formes:
     bg_grad_stop: 255
     sombre: {border_opa: 86}
     clair: {border_opa: 140}
-  style_bandeau_page:
-    border_width: 2
-    border_side: [TOP, BOTTOM]
-    sombre: {bg_color: 0x060A11, bg_grad_color: 0x091B27, border_opa: 140}
-    clair: {bg_color: 0x0B121C, bg_grad_color: 0x0A2432, border_opa: 153}
   style_onglet_jour_page:
     border_width: 2
     border_opa: 191

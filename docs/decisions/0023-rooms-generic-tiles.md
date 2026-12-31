@@ -65,7 +65,10 @@ Options: `d` dimmable (brightness), `c` colour, `o` on only (never switched off 
 state  := the HA state as is (on, off, open, closing, playing, 21.4, home, cool, unavailable…)
 value  := lum: brightness 0-255 ; vol: current_position 0-100 ; cap: the number ; cli: current_temperature ; else nan
 colour := lum when on and the light reports rgb_color: 'RRGGBB' ; else ''
+word   := optional fifth field, cap with a text state that Home Assistant translates (2026-12-30): '|' word
 ```
+
+*Update 2026-12-30:* a text sensor showed Home Assistant's code (« waxing_crescent »). The blueprint adds the word Home Assistant itself displays (`state_translated()`, 40 characters at most), in Home Assistant's language: `t12|waxing_crescent|nan||Premier croissant;`. The code stays in the state field on purpose: a firmware before this one keeps 15 bytes of it and would cut the word in the middle; it ignores the extra field. Files older than this firmware send no word, and the code shows as before. It also shows when the fonts cannot write the whole word (Russian, Greek, Chinese, a Polish « Ł »): a readable code rather than an empty or mutilated word (`tuile_etat_lire()`, `Tab5/socle/tab5_parse.h`). A date or a time (`device_class: date` / `timestamp`) is written by the tablet itself, « 28 Déc, 6 h 30 » (`date_ha_ecrire()`, `Tab5/socle/tab5_parse.h`), whatever the age of the files.
 
 All tiles after the definitions; one tile when its entity changes (state, brightness, rgb_color, position); `cap` tiles are batched with the slow measurements (5 minutes, ADR-0019 update). A 3.x firmware ignores unknown keys (`tab5_custom.h`, `emplacements_appliquer`).
 

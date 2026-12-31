@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Prévisions : jamais un jour à la place d'un autre ; pluie : jamais « temps sec » quand
+"""Prévisions : jamais un jour à la place d'un autre, jamais un 0 inventé ; pluie : jamais « temps sec » quand
 Météo-France ne répond pas (27/12/2026).
 
 Les vrais modèles de packages/tab5_push.yaml et packages/tab5_meteo_sources.yaml sont rendus
@@ -12,7 +12,7 @@ import pytest
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 import tests.test_meteo_sans_meteo_france as meteo
-from tests.test_meteo_icones_nuit import ACTION_JOURS
+from tests.test_meteo_icones_nuit import ACTION_JOURS, _payload_heures
 from tests.test_meteo_sans_meteo_france import ISTANBUL, _action, _entrees, _maison, _poussee, _rendre
 from tests.test_pluie_sans_meteo_france import _capteur_pluie
 
@@ -118,6 +118,20 @@ def test_source_sans_jours_liste_qui_commence_demain(type_jours):
 def test_temoin_source_sans_jours(type_jours):
     vu = _jours(dt.datetime(2026, 10, 2, 12, tzinfo=ISTANBUL), _demi_journees((2, 22), (3, 23)), type_jours)
     assert vu == [_case(22), _case(23)] + [FIN_DE_LISTE] * 13
+
+
+def test_mini_ou_maxi_absente_part_vide():
+    """Vide : « -- » à l'écran (tab5_parse.cpp) ; un firmware d'avant y lit 0, comme avant."""
+    vu = _jours(dt.datetime(2026, 10, 2, 12, tzinfo=ISTANBUL),
+                [dict(LISTE[0], templow=None), dict(LISTE[1], temperature=None)])
+    assert vu[:2] == [("sunny", "", "22.0", "0"), ("sunny", "13.0", "", "0")]
+
+
+def test_heure_sans_temperature_part_vide():
+    t = dt.datetime(2026, 10, 2, 13, 30, tzinfo=ISTANBUL)
+    e = _payload_heures(t, [{"datetime": t.astimezone(UTC).isoformat(), "condition": "cloudy"}])
+    assert e[0][2:] == ["cloudy", "", "0"]
+    assert e[1][2:] == ["unknown", "", "0"], "au bout de la liste"
 
 
 def _pluie(etat):

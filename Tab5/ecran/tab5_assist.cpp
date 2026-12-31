@@ -164,9 +164,13 @@ void assist_set_request(lv_obj_t* lbl_request, const std::string& texte) {
     lv_label_set_text(lbl_request, t.c_str());
 }
 
+// La zone « Réponse » porte le message « Home Assistant manque » (assist_sans_ha_ui).
+static bool s_message_sans_ha = false;
+
 void assist_set_response(lv_obj_t* lbl_response, const std::string& texte,
     esphome::font::Font* font) {
     if (!lbl_response) return;
+    s_message_sans_ha = false;
     // Réponse du moteur non bornée : format_assist_markdown() alloue une chaîne par
     // ligne et par cellule sur le tas INTERNE (malloc ne va pas en PSRAM ici) et le
     // fragmente. 4 Ko couvrent largement ce que la zone de texte affiche ; au-delà on
@@ -253,6 +257,24 @@ void assist_set_pipeline_state(lv_obj_t* icon_mic, lv_obj_t* lbl_status, AssistS
     }
 }
 
+void assist_sans_ha_ui(lv_obj_t* icon_mic, lv_obj_t* lbl_status, lv_obj_t* lbl_response,
+                       const char* message, esphome::font::Font* font) {
+    assist_set_pipeline_state(icon_mic, lbl_status, AssistState::ERROR);
+    assist_set_response(lbl_response, message, font);
+    s_message_sans_ha = true;
+}
+
+void assist_ha_revenu_ui(lv_obj_t* lbl_status, lv_obj_t* lbl_response) {
+    if (!s_message_sans_ha) return;
+    s_message_sans_ha = false;
+    assist_set_pipeline_state(nullptr, lbl_status, AssistState::IDLE);
+    if (lbl_response != nullptr) lv_label_set_text(lbl_response, "");
+}
+
+bool assist_attend_reponse() {
+    return s_etat_statut == AssistState::LISTENING || s_etat_statut == AssistState::THINKING;
+}
+
 void assist_rejouer_theme() {
     uint32_t color;
     const char* label;
@@ -303,7 +325,8 @@ Action decide(const Inputs& in) {
         return responding ? INTERRUPT_LISTEN : IGNORE_STOP;
     }
     if (responding) return INTERRUPT_LISTEN;
-    return (in.wake_word_enabled && in.api_connected) ? START_PIPELINE : IGNORE_INACTIVE;
+    if (!in.wake_word_enabled) return IGNORE_INACTIVE;
+    return in.api_connected ? START_PIPELINE : SANS_HA;
 }
 
 const char* action_name(Action a) {
@@ -312,6 +335,7 @@ const char* action_name(Action a) {
         case VOLET_STOP:       return "VOLET_STOP";
         case INTERRUPT_LISTEN: return "INTERRUPT_LISTEN";
         case START_PIPELINE:   return "START_PIPELINE";
+        case SANS_HA: return "SANS_HA";
         case IGNORE_STOP:      return "IGNORE_STOP";
         case IGNORE_INACTIVE:  return "IGNORE_INACTIVE";
     }

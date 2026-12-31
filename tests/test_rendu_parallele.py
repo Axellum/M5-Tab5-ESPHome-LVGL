@@ -160,6 +160,14 @@ def test_un_ecran_absent_du_bilan_fait_echouer(monkeypatch, tmp_path):
     assert _strict(monkeypatch, tmp_path, ecrans, "--ecrans-stricts") == 1
 
 
+def test_jumeaux_du_mode_ha():
+    noms = {e.nom for e in capturer.ecrans_a_capturer("tab5")}
+    assert set(en_parallele.JUMEAUX_DU_MODE_HA) | set(en_parallele.JUMEAUX_DU_MODE_HA.values()) <= noms
+    assert en_parallele.jumeaux("accueil-appareils-6-elements", "accueil-ha-6-elements")
+    assert en_parallele.jumeaux("accueil-ha-6-elements", "accueil-appareils-6-elements")
+    assert not en_parallele.jumeaux("jeu-go", "accueil-appareils-6-elements")
+
+
 def test_doublons_attendus_sont_des_ecrans():
     attendus = en_parallele.DOUBLONS_ATTENDUS | en_parallele.DOUBLONS_SANS_DATE_FIGEE
     assert attendus <= {e.nom for e in capturer.ecrans_a_capturer("tab5")}

@@ -19,6 +19,7 @@
  *       jamais une copie locale (audit du 07/10/2026, lot L5).
  */
 #pragma once
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <ctime>
@@ -37,6 +38,22 @@ struct DayForecastData {
     bool est_dimanche = false;
     bool est_passe = false;
     std::string heures_ouverture;
+    // Style « Nuages » (ADR-0088), inconnus par défaut : vent (km/h), d'où il vient (degrés), pluie
+    // du jour (mm), puis par tranche de 3 h : nuages hauts, moyens, bas (0 à 9) et force de la
+    // pluie (0 à 4) ; -1 = inconnu.
+    static constexpr int kTranches = 8;
+    float vent = NAN, direction = NAN, pluie = NAN;
+    int8_t nuages[3][kTranches] = {{-1, -1, -1, -1, -1, -1, -1, -1}, {-1, -1, -1, -1, -1, -1, -1, -1}, {-1, -1, -1, -1, -1, -1, -1, -1}};
+    int8_t averses[kTranches] = {-1, -1, -1, -1, -1, -1, -1, -1};
+    // Température de chaque heure, de 0 à 61 entre 5 degrés sous `tmin` et 5 au-dessus de `tmax` ;
+    // -1 = inconnue. Lue par temperature_heure().
+    static constexpr int kEchelle = 61;
+    int8_t temperatures[24] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+    float temperature_heure(int h) const {
+        if (temperatures[h] < 0 || std::isnan(tmax)) return NAN;
+        const float ecart = tmax > tmin ? tmax - tmin : 0.0f;
+        return tmin - 5.0f + temperatures[h] * (ecart + 10.0f) / kEchelle;
+    }
 };
 
 struct HourForecastData {
@@ -44,7 +61,25 @@ struct HourForecastData {
     std::string condition;
     float temp = 0.0f;
     float pluvio = 0.0f;
+    // Styles météo (ADR-0088) : NAN = inconnu, jamais dessiné.
+    float vent = NAN, rafale = NAN;       // km/h
+    float direction = NAN;                // degrés, d'où vient le vent
+    float nuages = NAN;                   // couverture totale, %
+    float nuages_bas = NAN, nuages_moyens = NAN, nuages_hauts = NAN;  // par étage, %
+    float lumiere = NAN;                  // rayonnement solaire, W/m²
 };
+
+// Le soleil du jour (style « Ciel dessiné », ADR-0091) : minutes depuis minuit, heure locale.
+struct SoleilJour {
+    enum class Cycle : uint8_t { INCONNU,
+                                 NORMAL,
+                                 JOUR,
+                                 NUIT };  // JOUR / NUIT : soleil de minuit, nuit polaire
+    Cycle cycle = Cycle::INCONNU;
+    int lever = 0, coucher = 0;
+    float midi = NAN;                     // hauteur du soleil à midi, degrés
+};
+extern SoleilJour cal_soleil;
 
 extern DayForecastData cal_jours_data[15];
 extern HourForecastData cal_heures_data[15];
@@ -73,6 +108,9 @@ uint32_t couleur_lisible_sur(uint32_t c, const uint32_t* fonds, int n, float cib
 // (TEXT_DIM) moins, un appareil hors ligne (INACTIVE) s'efface, comme dans les autres thèmes.
 struct Palette;
 uint32_t couleur_icone_sur_page(const Palette& p, uint32_t c);
+// Petit texte (roboto_22) de couleur `c` posé sur une carte de verre, de la page, d'un popup ou
+// dans un popup : foncé ou éclairci juste ce qu'il faut pour les trois, sinon tel quel.
+uint32_t couleur_petit_texte(const Palette& p, uint32_t c);
 // Palette de l'horloge en mode clair. Avec un fond, celle que le thème a choisie
 // (`zones_sombres:`). Sans fond, l'heure est posée sur la page : la même si elle s'y lit
 // (kContrasteTexte), sinon celle des deux qui s'y lit le mieux. L'heure blanche d'une horloge
@@ -165,6 +203,12 @@ uint32_t utf8_suivant(const char*& p, const char* fin);
 // insécable, U+2009 fine…) devient une espace, un caractère que les polices n'ont pas
 // disparaît, la coupe tombe sur une frontière de caractère. `lignes` : les « \n » restent.
 void texte_glyphes_copier(char* dst, size_t cap, const char* src, size_t n, bool lignes = false);
+// Vrai si le filtre ne retire aucun caractère de `src` : les polices écrivent tout le texte.
+// Une espace Unicode devenue une espace n'est pas une perte ; la longueur ne compte pas.
+bool texte_glyphes_entier(const char* src, size_t n);
+// La même copie pour un nom : trop long pour `dst`, il finit par « … » (« Chambre d'amis à
+// l'… ») au lieu d'être tranché net. `cap` : 5 au moins.
+void texte_glyphes_copier_nom(char* dst, size_t cap, const char* src, size_t n);
 // Le même filtre sur tout le texte (le résultat n'est jamais plus long que `s`).
 std::string texte_glyphes(const std::string& s, bool lignes = false);
 
@@ -300,6 +344,22 @@ const char* batterie_etat_texte(PresenceBatterie presence, bool en_charge, bool 
 // testée par tools/test_alarm_clock.cpp.
 enum class MesureBatterie : uint8_t { NIVEAU, TENSION, CONSOMMATION };
 void batterie_valeur_texte(char* buf, size_t n, PresenceBatterie presence, float valeur, MesureBatterie mesure);
+
+// ─── Un appui sur − ou + (tuile − / +, ADR-0033) ───
+// Pures, testées par tools/test_tab5_socle.cpp.
+// Un pas de plus (sens > 0) ou de moins, sur la grille du pas à partir du minimum
+// (37 % → 40 % ou 30 %, pas 10), borné ; arrondi au centième (pas de « 21.499999 »).
+float reglage_suivant(float v, float min, float max, float pas, int sens);
+// Ventilateur : la vitesse d'après ou d'avant, en % entier ; `pas` = 100 / nombre de vitesses.
+// Home Assistant montre l'entier du dessous (33 pour la première sur trois) et choisit une
+// vitesse par excès : 33,33 serait celle où il est déjà, 66,66 arrondi à 67 la troisième.
+// L'entier rendu ici est celui que Home Assistant montre pour la vitesse voulue. Entre deux
+// vitesses, la voisine du côté de l'appui ; 0 = éteint.
+float vitesse_suivante(float v, float pas, int sens);
+
+// Mesure d'une tuile ou de la rangée sous l'horloge : « 21.4 °C », « 45 % », « 1250 W », une
+// décimale sous 100 si elle compte, jamais « -0 ». Pure, testée par tools/test_tab5_socle.cpp.
+void formater_mesure(char* out, size_t n, float v, const char* unite);
 
 // Charge d'un cœur, en % entier (0 à 100), sur une fenêtre de `duree_us` µs, d'après le
 // compteur de temps de sa tâche inactive (FreeRTOS, en µs) lu au début et à la fin.

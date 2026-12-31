@@ -64,6 +64,7 @@ from scenarios import (
     HISTORIQUE_CLES,
     HISTORIQUE_VUES,
     code_pluie,
+    SOLEIL_DEMO,
     build_heures_bulk_payload,
     build_pluie_1h_bulk_payload,
     build_jours_bulk_payload,
@@ -462,7 +463,7 @@ async def _pousser_scene(client, services_par_nom: dict, scene, absentes: frozen
     # Trois blocs comme la prod (09/10/2026) : les tuiles affichent les créneaux 0-9
     # (deux pages horaires), le popup Météo les 15 (ADR-0043).
     for debut in (0, 5, 10):
-        payload = build_heures_bulk_payload(scene.heures[debut:debut + 5])
+        payload = build_heures_bulk_payload(scene.heures[debut:debut + 5], SOLEIL_DEMO if debut == 0 else None)
         await appeler("tab5_maj_previsions_heures_bulk", payload=payload)
         await attendre(DELAI_BOUCLE_HEURES)
 

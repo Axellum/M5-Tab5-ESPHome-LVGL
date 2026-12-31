@@ -5,7 +5,7 @@
 #       changer sur l'écran sans passer par Home Assistant. Quatre pages depuis le
 #       08/10/2026, changées au doigt (glisser à gauche ou à droite, en boucle) ou par
 #       leur nom en haut, à côté du titre (celle affichée en couleur d'accent) :
-#         - « Écran » : luminosité (curseur), extinction auto (6 choix), rallumer l'écran
+#         - « Écran » : luminosité (curseur), accueil au démarrage (2, ADR-0089), extinction auto (6 choix), rallumer l'écran
 #           à « Okay Nabu », rallumer l'écran d'une tape (Oui / Non) ; caméra, détection
 #           de mouvement et réveil de l'écran si le firmware contient la caméra interne
 #           (26/12/2026, reglages_rallumer-camera.yaml) ;
@@ -38,9 +38,9 @@
 #       et 637). Dans une carte : titre à y 14, rangées à partir de y 60 (titre de rangée
 #       reglages_rangee.yaml : icône 32 px + libellé sur 40 px ; commande 40 px plus bas,
 #       56 px de haut). ÉCRAN et BATTERIE : 4 rangées au pas de 141 (dernière commande
-#       523..579) ; ÉCRAN y 60, luminosité 17..693 et interface 713..1185. APPARENCE :
-#       3 rangées au pas de 119, puis les langues sur deux lignes (457..513, 523..579).
-#       Deux rangées côte à côte (09/10/2026) : APPARENCE y 298,
+#       523..579) ; ÉCRAN y 60, luminosité 17..321, accueil au démarrage 333..701 et
+#       interface 713..1185. APPARENCE : 3 rangées au pas de 119, puis les langues sur
+#       deux lignes (457..513, 523..579). Deux rangées côte à côte (09/10/2026) : APPARENCE y 298,
 #       nuit 17..591 et animations 611..1185 ; BATTERIE y 60, limite 17..289 et mode de
 #       charge 300..572 ; 10 px entre deux boutons. ÉTAT : 4 rangées au pas de 141, valeur
 #       à la hauteur des boutons de la carte voisine. Noms des pages : 200 × 44 à x 318, 528,
@@ -107,14 +107,14 @@ obj:
 
                       # Luminosité du rétroéclairage (lumière « Display Backlight »). 10 % au
                       # moins : à 0, la lumière s'éteindrait (et LVGL avec elle).
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 60, w: 676, icon: "\U000F00DF", label_text: "Luminosité" } }
-                      - label: { id: reglages_lum_valeur, text: "100 %", align: TOP_RIGHT, x: "${ 0 - 514 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 - 2 }", text_font: roboto_32_b }
+                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 60, w: 304, icon: "\U000F00DF", label_text: "Luminosité" } }
+                      - label: { id: reglages_lum_valeur, text: "100 %", align: TOP_RIGHT, x: "${ 0 - 886 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 - 2 }", text_font: roboto_32_b }
                       - slider:
                           id: reglages_lum_slider
                           align: TOP_LEFT
                           x: ${ 30 * (corps_w | int) // 1202 }
                           y: ${ 60 * (reglages_h | int) // 552 + 58 }
-                          width: ${ 650 * (corps_w | int) // 1202 }
+                          width: ${ 278 * (corps_w | int) // 1202 }
                           height: 20
                           min_value: 10
                           max_value: 100
@@ -136,6 +136,12 @@ obj:
                             - script.execute:
                                 id: tab5_reglages_luminosite
                                 pourcent: !lambda 'return (int) x;'
+
+                      # Accueil au démarrage (27/12/2026, ADR-0089), entre la luminosité et l'interface :
+                      # options du select « Tab5 Accueil au démarrage », dans son ordre.
+                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 333, y: 60, w: 368, icon: "\U000F02DC", label_text: "Accueil au démarrage" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_accueil_0, x: 333, y: 100, w: 180, reglage: 18, valeur: 0, label_text: "Météo" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_accueil_1, x: 521, y: 100, w: 180, reglage: 18, valeur: 1, label_text: "Appareils" } }
 
                       # Interface de l'accueil (ADR-0090) : options du select « Tab5 Interface », dans
                       # son ordre (tab5-interface.yaml).
@@ -185,10 +191,17 @@ obj:
 
                       # Thème : précédent / suivant, en boucle (select « Thème »). Le nom est écrit
                       # par reglages_peindre() dans la langue de l'écran (en anglais : comme dans HA).
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 60, w: 1168, icon: "\U000F03D8", label_text: "Thème" } }
+                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 60, w: 574, icon: "\U000F03D8", label_text: "Thème" } }
                       - !include { file: bouton_pas.yaml, vars: { id: "btn_reglages_theme_prec", x: "${ 17 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 + 40 }", w: "${ 72 * (corps_w | int) // 1202 }", h: "${ 56 * (corps_h | int) // 598 }", r: "14", icon: "\U000F0141", appui: [ script.execute: { id: tab5_reglages_choisir, reglage: 3, valeur: -1 } ] } }
-                      - label: { id: reglages_theme_nom, text: "--", align: TOP_LEFT, x: "${ 97 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 + 49 }", width: "${ 1008 * (corps_w | int) // 1202 }", text_align: CENTER, long_mode: DOT, text_font: roboto_32_b }
-                      - !include { file: bouton_pas.yaml, vars: { id: "btn_reglages_theme_suiv", x: "${ 1113 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 + 40 }", w: "${ 72 * (corps_w | int) // 1202 }", h: "${ 56 * (corps_h | int) // 598 }", r: "14", icon: "\U000F0142", appui: [ script.execute: { id: tab5_reglages_choisir, reglage: 3, valeur: 1 } ] } }
+                      - label: { id: reglages_theme_nom, text: "--", align: TOP_LEFT, x: "${ 97 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 + 49 }", width: "${ 414 * (corps_w | int) // 1202 }", text_align: CENTER, long_mode: DOT, text_font: roboto_32_b }
+                      - !include { file: bouton_pas.yaml, vars: { id: "btn_reglages_theme_suiv", x: "${ 519 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 + 40 }", w: "${ 72 * (corps_w | int) // 1202 }", h: "${ 56 * (corps_h | int) // 598 }", r: "14", icon: "\U000F0142", appui: [ script.execute: { id: tab5_reglages_choisir, reglage: 3, valeur: 1 } ] } }
+
+                      # Style de la météo, heures et jours (27/12/2026, ADR-0088 et 0091) : options du select
+                      # « Tab5 Style météo » (tab5-meteo.yaml), dans son ordre (StyleMeteo).
+                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 611, y: 60, w: 574, icon: "\U000F0595", label_text: "Style météo" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_style_meteo_0, x: 611, y: 100, w: 185, reglage: 17, valeur: 0, label_text: "Classique" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_style_meteo_1, x: 806, y: 100, w: 184, reglage: 17, valeur: 1, label_text: "Nuages" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_style_meteo_2, x: 1000, y: 100, w: 185, reglage: 17, valeur: 2, label_text: "Ciel dessiné" } }
 
                       # Clair ou sombre : options du select « Clair ou sombre », dans son ordre.
                       # Moitié gauche depuis le 10/10/2026 : le fond de l'horloge à droite.

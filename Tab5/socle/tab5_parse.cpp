@@ -34,7 +34,7 @@ bool index_prevision(const char* s, long& idx) {
 }
 
 // Nombre d'une prévision : atof comme avant (un champ vide ou illisible vaut 0, ce que HA
-// envoie déjà pour une valeur absente : `| float(0)`), refusé s'il n'est pas fini ou hors
+// envoie pour une pluie absente : `| float(0)`), refusé s'il n'est pas fini ou hors
 // de [bas, haut] (« nan », « inf », « 1e99 », correctif du lot F). Bornes testées sur le
 // double, avant la conversion en float.
 bool nombre_prevision(const char* s, double bas, double haut, float& out) {
@@ -43,12 +43,95 @@ bool nombre_prevision(const char* s, double bas, double haut, float& out) {
     out = static_cast<float>(v);
     return true;
 }
+
+// Champ facultatif d'un créneau (styles météo, ADR-0088) : absent, vide, illisible ou hors
+// de [bas, haut] = inconnu (NAN), jamais 0 : une donnée inconnue n'est pas dessinée. Le
+// créneau, lui, reste bon.
+float facultatif(char* const parts[], int n, int i, double bas, double haut) {
+    if (i >= n) return NAN;
+    char* bout = nullptr;
+    const double v = std::strtod(parts[i], &bout);
+    if (bout == parts[i] || !std::isfinite(v) || v < bas || v > haut) return NAN;
+    return static_cast<float>(v);
+}
+
+// Huit tranches de 3 h, un caractère chacune : un chiffre jusqu'à `haut`, tout le reste (« - »)
+// inconnu (-1). Un champ d'une autre longueur est inconnu en entier.
+void tranches(char* const parts[], int n, int i, char haut, int8_t out[DayForecastData::kTranches]) {
+    const char* s = i < n && strlen(parts[i]) == DayForecastData::kTranches ? parts[i] : "--------";
+    for (int b = 0; b < DayForecastData::kTranches; b++)
+        out[b] = s[b] >= '0' && s[b] <= haut ? static_cast<int8_t>(s[b] - '0') : -1;
+}
+
+// Vingt-quatre heures, un caractère chacune (0-9, A-Z, a-z : 0 à 61), le reste (« - ») inconnu.
+void temperatures(char* const parts[], int n, int i, int8_t out[24]) {
+    const char* s = i < n && strlen(parts[i]) == 24 ? parts[i] : nullptr;
+    for (int h = 0; h < 24; h++) {
+        const char c = s != nullptr ? s[h] : '-';
+        out[h] = static_cast<int8_t>(c >= '0' && c <= '9'   ? c - '0'
+                                     : c >= 'A' && c <= 'Z' ? c - 'A' + 10
+                                     : c >= 'a' && c <= 'z' ? c - 'a' + 36
+                                                            : -1);
+    }
+}
+
+// Température : un champ vide est une valeur inconnue (NAN), le reste comme ci-dessus.
+bool temperature_prevision(const char* s, float& out) {
+    if (*s == '\0') {
+        out = NAN;
+        return true;
+    }
+    return nombre_prevision(s, kPrevisionTempMin, kPrevisionTempMax, out);
+}
 }  // namespace
+
+void prevision_degres(char* out, size_t n, float t) {
+    if (std::isfinite(t)) snprintf(out, n, "%ld", std::lround(t));
+    else snprintf(out, n, "--");
+}
+
+int temperatures_courbe(const HourForecastData* heures, int n, float* t) {
+    int connues = 0, avant = -1;
+    for (int k = 0; k < n; k++) {
+        t[k] = 0.0f;
+        if (!std::isfinite(heures[k].temp)) continue;
+        t[k] = heures[k].temp;
+        for (int i = avant + 1; i < k; i++)
+            t[i] = avant < 0 ? t[k] : t[avant] + (t[k] - t[avant]) * (i - avant) / (k - avant);
+        avant = k;
+        connues++;
+    }
+    for (int i = avant + 1; avant >= 0 && i < n; i++) t[i] = t[avant];
+    return connues;
+}
 
 int previsions_premier_creneau(const char* payload) {
     long idx = 0;
     if (!index_prevision(payload, idx) || idx < 0) return -1;
     return idx > 14 ? 15 : static_cast<int>(idx);
+}
+
+bool previsions_meme_base(const char* a, const char* b, int champs) {
+    for (;;) {
+        // Un enregistrement : ses `champs` premiers champs, octet par octet…
+        int champ = 0;
+        while (champ < champs) {
+            const bool fin_a = *a == '\0' || *a == ';' || (*a == '|' && champ == champs - 1);
+            const bool fin_b = *b == '\0' || *b == ';' || (*b == '|' && champ == champs - 1);
+            if (fin_a && fin_b) break;
+            if (*a != *b) return false;
+            if (*a == '|') champ++;
+            a++;
+            b++;
+        }
+        // … puis le reste sauté, jusqu'au suivant.
+        while (*a != '\0' && *a != ';') a++;
+        while (*b != '\0' && *b != ';') b++;
+        if (*a != *b) return false;  // pas le même nombre d'enregistrements
+        if (*a == '\0') return true;
+        a++;
+        b++;
+    }
 }
 
 int previsions_heures_lire(const char* payload, HourForecastData heures[15]) {
@@ -60,8 +143,8 @@ int previsions_heures_lire(const char* payload, HourForecastData heures[15]) {
 
     char* token = strtok_r(buf, ";", &saveptr1);
     while (token != nullptr) {
-        char* parts[6];
-        const int num_parts = split_fields(token, '|', parts, 6);
+        char* parts[14];  // 13 champs (5 obligatoires, 8 facultatifs) + marge
+        const int num_parts = split_fields(token, '|', parts, 14);
 
         if (num_parts >= 5) {
             long idx = 0;
@@ -69,12 +152,20 @@ int previsions_heures_lire(const char* payload, HourForecastData heures[15]) {
             if (!index_prevision(parts[0], idx)) {
                 ignores++;
             } else if (idx >= 0 && idx < 15) {
-                if (nombre_prevision(parts[3], kPrevisionTempMin, kPrevisionTempMax, temp) &&
+                if (temperature_prevision(parts[3], temp) &&
                     nombre_prevision(parts[4], 0.0, kPrevisionPluieMax, pluvio)) {
                     heures[idx].heure_texte = parts[1];
                     heures[idx].condition = parts[2];
                     heures[idx].temp = temp;
                     heures[idx].pluvio = pluvio;
+                    heures[idx].vent = facultatif(parts, num_parts, 5, 0.0, 500.0);
+                    heures[idx].rafale = facultatif(parts, num_parts, 6, 0.0, 500.0);
+                    heures[idx].direction = facultatif(parts, num_parts, 7, 0.0, 360.0);
+                    heures[idx].nuages = facultatif(parts, num_parts, 8, 0.0, 100.0);
+                    heures[idx].nuages_bas = facultatif(parts, num_parts, 9, 0.0, 100.0);
+                    heures[idx].nuages_moyens = facultatif(parts, num_parts, 10, 0.0, 100.0);
+                    heures[idx].nuages_hauts = facultatif(parts, num_parts, 11, 0.0, 100.0);
+                    heures[idx].lumiere = facultatif(parts, num_parts, 12, 0.0, 2000.0);
                 } else {
                     ignores++;
                 }
@@ -83,6 +174,40 @@ int previsions_heures_lire(const char* payload, HourForecastData heures[15]) {
         token = strtok_r(nullptr, ";", &saveptr1);
     }
     return ignores;
+}
+
+bool previsions_soleil_lire(const char* payload, SoleilJour& soleil) {
+    static constexpr char kCle[] = "soleil|";
+    const char* p = payload;
+    while (p != nullptr && std::strncmp(p, kCle, sizeof(kCle) - 1) != 0) {
+        p = std::strchr(p, ';');
+        if (p != nullptr) p++;
+    }
+    if (p == nullptr) return false;
+    p += sizeof(kCle) - 1;
+    const char* fin = std::strchr(p, ';');
+    Champ f[3] = {};
+    const size_t taille = fin != nullptr ? static_cast<size_t>(fin - p) : std::strlen(p);
+    const int n = champs_decouper(p, taille, '|', f, 3);
+    SoleilJour lu;
+    if (n == 0 || f[0].n == 0) {
+        soleil = lu;
+        return true;
+    }
+    if (champ_est(f[0], "jour") || champ_est(f[0], "nuit")) {
+        lu.cycle = champ_est(f[0], "jour") ? SoleilJour::Cycle::JOUR : SoleilJour::Cycle::NUIT;
+        soleil = lu;
+        return true;
+    }
+    if (n < 2) return false;
+    lu.lever = hhmm_minutes(std::string(f[0].p, f[0].n));
+    lu.coucher = hhmm_minutes(std::string(f[1].p, f[1].n));
+    if (lu.lever < 0 || lu.coucher < 0 || lu.lever == lu.coucher) return false;
+    lu.cycle = SoleilJour::Cycle::NORMAL;
+    const float midi = n > 2 ? champ_nombre(f[2], NAN) : NAN;
+    if (midi > 0.0f && midi <= 90.0f) lu.midi = midi;
+    soleil = lu;
+    return true;
 }
 
 int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_t& ancre) {
@@ -95,8 +220,8 @@ int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_
     char* token = strtok_r(buf, ";", &saveptr1);
     while (token != nullptr) {
         // Découper chaque token par '|' — in-place, pas de std::vector
-        char* parts[10];  // 9 champs attendus + marge
-        const int num_parts = split_fields(token, '|', parts, 10);
+        char* parts[18];  // 17 champs (9 obligatoires, 8 facultatifs) + marge
+        const int num_parts = split_fields(token, '|', parts, 18);
 
         if (num_parts >= 9) {
             long jour = 0;
@@ -104,8 +229,8 @@ int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_
             if (!index_prevision(parts[0], jour)) {
                 ignores++;
             } else if (jour >= 0 && jour < 15) {
-                if (nombre_prevision(parts[3], kPrevisionTempMin, kPrevisionTempMax, tmin) &&
-                    nombre_prevision(parts[4], kPrevisionTempMin, kPrevisionTempMax, tmax)) {
+                if (temperature_prevision(parts[3], tmin) &&
+                    temperature_prevision(parts[4], tmax)) {
                     jours[jour].nom_jour = parts[1];
                     jours[jour].condition = parts[2];
                     jours[jour].tmin = tmin;
@@ -114,6 +239,12 @@ int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_
                     jours[jour].est_dimanche = (parts[6][0] == '1');
                     jours[jour].est_passe = (parts[7][0] == '1');
                     jours[jour].heures_ouverture = parts[8];
+                    jours[jour].vent = facultatif(parts, num_parts, 9, 0.0, 500.0);
+                    jours[jour].direction = facultatif(parts, num_parts, 10, 0.0, 360.0);
+                    jours[jour].pluie = facultatif(parts, num_parts, 11, 0.0, kPrevisionPluieMax);
+                    for (int e = 0; e < 3; e++) tranches(parts, num_parts, 12 + e, '9', jours[jour].nuages[e]);
+                    tranches(parts, num_parts, 15, '4', jours[jour].averses);
+                    temperatures(parts, num_parts, 16, jours[jour].temperatures);
                     // HA calcule l'index 0 sur SON « aujourd'hui » au moment du push : on
                     // date la case 0 avec le jour local de réception (écart possible
                     // seulement si le push chevauche minuit à la seconde près). Heure pas
@@ -128,6 +259,86 @@ int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_
         token = strtok_r(nullptr, ";", &saveptr1);
     }
     return ignores;
+}
+
+// ─── 1 bis. Date d'un capteur, état d'une tuile ───
+
+TuileEtatLu tuile_etat_lire(const char* reste, size_t n) {
+    TuileEtatLu lu;
+    Champ f[4];
+    const int nf = champs_decouper(reste, n, '|', f, 4);  // au moins un champ, vide peut-être
+    const bool mot = nf > 3 && f[3].n > 0 && texte_glyphes_entier(f[3].p, f[3].n);
+    lu.texte = mot ? f[3] : f[0];
+    lu.valeur = nf > 1 ? champ_nombre(f[1], NAN) : NAN;
+    if (nf > 2 && f[2].n == 6) {
+        char tmp[7];
+        std::memcpy(tmp, f[2].p, 6);
+        tmp[6] = '\0';
+        char* bout = nullptr;
+        const unsigned long c = std::strtoul(tmp, &bout, 16);
+        if (bout == tmp + 6) {
+            lu.couleur = static_cast<uint32_t>(c);
+            lu.a_couleur = true;
+        }
+    }
+    return lu;
+}
+
+bool date_ha_ecrire(char* out, size_t n, const char* iso) {
+    // Lit `nb` chiffres exactement (strtol accepterait un signe ou un blanc).
+    const auto chiffres = [](const char*& p, int nb, int& v) {
+        v = 0;
+        for (int i = 0; i < nb; i++, p++) {
+            if (*p < '0' || *p > '9') return false;
+            v = v * 10 + (*p - '0');
+        }
+        return true;
+    };
+    const char* p = iso;
+    int a = 0, mo = 0, j = 0, h = 0, mi = 0, s = 0;
+    if (!chiffres(p, 4, a) || *p++ != '-' || !chiffres(p, 2, mo) || *p++ != '-' || !chiffres(p, 2, j)) return false;
+    if (a < 1970 || mo < 1 || mo > 12 || j < 1 || j > jours_du_mois(a, mo)) return false;
+    const bool heure = *p == 'T' || *p == ' ';
+    if (heure) {
+        p++;
+        if (!chiffres(p, 2, h) || *p++ != ':' || !chiffres(p, 2, mi) || h > 23 || mi > 59) return false;
+        if (*p == ':' && (!chiffres(++p, 2, s) || s > 59)) return false;
+        if (*p == '.')
+            for (p++; *p >= '0' && *p <= '9'; p++) {}
+        int decalage = 0;
+        const bool fuseau = *p == 'Z' || *p == '+' || *p == '-';
+        if (*p == 'Z') {
+            p++;
+        } else if (fuseau) {
+            const int signe = *p++ == '-' ? -1 : 1;
+            int dh = 0, dm = 0;
+            if (!chiffres(p, 2, dh) || *p++ != ':' || !chiffres(p, 2, dm)) return false;
+            decalage = signe * (dh * 60 + dm);
+        }
+        if (fuseau) {  // sans fuseau, l'heure est déjà locale
+            const time_t t = static_cast<time_t>(jour_civil(a, mo, j)) * 86400 + h * 3600 + (mi - decalage) * 60 + s;
+            struct tm l;
+            if (localtime_r(&t, &l) == nullptr) return false;
+            a = l.tm_year + 1900;
+            mo = l.tm_mon + 1;
+            j = l.tm_mday;
+            h = l.tm_hour;
+            mi = l.tm_min;
+        }
+    }
+    if (*p != '\0') return false;
+    const int32_t aujourdhui = local_day_number_today();
+    const int32_t ecart = jour_civil(a, mo, j) - aujourdhui;
+    if (aujourdhui >= 0 && (ecart > 300 || ecart < -300)) {
+        snprintf(out, n, "%d %s %d", j, month_short_utf8(mo), a);
+    } else if (heure) {
+        char hm[16];
+        snprintf(hm, sizeof(hm), tr("%d h %02d"), h, mi);
+        snprintf(out, n, "%d %s, %s", j, month_short_utf8(mo), hm);
+    } else {
+        snprintf(out, n, "%d %s", j, month_short_utf8(mo));
+    }
+    return true;
 }
 
 // ─── 2. Vigilance ───

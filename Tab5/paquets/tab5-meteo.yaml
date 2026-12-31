@@ -13,7 +13,39 @@
 #       tab5_lvgl (il référence des widgets). Aucun lv_* ici.
 # @ai_instruction Un widget de plus = son champ dans MeteoUI (tab5_meteo.h) et sa ligne
 #       ici.
+#       Le style des heures et des jours (ADR-0088) : l'ordre des options = enum StyleMeteo
+#       (tab5_style_meteo.h) ; une option nouvelle s'ajoute à la fin.
 # ============================================================================
+
+select:
+  # Style météo (27/12/2026, planche choisie par Axel) : « Classic » (le défaut, l'écran
+  # d'avant) ou « Clouds » (nuages par étage, lumière, pluie, vent), sur les cartes des
+  # heures et des jours de l'accueil et la page « Aujourd'hui » du popup Météo ; « Painted sky »
+  # (ADR-0091) : le ciel de la journée peint sur cette page, l'accueil comme « Clouds ». Gardé en mémoire.
+  - platform: template
+    id: tab5_style_meteo
+    name: "Tab5 Style météo"
+    icon: mdi:weather-partly-cloudy
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Classic"
+      - "Clouds"
+      - "Painted sky"
+    initial_option: "Classic"
+    on_value:
+      - lambda: |-
+          StyleMeteoUI& u = g_style_meteo_ui;
+          u.police = id(roboto_22);
+          u.police_grasse = id(roboto_32_b);
+          u.icone = id(font_meteo_48);
+          u.icone_petite = id(font_meteo_32);
+          u.carte = id(font_meteo_card);
+          u.carte_petite = id(font_meteo_card_small);
+          style_meteo_appliquer((int) i);
+      # Page Apparence des Réglages : repeinte s'il a déjà été ouvert.
+      - script.execute: tab5_reglages_sync_ui
 
 script:
   - id: tab5_meteo_ouvrir
@@ -33,6 +65,7 @@ script:
             u.onglet[METEO_PAGE_NORMALE] = id(meteo_onglet_normale);
             u.icone_l1 = id(meteo_maintenant_l1);
             u.icone_l2 = id(meteo_maintenant_l2);
+            u.titre = id(meteo_maintenant_titre);
             u.temperature = id(meteo_maintenant_temperature);
             u.condition = id(meteo_maintenant_condition);
             u.min_max = id(meteo_maintenant_min_max);

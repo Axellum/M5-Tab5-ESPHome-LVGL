@@ -64,6 +64,10 @@ substitutions:
   # lui-même (5 ms haut, 5 ms bas, puis 120 ms avant « sleep out »). La 7B la payait à
   # chaque démarrage (chronologie : avant1s → apres1s = 1 000 ms).
   carte_attente_ecran_ms: "0"
+  # Volume du codec (alarm_voice_gain, Tab5/socle/alarm_clock.h) : ES8311, 255 pas de 0,5 dB,
+  # 0 dB à 75 %, saturé au-dessus (voir volume_max, plus bas).
+  carte_volume_course_db: "127.5"
+  carte_volume_max: "0.75"
 
 # Plancher d'ESPHome de la 7B : 2026.9.1 (voir esp32_hosted plus bas). Vérifié à la
 # compilation par un static_assert : un `min_version:` ici serait écrasé par celui de
@@ -283,6 +287,10 @@ light:
     default_transition_length: 250ms
     on_turn_on:
       - script.execute: tab5_dalle_rallumer
+      # Accueil « Appareils » (ADR-0089) : remis pendant l'attente de 120 ms du script, avant
+      # que LVGL reprenne ; rien avec la météo.
+      - lambda: 'accueil_reveil();'
+      - lambda: 'if (g_central_ctx.ha_mode) previsions_fraicheur_tick(id(previsions_perimees), id(lbl_previsions_perimees));'
       - globals.set: { id: ecran_eteint_par_nuit, value: 'false' }
       - lambda: 'id(ecran_allume_ms) = millis();'
       - script.execute: tab5_economie_appliquer
@@ -426,6 +434,8 @@ media_player:
                     voice_assistant.is_running:
                 - switch.is_on: tab5_wake_word_active
                 - lambda: 'return !id(alarm_ringing);'
+                - not:
+                    script.is_running: tab5_alarm_preview
           then:
             - micro_wake_word.start:
 

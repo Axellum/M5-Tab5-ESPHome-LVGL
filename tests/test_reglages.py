@@ -39,12 +39,13 @@ BOUTON = re.compile(r"file: reglages_choix_btn\.yaml, vars: \{ id: (\w+), x: \d+
 FLECHE = re.compile(r"file: bouton_pas\.yaml, .*appui: \[ script\.execute: \{ id: tab5_reglages_choisir, "
                     r"reglage: (\d+), valeur: (-?\d+) \} \]")
 # Champ de ReglagesUI de chaque réglage à boutons (le thème a ses flèches et son nom).
-CHAMPS = {"REGLAGE_EXTINCTION": "extinction", "REGLAGE_OKAY_NABU": "okay_nabu", "REGLAGE_TAPE": "tape",
+CHAMPS = {"REGLAGE_ACCUEIL": "accueil", "REGLAGE_EXTINCTION": "extinction", "REGLAGE_OKAY_NABU": "okay_nabu", "REGLAGE_TAPE": "tape",
           "REGLAGE_MODE": "mode", "REGLAGE_NUIT": "nuit", "REGLAGE_LANGUE": "langue",
           "REGLAGE_LIMITE_CHARGE": "limite", "REGLAGE_ECONOMIE": "economie",
           "REGLAGE_BATTERIE_MONTEE": "montee", "REGLAGE_MODE_CHARGE": "mode_charge",
           "REGLAGE_WIFI_ECO": "wifi_eco", "REGLAGE_ANIMATIONS": "animations",
-          "REGLAGE_HORLOGE_FOND": "horloge_fond", "REGLAGE_INTERFACE": "interface",
+          "REGLAGE_HORLOGE_FOND": "horloge_fond", "REGLAGE_STYLE_METEO": "style_meteo",
+          "REGLAGE_INTERFACE": "interface",
           "REGLAGE_CAMERA": "camera",
           "REGLAGE_CAMERA_MOUVEMENT": "camera_mouvement", "REGLAGE_CAMERA_REVEIL": "camera_reveil"}
 REGLAGES_CAMERA = {"REGLAGE_CAMERA": "tab5_camera_active", "REGLAGE_CAMERA_MOUVEMENT": "tab5_camera_mouvement_actif",
@@ -107,6 +108,7 @@ def test_une_pastille_par_option_dans_l_ordre_du_select():
     boutons = _boutons()
     for nom, fichier, select, nb in (
             ("REGLAGE_EXTINCTION", "tab5-ha-controls.yaml", "tab5_extinction_auto", "REGLAGES_NB_EXTINCTION"),
+            ("REGLAGE_ACCUEIL", "tab5-ha-controls.yaml", "tab5_accueil", "REGLAGES_NB_ACCUEILS"),
             ("REGLAGE_MODE", "tab5-themes.yaml", "tab5_theme_mode", "REGLAGES_NB_MODES"),
             ("REGLAGE_LIMITE_CHARGE", "tab5-sensors-diagnostics.yaml", "tab5_limite_charge",
              "REGLAGES_NB_LIMITES"),
@@ -114,6 +116,7 @@ def test_une_pastille_par_option_dans_l_ordre_du_select():
             ("REGLAGE_MODE_CHARGE", "tab5-sensors-diagnostics.yaml", "tab5_mode_charge",
              "REGLAGES_NB_MODES_CHARGE"),
             ("REGLAGE_WIFI_ECO", "tab5-sensors-diagnostics.yaml", "tab5_wifi_eco", "REGLAGES_NB_WIFI_ECO"),
+            ("REGLAGE_STYLE_METEO", "tab5-meteo.yaml", "tab5_style_meteo", "REGLAGES_NB_STYLES_METEO"),
             ("REGLAGE_INTERFACE", "tab5-interface.yaml", "tab5_interface", "REGLAGES_NB_INTERFACES"),
             ("REGLAGE_ANIMATIONS", "tab5-economie.yaml", "tab5_animations", "REGLAGES_NB_ANIMATIONS")):
         options = _options(fichier, select)

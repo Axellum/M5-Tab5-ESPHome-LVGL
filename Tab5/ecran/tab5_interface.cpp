@@ -29,6 +29,7 @@
 #include "tab5_internal.h"
 #include "tab5_geometrie.h"
 #include "tab5_registry.h"
+#include "tab5_style_meteo.h"
 #include "tab5_roue.h"
 #include "lvgl.h"
 #include <algorithm>
@@ -214,6 +215,7 @@ struct Etat {
     uint32_t liste;            // de la liste des alertes : une autre liste repart de la tête
     int premiere;              // alerte de la première bande
     int suite;                 // ligne qui tourne
+    uint32_t nom_ms;           // accueil « Appareils » : le nom de la pièce vient d'être remis en tête
     Bande alertes[kAlertesMax];  // calcul en cours : jamais sur la pile, jamais réalloué
     Vue vue;
 };
@@ -412,18 +414,32 @@ bool ligne_vigilance(Ligne& l) {
     return true;
 }
 
+// Accueil « Appareils » (ADR-0089) : le nom de la pièce est une ligne du tour, en tête. Il ne
+// dépend pas du rotateur de la carte centrale, masquée mais vivante : il en suivait le rythme,
+// absent au démarrage et au réveil. « Journée » l'a déjà sur sa grande carte.
+bool nom_dans_le_tour() { return g_central_ctx.ha_mode && g_central_ctx.accueil_appareils && !interface_journee(); }
+
+bool ligne_piece(Ligne& l) {
+    const InterfaceUI& u = g_interface_ui;
+    const char* t = texte_de(u.titre);
+    if (t[0] == '\0') return false;
+    icone(l, "\U000F04B9", police(u.icone_70), UIBandeau.TEXT_DIM);  // sofa
+    l.police = police(u.style_date);
+    snprintf(l.texte, sizeof(l.texte), "%s", t);
+    return true;
+}
+
 // La ligne qui s'impose en bas : le planning du jour touché, sinon le titre de page ou le
 // nom de la pièce.
 bool ligne_imposee(Ligne& l) {
     const InterfaceUI& u = g_interface_ui;
     if (temp_planning_active()) return ligne_planning(l);
+    if (nom_dans_le_tour()) return false;
     if (u.titre_cadre == nullptr || lv_obj_is_hidden(u.titre_cadre)) return false;
     const char* t = texte_de(u.titre);
     if (t[0] == '\0') return false;
-    const bool piece = piece_affichee();
-    if (piece && interface_journee()) return false;  // déjà sur la grande carte
-    icone(l, piece ? "\U000F04B9" : "\U000F0E17", police(u.icone_70), UIBandeau.TEXT_DIM);  // sofa, calendar-month
-    if (piece) l.police = police(u.style_date);
+    if (piece_affichee()) return !interface_journee() && ligne_piece(l);  // « Journée » : déjà sur la grande carte
+    icone(l, "\U000F0E17", police(u.icone_70), UIBandeau.TEXT_DIM);  // calendar-month
     snprintf(l.texte, sizeof(l.texte), "%s", t);
     return true;
 }
@@ -440,11 +456,11 @@ int lignes(Ligne out[kLignes], int place) {
     if (place == 2 && ligne_pluie(out[n])) n++;
     if (ligne_imposee(out[n])) return n + 1;
     // Le reste se relaie sur la dernière ligne ; la pluie aussi quand il n'y en a qu'une.
-    bool (*const tour[])(Ligne&) = {ligne_pluie, ligne_planning, ligne_info, ligne_vigilance};
+    bool (*const tour[])(Ligne&) = {ligne_piece, ligne_pluie, ligne_planning, ligne_info, ligne_vigilance};
     constexpr int kTour = sizeof(tour) / sizeof(tour[0]);
     for (int essai = 0; essai < kTour; essai++) {
         const int k = (s_e->suite + essai) % kTour;
-        if ((k == 0 && place == 2) || (k == 1 && g_central_ctx.planning_off)) continue;
+        if ((k == 0 && !nom_dans_le_tour()) || (k == 1 && place == 2) || (k == 2 && g_central_ctx.planning_off)) continue;
         if (!tour[k](out[n])) continue;
         s_e->suite = k;
         return n + 1;
@@ -508,13 +524,13 @@ uint32_t couleur_niveau(int32_t niveau) {
 
 // Sur une bande : du fond de page ou du texte du thème, celui qui s'y lit le mieux.
 // Si aucun des deux ne s'y lit (l'alerte rouge de quatre thèmes de fête, en clair, dont la page
-// est aussi foncée que le texte), celui de la grande carte, que ces thèmes gardent sombre.
+// est aussi foncée que le texte), le ton clair des cartes.
 uint32_t encre_sur(uint32_t fond) {
     const uint32_t c = couleur_contraste(UIColor.BG, fond) >= couleur_contraste(UIColor.TEXT_PRIMARY, fond)
                            ? UIColor.BG
                            : UIColor.TEXT_PRIMARY;
     const float lu = couleur_contraste(c, fond);
-    return lu < kContrasteGros && couleur_contraste(UIBandeau.TEXT_PRIMARY, fond) > lu ? UIBandeau.TEXT_PRIMARY : c;
+    return lu < kContrasteGros && couleur_contraste(UIColor.GLASS_HI_PAGE, fond) > lu ? UIColor.GLASS_HI_PAGE : c;
 }
 
 void cacher(const BandeUI& b) {
@@ -768,7 +784,9 @@ bool appui_sur_la_piece(int32_t y) {
     if (g_central_ctx.vocal_shown || temp_planning_active() || !maison_titre_appui_valide()) return false;
     const Forme& f = forme();
     const int32_t bas = s_e->bas_bandes > 0 ? s_e->bas_bandes : f.courbe;
-    return s_e->vue.nl > 0 && y >= f.h - (f.h - bas) / s_e->vue.nl;
+    const int nl = s_e->vue.nl;
+    // Accueil « Appareils » (ADR-0089) : le nom n'est qu'un tour de la dernière ligne ; lui seul y pose sa police.
+    return nl > 0 && s_e->vue.ligne[nl - 1].police != nullptr && y >= f.h - (f.h - bas) / nl;
 }
 
 // Une bande : le popup Alertes. Les lignes : le nom de la pièce ouvre le popup Maison, le
@@ -923,9 +941,21 @@ void quitter() {
 bool interface_grande() { return s_montree != InterfaceAccueil::CLASSIQUE; }
 bool interface_journee() { return s_montree == InterfaceAccueil::JOURNEE; }
 
-void interface_tour() { peindre(true); }
+// Le nom de la pièce qu'on vient de montrer reste lisible, comme sur la carte centrale.
+constexpr uint32_t kNomMinMs = 4000;
 
-void interface_page_changee() { peindre(false); }
+void interface_tour() {
+    if (s_e != nullptr && nom_dans_le_tour() && s_e->suite == 0 && lv_tick_elaps(s_e->nom_ms) < kNomMinMs) return;
+    peindre(true);
+}
+
+void interface_page_changee() {
+    if (s_e != nullptr && nom_dans_le_tour()) {  // une autre pièce, ou l'accueil revenu : son nom d'abord
+        s_e->suite = 0;
+        s_e->nom_ms = lv_tick_get();
+    }
+    peindre(false);
+}
 
 bool interface_courbe() {
     if (interface_journee()) return !piece_affichee() && g_central_ctx.forecast_page <= 2;
@@ -958,6 +988,9 @@ bool interface_appliquer() {
     const bool cartes = interface_journee() || s_choix == InterfaceAccueil::JOURNEE;
     if (interface_grande()) quitter();
     s_montree = s_choix;
+    // Cartes des heures à leur forme classique AVANT que « Journée » note leurs cotes, à celle du
+    // style météo une fois rendues (« Nuages » n'y est pas dessiné, ADR-0088).
+    if (cartes) style_accueil_preparer();
     if (interface_grande() && !entrer()) s_montree = InterfaceAccueil::CLASSIQUE;
     // Les modules dont une cote suit l'interface.
     zones_bandeau_placer();
@@ -966,6 +999,7 @@ bool interface_appliquer() {
     rangee_rejouer_theme();
     lecteur_rejouer_theme();
     accueil_temperatures_ui();
+    reglables_zones_poser();
     if (cartes) journee_cartes();
     peindre(false);
     zone_gauche_appliquer();

@@ -138,10 +138,9 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # Shutter popup (long press of a shutter tile, 2026-10-05)
 "POSITION": "KONUM"
 "VOLETS": "PANJURLAR"
-"Tout ouvrir": "Tümünü aç"
-"Tout fermer": "Tümünü kapat"
+"Tout ouvrir": "Hepsini aç"
+"Tout fermer": "Hepsini kapa"
 "Stop": "Dur"
-"En mouvement": "Hareket ediyor"
 "Partiel": "Kısmen açık"
 # Device popup (long press of a switch, scene or media tile, 2026-10-06)
 "ÉTAT": "DURUM"
@@ -327,7 +326,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Demain {heure}": "Yarın {heure}"
 "Répétition %02d:%02d (%d min)": "Erteleme %02d:%02d (%d dk)"
 "Répétition n°%d · « Arrêter » pour reprendre le cycle normal": "Erteleme no. %d · Normal döngü için “Durdur”"
-"Touchez l'interrupteur pour l'armer": "Kurmak için anahtara dokun"
+"Touchez « Réveil éteint » pour l'activer": "Açmak için “Alarm kapalı”ya dokun"
 "Aucun jour retenu dans les 8 prochains": "Önümüzdeki 8 günde seçili gün yok"
 "en attente du calendrier": "takvim bekleniyor"
 "repos": "izin"
@@ -1377,7 +1376,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Heure": "Saat"
 "Annonces": "Duyurular"
 "HEURE DU RÉVEIL": "ALARM SAATİ"
-"Glisser les chiffres vers le haut ou vers le bas.": "Rakamları yukarı veya aşağı kaydırın."
+"Glisser les chiffres pour régler l'heure.": "Saati ayarlamak için rakamları kaydırın."
 "Sonne à l'heure fixe, les jours cochés ci-dessous.": "Aşağıda işaretli günlerde sabit saatte çalar."
 "Jours de l'heure fixe": "Sabit saat günleri"
 "Tous les jours": "Her gün"
@@ -1459,7 +1458,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # Lecteur de musique (ADR-0050, 10/10/2026)
 "Musique": "Müzik"
 "Aucun lecteur choisi": "Oynatıcı seçilmedi"
-"Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique ».": "Oynatıcılarınızı Home Assistant'ta seçin: “Tab5 · lecteurs de musique · music players”."
+"Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players ».": "Oynatıcılarınızı Home Assistant'ta seçin: “Tab5 · music players”."
 "Lecteur éteint": "Oynatıcı kapalı"
 "Lecteur indisponible": "Oynatıcı kullanılamıyor"
 "Rien en lecture": "Çalan bir şey yok"
@@ -1495,7 +1494,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # --- Capteurs suivis (tab5_suivi.cpp, ADR-0054) ---------------------------------
 "Suivi": "Takip"
 "Aucun capteur suivi": "Takip edilen sensör yok"
-"Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis ».": "Sensörlerinizi Home Assistant'ta seçin: “Tab5 · capteurs suivis · tracked sensors”."
+"Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors ».": "Sensörlerinizi Home Assistant'ta seçin: “Tab5 · tracked sensors”."
 "Capteur": "Sensör"
 
 # --- Frigos et congélateurs (tab5_froid.cpp, alertes « @froid », ADR-0055) ------
@@ -1504,7 +1503,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Réfrigérateur": "Buzdolabı"
 "Congélateur": "Dondurucu"
 "Aucun appareil déclaré": "Tanımlı cihaz yok"
-"Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs ».": "Home Assistant'ta: Ayarlar > Cihazlar ve hizmetler > Varlıklar, “Tab5 · réfrigérateurs · fridges” veya “Tab5 · congélateurs · freezers” arayın."
+"Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers ».": "Home Assistant'ta: Ayarlar > Cihazlar ve hizmetler > Varlıklar, “Tab5 · fridges” veya “Tab5 · freezers” arayın."
 "Conforme": "Uygun"
 "Trop chaud": "Çok sıcak"
 "Trop chaud depuis %s": "%s beri çok sıcak"
@@ -1551,8 +1550,11 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Température normale": "Sıcaklık normal"
 "Température élevée": "Sıcaklık yüksek"
 "Température critique": "Sıcaklık kritik"
+"temp|Normale": "Normal"
+"temp|Élevée": "Yüksek"
+"temp|Critique": "Kritik"
 "Aucun serveur choisi": "Sunucu seçilmedi"
-"Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA ».": "Sensörlerini Home Assistant'ta seçin: “Tab5 · serveur IA · AI server” listeleri."
+"Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server ».": "Sensörlerini Home Assistant'ta seçin: “Tab5 · AI server” listeleri."
 # Serveur IA, boutons d'action (tab5_serveur_ia.cpp, ADR-0060).
 "Décharger": "Boşalt"
 "Réveiller": "Uyandır"
@@ -1710,6 +1712,13 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Station {station}, à {km} km": "{station} istasyonu, {km} km uzakta"
 "Station {station}": "{station} istasyonu"
 "Météo-France, normales 1991-2020": "Météo-France, 1991-2020 normalleri"
+# --- Style météo (tab5_style_meteo.cpp, Réglages ▸ Apparence, ADR-0088) ---
+"Style météo": "Hava durumu stili"
+"Nuages": "Bulutlar"
+"raf. %d": "hamle %d"
+"Ciel dessiné": "Gök resmi"
+"Vent %d km/h, rafales %d": "Rüzgâr %d km/sa, hamle %d"
+"Vent %d km/h": "Rüzgâr %d km/sa"
 
 # --- Interface « Alertes » (tab5_interface.cpp, tab5_services.cpp, ADR-0090) ---
 "Interface": "Arayüz"
@@ -1724,3 +1733,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Canicule": "Sıcak dalgası"
 "Avalanches": "Çığ"
 "Feux de forêt": "Orman yangını"
+
+# --- Accueil au démarrage (Réglages ▸ Écran, ADR-0089) ---
+"Accueil au démarrage": "Açılış ekranı"

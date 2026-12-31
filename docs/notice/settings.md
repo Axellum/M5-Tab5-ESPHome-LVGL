@@ -14,6 +14,7 @@ The page names sit at the top, next to the title: the page shown is lit. Tap a n
 
 - **Brightness**: the slider, from 10 to 100 %. On battery the energy saving mode caps it at 50 %, then lowers it to the minimum after 30 s without a touch or below 35 % battery (**Power saving**, on the Battery page).
 - **Interface** (from 3.13): the layout of the home screen. **Classic** is the usual one; **Alerts** shows the alerts large, see [another layout](home.md#another-layout-alerts-in-large); **Today** shows the first card large, see [a third layout](home.md#a-third-layout-the-day-in-large).
+- **Home screen at startup**: **Weather** (the default) or **Devices**: your devices room by room come back after a restart, when the screen wakes up and when Home Assistant asks for the home screen ([device mode](tiles.md#your-devices)).
 - **Auto screen off**: **Never**, or 1, 2, 5, 10 or 30 min without a touch. Never while the alarm rings, the voice assistant is busy or a game is open. To have it only on battery, turn on « Screen auto-off on battery only » in Home Assistant.
 - **Wake the screen on « Okay Nabu »**: **Yes** or **No**. With No, the screen stays dark and the answer is only spoken.
 - **Wake the screen with a tap**: **Yes** or **No**, a small knock on the case.
@@ -23,6 +24,7 @@ The page names sit at the top, next to the title: the page shown is lit. Tap a n
 - **Theme**: the two arrows go to the previous or the next theme; the screen repaints at once. The name stays the same in every language.
 - **Light or dark**: **Dark**, **Light** or **Auto**: light by day, dark at night.
 - **Night (Auto mode)**: what Auto follows. Home Assistant sets it from the sun, at sunset, at sunrise and each time the tablet connects: a change made here lasts until then.
+- **Weather style**: **Classic** (the default), **Clouds** or **Painted sky**. **Clouds**: on the hour and day cards and the « Today » page of the weather, the clouds by level, the light, the rain and the wind. The day cards have no icon any more: three strips of clouds from midnight to midnight, drops (or flakes) when it rains, a bolt for a storm, and the temperature curve hour by hour, from one card to the next. In pale dashes, the source no longer gives the hours: only the low and the high of the day are known. On far days, a single strip: gold for the sun, grey for the clouds. **Painted sky**: the « Today » page paints the sky of the next hours; slide your finger on it to see one hour in the card above. The home cards are those of Clouds. What your weather source does not give is not drawn.
 - **Animations**: **Full** (the default), **Essential**: only the central card still turns, or **None**: everything is instant. While power saving is on, it is **None**.
 - **Language**: one button per language, written in that language. The tablet asks first, because it restarts in the new language: **Cancel** or **Confirm**.
 
@@ -65,6 +67,7 @@ Les noms des pages sont en haut, à côté du titre : la page affichée est allu
 
 - **Luminosité** : le curseur, de 10 à 100 %. Sur batterie, le mode économie la plafonne à 50 %, puis la met au plus bas après 30 s sans toucher ou sous 35 % de batterie (**Économie d'énergie**, sur la page Batterie).
 - **Interface** (à partir de la 3.13) : la mise en page de l'accueil. **Classique** est celle de toujours ; **Alertes** montre les alertes en grand, voir [une autre mise en page](home.md#une-autre-mise-en-page--les-alertes-en-grand) ; **Journée** montre la première carte en grand, voir [une troisième mise en page](home.md#une-troisième-mise-en-page--la-journée-en-grand).
+- **Accueil au démarrage** : **Météo** (d'origine) ou **Appareils** : vos appareils, pièce par pièce, reviennent après un redémarrage, au réveil de l'écran et quand Home Assistant demande l'accueil ([mode appareils](tiles.md#vos-appareils)).
 - **Extinction auto** : **Jamais**, ou 1, 2, 5, 10 ou 30 min sans toucher. Jamais pendant que le réveil sonne, que l'assistant vocal travaille ou qu'un jeu est ouvert. Pour qu'elle ne joue que sur batterie, allumer « Screen auto-off on battery only » dans Home Assistant.
 - **Rallumer l'écran à « Okay Nabu »** : **Oui** ou **Non**. Sur Non, l'écran reste noir et la réponse est seulement parlée.
 - **Rallumer l'écran d'une tape** : **Oui** ou **Non**, un petit coup sur le boîtier.
@@ -74,6 +77,7 @@ Les noms des pages sont en haut, à côté du titre : la page affichée est allu
 - **Thème** : les deux flèches passent au thème précédent ou suivant ; l'écran se repeint aussitôt. Le nom reste le même dans toutes les langues.
 - **Clair ou sombre** : **Sombre**, **Clair** ou **Auto** : clair le jour, sombre la nuit.
 - **Nuit (mode Auto)** : ce que suit Auto. Home Assistant le règle d'après le soleil, au coucher, au lever et à chaque connexion de la tablette : un changement fait ici dure jusque-là.
+- **Style météo** : **Classique** (d'origine), **Nuages** ou **Ciel dessiné**. **Nuages** : sur les cartes des heures et des jours et la page « Aujourd'hui » de la météo, les nuages par étage, la lumière, la pluie et le vent. Les cartes des jours n'ont plus d'icône : trois bandes de nuages de minuit à minuit, des gouttes (ou des flocons) au moment où il pleut, un éclair pour l'orage, et la courbe de température heure par heure, d'une carte à l'autre. En pointillé pâle, la source ne donne plus les heures : seules la plus basse et la plus haute du jour sont connues. Sur les jours lointains, une seule bande : dorée pour le soleil, grise pour les nuages. **Ciel dessiné** : la page « Aujourd'hui » peint le ciel des prochaines heures ; glissez le doigt dessus pour voir une heure dans la carte du haut. Les cartes de l'accueil sont celles de Nuages. Ce que votre source météo ne donne pas n'est pas dessiné.
 - **Animations** : **Complètes** (d'origine), **Essentielles** : seule la carte du centre tourne encore, ou **Aucune** : tout est instantané. Quand l'économie d'énergie est active, c'est **Aucune**.
 - **Langue** : un bouton par langue, écrite dans sa langue. La tablette demande d'abord, parce qu'elle redémarre dans la nouvelle langue : **Annuler** ou **Confirmer**.
 

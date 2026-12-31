@@ -122,10 +122,9 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # Shutter popup (long press of a shutter tile, 2026-10-05)
 "POSITION": "POSITION"
 "VOLETS": "ROLLLÄDEN"
-"Tout ouvrir": "Alle öffnen"
-"Tout fermer": "Alle schließen"
+"Tout ouvrir": "Alle auf"
+"Tout fermer": "Alle zu"
 "Stop": "Stopp"
-"En mouvement": "In Bewegung"
 "Partiel": "Teilweise"
 # Device popup (long press of a switch, scene or media tile, 2026-10-06)
 "ÉTAT": "ZUSTAND"
@@ -310,7 +309,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Demain {heure}": "Morgen {heure}"
 "Répétition %02d:%02d (%d min)": "Schlummern %02d:%02d (%d min)"
 "Répétition n°%d · « Arrêter » pour reprendre le cycle normal": "Schlummern Nr. %d · „Stopp“ setzt den normalen Zyklus fort"
-"Touchez l'interrupteur pour l'armer": "Zum Aktivieren Schalter antippen"
+"Touchez « Réveil éteint » pour l'activer": "Zum Einschalten „Wecker aus“ antippen"
 "Aucun jour retenu dans les 8 prochains": "Kein Tag in den nächsten 8 gewählt"
 "en attente du calendrier": "warte auf Kalender"
 "repos": "frei"
@@ -1348,7 +1347,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Heure": "Uhrzeit"
 "Annonces": "Ansagen"
 "HEURE DU RÉVEIL": "WECKZEIT"
-"Glisser les chiffres vers le haut ou vers le bas.": "Ziffern nach oben oder unten schieben."
+"Glisser les chiffres pour régler l'heure.": "Zum Einstellen die Ziffern schieben."
 "Sonne à l'heure fixe, les jours cochés ci-dessous.": "Klingelt zur festen Zeit an den unten gewählten Tagen."
 "Jours de l'heure fixe": "Tage für die feste Zeit"
 "Tous les jours": "Jeden Tag"
@@ -1430,7 +1429,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # Lecteur de musique (ADR-0050, 10/10/2026)
 "Musique": "Musik"
 "Aucun lecteur choisi": "Kein Player ausgewählt"
-"Choisissez vos lecteurs dans Home Assistant : « Tab5 · lecteurs de musique ».": "Wähle deine Player in Home Assistant: „Tab5 · lecteurs de musique · music players“."
+"Choisissez vos lecteurs dans Home Assistant : « Tab5 · music players ».": "Wähle deine Player in Home Assistant: „Tab5 · music players“."
 "Lecteur éteint": "Player aus"
 "Lecteur indisponible": "Player nicht verfügbar"
 "Rien en lecture": "Nichts wird abgespielt"
@@ -1464,7 +1463,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # --- Capteurs suivis (tab5_suivi.cpp, ADR-0054) ---------------------------------
 "Suivi": "Verlauf"
 "Aucun capteur suivi": "Kein Sensor verfolgt"
-"Choisissez vos capteurs dans Home Assistant : « Tab5 · capteurs suivis ».": "Wähle deine Sensoren in Home Assistant: „Tab5 · capteurs suivis · tracked sensors“."
+"Choisissez vos capteurs dans Home Assistant : « Tab5 · tracked sensors ».": "Wähle deine Sensoren in Home Assistant: „Tab5 · tracked sensors“."
 "Capteur": "Sensor"
 
 # --- Frigos et congélateurs (tab5_froid.cpp, alertes « @froid », ADR-0055) ------
@@ -1473,7 +1472,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Réfrigérateur": "Kühlschrank"
 "Congélateur": "Gefrierschrank"
 "Aucun appareil déclaré": "Kein Gerät angegeben"
-"Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · réfrigérateurs » ou « Tab5 · congélateurs ».": "In Home Assistant: Einstellungen > Geräte & Dienste > Entitäten, nach „Tab5 · réfrigérateurs · fridges“ oder „Tab5 · congélateurs · freezers“ suchen."
+"Dans Home Assistant : Paramètres > Appareils et services > Entités, cherchez « Tab5 · fridges » ou « Tab5 · freezers ».": "In Home Assistant: Einstellungen > Geräte & Dienste > Entitäten, nach „Tab5 · fridges“ oder „Tab5 · freezers“ suchen."
 "Conforme": "In Ordnung"
 "Trop chaud": "Zu warm"
 "Trop chaud depuis %s": "Zu warm seit %s"
@@ -1520,8 +1519,11 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Température normale": "Temperatur normal"
 "Température élevée": "Temperatur erhöht"
 "Température critique": "Temperatur kritisch"
+"temp|Normale": "Normal"
+"temp|Élevée": "Erhöht"
+"temp|Critique": "Kritisch"
 "Aucun serveur choisi": "Kein Server gewählt"
-"Choisissez ses capteurs dans Home Assistant : listes « Tab5 · serveur IA ».": "Wähle seine Sensoren in Home Assistant: Listen „Tab5 · serveur IA · AI server“."
+"Choisissez ses capteurs dans Home Assistant : listes « Tab5 · AI server ».": "Wähle seine Sensoren in Home Assistant: Listen „Tab5 · AI server“."
 # Serveur IA, boutons d'action (tab5_serveur_ia.cpp, ADR-0060).
 "Décharger": "Entladen"
 "Réveiller": "Aufwecken"
@@ -1679,6 +1681,13 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Station {station}, à {km} km": "Station {station}, {km} km entfernt"
 "Station {station}": "Station {station}"
 "Météo-France, normales 1991-2020": "Météo-France, Normalwerte 1991-2020"
+# --- Style météo (tab5_style_meteo.cpp, Réglages ▸ Apparence, ADR-0088) ---
+"Style météo": "Wetterstil"
+"Nuages": "Wolken"
+"raf. %d": "Böe %d"
+"Ciel dessiné": "Himmelsbild"
+"Vent %d km/h, rafales %d": "Wind %d km/h, Böen %d"
+"Vent %d km/h": "Wind %d km/h"
 
 # --- Interface « Alertes » (tab5_interface.cpp, tab5_services.cpp, ADR-0090) ---
 "Interface": "Oberfläche"
@@ -1693,3 +1702,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Canicule": "Hitze"
 "Avalanches": "Lawinen"
 "Feux de forêt": "Waldbrand"
+
+# --- Accueil au démarrage (Réglages ▸ Écran, ADR-0089) ---
+"Accueil au démarrage": "Startbildschirm"

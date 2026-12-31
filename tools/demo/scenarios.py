@@ -91,7 +91,7 @@ ZONES_SUIVIES = ("lumiere_1", "lumiere_2", "lumiere_3", "pc", "tv", "telephone",
                  "serre", "pot_1", "pot_2", "pot_3", "pot_4", "pot_5")
 # Zones que seul HA connaît : il les ajoute lui-même à sa réponse (« discussion » :
 # aucun pipeline de discussion, boutons Domo / Discu masqués ; la maison minimale la garde).
-ZONES_HA = ("clim", "volet", "planning", "discussion")
+ZONES_HA = ("clim", "volet", "planning", "discussion", "meteo")
 
 # `--maison-minimale` : la même maison que l'essai du 27/09/2026 sur la tablette de
 # l'auteur (clim, TV, téléphone, LEDs, serre, pots 3 à 5 retirés), plus le volet et
@@ -1495,6 +1495,9 @@ class HeureForecast:
     condition: str    # cf. update_meteo_icon() : sunny/cloudy/partlycloudy/rainy/pouring/...
     temp: float
     pluvio: float
+    # Styles météo (ADR-0088) : vent et rafale (km/h), direction (°), nuages (%, total, bas,
+    # moyens, hauts), lumière (W/m²) ; vide = le payload d'avant, sans ces champs.
+    ciel: tuple = ()
 
 
 @dataclass
@@ -1508,6 +1511,9 @@ class JourForecast:
     est_dimanche: bool
     est_passe: bool = False
     heures_ouverture: str = ""
+    # Style « Nuages » (ADR-0088), facultatifs : vent (km/h), direction (degrés), pluie (mm), puis
+    # par tranche de 3 h nuages hauts, moyens, bas (0 à 9) et force de la pluie (0 à 4), « - » inconnu.
+    ciel: tuple = ()
 
 
 PLUIE_LIBELLES = ("Temps sec", "Pluie faible", "Pluie modérée", "Pluie forte", "Pluie très forte")
@@ -1523,8 +1529,59 @@ def build_pluie_1h_bulk_payload(intensites) -> str:
     return payload
 
 
-def build_heures_bulk_payload(records) -> str:
-    parts = [f"{r.idx}|{r.heure_texte}|{r.condition}|{r.temp}|{r.pluvio}" for r in records]
+# Nuages (bas, moyens, hauts, en %) inventés pour la démo, par condition.
+_NUAGES_DEMO = {"sunny": (0, 5, 15), "clear-night": (0, 5, 10), "partlycloudy": (30, 25, 45), "cloudy": (75, 60, 50),
+                "rainy": (85, 90, 70), "pouring": (100, 100, 80), "lightning-rainy": (100, 100, 95)}
+
+
+def ciel_demo(i: int, heure: int, condition: str) -> tuple:
+    """Vent, nuages et lumière d'une heure de démo : plausibles, jamais une vraie mesure."""
+    bas, moyens, hauts = _NUAGES_DEMO.get(condition, (60, 50, 40))
+    vent = 8 + (i * 5) % 26
+    soleil = max(0.0, math.sin((heure - 6) / 15 * math.pi)) if 6 <= heure <= 21 else 0.0
+    total = max(bas, moyens, hauts)
+    return (vent, round(vent * 1.8), (230 + i * 12) % 360, total, bas, moyens, hauts,
+            round(850 * soleil * (1 - 0.7 * total / 100)))
+
+
+# Pluie du jour (mm) et sa force par tranche de 3 h, inventées pour la démo, par condition.
+_PLUIE_JOUR_DEMO = {"rainy": (6.4, "00012210"), "pouring": (21.0, "00234320"), "lightning-rainy": (14.0, "00000342")}
+
+
+_SIGNES_TEMP = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+
+def temperatures_jour(tmin: float, tmax: float, de: int = 0, a: int = 24) -> str:
+    """Les 24 heures d'un jour inventé, codées comme tab5_push.yaml ; connues de `de` à `a`."""
+    s = ""
+    for h in range(24):
+        # La plus basse à 6 h, la plus haute à 15 h.
+        rang = (h - 6) / 9 if 6 <= h <= 15 else 1 + ((h - 15) % 24) / 15
+        t = tmin + (tmax - tmin) * (1 - math.cos(math.pi * rang)) / 2
+        s += _SIGNES_TEMP[round((t - tmin + 5) * 61 / (tmax - tmin + 10))] if de <= h < a else "-"
+    return s
+
+
+def ciel_jour_demo(i: int, condition: str, tmin: float, tmax: float) -> tuple:
+    """Le ciel d'un jour de démo ; après le troisième, plus de prévision heure par heure."""
+    bas, moyens, hauts = _NUAGES_DEMO.get(condition, (60, 50, 40))
+    mm, forces = _PLUIE_JOUR_DEMO.get(condition, (0.0, "00000000"))
+    etages = ["".join(str(max(0, min(9, round(v * 0.09) + (t + i) % 3 - 1))) for t in range(8)) if i < 3 else "-" * 8
+              for v in (hauts, moyens, bas)]
+    return (8 + (i * 7) % 26, (230 + i * 25) % 360, mm, *etages, forces,
+            *([temperatures_jour(tmin, tmax)] if i < 3 else []))
+
+
+# Le soleil inventé de la démo (ADR-0091) : lever, coucher, hauteur à midi en degrés.
+SOLEIL_DEMO = "06:20|21:50|69"
+
+
+def build_heures_bulk_payload(records, soleil=None) -> str:
+    """`soleil` (premier bloc) : « lever|coucher|hauteur », "" si HA ne sait pas, None : payload d'avant."""
+    parts = [f"{r.idx}|{r.heure_texte}|{r.condition}|{r.temp}|{r.pluvio}"
+             + "".join(f"|{'' if v is None else v}" for v in r.ciel) for r in records]
+    if soleil is not None:
+        parts.append(f"soleil|{soleil}")
     payload = ";".join(parts) + ";"
     taille = len(payload.encode("utf-8"))
     assert taille <= BULK_MAX_OCTETS, f"payload heures trop long ({taille} octets, rejeté par le firmware)"
@@ -1540,6 +1597,7 @@ def build_jours_bulk_payload(records) -> str:
             "1" if r.est_dimanche else "0",
             "1" if r.est_passe else "0",
             r.heures_ouverture,
+            *("" if v is None else str(v) for v in r.ciel),
         ]))
     payload = ";".join(parts) + ";"
     taille = len(payload.encode("utf-8"))
@@ -1560,6 +1618,7 @@ def _heures_depuis_maintenant(condition: str, temp_base: float, pluvio_base: flo
             condition=condition,
             temp=round(temp_base + variation, 1),
             pluvio=pluvio_base,
+            ciel=ciel_demo(i, heure.hour, condition),
         ))
     return tuple(records)
 
@@ -1590,6 +1649,7 @@ def _jours_depuis_aujourdhui(condition: str, tmax_base: float, tmin_base: float,
             # « HH:MM-HH:MM », comme HA (tab5_push.yaml) : le réveil et le bandeau
             # planning le découpent (alarm_clock.cpp, cal_is_early_shift).
             heures_ouverture="" if est_repos else "09:00-17:30",
+            ciel=ciel_jour_demo(i, condition, round(tmin_base + variation, 1), round(tmax_base + variation, 1)),
         ))
     return tuple(records)
 

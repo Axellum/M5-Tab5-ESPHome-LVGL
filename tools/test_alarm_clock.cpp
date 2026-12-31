@@ -1075,6 +1075,12 @@ static void test_prereglages_et_volume() {
     expect(std::fabs(alarm_ring_gain(0.8f, 4, true) - 0.8f) < 1e-5f, "crescendo : plein volume au 5e cycle");
     expect(alarm_ring_gain(0.8f, 10, true) == 0.8f, "crescendo : plafonné au volume cible");
     expect(alarm_ring_gain(1.5f, 0, false) == 1.0f, "volume borné à 1");
+    // Tab5 (ES8388) : 96 dB de course, 0 dB en haut. 7B (ES8311) : 0,5 dB par pas, sature après 75 %.
+    expect(std::fabs(alarm_voice_gain(0.8f, 96.0f, 1.0f) - 0.9667f) < 1e-3f, "voix : 16 dB de plus que la mélodie");
+    expect(std::fabs(alarm_voice_gain(0.3f, 96.0f, 1.0f) - 0.4667f) < 1e-3f, "voix : suit le volume du réveil");
+    expect(alarm_voice_gain(1.0f, 96.0f, 1.0f) == 1.0f, "voix : pas au-dessus du codec");
+    expect(alarm_voice_gain(0.8f, 127.5f, 0.75f) == 0.75f, "voix : pas de saturation sur la 7B");
+    expect(alarm_voice_gain(0.0f, 96.0f, 1.0f) == 0.0f, "voix : réveil à zéro, voix à zéro");
 }
 
 // Langue de l'écran (lot 4, 27/09/2026) : les mêmes titres en anglais, puis retour au

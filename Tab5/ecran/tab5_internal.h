@@ -165,7 +165,7 @@ void tab5_dismiss_local_prune(std::string& store, const std::vector<std::string>
 void update_rain_phrase_ui(lv_obj_t* lbl, const std::string& phrase);
 
 // --- Pièces et tuiles (tab5_tuiles.cpp, ADR-0023) ---
-// emplacements_appliquer (tab5_zones.cpp) : une entrée « tRT|état|valeur|couleur » (clé
+// emplacements_appliquer (tab5_zones.cpp) : une entrée « tRT|état|valeur|couleur[|mot] » (clé
 // dans cle[0..n_cle), le reste après le premier '|'). Faux si la clé n'est pas celle d'une
 // tuile : l'entrée suit alors la table des emplacements 3.x.
 bool tuiles_etat_recu(const char* cle, size_t n_cle, const char* reste, size_t n_reste);
@@ -363,7 +363,7 @@ struct RoueBouton {
     RoueIcone icone = RoueIcone::AUCUNE;
     RoueGenre genre = RoueGenre::ACTION;
     bool courant = false;           // action : l'état de l'appareil (verre teinté, halo)
-    // Son mot, déjà traduit : sous un lien ; avec RoueTete::mots, au-delà de chaque bouton
+    // Son mot, déjà traduit : contre un lien ; avec RoueTete::mots, au-delà de chaque bouton
     // qui en a un (roue de navigation, ADR-0042).
     const char* legende = nullptr;
 };
@@ -655,6 +655,10 @@ const char* pluie_phrase_lue(int& niveau);
 // connue), et couleur d'une pluie horaire en mm (rôles RAIN_* de la palette).
 int previsions_heures_lisibles();
 uint32_t couleur_pluie_mm(float mm, const Palette& p = UIColor);
+// tab5_tuiles.cpp : une couleur qui n'est pas un rôle de texte (celle d'une lampe, celle d'une
+// pluie) écrite en petit texte sur une carte : foncée ou éclaircie juste ce qu'il faut pour s'y
+// lire dans le thème affiché (couleur_lisible_sur, tab5_core.h).
+uint32_t couleur_lisible_carte(uint32_t c);
 // Couleur `c` de la date, lisible sur la page quand l'heure y a pris l'autre palette du thème
 // (theme_horloge_fond) ; telle quelle sinon. Code dans tab5_theme.cpp.
 uint32_t couleur_lisible_horloge(uint32_t c);
@@ -756,7 +760,9 @@ void meteo_page_accueil();
 void pagination_afficher(lv_obj_t* const* pbars, int n, int page);
 // Carte centrale au changement de mode HA (ctx.ha_mode déjà posé) : fin du planning
 // temporaire et de la réponse vocale, puis titre de la pièce ou panneaux habituels.
-void central_mode_ha(lv_obj_t* page_title_wrap, lv_obj_t* lbl_page_title, CentralPanelCtx& ctx);
+// `piece_choisie` : une pièce vient d'être choisie (accueil « Appareils », ADR-0089 : son nom d'abord).
+void central_mode_ha(lv_obj_t* page_title_wrap, lv_obj_t* lbl_page_title, CentralPanelCtx& ctx,
+                     bool piece_choisie = false);
 
 // --- Thèmes (ADR-0029, lot 2), appelées par theme_rejouer_ui() de tab5_theme.cpp ---
 int theme_index_actif();
@@ -825,6 +831,8 @@ int central_alertes_en_attente();
 // Vigilance du bandeau info, pas encore lue : 3 rouge, 2 orange, 1 jaune, 0 aucune ; et le
 // reste de ce bandeau (« 1 MAJ · … »), "" s'il n'a rien d'autre.
 int central_vigilance_a_lire();
+// Le panneau courant de la carte centrale est une alerte ou une vigilance rouge, pas encore lue.
+bool central_montre_du_rouge();
 const char* central_info_reste();
 // tab5_services.cpp : les phénomènes en vigilance, les plus graves d'abord, dans la langue de
 // la tablette (« Orages, Vent violent »), le glyphe et le niveau (1 à 3) du premier. Faux
