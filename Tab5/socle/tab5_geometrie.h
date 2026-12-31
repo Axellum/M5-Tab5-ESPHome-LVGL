@@ -145,6 +145,9 @@ constexpr int32_t kPageAirBas = kEcranH / 45;  // entre une page et ses onglets
 constexpr int32_t kPageH = kOngletsY - kPageAirBas - kCorpsY;
 constexpr int32_t kPageHTab5 = 536;
 constexpr int32_t hauteur_page(int32_t v) { return v < 0 ? -hauteur_page(-v) : v * kPageH / kCorpsHTab5; }
+// Météo, la carte du haut (jeton meteo_haut_h) : 134 sur le Tab5, 122 sur la 7B, où l'icône
+// (police de 120 px, la même sur toutes les cartes) serait coupée dans 110.
+constexpr int32_t kMeteoHautH = hauteur_page(150) < 122 ? 122 : hauteur_page(150);
 
 // Colonnes de la grille du calendrier (cal_grid_build, tab5_calendar.cpp ; en-têtes « Lun »…
 // « Dim » de calendar_popup.yaml, jetons cal_col_*) : sept colonnes au pas de 172 px, cases de

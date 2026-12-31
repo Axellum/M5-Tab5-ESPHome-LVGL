@@ -259,17 +259,20 @@ constexpr int32_t kIconeY = 30;                 // icônes, boîtes de 72 × 56
 constexpr int32_t kIconeL = 72;
 constexpr int32_t kIconeH = 56;
 constexpr int32_t kCourbeHaut = 132;            // y des points : du plus chaud…
-constexpr int32_t kZoneHeuresH = kPageH - hauteur_page(150) - 16 - hauteur_page(14) - 14;
-constexpr int32_t kPluieBase = kZoneHeuresH - 54;   // pied des barres de pluie (306)
+constexpr int32_t kZoneHeuresH = kPageH - kMeteoHautH - 16 - hauteur_page(14) - 14;
+// Sous le pied des barres : la quantité (22 px), puis du vide, que la zone basse de la 7B (279 px)
+// rend à la courbe.
+constexpr int32_t kPluieMarge = kZoneHeuresH < 300 ? 44 : 54;
+constexpr int32_t kPluieBase = kZoneHeuresH - kPluieMarge;  // pied des barres de pluie (306)
 constexpr int32_t kPluieH = hauteur_page(70);      // barre de la plus forte pluie
-constexpr int32_t kPluieTexteY = kZoneHeuresH - 48; // 312
+constexpr int32_t kPluieTexteY = kPluieBase + 6;    // 312
 constexpr int32_t kCourbeBas = kPluieBase - kPluieH - hauteur_page(20);  // … au plus froid (227)
 static_assert(kCourbeBas - kCourbeHaut >= 36, "Classique : la courbe des heures est trop plate");
 constexpr int32_t kValeurDy = 36;               // valeur au-dessus de son point
 constexpr int32_t kPoint = 12;
 constexpr float kPluieEchelleMin = 2.0f;        // mm : une bruine reste une petite barre
 // Style « Nuages » (ADR-0088) : trois bandes sous les icônes, le vent sous la pluie. La
-// place vient de la courbe ; sur la 7B (zone de 316 px), bandes serrées et pas de rafale.
+// place vient de la courbe ; sur la 7B (zone de 279 px), bandes serrées et pas de rafale.
 constexpr bool kNuagesRafale = kZoneHeuresH >= 350;
 constexpr int32_t kNuagesBandeY = 91;
 constexpr int32_t kNuagesBandeH = kNuagesRafale ? 8 : 5;

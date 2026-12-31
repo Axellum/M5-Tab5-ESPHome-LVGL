@@ -56,6 +56,9 @@ substitutions:
   onglets_h: ${ (carte_ecran_h | int) // 12 }
   onglets_y: ${ carte_ecran_h | int - (carte_ecran_h | int) // 36 - (onglets_h | int) }
   page_h: ${ (onglets_y | int) - (carte_ecran_h | int) // 45 - (modal_body_y | int) }
+  # Météo, la carte du haut (134, 122) : la même part de la page partout, mais jamais moins que
+  # l'icône, dont la police (120 px) est la même sur toutes les cartes (kMeteoHautH).
+  meteo_haut_h: ${ [150 * (page_h | int) // 598, 122] | max }
   # Zone d'un graphique dans une carte pleine largeur, 18 px de marge de chaque côté (1166).
   graphique_l: ${ corps_w | int - 36 }
   # Télécommande : décalage de l'icône et du mot des deux colonnes de touches. Sur une carte plus

@@ -41,7 +41,7 @@ namespace {
 
 constexpr int32_t kL = kGraphiqueL;               // les heures ; les jours : frise_jours_largeur()
 constexpr int32_t kLMax = kFriseJoursL;
-constexpr int32_t kH = kPageH - hauteur_page(150) - 16 - hauteur_page(14) - 14;  // meteo_zone_heures
+constexpr int32_t kH = kPageH - kMeteoHautH - 16 - hauteur_page(14) - 14;  // meteo_zone_heures
 constexpr int32_t kHeureH = 30;                  // le nom de l'heure (roboto_22, police fixe)
 constexpr int32_t kCielY = kHeureH + 5;
 constexpr int32_t kCielH = kH - kCielY;
