@@ -59,24 +59,24 @@ _POPUP = """obj:
           - button: { id: essai_option, align: TOP_RIGHT, y: "${modal_option_y}", width: 150, height: "${modal_croix}" }
           - label: { text: "", y: "${modal_body_y}", width: 1230 }
 """
-# Une petite fenêtre encadrée, sur un voile qui la ferme (Musique).
+# Une petite fenêtre encadrée, sur un voile qui la ferme (le détail d'un jour).
 _PETITE = """obj:
-  id: lecteur_popup
+  id: calendar_popup
   widgets:
-    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "70", popup_id: lecteur_popup } }
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "70", popup_id: calendar_popup } }
     - obj:
         id: essai_carte
-        width: ${lecteur_card_w}
-        height: ${lecteur_card_h}
+        width: ${petite_carte_w}
+        height: ${petite_carte_h}
         styles: style_modal_card
         widgets:
-          - !include { file: modal_header.yaml, vars: { title: "Essai", popup_id: lecteur_popup } }
+          - !include { file: modal_header.yaml, vars: { title: "Essai", popup_id: calendar_popup } }
           - label: { text: "", y: 4, width: 900 }
 """
 _LARGEUR, _HAUTEUR = "        width: ${modal_card_w}\n", "        height: ${modal_card_h}\n"
-_PETITE_LARGEUR, _PETITE_HAUTEUR = "        width: ${lecteur_card_w}\n", "        height: ${lecteur_card_h}\n"
+_PETITE_LARGEUR, _PETITE_HAUTEUR = "        width: ${petite_carte_w}\n", "        height: ${petite_carte_h}\n"
 _ENTETE = '          - !include { file: modal_header.yaml, vars: { title: "Essai", popup_id: essai_popup } }\n'
-_ENTETE_PETITE = _ENTETE.replace("essai_popup", "lecteur_popup")
+_ENTETE_PETITE = _ENTETE.replace("essai_popup", "calendar_popup")
 
 
 def _chaque_ecart(tmp_path, fichier, conforme, ancien, nouveau, attendu):
@@ -98,7 +98,7 @@ def _formes(style):
 @pytest.mark.parametrize("ancien, nouveau, attendu", [
     (_LARGEUR, "        width: 900\n", "width de la fenêtre (essai_fenetre) = 900"),
     (_LARGEUR, "        width: 1250\n", "width de la fenêtre (essai_fenetre) = 1250"),
-    (_LARGEUR, "        width: ${lecteur_card_w}\n", "width de la fenêtre (essai_fenetre) = ${lecteur_card_w}"),
+    (_LARGEUR, "        width: ${petite_carte_w}\n", "width de la fenêtre (essai_fenetre) = ${petite_carte_w}"),
     (_LARGEUR, "", "width de la fenêtre (essai_fenetre) = None"),
     (_HAUTEUR, "        height: 690\n", "height de la fenêtre (essai_fenetre) = 690"),
     (_ENTETE, "", "fenêtre (essai_fenetre) sans include modal_header.yaml"),
@@ -129,9 +129,9 @@ def test_plein_ecran_voit_chaque_ecart(tmp_path, styles, ancien, nouveau, attend
 ])
 @pytest.mark.parametrize("styles", _formes("style_modal_card") + _formes("style_modal_card_verre"))
 def test_petite_fenetre_voit_chaque_ecart(tmp_path, styles, ancien, nouveau, attendu):
-    """Les petites fenêtres encadrées (Musique, le détail d'un jour) gardent les règles d'avant."""
+    """La petite fenêtre encadrée (le détail d'un jour) garde les règles d'avant."""
     conforme = _PETITE.replace("styles: style_modal_card\n", styles)
-    _chaque_ecart(tmp_path, "lecteur_popup.yaml", conforme, ancien, nouveau, attendu)
+    _chaque_ecart(tmp_path, "calendar_popup.yaml", conforme, ancien, nouveau, attendu)
 
 
 def test_plus_de_carte_encadree_ailleurs(tmp_path):

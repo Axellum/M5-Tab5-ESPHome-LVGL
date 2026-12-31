@@ -69,13 +69,12 @@ static ImageHA g_img;
 static std::vector<std::string> g_envois;  // « action valeur »
 
 // Tous les widgets que les contrôles lisent ; les autres restent nuls (gardes du code réel).
-static lv_obj_t w_popup, w_carte, w_cadre, w_pochette, w_vide, w_titre, w_lecture, w_ico, w_alea, w_repet, w_muet,
+static lv_obj_t w_popup, w_cadre, w_pochette, w_vide, w_titre, w_lecture, w_ico, w_alea, w_repet, w_muet,
     w_volume, w_volume_t, w_position, w_ecoule, w_puce[2];
 
 static void lier() {
     LecteurUI& u = g_lecteur_ui;
     w_vide.parent = &w_cadre;
-    u.carte = &w_carte;
     u.pochette = &w_pochette;
     u.pochette_vide = &w_vide;
     u.titre = &w_titre;

@@ -15,8 +15,8 @@ lieu de le redupliquer :
      écran, le fond de la page : `scrim_opa: "100"`, et rien à fermer en touchant à côté
      (ni `popup_id`, ni `close_lambda`) ;
   5. une fenêtre fait ${modal_card_w} sur ${modal_card_h}, sans cadre : une carte encadrée
-     n'est permise qu'aux PETITES (Musique, le détail d'un jour du calendrier), et sa taille
-     passe par un jeton (${lecteur_card_w}…), sauf un sous-popup de SOUS_POPUPS ; les options
+     n'est permise qu'aux PETITES (le détail d'un jour du calendrier), et sa taille
+     passe par un jeton (${cal_…}), sauf un sous-popup de SOUS_POPUPS ; les options
      d'en-tête sont sur la ligne de la croix (`y: ${modal_option_y}`, hauteur ${modal_croix}) ;
   6. au moins FENETRES_MIN fenêtres sont trouvées : un dossier vide ou un style
      renommé rendrait sinon « conforme » sans avoir rien regardé.
@@ -57,11 +57,11 @@ GLYPH_CLOSE = ("F0156", chr(0xF0156))
 # Le style d'une fenêtre plein écran ; ceux d'une petite fenêtre encadrée (tab5-styles.yaml).
 FENETRE = "style_fenetre"
 CARTES = {"style_modal_card", "style_modal_card_verre"}
-# Les deux petites fenêtres posées sur un voile : Musique (ADR-0050), le détail d'un jour.
-PETITES = {"lecteur_popup.yaml", "calendar_popup.yaml"}
+# La petite fenêtre posée sur un voile : le détail d'un jour.
+PETITES = {"calendar_popup.yaml"}
 # Sous-popups imbriqués dans une autre fenêtre : ils gardent leur propre taille.
 SOUS_POPUPS = {"cal_day_carte"}
-# 20 fenêtres plein écran et 2 petites au 31/12/2026.
+# 21 fenêtres plein écran et 1 petite au 31/12/2026.
 FENETRES_MIN = 20
 # La ligne du titre s'arrête à ${modal_body_y} (88 px sur le Tab5) : un enfant de la fenêtre
 # posé plus haut par un nombre écrit n'est pas sur la ligne de la croix.

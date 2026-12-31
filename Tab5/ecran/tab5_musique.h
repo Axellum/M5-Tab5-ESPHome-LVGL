@@ -21,7 +21,7 @@
 // =============================================================================
 // Musique de toute la maison (ADR-0067, 18/10/2026, demande d'Axel) — tab5_musique.cpp
 // =============================================================================
-// La même carte que le popup Musique (940 × 536), d'autres pages par la brique des popups
+// La même fenêtre que le popup Musique, d'autres pages par la brique des popups
 // à pages (ADR-0046) : « Pièces », une carte par lecteur de la maison (volume, marche,
 // grouper au lecteur montré, y envoyer la musique ; appui long : la roue des actions
 // rapides, ADR-0036) ; « Bibliothèque », avec Music Assistant seulement : les catégories,
@@ -33,7 +33,7 @@
 constexpr int kMusiquePieces = 8;      // = kMusiquePiecesMax (tab5_parse.h) : une carte par pièce
 constexpr int kMusiqueElements = 10;   // = kMusiqueElementsMax : une case de la grille par élément
 constexpr int kMusiqueCategories = 7;  // Favoris, Playlists, Albums, Artistes, Radios, Podcasts, Récents
-// Onglets sur la ligne du titre : Lecture, Playlists (ADR-0068), Pièces, Bibliothèque.
+// Onglets, en bas : Lecture, Playlists (ADR-0068), Pièces, Bibliothèque.
 constexpr int kMusiqueOnglets = 4;
 
 // Boutons d'une carte de pièce (musique_piece.yaml), dans l'ordre de leurs widgets.

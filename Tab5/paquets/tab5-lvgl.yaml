@@ -706,7 +706,7 @@ lvgl:
         # Popup Météo (ADR-0043).
         - !include { file: ../ui_components/meteo_popup.yaml, vars: { corps_h: "${page_h}" } }
         # Popup Musique (ADR-0050) : après Maison, il passe devant elle (tuile med touchée).
-        - !include { file: ../ui_components/lecteur_popup.yaml, vars: { modal_body_y: "72" } }
+        - !include { file: ../ui_components/lecteur_popup.yaml, vars: { corps_h: "${page_h}" } }
         # Popup Caméras (ADR-0049).
         - !include ../ui_components/cameras_popup.yaml
         # Popup Suivi (ADR-0054) : les capteurs suivis, une carte chacun.

@@ -5,8 +5,8 @@
  *       popup Musique (lecteur_popup.yaml, ADR-0050) au-delà de « Lecture », peintes d'après
  *       ce que pousse Home Assistant (lu par musique_pieces_lire() / musique_liste_lire(),
  *       tab5_parse.h, section 9 bis) :
- *         - les pages et leurs noms sur la ligne du titre : la brique des popups à pages
- *           (tab5_pages.cpp, ADR-0046 : un seul glissement, pages_brancher), chaque page
+ *         - les pages et leurs noms, en bas de la fenêtre : la brique des popups à pages
+ *           (tab5_pages.cpp, ADR-0046 : pages_brancher, pages_onglets), chaque page
  *           seulement quand elle a quelque chose à montrer — Lecture toujours ; Playlists
  *           avec Music Assistant ou dès une playlist du blueprint (ADR-0068) ; Pièces dès
  *           deux pièces ; Bibliothèque avec Music Assistant (ou, sans lui, le temps d'y
@@ -34,7 +34,7 @@
  *           passer de Playlists à Bibliothèque (ou l'inverse) redemande la liste, une
  *           pochette dont l'URL ne change pas reste ;
  *         - sur la page Lecture : « À suivre · titre — artiste » et « n titres » sous
- *           l'album (le morceau remonte un peu pour lui faire place), la puce « + n »
+ *           l'album (le morceau remonte un peu pour lui faire place), « + n »
  *           après le nom du lecteur quand il mène un groupe.
  *       Rien en NVS : HA repousse les pièces à l'ouverture (événement « ouvrir »).
  * @architecture_constraint Push-only, events-only (ADR-0001, ADR-0025) : la tablette dit
@@ -71,63 +71,51 @@ static_assert(kMusiqueElements == kMusiqueElementsMax, "une case de la grille pa
 
 constexpr const char* kTag = "tab5.musique";
 
-// ─── Géométrie (coordonnées dans la carte du lecteur, 940 × 536 sur les deux cartes) ───
-// Noms des pages sur la ligne du titre (72 px, centrés comme lui), jusqu'à 30 px avant la croix
-// (modal_header.yaml : 48 px à 24 px du bord), chacun à
-// la largeur de son nom ; la pastille de l'application passe à leur gauche.
-constexpr int32_t kOngletsFinX = kLecteurCarteL - 102;
-constexpr int32_t kOngletEcart = 10;
-constexpr int32_t kOngletMarge = 16;  // de chaque côté du nom
-constexpr int32_t kOngletMinL = 96;
-constexpr int32_t kOngletMaxL = 200;
-// Puce « + n » après le nom du lecteur : le titre de l'en-tête est à x 24 (modal_header.yaml),
-// la puce à kGroupeEcart de son texte, kGroupeMarge de chaque côté de « + n ».
-constexpr int32_t kTitreX = 24;
-constexpr int32_t kGroupeEcart = 12;
-constexpr int32_t kGroupeMarge = 12;
-// Ligne « À suivre » : la colonne de droite du popup (x 408, 508 px, lecteur_popup.yaml).
-// Le morceau remonte pour lui faire place sous l'album, au-dessus de la barre (y 208).
-constexpr int32_t kColonneL = 508;
+// ─── Géométrie (coordonnées dans la fenêtre ; jetons musique_*, kMusique* de tab5_geometrie.h) ───
+// « + n » après le nom du lecteur : à kGroupeEcart de son texte.
+constexpr int32_t kGroupeEcart = 16;
+// Ligne « À suivre » : la colonne de droite (lecteur_popup.yaml). Le morceau remonte pour lui
+// faire place sous l'album, au-dessus de la barre.
 constexpr int32_t kFileEcart = 16;
-constexpr int32_t kTitreY[2] = {84, 72};     // sans / avec la ligne « À suivre »
-constexpr int32_t kArtisteY[2] = {130, 116};
-constexpr int32_t kAlbumY[2] = {162, 146};
-// Pièces : la rangée d'actions à y 72 (« Tout ici », « Tout séparer », 196 px chacun, le mot
+constexpr int32_t kTitreY[2] = {kCorpsY + lecteur_px(12), kCorpsY};  // sans / avec la ligne « À suivre »
+constexpr int32_t kArtisteY[2] = {kCorpsY + lecteur_px(58), kCorpsY + lecteur_px(42)};
+constexpr int32_t kAlbumY[2] = {kCorpsY + lecteur_px(90), kCorpsY + lecteur_px(70)};
+// Pièces : la rangée d'actions (« Tout ici », « Tout séparer », 196 px chacun, le mot
 // à x 50 : 136 px, mesurés assez pour les sept langues en Roboto 22), la
-// grille dessous (4 × 2 cartes de 214 × 188, 12 px d'écart), centrée.
-constexpr int32_t kMarge = 24;
+// grille dessous (4 × 2 cartes, 12 px d'écart), centrée.
+constexpr int32_t kMarge = kCorpsX;
 constexpr int32_t kActionsL = 196;
 constexpr int32_t kActionTexteX = 50;  // musique_bouton.yaml
-constexpr int32_t kPieceL = 214;
-constexpr int32_t kPieceH = 188;
+constexpr int32_t kPieceL = kMusiquePieceL;
+constexpr int32_t kPieceH = kMusiquePieceH;
 constexpr int32_t kPieceEcart = 12;
 constexpr int kPiecesParLigne = 4;
-constexpr int32_t kGrilleY = 128;
-constexpr int32_t kGrilleH = kLecteurCarteH - 20 - kGrilleY;  // 20 px d'air en bas
-constexpr int32_t kPieceNomL = 146;   // musique_piece.yaml : x 54, 14 px à droite
-constexpr int32_t kPieceEtatL = 186;
-constexpr int32_t kConseilL = kLecteurCarteL - kMarge - 2 * (kActionsL + 12) - kMarge;
-// Bibliothèque : catégories, ou retour + titre, à y 72 ; flèches des pages à droite ; la
-// grille de 5 × 2 éléments de 168 × 196 dessous (pochette de 144, nom, 2e ligne).
-constexpr int32_t kRangeeL = kLecteurCarteL - 2 * kMarge;  // 892
-constexpr int32_t kFlecheL = 48;
+constexpr int32_t kPieceNomL = kPieceL - 68;   // musique_piece.yaml : x 54, 14 px à droite
+constexpr int32_t kPieceEtatL = kPieceL - 28;
+constexpr int32_t kConseilL = kCorpsW - 2 * (kActionsL + 12);
+// Bibliothèque : catégories dans leur piste, ou retour + titre ; flèches des pages à droite ; la
+// grille de 5 × 2 éléments dessous (pochette, nom, 2e ligne), l'air partagé entre les rangées.
+constexpr int32_t kRangeeL = kCorpsW;
+constexpr int32_t kFlecheL = kOngletsH;
 constexpr int32_t kFlechesL = 2 * kFlecheL + 8;
-// Écart et marge mesurés : avec les flèches, les sept catégories tiennent en français,
-// anglais, allemand, italien et espagnol ; coupées avec « … » en néerlandais et en turc.
-constexpr int32_t kCategorieEcart = 6;
-constexpr int32_t kCategorieMarge = 10;
+constexpr int32_t kFlechesEcart = 16;
+constexpr int32_t kCategoriePiste = 5;  // la piste autour des catégories, comme celle des onglets
+constexpr int32_t kCategorieEcart = 4;
+constexpr int32_t kCategorieMarge = acc_x(24);
+constexpr int32_t kCategorieMargeMin = 6;
 constexpr int32_t kCategorieMinL = 72;
-constexpr int32_t kTitreBiblioX = kMarge + kFlecheL + 12;
-constexpr int32_t kElementL = 168;
-constexpr int32_t kElementH = 196;
-constexpr int32_t kElementPasX = (kRangeeL - kElementL) / 4;  // 181
-constexpr int32_t kElementPasY = kElementH + 8;
-constexpr int32_t kElementsY = 124;
+constexpr int32_t kTitreBiblioX = kMarge + kFlecheL + 16;
+constexpr int32_t kElementH = kMusiqueElementH;
+constexpr int32_t kElementPasX = kMusiqueElementL + 12;
+constexpr int32_t kElementsX = kMarge + (kRangeeL - 4 * kElementPasX - kMusiqueElementL) / 2;
+constexpr int32_t kElementsLibre = kMusiqueGrilleH - 2 * kElementH;
+constexpr int32_t kElementsY = kMusiqueGrilleY + kElementsLibre / 4;
+constexpr int32_t kElementPasY = kElementH + kElementsLibre / 2;
 constexpr int kElementsParLigne = 5;
-constexpr int32_t kElementTexteL = 160;
-constexpr int32_t kElementNomY = 146;  // musique_element.yaml : le nom sous la pochette de 144
-static_assert(kElementsY + kElementPasY + kElementH <= kLecteurCarteH - 8, "deux rangées dans la carte");
-static_assert(kGrilleY + 2 * kPieceH + kPieceEcart <= kLecteurCarteH - 8, "deux rangées de cartes dans la carte");
+constexpr int32_t kElementTexteL = kMusiqueElementL;
+constexpr int32_t kElementNomY = kMusiqueCadre + 2;  // musique_element.yaml : le nom sous la pochette
+static_assert(kElementsLibre >= 0, "deux rangées dans la page");
+static_assert(2 * kPieceH + kPieceEcart <= kMusiqueGrilleH, "deux rangées de cartes dans la page");
 
 // ─── Temps ───
 constexpr uint32_t kAttenteMs = 8000;      // « Chargement… » au-delà : la phrase d'erreur
@@ -416,9 +404,9 @@ void peindre_piece(int k) {
     const int rangee = k / kPiecesParLigne;
     const int dans = std::min(kPiecesParLigne, s_p.n - rangee * kPiecesParLigne);
     const int32_t bloc_h = rangees * kPieceH + (rangees - 1) * kPieceEcart;
-    const int32_t x0 = (kLecteurCarteL - (dans * kPieceL + (dans - 1) * kPieceEcart)) / 2;
+    const int32_t x0 = (kCarteL - (dans * kPieceL + (dans - 1) * kPieceEcart)) / 2;
     ui_x(carte, x0 + (k % kPiecesParLigne) * (kPieceL + kPieceEcart));
-    ui_y(carte, kGrilleY + (kGrilleH - bloc_h) / 2 + rangee * (kPieceH + kPieceEcart));
+    ui_y(carte, kMusiqueGrilleY + (kMusiqueGrilleH - bloc_h) / 2 + rangee * (kPieceH + kPieceEcart));
 
     const bool joue = p.lu.etat == MusiqueEtat::LECTURE;
     const bool absente = p.lu.etat == MusiqueEtat::INDISPONIBLE;
@@ -563,9 +551,14 @@ void peindre_rangee() {
     const bool fleches_apres = !s_attente && s_liste_recue && s_l.suite;
     ui_hidden(u.precedents, !fleches_avant);
     ui_hidden(u.suivants, !fleches_apres);
-    // Place des flèches montrées : « précédente » (x 812) prend les deux places, « suivante »
-    // seule (x 868, la première page) une seule.
-    const int32_t fleches = fleches_avant ? kFlechesL + kCategorieEcart : (fleches_apres ? kFlecheL + kCategorieEcart : 0);
+    // Place des flèches montrées : « précédente » prend les deux places, « suivante » seule (la
+    // première page) une seule.
+    const int32_t fleches = fleches_avant ? kFlechesL + kFlechesEcart : (fleches_apres ? kFlecheL + kFlechesEcart : 0);
+    // La piste des catégories, posée juste avant la première (musique_calques.yaml).
+    lv_obj_t* const piste = u.categorie[0] != nullptr
+                                ? lv_obj_get_child(lv_obj_get_parent(u.categorie[0]), lv_obj_get_index(u.categorie[0]) - 1)
+                                : nullptr;
+    ui_hidden(piste, !cats || s_page == Page::PLAYLISTS);
     // Page Playlists : ni catégories ni retour ; à leur place, ce que fait un toucher (en
     // couleur atténuée, comme le conseil de la page Pièces).
     if (s_page == Page::PLAYLISTS) {
@@ -575,29 +568,36 @@ void peindre_rangee() {
         ui_x(u.titre, kMarge);
         ui_text_color(u.titre, UIColor.TEXT_DIM);
         texte_ha_coupe(u.titre, s_grille_ma ? tr("Toucher : lire · Appui long : plus de choix") : tr("Toucher : lancer la playlist"),
-                       kLecteurCarteL - kMarge - fleches - kMarge);
+                       kRangeeL - fleches);
         return;
     }
     // Le titre d'un niveau ouvert reprend la couleur de son style.
     if (u.titre != nullptr) lv_obj_remove_local_style_prop(u.titre, LV_STYLE_TEXT_COLOR, LV_PART_MAIN);
     // Catégories.
     if (cats) {
-        int32_t largeurs[kMusiqueCategories];
+        int32_t largeurs[kMusiqueCategories], noms_l = 0;
         for (int i = 0; i < kMusiqueCategories; i++) {
             lv_obj_t* lbl = u.categorie[i] != nullptr ? lv_obj_get_child(u.categorie[i], 0) : nullptr;
-            largeurs[i] = std::max(kCategorieMinL, ui_largeur_texte(lbl, tr(kCategoriesNoms[i])) + 2 * kCategorieMarge);
+            largeurs[i] = ui_largeur_texte(lbl, tr(kCategoriesNoms[i]));
+            noms_l += largeurs[i];
         }
-        partager(largeurs, kMusiqueCategories, kRangeeL - fleches - (kMusiqueCategories - 1) * kCategorieEcart);
-        int32_t x = kMarge;
+        // L'air autour des noms rétrécit d'abord, le même pour tous ; les noms ne sont coupés qu'après.
+        const int32_t place = kRangeeL - fleches - 2 * kCategoriePiste - (kMusiqueCategories - 1) * kCategorieEcart;
+        const int32_t air = std::clamp((place - noms_l) / (2 * kMusiqueCategories), kCategorieMargeMin, kCategorieMarge);
+        for (int32_t& l : largeurs) l = std::max(kCategorieMinL, l + 2 * air);
+        partager(largeurs, kMusiqueCategories, place);
+        int32_t x = kMarge + kCategoriePiste;
         for (int i = 0; i < kMusiqueCategories; i++) {
             lv_obj_t* b = u.categorie[i];
             ui_hidden(b, false);
             if (b == nullptr) continue;
             ui_x(b, x);
             lv_obj_set_width(b, largeurs[i]);  // LVGL 9.5.0 compare lui-même (lv_obj_pos.c)
-            texte_ha_coupe(lv_obj_get_child(b, 0), tr(kCategoriesNoms[i]), largeurs[i] - 2 * kCategorieMarge + 8);
+            texte_ha_coupe(lv_obj_get_child(b, 0), tr(kCategoriesNoms[i]), largeurs[i] - 2 * kCategorieMargeMin);
             x += largeurs[i] + kCategorieEcart;
         }
+        piste_arrondir(piste, u.categorie[0]);
+        if (piste != nullptr) lv_obj_set_width(piste, x - kCategorieEcart + kCategoriePiste - kMarge);
         choix_peindre(u.categorie, kMusiqueCategories, categorie_courante());
     } else {
         for (lv_obj_t* b : u.categorie) ui_hidden(b, true);
@@ -610,7 +610,7 @@ void peindre_rangee() {
         const char* titre = s_liste_recue && s_l.vue != MusiqueVue::ERREUR ? s_l.titre : "";
         const int32_t x = retour ? kTitreBiblioX : kMarge;
         ui_x(u.titre, x);
-        texte_ha_coupe(u.titre, titre, kLecteurCarteL - kMarge - fleches - x);
+        texte_ha_coupe(u.titre, titre, kMarge + kRangeeL - fleches - x);
     }
 }
 
@@ -634,7 +634,7 @@ bool playlist_touchee(int k) {
            std::strcmp(s_l.e[k].ref, s_pl_touchee) == 0;
 }
 
-// Nom d'une case sur une ligne (CLIP, coupé par texte_ha_coupe, y 146 de musique_element.yaml)
+// Nom d'une case sur une ligne (CLIP, coupé par texte_ha_coupe, kElementNomY)
 // ou sur deux (« … » posé par LVGL à hauteur fixe, calé en bas de la case).
 void nom_lignes(lv_obj_t* lbl, bool deux) {
     if (lbl == nullptr) return;
@@ -653,7 +653,7 @@ void peindre_element(int k) {
     ui_hidden(b, !montre);
     if (!montre || b == nullptr) return;
     const Element& e = s_l.e[k];
-    ui_x(b, kMarge + (k % kElementsParLigne) * kElementPasX);
+    ui_x(b, kElementsX + (k % kElementsParLigne) * kElementPasX);
     ui_y(b, kElementsY + (k / kElementsParLigne) * kElementPasY);
     const bool img = s_img_prete[k] && e.url[0] != '\0';
     ui_hidden(u.element_img[k], !img);
@@ -1121,29 +1121,14 @@ void musique_playlists_revoir() {
     }
 }
 
-int32_t musique_onglets_peindre() {
+void musique_onglets_peindre() {
     const MusiqueUI& u = ui();
+    if (!lie()) return;
     Page v[kPagesNb];
     const int n = pages_visibles(v);
-    const bool montres = n >= 2 && lie();
-    int32_t x = kOngletsFinX;
-    for (int i = kMusiqueOnglets - 1; i >= 0; i--) {
-        lv_obj_t* const b = u.onglet[i];
-        const bool vis = montres && i < n;
-        ui_hidden(b, !vis);
-        if (!vis || b == nullptr) continue;
-        lv_obj_t* const lbl = lv_obj_get_child(b, 0);
-        const char* nom = page_nom(v[i]);
-        const int32_t w = std::clamp(ui_largeur_texte(lbl, nom) + 2 * kOngletMarge, kOngletMinL, kOngletMaxL);
-        x -= w;
-        ui_x(b, x);
-        lv_obj_set_width(b, w);  // LVGL 9.5.0 compare lui-même (lv_obj_pos.c)
-        texte_ha_coupe(lbl, nom, w - 2 * kOngletMarge);
-        x -= kOngletEcart;
-    }
-    if (!montres) return kLecteurAppFinX;
-    choix_peindre(u.onglet, n, page_courante());
-    return x;
+    const char* noms[kPagesNb] = {};
+    for (int i = 0; i < n; i++) noms[i] = page_nom(v[i]);
+    pages_onglets(u.onglet, kMusiqueOnglets, noms, n, page_courante());
 }
 
 int32_t musique_entete_reserve() {
@@ -1152,7 +1137,7 @@ int32_t musique_entete_reserve() {
     if (n <= 0 || u.groupe_texte == nullptr) return 0;
     char t[16];
     std::snprintf(t, sizeof(t), "+ %d", n);
-    return kGroupeEcart + ui_largeur_texte(u.groupe_texte, t) + 2 * kGroupeMarge;
+    return kGroupeEcart + ui_largeur_texte(u.groupe_texte, t);
 }
 
 void musique_entete_peindre(lv_obj_t* nom) {
@@ -1163,7 +1148,7 @@ void musique_entete_peindre(lv_obj_t* nom) {
     char t[16];
     std::snprintf(t, sizeof(t), "+ %d", n);
     ui_text(u.groupe_texte, t);
-    ui_x(u.groupe, kTitreX + ui_largeur_texte(nom, lv_label_get_text(nom)) + kGroupeEcart);
+    ui_x(u.groupe, kCorpsX + ui_largeur_texte(nom, lv_label_get_text(nom)) + kGroupeEcart);
 }
 
 void musique_lecture_peindre(bool morceau) {
@@ -1189,7 +1174,7 @@ void musique_lecture_peindre(bool morceau) {
     }
     if (s_p.suivant[0] != '\0') {
         const std::string t = tr_fill("À suivre · {titre}", {{"titre", s_p.suivant}});
-        texte_ha_coupe(u.suivant, t.c_str(), kColonneL - file_l);
+        texte_ha_coupe(u.suivant, t.c_str(), kLecteurColL - file_l);
     } else {
         ui_text(u.suivant, "");
     }
@@ -1285,9 +1270,9 @@ void musique_image_prete(int n, const lv_image_dsc_t* dsc) {
     const bool a_jour = n < s_l.n && std::strcmp(s_img_url[n], s_l.e[n].url) == 0;
     if (valide && a_jour && ui().element_img[n] != nullptr) {
         // Mêmes pixels neufs dans le même descripteur : LVGL ne garde rien de l'image d'avant.
-        // Taille d'origine, centrée dans le cadre de 144 px (clip_corner) : une pochette de
-        // 160 est rognée de 8 px de chaque côté, sans mise à l'échelle (aucune transformation
-        // à chaque image).
+        // Taille d'origine, centrée dans son cadre (kMusiqueCadre, clip_corner) : une pochette de
+        // 160 tient entière dans celui du Tab5, celui de la 7B (133) la rogne de 13 px de chaque
+        // côté, sans mise à l'échelle (aucune transformation à chaque image).
         lv_image_cache_drop(dsc);
         lv_image_set_inner_align(ui().element_img[n], LV_IMAGE_ALIGN_CENTER);
         lv_image_set_src(ui().element_img[n], dsc);

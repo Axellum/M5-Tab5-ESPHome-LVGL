@@ -18,7 +18,7 @@
 // =============================================================================
 // Lecteur de musique (ADR-0050, 10/10/2026, demande d'Axel) — tab5_lecteur.cpp
 // =============================================================================
-// Un popup centré (940 × 536, le tableau de bord voilé autour) qui montre le lecteur
+// Une fenêtre plein écran (ADR-0092 depuis le 31/12/2026) qui montre le lecteur
 // multimédia de Home Assistant choisi : pochette, titre, artiste, album, application,
 // barre de lecture touchable, commandes (aléatoire, précédent, lecture / pause, suivant,
 // répétition), volume et muet ; en bas, une pastille par lecteur de la liste
@@ -50,9 +50,8 @@ constexpr int kLecteurPuces = 6;  // = kLecteursMax (tab5_parse.h), une pastille
 // réception ou ouverture : id() n'existe que dans une lambda YAML.
 struct LecteurUI {
     lv_obj_t* popup = nullptr;                    // lecteur_popup
-    lv_obj_t* carte = nullptr;                    // lecteur_carte (popup_voile_carte, tab5_anim.h)
     lv_obj_t* nom = nullptr;                      // lecteur_popup_titre (en-tête : le lecteur)
-    lv_obj_t* app = nullptr;                      // lecteur_app (pastille de l'application)
+    lv_obj_t* app = nullptr;                      // lecteur_app (l'application, à gauche de la croix)
     lv_obj_t* app_texte = nullptr;                // lecteur_app_texte
     lv_obj_t* pochette = nullptr;                 // lecteur_pochette_img (image téléchargée)
     lv_obj_t* pochette_vide = nullptr;            // lecteur_pochette_vide (note de musique)

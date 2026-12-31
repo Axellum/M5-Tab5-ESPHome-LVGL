@@ -713,7 +713,7 @@ static void test_sens_ecran() {
     expect(!rotation_tenue(), "sens : aucun jeu ne tient la rotation au démarrage");
 }
 
-// ── Découpe autour d'une carte opaque (tab5_decoupe.h, popup Musique) ──────
+// ── Découpe autour d'une carte opaque (tab5_decoupe.h, détail d'un jour) ──────
 static bool dans_zone(const decoupe::Zone& z, int32_t x, int32_t y) {
     return x >= z.x1 && x <= z.x2 && y >= z.y1 && y <= z.y2;
 }
@@ -733,7 +733,7 @@ static bool partition_exacte(const decoupe::Zone& a, const decoupe::Zone& dans, 
 
 static void test_decoupe_carte() {
     using decoupe::Zone;
-    // Carte du popup Musique (940 × 536) centrée sur la 7B (1024 × 600), rayon 24, arrondi 2.
+    // Une carte de 940 × 536 centrée sur la 7B (1024 × 600), rayon 24, arrondi 2.
     const Zone carte = {42, 32, 981, 567};
     const Zone c = decoupe::couverte(carte, 24, 2);
     expect(c == Zone{44, 58, 979, 541}, "decoupe : part couverte de la carte Musique sur la 7B");

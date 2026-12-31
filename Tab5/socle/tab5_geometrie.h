@@ -101,11 +101,6 @@ constexpr int32_t kCarteL = kEcranL - 2 * kPageMarge + 48;
 constexpr int32_t kCarteH = kEcranH;
 constexpr int32_t kCorpsY = 40 + kEcranH / 15;
 
-// Carte du popup Musique (tab5-ui-tokens.yaml : lecteur_card_w, lecteur_card_h ;
-// ADR-0050) : centrée, plus petite que la carte modale, le tableau de bord voilé autour.
-constexpr int32_t kLecteurCarteL = 940;
-constexpr int32_t kLecteurCarteH = 536;
-
 // Corps des popups (tab5-ui-tokens.yaml : corps_w, corps_h, graphique_l, demi_w, demi_x) :
 // x 24..1226 et y 88..686 sur le Tab5 (34 px d'air sous le corps), cartes séparées de 16 px ;
 // zone de graphique d'une carte pleine largeur (1166 px, 18 px de marge de chaque côté) et
@@ -166,6 +161,22 @@ constexpr int32_t kPieceLigneL = 30 * kCorpsW / 100;
 // Début du nom et de l'état dans une ligne (jeton piece_ligne_texte_x) : 87 sur le Tab5, 71 sur
 // la 7B, 10 px après la pastille.
 constexpr int32_t kPieceLigneTexteX = kPieceLigneH + 10;
+
+// Musique, page Lecture (jetons lecteur_*) : la pochette (456 sur le Tab5, 360 sur la 7B) et la
+// colonne du morceau à sa droite (714, 570), où une hauteur v dessinée pour 360 devient lecteur_px(v).
+constexpr int32_t kLecteurPochette = (kPageH - 80) / 4 * 4;
+constexpr int32_t kLecteurColX = kCorpsX + kLecteurPochette + 32;
+constexpr int32_t kLecteurColL = kCorpsW - kLecteurPochette - 32;
+constexpr int32_t lecteur_px(int32_t v) { return v * kLecteurPochette / 360; }
+// Ses autres pages (jetons musique_*) : la grille sous la rangée du haut, une carte de pièce, le
+// cadre d'une pochette et la case qui la tient avec ses deux lignes de texte (52 px).
+constexpr int32_t kMusiqueGrilleY = kCorpsY + kOngletsH + 12 * kPageH / kCorpsHTab5;
+constexpr int32_t kMusiqueGrilleH = kCorpsY + kPageH - kMusiqueGrilleY;
+constexpr int32_t kMusiquePieceL = (kCorpsW - 36) / 4;
+constexpr int32_t kMusiquePieceH = (kMusiqueGrilleH - 12) / 2;
+constexpr int32_t kMusiqueCadre = kMusiquePieceH - 52 < 160 ? kMusiquePieceH - 52 : 160;
+constexpr int32_t kMusiqueElementL = (kCorpsW - 48) / 5;
+constexpr int32_t kMusiqueElementH = kMusiqueCadre + 52;
 
 // ─── Accueil (lot 3 du portage 1024×600, ADR-0061 ; jetons acc_* de tab5-ui-tokens.yaml) ───
 // La mise en page du Tab5 ramenée à l'écran de la carte : un x ou une largeur v du Tab5

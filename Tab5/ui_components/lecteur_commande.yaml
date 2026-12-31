@@ -8,16 +8,17 @@
 #       LecteurBouton (tab5_lecteur.h). Glyphe et couleur de l'icône posés par le C++
 #       (glyphe_aleatoire, glyphe_repetition : MDI_CODE_TARGETS, police fixe mdi_font_45 ici,
 #       règle 7). Masqué quand le lecteur n'offre pas la commande (supported_features).
-# vars : n (LecteurBouton), x (gauche, dans lecteur_lecture), y, taille (diamètre),
+# vars : n (LecteurBouton), rang (depuis le milieu de la colonne, au pas de 100 : -2 à 2), cote
+#        (diamètre), pour une pochette de 360 (lecteur_popup.yaml : ils grandissent avec elle),
 #        icone (glyphe de départ, dans mdi_font_45).
 # ═══════════════════════════════════════════════════════
 button:
   id: lecteur_btn_${n}
   align: TOP_LEFT
-  x: ${x}
-  y: ${y}
-  width: ${taille}
-  height: ${taille}
+  x: ${ (lecteur_col_l | int) // 2 + (rang | int) * (100 * (lecteur_pochette_c | int) // 360) - (cote * (lecteur_pochette_c | int) // 360) // 2 }
+  y: ${ 112 * (lecteur_pochette_c | int) // 360 - (cote * (lecteur_pochette_c | int) // 360) // 2 }
+  width: ${ cote * (lecteur_pochette_c | int) // 360 }
+  height: ${ cote * (lecteur_pochette_c | int) // 360 }
   radius: 999
   pad_all: 0
   hidden: true

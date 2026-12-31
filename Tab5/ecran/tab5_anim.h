@@ -62,13 +62,12 @@ void animate_popup_open(lv_obj_t* card);
 // Fermeture d'un popup : masquage instantané (LV_OBJ_FLAG_HIDDEN).
 void animate_popup_close(lv_obj_t* card);
 
-// Popup à voile translucide (Musique, ADR-0050 : le tableau de bord se devine autour de
-// sa carte ; détail du jour, voile à 60 % sur le calendrier) : tant qu'il est ouvert, une
+// Popup à voile translucide (détail du jour, voile à 60 % sur le calendrier) : tant qu'il est ouvert, une
 // zone à redessiner qui chevauche sa carte opaque est coupée entre la part que la carte
 // couvre, que LVGL dessine à partir de la carte, et le reste, dessiné comme avant (ce que le
 // voile laisse voir, le voile, le bord de la carte). Même image au pixel près, sans
 // redessiner ce que la carte cache. À appeler avant chaque ouverture : seul le premier appel
-// par popup compte (deux popups au plus). Pas pour un popup à voile opaque : LVGL y part
+// par popup compte (un seul popup aujourd'hui). Pas pour un popup à voile opaque : LVGL y part
 // déjà du voile, et la coupe y coûte plus qu'elle ne gagne (mesuré, tab5_anim.cpp).
 void popup_voile_carte(lv_obj_t* popup, lv_obj_t* carte);
 
@@ -85,9 +84,6 @@ void zone_curseur(lv_obj_t* curseur, ZoneTactile z);
 // Les zones de la barre de titre d'une fenêtre : la croix (modal_header.yaml) et les onglets
 // (`adv_hittest: true` dans leur modèle YAML). Appelée par ModalRegistry::add().
 void zones_entete_poser(lv_obj_t* popup);
-// Toucher du voile (modal_scrim.yaml) : au-dessus d'un onglet, dans sa zone, c'est l'onglet
-// qui est touché (vrai) ; ailleurs, faux, et le voile ferme la fenêtre.
-bool voile_onglet_touche();
 
 // Fondu croisé pur (sans glissement) entre deux calques plein cadre —
 // bascule prévisions <-> switches HA (bouton « HA »). Le calque sortant est

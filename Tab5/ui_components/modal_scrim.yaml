@@ -2,8 +2,8 @@
 # [AI-CONTEXT] Fond d'une fenêtre, derrière son contenu (ADR-0009) : seul du projet, aucune
 # fenêtre ne redéfinit le sien. À "100" : le fond de la page, opaque, à la couleur du thème
 # (« plein écran », 31/12/2026) — LVGL ne redessine plus l'accueil caché. Moins : le voile
-# d'une petite fenêtre posée sur une autre ("60", détail d'un jour du calendrier ; "0", roue ;
-# "70", Musique), et popup_voile_carte() (tab5_anim.cpp) garde sa carte sans ce qu'elle cache.
+# d'une petite fenêtre posée sur une autre ("60", détail d'un jour du calendrier ; "0", roue), et
+# popup_voile_carte() (tab5_anim.cpp) garde sa carte sans ce qu'elle cache.
 # vars : scrim_opa (opacité SANS le %) ; popup_id ou close_lambda (même contrat que
 #        modal_header.yaml) quand un tap sur le voile ferme. Une fenêtre plein écran n'en donne
 #        pas : ses marges ne ferment rien, seule la croix ferme.
@@ -23,5 +23,5 @@ button:
   pressed:
     recolor_opa: ${ "0%" if (scrim_opa | int) == 100 else "14%" }
   on_short_click:
-    # Juste au-dessus d'un onglet de Musique, c'est l'onglet qui est touché (zones_entete_poser).
-    - lambda: 'if (!voile_onglet_touche()) { ${ close_lambda | default(("animate_popup_close(id(" ~ popup_id ~ "));") if popup_id is defined else "") } }'
+    # « ; » à la fin : un corps valide quand rien ne ferme (« { } » serait lu comme un dictionnaire).
+    - lambda: '${ close_lambda | default(("animate_popup_close(id(" ~ popup_id ~ "));") if popup_id is defined else "") };'

@@ -286,11 +286,11 @@ async def glissements_imprecis(t: Tablette, rates: list[str]) -> None:
 
     for service in (ecrans.LECTEUR_EN_PAUSE, ecrans.MUSIQUE_PIECES_MA):
         await t.appeler(service.nom, **dict(service.donnees))
-    for onglet, quoi, taille, dy in (("Lecture", "au-dessus du volume", (340, 14), -30),
-                                     ("Lecture", "sous le volume", (340, 14), 20),
-                                     ("Lecture", "sous la barre de lecture", (508, 14), 38),
-                                     ("Pièces", "au-dessus du volume d'une pièce", (140, 12), -18),
-                                     ("Pièces", "sous le volume d'une pièce", (140, 12), 16)):
+    for onglet, quoi, taille, dy in (("Lecture", "au-dessus du volume", (532, 14), -30),
+                                     ("Lecture", "sous le volume", (532, 14), 20),
+                                     ("Lecture", "sous la barre de lecture", (714, 14), 38),
+                                     ("Pièces", "au-dessus du volume d'une pièce", (217, 12), -18),
+                                     ("Pièces", "sous le volume d'une pièce", (217, 12), 16)):
         await page(onglet)
         curseur = curseurs(*taille)[-1]
         x, y = curseur.x2 - 20, curseur.centre[1] + dy
@@ -303,7 +303,7 @@ async def glissements_imprecis(t: Tablette, rates: list[str]) -> None:
         await asyncio.sleep(0.5)
         t.lire()
         part = (x - curseur.x1) / (curseur.x2 - curseur.x1 + 1)
-        attendu = round(part * (254 if taille[0] == 508 else 100))
+        attendu = round(part * (254 if taille[0] == 714 else 100))
         if [round(float(d["valeur"])) for d in reglages()] != [attendu]:
             rates.append(f"toucher {quoi} : {reglages()}, {attendu} attendu")
         # Un appui long ne règle rien. Dans Pièces, il ouvre la roue de la carte : le toucher
@@ -322,7 +322,7 @@ async def glissements_imprecis(t: Tablette, rates: list[str]) -> None:
     await page("Pièces")
     nom = await t.trouver("TV Samsung")
     t.oublier()
-    await t.toucher((nom.x1 + 72, nom.y1 + 85))  # le milieu du curseur, vu du nom (musique_piece.yaml)
+    await t.toucher((nom.x1 + 110, nom.y1 + 106))  # le milieu du curseur, vu du nom (musique_piece.yaml)
     await asyncio.sleep(0.5)
     t.lire()
     if [(d["action"], d["piece"]) for e, d in t.evenements if e == "esphome.tab5_musique"] != [("montrer", "4")]:
@@ -332,7 +332,7 @@ async def glissements_imprecis(t: Tablette, rates: list[str]) -> None:
     fixe["etat"] = fixe["etat"].replace("|lsvmpnaro|", "|lvmpnaro|")
     await t.appeler("tab5_maj_lecteur", **fixe)
     await page("Lecture")
-    barre, avant = curseurs(508, 14)[-1], await t.textes()
+    barre, avant = curseurs(714, 14)[-1], await t.textes()
     t.oublier()
     await t.toucher((barre.x2 - 20, barre.centre[1] + 38))
     await asyncio.sleep(0.5)
@@ -426,7 +426,7 @@ async def doigt_imprecis(t: Tablette) -> None:
                     etat="1|Cuisine|speaker|playing|Le vent du large|Les Marées|Carnets|Spotify|83|254|42|0|0|off|lspnvmar|")
     await t.ouvrir("Music")
     await t.trouver("42 %")
-    curseur = next(o for o in t.objets if (o.x2 - o.x1, o.y2 - o.y1) == (339, 13))
+    curseur = next(o for o in t.objets if (o.x2 - o.x1, o.y2 - o.y1) == (531, 13))
     for dy in (-25, 18):
         t.oublier()
         await t.toucher((curseur.x1 + 170, curseur.centre[1] + dy))
@@ -434,10 +434,9 @@ async def doigt_imprecis(t: Tablette) -> None:
         t.lire()
         if not any(e == "esphome.tab5_lecteur" and d["action"] == "volume" for e, d in t.evenements):
             rates.append(f"curseur du volume à {dy} px : {t.evenements}")
-    # Ses onglets, sur la ligne du titre (44 px, 14 px sous le haut de la carte) : dans la carte, puis
-    # au-dessus, sur le voile qui sinon fermerait la fenêtre.
+    # Ses onglets, en bas de l'écran comme ceux des autres fenêtres.
     pieces = ecrans.MUSIQUE_PIECES_MA
-    for dy in (-22 - 10, -22 - 14 - 12, 22 + 8):
+    for dy in (-25 - 10, 25 + 5 + 8):
         await t.appeler(pieces.nom, **dict(pieces.donnees))
         await t.ouvrir("Music")
         await a_cote(f"onglet « Pièces » de Musique à {dy} px", await t.trouver("Pièces"), 0, dy, "Music", page="Tout séparer")

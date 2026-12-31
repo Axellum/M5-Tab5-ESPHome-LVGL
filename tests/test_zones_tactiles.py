@@ -10,7 +10,8 @@ import re
 
 import pytest
 
-from tests.commun import CARTES, FENETRES, TAB5, boites, constantes_cpp, contrat, jeton, lire
+from tests.commun import (CARTES, FENETRES, TAB5, boite, boites, constantes_cpp, contrat, fenetre, jeton, lire,
+                          widgets)
 from tests.test_interface import _cotes, _places
 from tests.test_nabu import _formes_du_cadre
 
@@ -24,25 +25,13 @@ def _zone(nom: str) -> tuple[int, int, int, int]:
     return tuple(int(v) for v in re.search(rf"ZoneTactile {nom} = {{(\d+), (\d+), (\d+), (\d+)}};", ANIM).groups())
 
 
-def _nombre(texte: str, cle: str) -> int:
-    return int(re.search(rf"^\s*{cle}: (-?\d+)$", texte, re.M).group(1))
-
-
-def _curseur(fichier: str, ident: str) -> tuple[int, int]:
-    """(haut, bas) du dessin d'un curseur, dans son parent."""
-    bloc = lire(UI / fichier).split(f"id: {ident}\n", 1)[1]
-    assert bloc.split("align: ", 1)[1].startswith("TOP_LEFT\n"), "zone_curseur() lit sa place telle quelle"
-    y = _nombre(bloc, "y")
-    return y, y + _nombre(bloc, "height")
-
-
 def test_seuls_la_croix_et_les_onglets_sont_marques():
     """zones_entete_poser() donne une zone de croix ou d'onglet à tout bouton marqué d'une fenêtre
     (LVGL marque aussi ses images : elles ne comptent pas)."""
     marques = {f.name for f in TAB5.rglob("*.yaml") if re.search(r"^\s*adv_hittest: true", lire(f), re.M)}
     assert marques == {"modal_header.yaml", *ONGLETS}
     assert "lv_obj_check_type(o, &lv_button_class) && lv_obj_is_adv_hittest(o)" in ANIM
-    assert "zone_tactile(o, croix ? kZoneCroix : (titre ? kZoneOngletTitre : kZoneOnglet));" in ANIM
+    assert "zone_tactile(o, croix ? kZoneCroix : kZoneOnglet);" in ANIM
     assert "zones_entete_poser(obj);" in lire(TAB5 / "ecran" / "tab5_registry.cpp")
 
 
@@ -65,7 +54,7 @@ def test_zones_de_la_croix_et_des_onglets(carte):
             assert croix.droite + d_c >= bande.droite, (fichier, carte, "jusqu'au bord")
             corps = [b for b in toutes if b.parent is bande.parent and b.y >= croix.bas and b.type in ("button", "obj")]
             assert all(min(bas, bande.bas) <= b.y for b in corps), (fichier, carte, "le corps garde ses touchers")
-        onglets = [b for b in toutes if "_onglet_" in str(b.props.get("id")) and fichier != "lecteur_popup.yaml"]
+        onglets = [b for b in toutes if "_onglet_" in str(b.props.get("id"))]
         if not onglets:
             continue
         a_onglets += 1
@@ -73,32 +62,25 @@ def test_zones_de_la_croix_et_des_onglets(carte):
         assert {(b.y, b.h) for b in onglets} == {(onglets[0].y, onglets[0].h)}
         assert onglets[0].y - h_o >= page_bas, (fichier, carte, "la page garde ses touchers")
         assert onglets[0].bas + b_o >= jeton("modal_card_h", carte) - 5, (fichier, carte, "jusqu'au bord de l'écran")
-    assert a_onglets >= 9
+    assert a_onglets >= 10
 
 
 @pytest.mark.parametrize("carte", CARTES)
-def test_onglets_de_musique_sur_la_ligne_du_titre(carte):
-    """Musique, petite fenêtre : onglets, puce « + n » et application au milieu de la bande du titre,
-    comme la croix. Leur zone va du haut de la carte à la page dessous ; au-dessus de la carte, le
-    voile leur rend 20 px de plus, sinon un onglet raté de peu fermait la fenêtre."""
-    lecteur, calques = lire(UI / "lecteur_popup.yaml"), lire(UI / "musique_calques.yaml")
-    bande = int(re.search(r"modal_header\.yaml, vars: \{ hdr_h: (\d+)", lecteur).group(1))
-    onglets = re.findall(r"id: musique_onglet_\d, .*?y: (\d+), h: (\d+) \}", calques)
-    assert len(onglets) == 4 and len(set(onglets)) == 1
-    (y, h), = {(int(a), int(b)) for a, b in onglets}
-    assert 2 * y + h == bande <= jeton("modal_body_y", carte) and y < constantes_cpp(lire(TAB5 / "socle" / "tab5_geometrie.h"), carte)["kCorpsY"]
-    for texte, ident in ((calques, "musique_groupe"), (lecteur, "lecteur_app")):
-        bloc = texte.split(f"id: {ident}\n", 1)[1]
-        assert 2 * _nombre(bloc, "y") + _nombre(bloc, "height") == bande, ident
-    assert _zone("kZoneOngletTitre") == (0, y, 0, bande - y - h), "du haut de la carte à la page"
-    assert _zone("kZoneOngletVoile") == (0, y + 20, 0, 0)
-    titre_x = int(re.search(r"align: LEFT_MID\n\s+x: (\d+)", lire(UI / "modal_header.yaml")).group(1))
-    assert f"constexpr int32_t kTitreX = {titre_x};" in lire(TAB5 / "ecran" / "tab5_musique.cpp"), "la puce suit le nom"
-
-
-def test_le_voile_demande_d_abord_aux_onglets():
-    assert "if (!voile_onglet_touche()) {" in lire(UI / "modal_scrim.yaml")
-    assert "if (!dans_zone(o, kZoneOngletVoile, p)) continue;" in ANIM
+def test_en_tete_de_musique_sur_la_ligne_de_la_croix(carte):
+    """« + n » (le groupe) et l'application du lecteur : à la hauteur de la croix, à sa gauche. Du
+    texte seul, sans carte autour : rien à toucher là (ADR-0092)."""
+    for texte, ident in ((lire(UI / "musique_calques.yaml"), "musique_groupe"), (lire(UI / "lecteur_popup.yaml"), "lecteur_app")):
+        bloc = texte.split(f"id: {ident}\n", 1)[1].split("widgets:", 1)[0]
+        assert "y: ${modal_option_y}\n" in bloc and "height: ${modal_croix}\n" in bloc, ident
+        assert "clickable: false\n" in bloc and "styles: style_transparent\n" in bloc, ident
+    # Le nom, « + n » et l'application finissent avant la croix.
+    c = constantes_cpp(contrat() + lire(TAB5 / "ecran" / "tab5_lecteur.cpp"), carte)
+    assert c["kNomL"] == jeton("corps_w", carte) - jeton("modal_croix", carte) - 16
+    assert c["kAppL"] + c["kAppEcart"] < c["kNomL"] // 2
+    peindre = lire(TAB5 / "ecran" / "tab5_lecteur.cpp").split("void peindre_popup() {", 1)[1].split("\n}\n", 1)[0]
+    assert "int32_t nom_l = kNomL - musique_entete_reserve();" in peindre, "la place de « + n »"
+    assert "nom_l -= ui_largeur_texte(u.app_texte, lv_label_get_text(u.app_texte)) + kAppEcart;" in peindre, "celle de l'application"
+    assert "texte_ha_coupe(u.nom, nom, nom_l);" in peindre
 
 
 def test_un_appui_dans_la_marge_d_une_fenetre_ne_change_rien():
@@ -112,8 +94,7 @@ def test_la_croix_repond_seule():
     à la place de la croix (barre_rappel, jusqu'au 31/12/2026). Un doigt qui se pose sur elle la
     presse comme n'importe quel bouton : LVGL ne ferme que si l'appui est parti d'elle."""
     poser = ANIM.split("static void zones_marques_poser(", 1)[1].split("\n}\n", 1)[0]
-    assert "barre_rappel" not in ANIM and "zone_tactile(o, croix ? kZoneCroix : (" in poser
-    assert "if (!croix) s_onglets.push_back(o);" in poser
+    assert "barre_rappel" not in ANIM and "zone_tactile(o, croix ? kZoneCroix : kZoneOnglet);" in poser
 
 
 def _lignes(f) -> list[str]:
@@ -142,7 +123,7 @@ def test_un_onglet_n_est_jamais_dans_un_premier_enfant():
     """Sinon zones_marques_poser() le prendrait pour une croix. Les onglets sont des enfants directs
     de la carte, après la barre de titre, et le voile passe avant la carte."""
     a_onglets = {f.name for f in TAB5.rglob("*.yaml") if _retraits(_lignes(f), *ONGLETS)}
-    # Musique : ses onglets sont dans un calque, inclus dans la carte après la barre de titre.
+    # Musique : ses onglets sont dans un calque, inclus dans la fenêtre après la barre de titre.
     assert "musique_calques.yaml" in a_onglets and len(a_onglets) >= 11
     for nom in sorted(a_onglets):
         fenetre, modeles = (nom, ONGLETS) if nom != "musique_calques.yaml" else ("lecteur_popup.yaml", (nom,))
@@ -230,19 +211,25 @@ def test_plus_de_maison_sous_le_nom(carte):
     assert gauche + 36 + 8 <= 0.35 * colonne
 
 
-def test_curseurs_de_musique():
-    """Entre un curseur et les boutons d'au-dessous ou d'au-dessus, 4 px au moins."""
+@pytest.mark.parametrize("carte", CARTES)
+def test_curseurs_de_musique(carte):
+    """Entre la zone d'un curseur et le bouton d'à côté, 4 px au moins ; elle ne monte pas sur le
+    texte au-dessus : rien ne se règle quand le doigt vise autre chose."""
     lecteur, musique = lire(TAB5 / "paquets" / "tab5-lecteur.yaml"), lire(TAB5 / "paquets" / "tab5-musique.yaml")
 
     def zone(texte: str, objet: str) -> tuple[int, int]:
         return tuple(int(v) for v in re.search(rf"zone_curseur\({objet}, {{7, (\d+), 7, (\d+)}}\);", texte).groups())
 
+    def b(ident: str):
+        return boite("lecteur_popup.yaml", ident, carte)
+
+    bloc = b("lecteur_lecture")
     haut, bas = zone(lecteur, r"u\.position")
-    y1, y2 = _curseur("lecteur_popup.yaml", "lecteur_barre")
-    assert y1 - haut >= 0 and y2 + bas <= 64 - 4  # lecture / pause, y 64 à 160
+    assert b("lecteur_barre").y - haut >= bloc.y and b("lecteur_barre").bas + bas <= b("lecteur_btn_0").y - 4, carte
     haut, bas = zone(lecteur, r"u\.volume")
-    y1, y2 = _curseur("lecteur_popup.yaml", "lecteur_volume")
-    assert y1 - haut >= 160 + 4 and y2 + bas <= 232
+    assert b("lecteur_volume").y - haut >= b("lecteur_btn_0").bas + 4 and b("lecteur_volume").bas + bas <= bloc.bas, carte
     haut, bas = zone(musique, "volume")
-    y1, y2 = _curseur("musique_piece.yaml", "musique_piece_volume_${n}")
-    assert y1 - haut >= 54 + 26 and y2 + bas <= 126 - 4  # l'état au-dessus, les boutons au-dessous
+    curseur, etat = b("musique_piece_volume_0"), next(
+        p for _t, p in widgets(fenetre("lecteur_popup.yaml", carte)) if p.get("id") == "musique_piece_etat_0")
+    assert curseur.y - haut >= b("musique_piece_0").y + int(etat["y"]) + 26, (carte, "l'état au-dessus")
+    assert curseur.bas + bas <= b("musique_piece_btn_0_0").y - 4, (carte, "les boutons au-dessous")

@@ -23,10 +23,10 @@
  *           dans la grille de la page « Playlists » sans Music Assistant (10/11/2026) ; un
  *           appui y envoie le rang (lecteur_playlist, action « playlist ») : le blueprint
  *           retrouve le lien ;
- *         - les pages du popup (Lecture, Playlists, Pièces, Bibliothèque), leurs noms contre
- *           la croix et leur glissement sont à tab5_musique.cpp (ADR-0067 : une seule
+ *         - les pages du popup (Lecture, Playlists, Pièces, Bibliothèque), leurs noms en bas
+ *           et leur glissement sont à tab5_musique.cpp (ADR-0067 : une seule
  *           brique des popups à pages, tab5_pages.cpp, ADR-0046) ; ce fichier peint la page
- *           Lecture et l'en-tête (la pastille de l'application sur la page Lecture seule).
+ *           Lecture et l'en-tête (le nom de l'application sur la page Lecture seule).
  * @architecture_constraint Push-only, events-only (ADR-0001, ADR-0025) : aucune entité
  *       nommée ici, la tablette dit « l'index i de la liste » ou « la tuile tRT ». Couleurs
  *       par la palette (UIColor.X) et lecteur_rejouer_theme() (ADR-0029). Glyphes posés
@@ -54,11 +54,10 @@ static_assert(kLecteurPuces == kLecteursMax, "une pastille par lecteur de la lis
 
 constexpr const char* kTag = "tab5.lecteur";
 // Largeurs où les textes sont coupés par « … » (lecteur_popup.yaml, lecteur_mini.yaml).
-constexpr int32_t kTexteL = 508;          // colonne de droite du popup
-constexpr int32_t kNomL = 520;            // en-tête, à côté de la pastille de l'application
-constexpr int32_t kNomSeulL = 740;        // en-tête sans pastille
-constexpr int32_t kNomMinL = 160;         // nom le plus court qui garde la pastille (onglets, ADR-0067)
-constexpr int32_t kAppL = 180;            // pastille de l'application
+constexpr int32_t kTexteL = kLecteurColL;  // colonne de droite du popup
+constexpr int32_t kNomL = kCorpsW - (32 + kEcranH / 30) - 16;  // en-tête : jusqu'à 16 px de la croix (modal_croix)
+constexpr int32_t kAppL = 240;             // l'application, à droite du nom
+constexpr int32_t kAppEcart = 24;          // entre le nom et elle
 // Pastilles des lecteurs : chacune à la largeur de son nom (icône de 32 px à 12 px du
 // bord, nom à 48 px, 16 px de marge à droite), entre kPuceMinL et la part de la rangée
 // qui lui revient ; « … » seulement quand la rangée entière ne suffit pas.
@@ -66,8 +65,8 @@ constexpr int32_t kPuceEcart = 12;
 constexpr int32_t kPuceNomX = 48;         // lecteur_puce.yaml : x du nom
 constexpr int32_t kPuceMargeD = 16;
 constexpr int32_t kPuceMinL = 96;
-constexpr int32_t kPucesL = kLecteurCarteL - 2 * 24;   // rangée : les marges de la pochette
-constexpr int32_t kPucesCentreX = kLecteurCarteL / 2;  // milieu de la carte
+constexpr int32_t kPucesL = kCorpsW;            // rangée : d'une marge de la page à l'autre
+constexpr int32_t kPucesCentreX = kCarteL / 2;  // milieu de la fenêtre
 constexpr int32_t kMiniTexteL = acc_x(252);  // mini-barre : entre la vignette et le bouton
 constexpr int32_t kMiniTexteGrandeL = acc_x(147);  // la même, plus étroite (interface « Alertes », ADR-0090)
 constexpr uint32_t kPauseVisibleMs = 5u * 60u * 1000u;  // mini-barre après une pause
@@ -351,7 +350,7 @@ void peindre_puces() {
 }
 
 // Pages Playlists, Pièces et Bibliothèque (ADR-0067, ADR-0068, tab5_musique.cpp) : rien du
-// morceau, la page prend la carte. Le cadre de la pochette est le parent de sa note.
+// morceau, la page prend la fenêtre. Le cadre de la pochette est le parent de sa note.
 void masquer_morceau() {
     const LecteurUI& u = ui();
     if (u.pochette_vide != nullptr) ui_hidden(lv_obj_get_parent(u.pochette_vide), true);
@@ -363,23 +362,22 @@ void masquer_morceau() {
 void peindre_popup() {
     const LecteurUI& u = ui();
     if (u.popup == nullptr) return;
-    // En-tête : le lecteur, l'application qu'il montre et, avec plusieurs pages (ADR-0067,
-    // ADR-0068, tab5_musique.cpp), leurs noms contre la croix ; la pastille et le nom se
-    // rangent à leur gauche, la puce « + n » d'un groupe après le nom (retraits nuls sans
-    // eux). Sans la place d'un nom lisible, la pastille de l'application s'efface ; hors de
-    // la page Lecture aussi (10/11/2026, demande d'Axel) : à côté des noms des pages, elle
-    // passait pour un onglet de plus, et elle ne dit rien des autres pages.
-    const int32_t fin = musique_onglets_peindre();
-    const int32_t retrait = kLecteurAppFinX - fin + musique_entete_reserve();
-    const bool app = s_e.app[0] != '\0' && allume() && musique_page_lecture() && kNomL - retrait >= kNomMinL;
+    // En-tête : le lecteur, « + n » quand il mène un groupe (ADR-0067, tab5_musique.cpp), et à
+    // droite l'application qu'il montre, sur la page Lecture seulement (10/11/2026, demande
+    // d'Axel : elle ne dit rien des autres pages). Le nom prend la place qui reste.
+    musique_onglets_peindre();
+    const bool app = s_e.app[0] != '\0' && allume() && musique_page_lecture();
     ui_hidden(u.app, !app);
-    ui_x(u.app, fin - kLecteurCarteL);  // alignée en haut à droite : x compté depuis le bord droit
-    if (app) texte_ha_coupe(u.app_texte, s_e.app, kAppL);
+    int32_t nom_l = kNomL - musique_entete_reserve();
+    if (app) {
+        texte_ha_coupe(u.app_texte, s_e.app, kAppL);
+        nom_l -= ui_largeur_texte(u.app_texte, lv_label_get_text(u.app_texte)) + kAppEcart;
+    }
     const char* nom = s_e.nom[0] != '\0' ? s_e.nom : tr("Musique");
-    texte_ha_coupe(u.nom, nom, (app ? kNomL : kNomSeulL) - retrait);
+    texte_ha_coupe(u.nom, nom, nom_l);
     musique_entete_peindre(u.nom);
     // Pages Playlists (ADR-0068, grille de pochettes depuis le 10/11/2026), Pièces et
-    // Bibliothèque (ADR-0067) : la page prend la carte.
+    // Bibliothèque (ADR-0067) : la page prend la fenêtre.
     if (!musique_page_lecture()) {
         masquer_morceau();
         musique_lecture_peindre(false);
@@ -655,8 +653,6 @@ void lecteur_recu(const std::string& lecteurs, const std::string& etat) {
 }
 
 void lecteur_ouvrir(const std::string& cle) {
-    // Voile à 70 % (ADR-0050) : la carte se dessine sans ce qu'elle cache (une seule fois).
-    popup_voile_carte(ui().popup, ui().carte);
     // Pages (ADR-0067, ADR-0068) : la page Lecture d'abord ; HA repousse les pièces.
     musique_ouvrir();
     peindre();
@@ -679,8 +675,8 @@ void lecteur_image_prete(const lv_image_dsc_t* dsc) {
     if (!image_finie()) return;
     s_image_echecs = 0;
     // Même descripteur, pixels neufs : LVGL ne doit rien garder de l'image d'avant. COVER :
-    // l'image garde ses proportions et remplit le cadre (360 × 360, vignette de 56 × 56,
-    // pochette du lecteur compact),
+    // l'image garde ses proportions et remplit le cadre (kLecteurPochette, vignette de
+    // 56 × 56, pochette du lecteur compact),
     // une pochette qui n'est pas carrée est rognée au lieu d'être bordée de noir. Réduite
     // (vignette, lecteur compact) : chemin de la transformation, RGB565A8 requis
     // (build_flags de tab5-ha-hmi.yaml, [AI-WARNING] de tab5_cameras.cpp).

@@ -703,24 +703,19 @@ const char* lecteur_playlist_nom(int i);
 void lecteur_playlist(int i);
 
 // --- Musique de toute la maison (tab5_musique.cpp, ADR-0067), pour le popup Musique ---
-// Bord droit de la pastille de l'application sans onglet (lecteur_popup.yaml : alignée en
-// haut à droite à x -100).
-constexpr int32_t kLecteurAppFinX = kLecteurCarteL - 100;
 // lecteur_ouvrir (tab5_lecteur.cpp) : le popup s'ouvre sur sa page Lecture, le glissement
 // des pages est branché, HA est prié de pousser les pièces (événement « ouvrir »).
 void musique_ouvrir();
 // La page Lecture est-elle montrée ? Faux : le lecteur cache son morceau (pochette,
-// colonne de droite, pastilles), la page de tab5_musique.cpp prend la carte.
+// colonne de droite, pastilles), la page de tab5_musique.cpp prend la fenêtre.
 bool musique_page_lecture();
 // lecteur_playlists_recu : une page qui n'a plus rien à montrer (Playlists sans playlist ni
 // Music Assistant) laisse la place à la page Lecture ; la page Playlists montrée sans Music
 // Assistant reprend les noms poussés.
 void musique_playlists_revoir();
-// Noms des pages contre la croix, de droite à gauche, chacun à la largeur de son nom
-// (aucun sous deux pages) ; renvoie le bord droit de ce qui reste à leur gauche
-// (kLecteurAppFinX sans onglet) : la pastille de l'application et le nom s'y rangent.
-int32_t musique_onglets_peindre();
-// Place que prend la puce « + n » après le nom du lecteur montré quand il mène un groupe
+// Noms des pages, en bas (pages_onglets ; aucun sous deux pages).
+void musique_onglets_peindre();
+// Place que prend « + n » après le nom du lecteur montré quand il mène un groupe
 // (0 sinon) ; musique_entete_peindre() la pose derrière le texte du label `nom`.
 int32_t musique_entete_reserve();
 void musique_entete_peindre(lv_obj_t* nom);
