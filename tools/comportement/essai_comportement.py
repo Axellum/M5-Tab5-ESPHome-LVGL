@@ -639,7 +639,26 @@ async def musique(t: Tablette) -> None:
 
 
 async def meteo(t: Tablette) -> None:
-    """Les prévisions reçues s'affichent, chacune sur sa tuile, et la suivante les remplace."""
+    """Les prévisions reçues s'affichent et se remplacent ; sans elles, le thème change aussi les heures ; « Météo » revient."""
+    # Rien reçu encore : les heures, sans temps connu, prennent quand même les couleurs du thème.
+    await t.glisser((265, 520), (1015, 520))
+    await asyncio.sleep(0.8)
+
+    def tirets() -> list[str]:
+        """La couleur du « - » (pas de pluie) de chaque heure."""
+        return [o.couleur for o in t.objets if o.texte == "-" and o.y1 > 500]
+
+    await t.voir()
+    sombre = tirets()
+    if len(sombre) != 5:
+        raise Echec(f"cinq heures sans pluie attendues : {[o.texte for o in t.objets if o.y1 > 500]}")
+    t.choisir("Clair ou sombre", "Light")
+    await t.attendre_vue(lambda _: len(tirets()) == 5 and not set(tirets()) & set(sombre), 6,
+                         f"heures sans prévision : la couleur du thème sombre ({sombre[0]}) reste en clair")
+    t.choisir("Clair ou sombre", "Dark")
+    await t.attendre_vue(lambda _: tirets() == sombre, 6, "retour au thème sombre : les heures restent en clair")
+    await t.glisser((1015, 520), (265, 520))
+    await asyncio.sleep(0.8)
     for ecart in (0, 3):
         jours = [dataclasses.replace(j, tmax=j.tmax + ecart, tmin=j.tmin + ecart) for j in SCENES[0].jours]
         await t.appeler("tab5_maj_previsions_jours_bulk", payload=build_jours_bulk_payload(jours))
@@ -652,6 +671,13 @@ async def meteo(t: Tablette) -> None:
             return [f"{a}/{b}" for a, b in zip(nombres[::2], nombres[1::2])]
 
         await t.attendre_vue(lambda vus: tuiles(vus) == attendu, 3, f"tuiles des jours, {attendu} attendu")
+    # Au démarrage de Home Assistant, sa météo peut manquer un instant : « Météo » quitte la roue, et
+    # revient à la prévision suivante, même identique à celle d'avant.
+    await t.appeler("tab5_maj_zones", absentes=build_zones_absentes(frozenset({"meteo"})))
+    await t.attendre(lambda: "meteo" in str(t.valeur("Zones masquées")), 3, "« Météo » n'est pas masquée")
+    await t.appeler("tab5_maj_previsions_jours_bulk", payload=build_jours_bulk_payload(jours))
+    await t.attendre(lambda: "meteo" not in str(t.valeur("Zones masquées")), 3,
+                     "une prévision identique ne remet pas « Météo » dans la roue")
 
 
 async def calendrier(t: Tablette) -> None:
