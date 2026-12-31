@@ -90,7 +90,7 @@ void pages_brancher(PagesPopup* p) {
         for (uint32_t j = 0; j < lv_obj_get_child_count(fenetre); j++) {
             lv_obj_t* const page = lv_obj_get_child(fenetre, static_cast<int32_t>(j));
             if (lv_obj_get_style_height(page, LV_PART_MAIN) != kPageH) continue;
-            lv_obj_set_flag(page, LV_OBJ_FLAG_OVERFLOW_VISIBLE, true);
+            lv_obj_set_overflow_visible(page, true);
             lv_obj_remove_event_cb(page, marge_des_ombres);
             lv_obj_add_event_cb(page, marge_des_ombres, LV_EVENT_REFR_EXT_DRAW_SIZE, nullptr);
             lv_obj_refresh_ext_draw_size(page);

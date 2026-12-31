@@ -12,12 +12,17 @@ lui, LVGL écrit « Color format 0x12 is not enabled » et dessine un tampon non
 - le `#error` de tab5_cameras.cpp, qui arrête le build si le drapeau se perd ;
 - l'étape « Formats de couleur de LVGL » des deux tâches du rendu (rendu-host.yml), qui
   échoue si le journal du rendu contient l'avertissement.
+
+Et les anciennes fonctions à drapeau (31/12/2026) : LVGL 9.6 les garde, mais écrit un avertissement
+au journal à chaque appel (une ligne par page ouverte, vu sur la 7B).
 """
 from __future__ import annotations
 
+import re
+
 import yaml
 
-from tests.commun import ChargeurSansBalises, lire, source
+from tests.commun import REPO, TAB5, ChargeurSansBalises, fichiers_du_depot, lire, source
 
 DRAPEAU = "-DLV_DRAW_SW_SUPPORT_RGB565A8=1"
 
@@ -53,3 +58,14 @@ def test_le_rendu_echoue_sur_un_format_non_active():
         assert "is not enabled" in run and "exit 1" in run
         assert etapes[0].get("if") == "always()"
 
+
+def test_aucune_ancienne_fonction_a_drapeau():
+    """lv_obj_set_flag(o, LV_OBJ_FLAG_X, v) et ses sœurs : lv_obj_set_x(o, v), sans ligne au journal."""
+    ancienne = re.compile(r"\blv_obj_(?:set|add|remove|clear|update)_flag\(")
+    fautes = []
+    for motif in ("*.cpp", "*.h", "*.yaml"):
+        for fichier in fichiers_du_depot(TAB5, motif):
+            for n, ligne in enumerate(fichier.read_text(encoding="utf-8").splitlines(), 1):
+                if ancienne.search(ligne.split("//")[0]):
+                    fautes.append(f"{fichier.relative_to(REPO).as_posix()}:{n}")
+    assert not fautes, f"fonction périmée de LVGL 9.6 : {fautes}"
