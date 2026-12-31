@@ -14,7 +14,7 @@ The home page shows today and the next four days.
 - After 25 s without a touch, the home page comes back by itself.
 - **Tap a day's temperatures** (the day pages): that day's work schedule, in the central card, for 6 s.
 - **Long press on a weather card that holds no device**: the [Weather window](weather.md), the hours as a curve, ten days and the details. A card with a device keeps the device's long press.
-- **« Forecast from 11:42 »**, with a small clock, above the cards on the right: Home Assistant has sent no forecast for more than 30 minutes (it sends them every 10 minutes). The cards still show the last ones received, at that time (« yesterday 21:04 », or « 3 days old »). The line goes away with the next forecast. Usual causes: Home Assistant stopped or restarting, the Wi-Fi, or the « MAJ Ecran Tab5 ESPHome Push » automation turned off ([troubleshooting](../troubleshooting.md)). It does not see a weather service that stopped updating while Home Assistant keeps sending its last forecast.
+- **« Forecast from 11:42 »**, with a small clock, above the cards on the right: Home Assistant has sent no forecast for more than 30 minutes (it sends them every 10 minutes). The cards still show the last ones received, at that time (« yesterday 21:04 », or « 3 days old »). The line goes away with the next forecast. Usual causes: Home Assistant stopped or restarting, the Wi-Fi, or the « Tab5 — full screen push » automation turned off ([troubleshooting](../troubleshooting.md)). It does not see a weather service that stopped updating while Home Assistant keeps sending its last forecast.
 
 ![Home Assistant wall screen (ESP32-P4): swipe right: the next hours, five per card](../images/notice/accueil-previsions-heures-1-en.webp)
 
@@ -28,7 +28,7 @@ The home page shows today and the next four days.
 
 A tap on the Home Assistant button: each card shows a device of the room, like a card of a Home Assistant dashboard: its icon in a round badge of its state's colour, its name and, under it, its state (« 71 % », « Off », « Moving », « Offline » when Home Assistant cannot reach it…). The central card gives the room's name.
 
-- **Swipe** left: the next room; swipe right: the previous one. After the last room comes room 1 again. A room without devices says « Aucun appareil ». The dots under the central card show the room (first dot = room 1).
+- **Swipe** left: the next room; swipe right: the previous one. After the last room comes room 1 again. A room without devices says « No device ». The dots under the central card show the room (first dot = room 1).
 - **How many rooms, how many devices**: chosen in Home Assistant, in the « Tab5 — emplacements » blueprint (« Nombre de pièces · Number of rooms », up to 10 rooms; up to 20 devices per room, [ADR-0066](../decisions/0066-rooms-count-cut-tiles.md)). Beyond five devices, the last cards of the room are cut in two (top, bottom), then in four, each part its own device. A firmware that does not know this yet shows the first five rooms and their first five devices.
 - **Tap the room's name** in the central card: the [House](house.md) window, every room at once.
 
@@ -105,7 +105,7 @@ La page d'accueil montre aujourd'hui et les quatre jours suivants.
 - Après 25 s sans toucher, la page d'accueil revient seule.
 - **Tap sur les températures d'un jour** (pages des jours) : le planning de travail de ce jour, dans la carte centrale, pendant 6 s.
 - **Appui long sur une carte météo qui ne porte pas d'appareil** : la [fenêtre Météo](weather.md#version-française), les heures en courbe, dix jours et les détails. Une carte qui porte un appareil garde l'appui long de l'appareil.
-- **« Prévisions de 11 h 42 »**, avec une petite horloge, au-dessus des cartes à droite : Home Assistant n'a pas envoyé de prévisions depuis plus de 30 minutes (il les envoie toutes les 10 minutes). Les cartes montrent encore les dernières reçues, à cette heure-là (« d'hier 21 h 04 », ou « vieilles de 3 jours »). La ligne disparaît à l'arrivée des suivantes. Causes habituelles : Home Assistant arrêté ou qui redémarre, le Wi-Fi, ou l'automatisation « MAJ Ecran Tab5 ESPHome Push » désactivée ([dépannage](../troubleshooting.md#version-française)). Elle ne voit pas un service météo qui ne se met plus à jour pendant que Home Assistant continue d'envoyer ses dernières prévisions.
+- **« Prévisions de 11 h 42 »**, avec une petite horloge, au-dessus des cartes à droite : Home Assistant n'a pas envoyé de prévisions depuis plus de 30 minutes (il les envoie toutes les 10 minutes). Les cartes montrent encore les dernières reçues, à cette heure-là (« d'hier 21 h 04 », ou « vieilles de 3 jours »). La ligne disparaît à l'arrivée des suivantes. Causes habituelles : Home Assistant arrêté ou qui redémarre, le Wi-Fi, ou l'automatisation « Tab5 — full screen push » désactivée ([dépannage](../troubleshooting.md#version-française)). Elle ne voit pas un service météo qui ne se met plus à jour pendant que Home Assistant continue d'envoyer ses dernières prévisions.
 
 ![Écran mural Home Assistant (ESP32-P4) : glisser vers la droite : les heures qui viennent, cinq cartes](../images/notice/accueil-previsions-heures-1-fr.webp)
 
