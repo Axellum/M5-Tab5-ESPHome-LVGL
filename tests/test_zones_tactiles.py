@@ -145,7 +145,7 @@ def test_un_onglet_n_est_jamais_dans_un_premier_enfant():
     # Musique, et la page Caméra des Réglages : leurs onglets sont dans un calque, inclus dans la
     # carte après la barre de titre.
     calques = {"musique_calques.yaml": ("lecteur_popup.yaml", "musique_calques.yaml"),
-               "reglages_camera.yaml": ("reglages_popup.yaml", "reglages_camera${")}
+               "reglages_camera.yaml": ("reglages_popup.yaml", "reglages_camera")}
     assert set(calques) <= a_onglets and len(a_onglets) >= 11
     for nom in sorted(a_onglets):
         fenetre, *modeles = calques.get(nom, (nom, *ONGLETS))
