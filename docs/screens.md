@@ -86,7 +86,7 @@ A card can also carry a device of its room beside the weather: its icon on the l
 
 ### HA mode
 
-The five cards show the devices of the current room, each drawn like the « tile » card of a Home Assistant dashboard: its icon in a round badge coloured by its state, its name, and a state line (« 60 % », « Allumé », « Ouvert »…). Empty tiles are hidden. The central card shows the room's name; a tap on it opens the [House popup](#house-popup--every-room-at-once). A left / right swipe goes to the next or previous room that has a device.
+The five cards show the devices of the current room, each drawn like the « tile » card of a Home Assistant dashboard: its icon in a round badge coloured by its state, its name, and a state line (« 60 % », « On », « Open »…). Empty tiles are hidden. The central card shows the room's name; a tap on it opens the [House popup](#house-popup--every-room-at-once). A left / right swipe goes to the next or previous room.
 
 ![Home Assistant dashboard, device mode: the five devices of the first room under its name (render, demo data)](images/notice/accueil-ha-piece-1-en.webp)
 
@@ -140,7 +140,7 @@ A long press on the plants line opens one card per sensor (up to five, always in
 
 ## Calendar popup — long press on the date
 
-A long press on the date opens a monthly calendar (◀ ▶ to change month, « Aujourd'hui » to come back to today). The grid of days works without Home Assistant. For each month you look at, Home Assistant adds your work hours inside each day, public holidays, school holidays, appointments (a gold dot) and birthdays (a pink dot). A tap on a day opens its detail: holiday, school holiday, work hours, timed appointments, birthdays.
+A long press on the date opens a monthly calendar (◀ ▶ to change month, « Today » to come back to today). The grid of days works without Home Assistant. For each month you look at, Home Assistant adds your work hours inside each day, public holidays, school holidays, appointments (a gold dot) and birthdays (a pink dot). A tap on a day opens its detail: holiday, school holiday, work hours, timed appointments, birthdays.
 
 ![Home Assistant calendar on the wall screen: the month with work hours, holidays and appointments (render, demo data)](images/notice/calendrier-en.webp)
 
@@ -152,7 +152,7 @@ A long press on the date opens a monthly calendar (◀ ▶ to change month, « A
 
 A long press on the time (hours or minutes) opens the alarm clock; a bell in the status row shows its state at a glance — green: armed, amber: armed but no day qualifies, struck through and dim: off. **The alarm rings even without Home Assistant**: the time, the next days' work hours and the melody are on the tablet. Home Assistant only adds the spoken briefing, the appointment reminders and an optional ringtone.
 
-The window has five pages (Time, Days, Shift start, Ringtone, Announcements), and every value is set on a wheel. The alarm stops with a touch anywhere on the ring screen, or by voice — any wake word cuts it, « Stop » included — and « Répéter » snoozes it.
+The window has five pages (Time, Days, Shift start, Ringtone, Announcements), and every value is set on a wheel. The alarm stops with a touch anywhere on the ring screen, or by voice — any wake word cuts it, « Stop » included — and « Snooze » snoozes it.
 
 ![Home Assistant wall screen (ESP32-P4): the alarm clock window, Time page: the time on two wheels, the switch, the next alarm, Test](images/notice/reveil-en.webp)
 
@@ -160,11 +160,11 @@ The window has five pages (Time, Days, Shift start, Ringtone, Announcements), an
 
 | Mode | When it rings |
 |---|---|
-| **Fixe** (fixed) | At the set time, on the weekdays you ticked |
-| **Travail** (work days) | Same time, but only when the calendar says there is work |
-| **Ouverture** (before opening) | Time is **derived from the shift**: shift start − a configurable lead, clamped by "never before" / "never after" |
+| **Fixed** | At the set time, on the weekdays you ticked |
+| **Work** | Same time, but only when the calendar says there is work |
+| **Shift start** | Time is **derived from the shift**: shift start − a configurable lead, clamped by « Not before » / « Not after » |
 
-The **closing time is used too**, through the **"repos mini"** (minimum rest) setting: after a 21:00 close, a 9 h rest forbids ringing before 06:00 — clamped by "never after", so rest can never make you late. The **day selector only governs the fixed time**: a calendar-driven day rings whatever the weekday, otherwise unticking Saturday would make you miss a Saturday-morning opening.
+The **closing time is used too**, through the **« Min rest »** (minimum rest) setting: after a 21:00 close, a 9 h rest forbids ringing before 06:00 — clamped by « Not after », so rest can never make you late. The **day selector only governs the fixed time**: a calendar-driven day rings whatever the weekday, otherwise unticking Saturday would make you miss a Saturday-morning opening.
 
 **User manual:** [Alarm clock](notice/alarm.md) · **Internals:** [details](screens_internals.md#alarm-clock--long-press-on-the-time)
 
@@ -182,7 +182,7 @@ The microphone icon of the home screen is the voice assistant: its colour shows 
 
 ## System page of the settings (former console)
 
-The fourth page of the settings, opened directly by a long press on the gear button. Four cards: **memory**; **network** (Wi-Fi name, IP address, signal, and whether Home Assistant is connected); **system** (uptime, processor temperature and load, the tablet's battery, and the volume slider); and **management** — buttons to push the screen again from Home Assistant (« MAJ Écran »), reload the automations, restart Home Assistant and reboot the tablet, the last two behind a confirmation. It is not a log viewer.
+The fourth page of the settings, opened directly by a long press on the gear button. Four cards: **memory**; **network** (Wi-Fi name, IP address, signal, and whether Home Assistant is connected); **system** (uptime, processor temperature and load, the tablet's battery, and the volume slider); and **management** — buttons to push the screen again from Home Assistant (« Refresh screen »), reload the automations, restart Home Assistant and reboot the tablet, the last two behind a confirmation. It is not a log viewer.
 
 ![System page (render: the memory and CPU load stay empty off the tablet)](images/notice/console-systeme-en.webp)
 
@@ -202,7 +202,7 @@ A tap on the gear button opens the settings, on four pages named at the top (sli
 
 ## Lights popup — one page per room
 
-A long press on a light, then **Details** in its quick-action wheel, opens the lights window on that light's room. It shows every light of the house, one page per room: the room names are at the top, tap one or swipe left / right to change room. On the left, the room's lights (five at most; tap the round icon to switch one, long press for its wheel, **Tout éteindre** for the whole room); in the centre, a brightness arc with the percentage and four shortcuts (10, 35, 65, 100 %); on the right, three whites (warm, cream, cold) and twelve colour swatches.
+A long press on a light, then **Details** in its quick-action wheel, opens the lights window on that light's room. It shows every light of the house, one page per room: the room names are at the top, tap one or swipe left / right to change room. On the left, the room's lights (five at most; tap the round icon to switch one, long press for its wheel, **All off** for the whole room); in the centre, a brightness arc with the percentage and four shortcuts (10, 35, 65, 100 %); on the right, three whites (warm, cream, cold) and twelve colour swatches.
 
 ![Home Assistant lights on the ESP32-P4 screen: the room's lamps, a brightness arc, whites and colours (render, demo data)](images/notice/lumieres-chambre-en.webp)
 
@@ -242,7 +242,7 @@ A long press on one of the two temperatures of the home screen (the room's, or a
 
 ## House popup — every room at once
 
-Every room at once, like a Home Assistant dashboard: one column per room of the blueprint that has devices, and in each column one row per device — its icon in a badge of its state's colour, its name and its state. A tap on a row does what a tap on the device's card does; a long press (or the « ⋯ » button) opens its quick-action wheel. **Éteindre les lumières**, in the title bar, switches off the lights of every room. With more than five rooms the window has pages. It opens with a tap on the room's name in device mode, or from Home Assistant.
+Every room at once, like a Home Assistant dashboard: one column per room of the blueprint that has devices, and in each column one row per device — its icon in a badge of its state's colour, its name and its state. A tap on a row does what a tap on the device's card does; a long press (or the « ⋯ » button) opens its quick-action wheel. **Lights off**, in the title bar, switches off the lights of every room. With more than five rooms the window has pages. It opens with a tap on the room's name in device mode, or from Home Assistant.
 
 ![Home Assistant wall screen (ESP32-P4): the house window: one column per room, one row per device with its icon, name and state](images/notice/maison-en.webp)
 
@@ -280,7 +280,7 @@ The sensors you follow, one card each, up to six: a share price, a temperature, 
 
 ## Fridges and freezers popup — food-safety norms
 
-Your fridges and freezers, one card each, up to four. A card shows the temperature — green within the norm, orange for attention, red for a serious problem — a status (« Conforme », « Porte ouverte ? », « Capteur muet »…), the 24-hour lowest and highest with the norm, a 24-hour curve between the dashed lines of the norm, and the last incident. A red icon blinks in the clock's corner while one of them is at the serious level; a tap on it opens this window.
+Your fridges and freezers, one card each, up to four. A card shows the temperature — green within the norm, orange for attention, red for a serious problem — a status (« Within norm », « Door open? », « Sensor silent »…), the 24-hour lowest and highest with the norm, a 24-hour curve between the dashed lines of the norm, and the last incident. A red icon blinks in the clock's corner while one of them is at the serious level; a tap on it opens this window.
 
 ![Home Assistant wall screen (ESP32-P4): the fridges and freezers window: one card per appliance, its temperature coloured against its norm, its state and its 24-hour minimum and maximum](images/notice/froid-en.webp)
 
@@ -328,7 +328,7 @@ The theme (« Theme »), the mode (« Light or dark »: Dark, Light, Auto) and t
 
 ## Roller shutter control
 
-Every shutter or valve of a room is a card of its own: a tap stops it while it moves, else closes it if it is open, opens it otherwise. A long press then **Details** opens the shutters window on that room (one page per room, like the lights): on the left the room's shutters with **Tout ouvrir** / **Tout fermer**; on the right a **drawn shutter** you drag with a finger — the position leaves when you let go — with its position in large digits and the **Ouvrir**, **Stop** and **Fermer** buttons. A shutter that does not report its position cannot be dragged: the drawing shows its state.
+Every shutter or valve of a room is a card of its own: a tap stops it while it moves, else closes it if it is open, opens it otherwise. A long press then **Details** opens the shutters window on that room (one page per room, like the lights): on the left the room's shutters with **Open all** / **Close all**; on the right a **drawn shutter** you drag with a finger — the position leaves when you let go — with its position in large digits and the **Open**, **Stop** and **Close** buttons. A shutter that does not report its position cannot be dragged: the drawing shows its state.
 
 ![Home Assistant wall screen (ESP32-P4): the shutter window: the drawn shutter at 45 %, moving, Open, Stop and Close](images/notice/volet-en.webp)
 
@@ -350,7 +350,7 @@ A long press on the card of a switch, a scene or a media player (not a TV remote
 
 > **Status: early prototypes.** First-pass AI-generated games, built to see what LVGL + C++ can do on an ESP32-P4. Functional but unpolished — proof of concept, not finished product.
 
-Eight small games that run on the tablet alone — no Home Assistant, no network. They open with a tap on the gamepad button (top right) or « Jeux » in the navigation wheel; each game is a full-screen page of its own.
+Eight small games that run on the tablet alone — no Home Assistant, no network. They open with a tap on the gamepad button (top right) or « Games » in the navigation wheel; each game is a full-screen page of its own.
 
 ![The Arcade of the ESP32-P4 Home Assistant screen: eight offline games, one card each (render)](images/notice/arcade-en.webp)
 
@@ -373,7 +373,7 @@ Eight small games that run on the tablet alone — no Home Assistant, no network
 |:-:|
 | ![Coureur d'Or, a platform game on the ESP32-P4 screen: the first level (render)](images/galerie/coureur-dor-en.webp) |
 
-To leave a game, use its hub → « Quitter »: the score is saved, and Neon Apron turns the screen back to landscape.
+To leave a game, use its hub → « Quit »: the score is saved, and Neon Apron turns the screen back to landscape.
 
 → Full technical details per game: [`docs/arcade.md`](arcade.md)
 
@@ -468,7 +468,7 @@ Une carte peut aussi porter un appareil de sa pièce à côté de la météo : s
 
 ### Mode HA
 
-Les cinq cartes montrent les appareils de la pièce courante, chacun dessiné comme la carte « tuile » d'un tableau de bord Home Assistant : son icône dans un badge rond de la couleur de son état, son nom et une ligne d'état (« 60 % », « Allumé », « Ouvert »…). Les tuiles vides sont masquées. La carte centrale montre le nom de la pièce ; un appui dessus ouvre le [popup Maison](#popup-maison--toutes-les-pièces-dun-coup). Un glissement gauche / droite passe à la pièce suivante ou précédente qui a un appareil.
+Les cinq cartes montrent les appareils de la pièce courante, chacun dessiné comme la carte « tuile » d'un tableau de bord Home Assistant : son icône dans un badge rond de la couleur de son état, son nom et une ligne d'état (« 60 % », « Allumé », « Ouvert »…). Les tuiles vides sont masquées. La carte centrale montre le nom de la pièce ; un appui dessus ouvre le [popup Maison](#popup-maison--toutes-les-pièces-dun-coup). Un glissement gauche / droite passe à la pièce suivante ou précédente.
 
 ![Tableau de bord Home Assistant, mode appareils : les cinq appareils de la première pièce sous son nom (rendu, données de démonstration)](images/notice/accueil-ha-piece-1-fr.webp)
 
