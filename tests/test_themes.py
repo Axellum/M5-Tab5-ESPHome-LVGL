@@ -511,12 +511,12 @@ def test_console_lisible_dans_chaque_mode():
     """Retour d'Axel (05/10/2026) : en clair, la console système gardait les valeurs
     blanches et les libellés gris de la console sombre sur le verre clair du popup, et ses
     encadrés de confirmation restaient noirs sous un texte foncé. Libellés 4,5:1 et valeurs
-    7:1 sur le verre des popups en clair ; dans les deux modes, le texte des encadrés
-    (TEXT_SOFT, TEXT_DIM) se lit sur CONSOLE_BG."""
+    7:1 sur le verre des popups en clair ; dans les deux modes, celui des
+    confirmations (TEXT_SOFT, TEXT_DIM) se lit sur le fond de la page."""
     trop_faibles = []
     for theme in gen_themes.charger():
         for mode, p in theme.modes.items():
-            exigences = [("TEXT_SOFT", "CONSOLE_BG", 7.0), ("TEXT_DIM", "CONSOLE_BG", 4.5)]
+            exigences = [("TEXT_SOFT", "PAGE", 7.0), ("TEXT_DIM", "PAGE", 4.5)]
             if mode == "clair":
                 exigences += [(r, s, m) for s in ("GLASS_HI_MODAL", "GLASS_LO_MODAL")
                               for r, m in (("CONSOLE_LABEL", 4.5), ("CONSOLE_VALUE", 7.0))]
@@ -533,7 +533,6 @@ def test_renvoi_de_role_pris_dans_le_theme_qui_herite():
     for theme in gen_themes.charger():
         p = theme.modes["clair"]
         assert p["CONSOLE_VALUE"] == p["TEXT_PRIMARY"] and p["CONSOLE_LABEL"] == p["TEXT_DIM"], theme.nom
-        assert p["CONSOLE_BG"] == p["GLASS_HI_MODAL"], theme.nom
 
 
 def test_texte_sur_l_accent_lisible_en_clair():

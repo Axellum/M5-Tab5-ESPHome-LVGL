@@ -1,25 +1,25 @@
 # ═══════════════════════════════════════════════════════
 # [AI-CONTEXT] Une question à confirmer, par-dessus toute la page des Réglages (langue,
 # redémarrage de Home Assistant, de la tablette) : le titre, une phrase, « Annuler » et
-# « Confirmer ». Cachée au départ ; inscrite au registre (SUBWINDOW, tab5-navigation.yaml).
-# vars : id, titre, texte, bord (style de la bordure), mot (style du mot « Confirmer »),
+# « Confirmer », sur le fond de la page, sans cadre (l'ombre des cartes en dépassait). Cachée au
+# départ ; inscrite au registre (SUBWINDOW, tab5-navigation.yaml).
+# vars : id, titre, texte, bord (style de la bordure de « Confirmer »), mot (style du mot « Confirmer »),
 #        annuler (actions), confirmer (actions ; un tap au bout d'un glissement ne confirme rien :
 #        elles commencent par appui_parti) ; facultative : texte_id (texte écrit par le C++).
 # ═══════════════════════════════════════════════════════
 obj:
   id: ${id}
   align: TOP_LEFT
-  x: 24
+  x: 0
   y: 0
-  width: ${corps_w}
+  width: 100%
   height: ${page_h}
   hidden: true
   scrollable: false
-  styles: [style_bg_console_bg, "${bord}"]
+  styles: style_bg_page
   bg_opa: 100%
-  radius: 20
-  border_width: 2
-  border_opa: 60%
+  radius: 0
+  border_width: 0
   widgets:
     - label: { text: "${titre}", align: CENTER, y: -90, text_font: roboto_32_b }
     - label: { id: "${ texte_id | default(id + '_phrase') }", text: "${texte}", align: CENTER, y: -40, width: "${ corps_w | int - 102 }", text_align: CENTER, long_mode: WRAP, styles: style_text_dim }

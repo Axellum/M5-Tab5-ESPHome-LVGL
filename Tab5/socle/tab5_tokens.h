@@ -90,7 +90,6 @@ struct Palette {
     uint32_t GLASS_LO_MODAL;   // verre pré-mélangé sur MODAL_SCRIM, bas
     uint32_t GLASS_RIM;        // liseré lumineux (arête de verre)
     uint32_t MODAL_SCRIM;      // voile des popups
-    uint32_t CONSOLE_BG;       // fond des zones de la console système
     uint32_t ARC_TRACK;        // piste des arcs et barres (clim, lumière, console)
     uint32_t PISTE;            // bande creuse des onglets et des choix, sur PAGE (calculé)
     // --- Texte ---
@@ -190,7 +189,6 @@ inline constexpr Palette PALETTE_SOMBRE = {
     .GLASS_LO_MODAL      = 0x111A28,
     .GLASS_RIM           = 0x93A3BC,
     .MODAL_SCRIM         = 0x05080F,
-    .CONSOLE_BG          = 0x0A0E16,
     .ARC_TRACK           = 0x2A2D35,
     .PISTE               = 0x2A2D35,
     .TEXT_SOFT           = 0xF1F5F9,

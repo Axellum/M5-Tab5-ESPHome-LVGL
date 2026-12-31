@@ -23,7 +23,6 @@ sombre:
   GLASS_LO: 0x131C2C
   GLASS_RIM: 0x93A3BC
   MODAL_SCRIM: 0x05080F
-  CONSOLE_BG: 0x0A0E16
   ARC_TRACK: 0x2A2D35
   # --- Texte ---
   TEXT_SOFT: 0xF1F5F9          # slate-100
@@ -97,7 +96,6 @@ clair:
   GLASS_LO_MODAL: 0xEAEEF3
   GLASS_RIM: 0x8D99AA
   MODAL_SCRIM: 0xC5CDD8
-  CONSOLE_BG: GLASS_HI_MODAL   # encadrés de confirmation de la console : le verre du popup
   ARC_TRACK: 0xD3DAE3
   # --- Texte : encre ardoise ---
   TEXT_SOFT: 0x1E2733

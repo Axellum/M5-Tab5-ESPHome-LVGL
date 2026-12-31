@@ -494,7 +494,8 @@ def test_confirmations_entieres(carte):
     assert {b.props["id"] for b in vues} == {"reglages_confirmation", "overlay_confirm_ha", "overlay_confirm_reboot"}
     taille = taille_police("${ (32 * (carte_police_echelle | float)) | round | int }", carte)
     for b in vues:
-        assert (b.l, b.h) == (jeton("corps_w", carte), jeton("page_h", carte)) and b.props["bg_opa"] == "100%"
+        # Toute la page, marges comprises : l'ombre des cartes de dessous n'en dépasse pas.
+        assert (b.l, b.h) == (b.parent.l, jeton("page_h", carte)) and b.props["bg_opa"] == "100%"
         titre, phrase = (w["label"] for w in b.props["widgets"][:2])
         for langue, mot in textes(titre["text"]).items():
             assert _largeur_roboto_22(mot, taille) + 40 <= b.l, (langue, mot, carte)

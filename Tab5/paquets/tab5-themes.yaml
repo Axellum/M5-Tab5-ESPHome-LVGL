@@ -453,7 +453,6 @@ script:
           lv_style_set_bg_color(id(style_bg_accent_alt), lv_color_hex(UIColor.ACCENT_ALT));
           lv_style_set_bg_color(id(style_bg_arc_track), lv_color_hex(UIColor.ARC_TRACK));
           lv_style_set_bg_color(id(style_bg_bar_inactive), lv_color_hex(UIColor.BAR_INACTIVE));
-          lv_style_set_bg_color(id(style_bg_console_bg), lv_color_hex(UIColor.CONSOLE_BG));
           lv_style_set_bg_color(id(style_bg_dim), lv_color_hex(UIColor.TEXT_DIM));
           lv_style_set_bg_color(id(style_bg_gold), lv_color_hex(UIColor.GOLD));
           lv_style_set_bg_color(id(style_bg_page), lv_color_hex(UIColor.PAGE));

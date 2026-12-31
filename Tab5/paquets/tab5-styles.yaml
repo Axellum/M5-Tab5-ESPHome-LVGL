@@ -1163,8 +1163,6 @@ lvgl:
       bg_color: !lambda 'return lv_color_hex(UIColor.ARC_TRACK);'
     - id: style_bg_bar_inactive
       bg_color: !lambda 'return lv_color_hex(UIColor.BAR_INACTIVE);'
-    - id: style_bg_console_bg
-      bg_color: !lambda 'return lv_color_hex(UIColor.CONSOLE_BG);'
     - id: style_bg_dim
       bg_color: !lambda 'return lv_color_hex(UIColor.TEXT_DIM);'
     - id: style_bg_gold
