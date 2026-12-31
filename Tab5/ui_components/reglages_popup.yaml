@@ -200,7 +200,7 @@ obj:
                       - label: { id: reglages_theme_nom, text: "--", align: TOP_LEFT, x: "${ 97 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 + 49 }", width: "${ 414 * (corps_w | int) // 1202 }", text_align: CENTER, long_mode: DOT, text_font: roboto_32_b }
                       - !include { file: bouton_pas.yaml, vars: { id: "btn_reglages_theme_suiv", x: "${ 519 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 + 40 }", w: "${ 72 * (corps_w | int) // 1202 }", h: "${ 56 * (corps_h | int) // 598 }", r: "14", icon: "\U000F0142", appui: [ script.execute: { id: tab5_reglages_choisir, reglage: 3, valeur: 1 } ] } }
 
-                      # Style des heures de la météo (27/12/2026, ADR-0088) : options du select
+                      # Style de la météo, heures et jours (27/12/2026, ADR-0088 et 0091) : options du select
                       # « Tab5 Style météo » (tab5-meteo.yaml), dans son ordre (StyleMeteo).
                       - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 611, y: 60, w: 574, icon: "\U000F0595", label_text: "Style météo" } }
                       - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_style_meteo_0, x: 611, y: 100, w: 185, reglage: 17, valeur: 0, label_text: "Classique" } }

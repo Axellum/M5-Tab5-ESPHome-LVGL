@@ -1,6 +1,6 @@
 # ADR-0091: A third weather style, « Ciel dessiné »: the sky of the next hours, painted
 
-**Status:** Proposed (2026-12-29; the look on a real screen and what the home screen shows are the author's to judge).
+**Status:** Accepted (2026-12-31: tried on a real 7B and approved by the author).
 **Date:** 2026-12-29
 
 ## Context
@@ -16,9 +16,9 @@
 - **The sun of the day** is an optional record at the end of the first block of `tab5_maj_previsions_heures_bulk`: `soleil|07:12|21:40|62` (local sunrise, sunset, height at noon in degrees), `soleil|jour` or `soleil|nuit` near the poles, `soleil|` when Home Assistant has no `sun.sun`. An older firmware skips it (fewer than five fields), so both orders of update work and the contract does not change. **The package does not send it yet**: that change to `tab5_push.yaml` goes with a later update of Home Assistant.
 - **An unknown value is never drawn as 0.** No clouds by level: one layer, the total; no total: what the condition says. Both are decided hour by hour; the layers need at least the middle and the low ones. No wind: a darker band than a calm one. No light: the arc alone. No sunrise or sunset: neither arc nor dawn; the night comes from the night conditions, else from a light of zero, else from the clock (7 pm to 7 am), and the golden area is the expected light out of 1000 W/m². The step between two hours is read, not assumed: some sources give one every three hours.
 - **The colours of the sky do not follow the theme**: it is a picture, with a dark edge around its texts. The frame of the chosen hour does.
-- **The home screen shows the tiles of « Nuages »** with this style, so that it is neither empty nor different from today; a light sky on the tiles remains possible.
+- **The home screen shows « Nuages »** with this style, hours and days, so that it is neither empty nor different from today; a light sky on the tiles remains possible.
 
 ## Consequences
 
-- **Not verified**: the painting time and the look on a real screen (2.5 ms for the whole image on a PC).
+- **Measured on a 7B** (2026-12-31, one painting): 115 ms for the whole sky, 6 ms for the longest slice. **Not tried on a Tab5**, whose image is larger.
 - Without the change to `tab5_push.yaml`, the sky has its clouds, its night, its light and its rain, but no arc and no dawn.

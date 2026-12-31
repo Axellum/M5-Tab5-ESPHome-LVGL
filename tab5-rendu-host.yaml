@@ -166,6 +166,7 @@ esphome:
     - Tab5/ecran/tab5_meteo.cpp
     - Tab5/ecran/tab5_meteo_normale.cpp
     - Tab5/ecran/tab5_style_meteo.cpp
+    - Tab5/ecran/tab5_style_jours.cpp
     - Tab5/ecran/tab5_ciel_page.cpp
     - Tab5/ecran/tab5_zone_gauche.cpp
     - Tab5/ecran/tab5_interface.cpp

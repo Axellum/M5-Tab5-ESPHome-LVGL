@@ -280,7 +280,7 @@ void tic(lv_timer_t*) {
 
 void ecrire(lv_layer_t* layer, const char* txt, uint32_t couleur, int32_t cx, int32_t y, int32_t l) {
     const lv_font_t* f = police();
-    if (f == nullptr || ciel_hors_decoupe(layer, cx - l / 2 - 2, y - 2, l + 4, f->line_height + 4)) return;
+    if (f == nullptr || hors_decoupe(layer, cx - l / 2 - 2, y - 2, l + 4, f->line_height + 4)) return;
     lv_draw_label_dsc_t d;
     lv_draw_label_dsc_init(&d);
     d.font = f;
@@ -367,7 +367,7 @@ void dessiner_heure(lv_layer_t* layer, const Ciel& c, int k, int32_t ox, int32_t
         const lv_font_t* f = police();
         ecrire(layer, buf, kCielPalette.texte, cx + total / 2 - lt / 2, yv - (f != nullptr ? f->line_height / 2 : 12), lt + 2);
     }
-    if (fleche) fleche_vent_dessiner(layer, xf, yv, h.direction, kCielPalette.texte);
+    if (fleche) fleche_vent(layer, xf, yv, h.direction, kCielPalette.texte);
 }
 
 void dessiner(lv_event_t* e) {
@@ -380,7 +380,7 @@ void dessiner(lv_event_t* e) {
     const int choisie = choisie_vue(), cadre = choisie >= 0 ? choisie : en_cours_vue();
     for (int k = 0; k < n; k++) {
         const int32_t x0 = gauche(k, n) + kEcart / 2, x1 = gauche(k + 1, n) - kEcart / 2 - 1;
-        if (ciel_hors_decoupe(layer, ox + x0 - 3, oy, x1 - x0 + 7, kH)) continue;
+        if (hors_decoupe(layer, ox + x0 - 3, oy, x1 - x0 + 7, kH)) continue;
         // Une seule image, posée une fois par colonne sous une découpe arrondie.
         const lv_area_t colonne = {ox + x0, oy + kCielY, ox + x1, oy + kCielY + kCielH - 1};
         lv_area_t vue;

@@ -31,8 +31,8 @@
 
 // ─── 1. Prévisions (tab5_maj_previsions_heures_bulk / tab5_maj_previsions_jours_bulk) ───
 // Payloads « idx|heure|condition|temp|pluvio[|vent|rafale|direction|nuages|bas|moyens|hauts|lumière];… » et
-// « jour|nom|condition|tmin|tmax|repos|dimanche|passé|heures;… », un enregistrement par
-// « ; ». Lus dans un tampon de pile de kPrevisionsMax octets : l'appelant refuse avant un
+// « jour|nom|condition|tmin|tmax|repos|dimanche|passé|heures[|vent|direction|pluie|hauts|moyens|bas|
+// forces|températures];… », un enregistrement par « ; ». Lus dans un tampon de pile de kPrevisionsMax octets : l'appelant refuse avant un
 // payload plus long (payload_trop_long), au-delà la fin serait ignorée.
 constexpr size_t kPrevisionsMax = 2048;
 
@@ -65,10 +65,12 @@ int previsions_premier_creneau(const char* payload);
 // hors bornes = NAN (inconnu), sans refuser le créneau.
 int previsions_heures_lire(const char* payload, HourForecastData heures[15]);
 
-// Deux blocs horaires disent-ils la même chose dans leurs cinq premiers champs (index, heure,
-// condition, température, pluie) ? Les champs facultatifs ne comptent pas : seuls, ils ne
-// valent pas une écriture en mémoire permanente (garder_heures, tab5_forecast.cpp).
-bool previsions_heures_meme_base(const char* a, const char* b);
+// Deux payloads disent-ils la même chose dans les `champs` premiers champs de chaque
+// enregistrement ? Les champs facultatifs, après, ne comptent pas : seuls, ils ne valent pas une
+// écriture en mémoire permanente (garder_heures, garder_jours, tab5_forecast.cpp).
+constexpr int kPrevisionHeureBase = 5;  // index, heure, condition, température, pluie
+constexpr int kPrevisionJourBase = 9;   // index, nom, condition, températures, drapeaux, heures
+bool previsions_meme_base(const char* a, const char* b, int champs);
 
 // Température d'une prévision pour une tuile : l'entier le plus proche, jamais « -0 » ;
 // « -- » si elle est inconnue. Sans unité.
@@ -90,6 +92,10 @@ bool previsions_soleil_lire(const char* payload, SoleilJour& soleil);
 // `ancre` = local_day_number_today() au moment de la lecture (-1 si l'heure n'est pas
 // réglée), comme cal_jours_anchor_day. Index et températures lus et refusés comme les
 // heures ; même valeur de retour (un jour 0 refusé ne touche pas l'ancre).
+// Champs 10 à 17 (style « Nuages », ADR-0088), facultatifs : vent (km/h), direction (degrés),
+// pluie du jour (mm), puis huit caractères par jour, un par tranche de 3 h : nuages hauts,
+// moyens, bas (0 à 9) et force de la pluie (0 à 4) ; enfin un caractère par
+// heure pour la température (DayForecastData::temperature_heure). Tout autre caractère = inconnu.
 int previsions_jours_lire(const char* payload, DayForecastData jours[15], int32_t& ancre);
 
 // ─── 1 bis. Date d'un capteur (tuiles, 27/12/2026) ───

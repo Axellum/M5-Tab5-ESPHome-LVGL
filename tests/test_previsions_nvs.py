@@ -46,9 +46,19 @@ def test_vent_et_nuages_seuls_n_usent_pas_la_memoire():
     garder = source("tab5_forecast.cpp").read_text(encoding="utf-8")
     garder = garder[garder.index("void garder_heures("):]
     garder = garder[: garder.index("\n}\n")]
-    garde = ("if (s_heures_nvs.n[bloc] > 0 && previsions_heures_meme_base(s_heures_nvs.p[bloc], "
-             "payload.c_str())) return;")
+    garde = ("if (s_heures_nvs.n[bloc] > 0 && previsions_meme_base(s_heures_nvs.p[bloc], "
+             "payload.c_str(), kPrevisionHeureBase)) return;")
     assert garder.index(garde) < garder.index("copier_payload(") < garder.index("s_pref_heures.save(")
+
+
+def test_le_ciel_des_jours_seul_n_use_pas_la_memoire():
+    """La même règle pour les jours, tant que la date du jour 0 gardée est la bonne."""
+    garder = source("tab5_forecast.cpp").read_text(encoding="utf-8")
+    garder = garder[garder.index("void garder_jours("):]
+    garder = garder[: garder.index("\n}\n")]
+    assert "s_jours_nvs.ancre == cal_jours_anchor_day" in garder
+    garde = "previsions_meme_base(s_jours_nvs.p, payload.c_str(), kPrevisionJourBase)) return;"
+    assert garder.index(garde) < garder.index("copier_payload(") < garder.index("s_pref_jours.save(")
 
 
 def test_gardees_apres_chaque_lecture_qui_change():

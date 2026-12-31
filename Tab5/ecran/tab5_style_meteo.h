@@ -2,12 +2,13 @@
 /**
  * [AI-CONTEXT]
  * @file tab5_style_meteo.h
- * @role Style des prévisions à l'heure (ADR-0088, 27/12/2026, planche choisie par Axel, les
+ * @role Style des prévisions, heures et jours (ADR-0088, 27/12/2026, planche choisie par Axel, les
  *       styles de l'appli Vigie) : « Classique » (l'écran d'avant, au départ) ou « Nuages »
  *       (nuages par étage, courbe des températures, lumière en pointillé, pluie, vent), sur
- *       les tuiles des heures de l'accueil et la page « Aujourd'hui » du popup Météo.
+ *       les tuiles des heures et des jours de l'accueil et la page « Aujourd'hui » du popup
+ *       Météo.
  *       « Ciel dessiné » (ADR-0091) peint cette page (tab5_ciel_page.cpp) ; l'accueil prend
- *       alors les tuiles de « Nuages ».
+ *       alors les tuiles de « Nuages », heures et jours.
  * @ai_instruction Un style de plus : sa valeur ici, son option dans le select « Tab5 Style
  *       météo » (tab5-meteo.yaml, même ordre) et son bouton (reglages_popup.yaml).
  */
@@ -31,7 +32,7 @@ struct StyleMeteoUI {
 extern StyleMeteoUI g_style_meteo_ui;
 
 StyleMeteo style_meteo();
-// on_value du select : retient le style, puis repeint les tuiles des heures et le popup
+// on_value du select : retient le style, puis repeint les tuiles de l'accueil et le popup
 // Météo s'ils ont déjà été peints. Un index inconnu vaut « Classique ».
 void style_meteo_appliquer(int index);
 
@@ -72,14 +73,31 @@ bool heures_ont_vent(int premier, int n);
 // Couleur d'un vent moyen en km/h (20 et 30 : les seuils de l'appli), lisible en petit texte.
 uint32_t couleur_vent(float kmh);
 
-// Flèche pleine centrée en (x, y), dans le sens où va le vent (`direction` : d'où il vient).
-void fleche_vent_dessiner(lv_layer_t* layer, int32_t x, int32_t y, float direction, uint32_t couleur);
-// Ce rectangle est-il hors du morceau d'écran à repeindre ?
-bool ciel_hors_decoupe(const lv_layer_t* layer, int32_t x, int32_t y, int32_t w, int32_t h);
-
 // ─── Tuiles des heures de l'accueil (refresh_hourly_forecast) ───
 // Met les tuiles à la forme du style choisi (« Classique » dans l'interface « Journée ») ; vrai
 // avec les tuiles de « Nuages » (« Nuages » et « Ciel dessiné »). Rien sans changement.
 bool style_accueil_preparer();
 // Peint « Nuages » sur les cinq tuiles, à partir de l'heure `premier`.
 void style_accueil_peindre(int premier);
+
+// ─── Cartes des jours de l'accueil (refresh_daily_forecast), tab5_style_jours.cpp ───
+// Les mêmes deux temps, à partir du jour `premier`. Un jour sans prévision (`est_passe`) garde
+// la carte de « Classique ».
+bool style_jours_preparer();
+void style_jours_peindre(int premier);
+
+// ─── Outils de dessin communs aux heures et aux jours ───
+// Rien de ce rectangle n'est dans le morceau d'écran à repeindre.
+bool hors_decoupe(const lv_layer_t* layer, int32_t x, int32_t y, int32_t w, int32_t h);
+// Opacité des parents (fondu d'une page de tuiles) : un tracé à la main doit la prendre.
+lv_opa_t fondu(const lv_layer_t* layer, int32_t opa);
+void rectangle(lv_layer_t* layer, const lv_draw_rect_dsc_t& d, int32_t x, int32_t y, int32_t w, int32_t h);
+lv_opa_t opacite_nuage(float pct);  // 10 à 100 %
+// Flèche pleine centrée en (cx, cy), dans le sens où va le vent (direction = d'où il vient).
+void fleche_vent(lv_layer_t* layer, int32_t cx, int32_t cy, float direction, uint32_t couleur);
+// Label vide, caché, non cliquable ; puis son texte posé à (x, y), à sa largeur naturelle.
+lv_obj_t* style_etiquette(lv_obj_t* parent, esphome::font::Font* police);
+void style_texte(lv_obj_t* l, const char* txt, uint32_t couleur, int32_t x, int32_t y);
+// Teinte dorée au fond d'une carte, de son haut à la hauteur `h`, en dégradé.
+lv_obj_t* style_teinte_creer(lv_obj_t* carte);
+void style_teinte(lv_obj_t* teinte, lv_opa_t opa, int32_t h);

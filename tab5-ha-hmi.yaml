@@ -273,6 +273,7 @@ esphome:
     - Tab5/ecran/tab5_meteo.cpp
     - Tab5/ecran/tab5_meteo_normale.cpp
     - Tab5/ecran/tab5_style_meteo.cpp
+    - Tab5/ecran/tab5_style_jours.cpp
     - Tab5/ecran/tab5_ciel_page.cpp
     # Zone à gauche de l'horloge au choix : le vocal ou les prévisions des heures qui
     # viennent en graphique (ADR-0051, 10/10/2026).

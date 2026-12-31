@@ -13,15 +13,15 @@
 #       tab5_lvgl (il référence des widgets). Aucun lv_* ici.
 # @ai_instruction Un widget de plus = son champ dans MeteoUI (tab5_meteo.h) et sa ligne
 #       ici.
-#       Le style des heures (ADR-0088) : l'ordre des options = enum StyleMeteo
+#       Le style des heures et des jours (ADR-0088) : l'ordre des options = enum StyleMeteo
 #       (tab5_style_meteo.h) ; une option nouvelle s'ajoute à la fin.
 # ============================================================================
 
 select:
   # Style météo (27/12/2026, planche choisie par Axel) : « Classic » (le défaut, l'écran
-  # d'avant) ou « Clouds » (nuages par étage, lumière, pluie, vent), sur les tuiles des
-  # heures de l'accueil et la page « Aujourd'hui » du popup Météo ; « Painted sky » (ADR-0091) :
-  # le ciel de la journée peint sur cette page, l'accueil comme « Clouds ». Gardé en mémoire.
+  # d'avant) ou « Clouds » (nuages par étage, lumière, pluie, vent), sur les cartes des
+  # heures et des jours de l'accueil et la page « Aujourd'hui » du popup Météo ; « Painted sky »
+  # (ADR-0091) : le ciel de la journée peint sur cette page, l'accueil comme « Clouds ». Gardé en mémoire.
   - platform: template
     id: tab5_style_meteo
     name: "Tab5 Style météo"
