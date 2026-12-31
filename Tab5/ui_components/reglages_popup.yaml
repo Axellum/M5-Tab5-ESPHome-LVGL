@@ -96,7 +96,7 @@ obj:
                           id: reglages_lum_slider
                           align: LEFT_MID
                           x: 14
-                          width: ${ reglage_l | int - 40 - 14 - 104 }
+                          width: ${ reglage_l | int - 40 - 14 - 118 }
                           height: 20
                           min_value: 10
                           max_value: 100
