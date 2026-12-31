@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 
 namespace {
@@ -113,6 +114,14 @@ bool dans_eclair(float x, float y) {
 }
 
 int gouttes_nombre(float mm) { return mm < 0.05f ? 0 : (mm < 1.0f ? 4 : (mm < 4.0f ? 8 : 14)); }
+
+// Le même semis sur un créneau étroit : la part entière, puis un créneau sur plusieurs pour le reste.
+int gouttes_dans(float mm, float unite, int k) {
+    const int nb = gouttes_nombre(mm);
+    if (nb == 0 || unite <= 1.5f) return nb;
+    const float pas = static_cast<float>(nb) / unite;
+    return static_cast<int>(static_cast<float>(k + 1) * pas) - static_cast<int>(static_cast<float>(k) * pas);
+}
 
 bool contient(const std::string& s, const char* mot) { return s.find(mot) != std::string::npos; }
 
@@ -223,8 +232,46 @@ uint32_t ciel_couleur_heure(const CielScene& s, int k) {
     return hexa(entre(rvb(kCielPalette.heure_nuit), rvb(kCielPalette.heure_soleil), t));
 }
 
+namespace {
+const CielScene kCielVide{};  // 4 Ko : jamais sur la pile de la boucle
+
+// Tout ce qu'un créneau montre, sauf le jour et la nuit. Le début et la fin sont posés avant.
+void creneau_lire(const HourForecastData& h, CielScene& s, int k) {
+    const float m = milieu(s, k);
+    // Des hauts seuls ne disent pas si le ciel est couvert : la couverture totale, si elle est là.
+    const bool etages = (std::isfinite(h.nuages_moyens) && std::isfinite(h.nuages_bas)) ||
+                        (!std::isfinite(h.nuages) && (std::isfinite(h.nuages_hauts) || std::isfinite(h.nuages_moyens) ||
+                                                      std::isfinite(h.nuages_bas)));
+    float couverture = 0.0f;  // ce qui cache le soleil : les moyens et les bas, à peine les hauts
+    if (etages) {
+        const float v[3] = {h.nuages_hauts, h.nuages_moyens, h.nuages_bas};
+        for (int e = 0; e < 3; e++) s.nappe[e][k] = std::isfinite(v[e]) ? v[e] / 100.0f : 0.0f;
+        couverture = std::max(s.nappe[1][k], s.nappe[2][k]);
+    } else {
+        couverture = std::isfinite(h.nuages) ? h.nuages / 100.0f : couverture_condition(h.condition);
+        s.nappe[1][k] = couverture;
+    }
+    s.lumiere[k] = NAN;
+    const float clair = ciel_clair_wm2(s.soleil, m);
+    if (std::isfinite(h.lumiere) && std::isfinite(clair)) {
+        s.lumiere[k] = clair >= 20.0f ? borne(h.lumiere / clair) : 0.0f;
+    } else if (std::isfinite(h.lumiere) && s.soleil.cycle == SoleilJour::Cycle::INCONNU) {
+        s.lumiere[k] = borne(h.lumiere / kCielLumiereRef);
+    }
+    // Au ras de l'horizon, le rapport de deux petits nombres ne dit rien : les nuages.
+    // Sans soleil connu, `clair` est inconnu : les nuages aussi.
+    s.part[k] = std::isfinite(s.lumiere[k]) && clair >= 60.0f ? s.lumiere[k] : 1.0f - 0.85f * couverture;
+    s.pluie[k] = std::isfinite(h.pluvio) && h.pluvio >= 0.05f ? h.pluvio : 0.0f;
+    s.pluie_max = std::fmax(s.pluie_max, s.pluie[k]);
+    s.vent[k] = ciel_couleur_vent(h.vent);
+    s.neige[k] = contient(h.condition, "snow");
+    s.orage[k] = contient(h.condition, "lightning") || contient(h.condition, "thunder");
+    s.brume[k] = contient(h.condition, "fog") ? 1.0f : 0.0f;
+}
+}  // namespace
+
 bool ciel_composer(const HourForecastData* heures, int n, const SoleilJour& soleil, CielScene& s) {
-    s = CielScene{};
+    s = kCielVide;
     n = std::min(n, kCielHeures);
     if (n <= 0) return false;
     const int debut = hhmm_minutes(heures[0].heure_texte);
@@ -233,40 +280,86 @@ bool ciel_composer(const HourForecastData* heures, int n, const SoleilJour& sole
     debuts_lire(heures, n, debut, s);
     s.soleil = soleil;
     for (int k = 0; k < n; k++) {
-        const HourForecastData& h = heures[k];
-        const float m = milieu(s, k);
-        // Des hauts seuls ne disent pas si le ciel est couvert : la couverture totale, si elle est là.
-        const bool etages = (std::isfinite(h.nuages_moyens) && std::isfinite(h.nuages_bas)) ||
-                            (!std::isfinite(h.nuages) && (std::isfinite(h.nuages_hauts) || std::isfinite(h.nuages_moyens) ||
-                                                          std::isfinite(h.nuages_bas)));
-        float couverture = 0.0f;  // ce qui cache le soleil : les moyens et les bas, à peine les hauts
-        if (etages) {
-            const float v[3] = {h.nuages_hauts, h.nuages_moyens, h.nuages_bas};
-            for (int e = 0; e < 3; e++) s.nappe[e][k] = std::isfinite(v[e]) ? v[e] / 100.0f : 0.0f;
-            couverture = std::max(s.nappe[1][k], s.nappe[2][k]);
-        } else {
-            couverture = std::isfinite(h.nuages) ? h.nuages / 100.0f : couverture_condition(h.condition);
-            s.nappe[1][k] = couverture;
-        }
-        s.lumiere[k] = NAN;
-        const float clair = ciel_clair_wm2(soleil, m);
-        if (std::isfinite(h.lumiere) && std::isfinite(clair)) {
-            s.lumiere[k] = clair >= 20.0f ? borne(h.lumiere / clair) : 0.0f;
-        } else if (std::isfinite(h.lumiere) && soleil.cycle == SoleilJour::Cycle::INCONNU) {
-            s.lumiere[k] = borne(h.lumiere / kCielLumiereRef);
-        }
-        // Au ras de l'horizon, le rapport de deux petits nombres ne dit rien : les nuages.
-        // Sans soleil connu, `clair` est inconnu : les nuages aussi.
-        s.part[k] = std::isfinite(s.lumiere[k]) && clair >= 60.0f ? s.lumiere[k] : 1.0f - 0.85f * couverture;
-        s.pluie[k] = std::isfinite(h.pluvio) && h.pluvio >= 0.05f ? h.pluvio : 0.0f;
-        s.pluie_max = std::fmax(s.pluie_max, s.pluie[k]);
-        s.vent[k] = ciel_couleur_vent(h.vent);
-        s.neige[k] = contient(h.condition, "snow");
-        s.orage[k] = contient(h.condition, "lightning") || contient(h.condition, "thunder");
-        s.brume[k] = contient(h.condition, "fog") ? 1.0f : 0.0f;
-        s.jour[k] = jour_sans_soleil(h, m);
+        creneau_lire(heures[k], s, k);
+        s.jour[k] = jour_sans_soleil(heures[k], milieu(s, k));
     }
     return true;
+}
+
+bool ciel_composer_jours(const DayForecastData* jours, int n, const SoleilJour& soleil, CielScene& s) {
+    constexpr int kT = DayForecastData::kTranches;
+    s = kCielVide;
+    n = std::min(n, kCielJours);
+    if (n <= 0) return false;
+    s.n = n * kT;
+    s.soleil = soleil;
+    for (int k = 0; k <= s.n; k++) s.debut[k] = k * 1440 / kT;
+    HourForecastData h;
+    for (int j = 0; j < n; j++) {
+        const DayForecastData& d = jours[j];
+        int force[kT];
+        float mm[kT];
+        jour_forces_pluie(d, force);
+        jour_pluie_tranches(d, mm);
+        h.condition = d.est_passe ? "" : d.condition;
+        h.vent = d.vent;
+        const bool orage = contient(h.condition, "lightning") || contient(h.condition, "thunder");
+        const int fort = jour_tranche_forte(force);
+        for (int b = 0; b < kT; b++) {
+            const int k = j * kT + b;
+            const auto pct = [&](int e) { return d.nuages[e][b] < 0 ? NAN : static_cast<float>(d.nuages[e][b]) * 100.0f / 9.0f; };
+            h.nuages_hauts = pct(0);
+            h.nuages_moyens = pct(1);
+            h.nuages_bas = pct(2);
+            h.pluvio = mm[b] * static_cast<float>(kT) / 24.0f;
+            creneau_lire(h, s, k);
+            s.orage[k] = orage && b == fort;
+            const float m = modulo_jour(milieu(s, k));
+            s.jour[k] = m >= 420.0f && m < 1140.0f ? 1.0f : 0.0f;
+        }
+    }
+    return true;
+}
+
+void jour_forces_pluie(const DayForecastData& d, int (&force)[DayForecastData::kTranches]) {
+    bool connue = false;
+    for (int b = 0; b < DayForecastData::kTranches; b++) {
+        connue |= d.averses[b] >= 0;
+        force[b] = std::max<int>(d.averses[b], 0);
+    }
+    if (connue) return;
+    const std::string& c = d.condition;
+    int signe = c == "rainy" || c == "lightning-rainy" || c == "hail" || c.rfind("snowy", 0) == 0 ? 1 : 0;
+    if (c == "pouring") signe = 2;
+    for (int b = 1; b < DayForecastData::kTranches; b += 2) force[b] = signe;
+}
+
+void jour_pluie_tranches(const DayForecastData& d, float (&mm)[DayForecastData::kTranches]) {
+    // Le milieu de chaque force (seuils 0,1, 1, 3 et 6 mm en 3 h).
+    constexpr float kMilieu[5] = {0.0f, 0.5f, 2.0f, 4.5f, 8.0f};
+    int force[DayForecastData::kTranches];
+    jour_forces_pluie(d, force);
+    bool connue = false;
+    for (int8_t v : d.averses) connue |= v >= 0;
+    const bool total = std::isfinite(d.pluie);
+    // Il pleut, on ne sait pas quand : toute la journée pareil, aucune heure inventée.
+    const int signe = *std::max_element(force, force + DayForecastData::kTranches);
+    float somme = 0.0f;
+    for (int b = 0; b < DayForecastData::kTranches; b++) {
+        mm[b] = connue ? kMilieu[std::min(force[b], 4)] : (total ? 1.0f : kMilieu[std::min(signe, 4)]);
+        somme += mm[b];
+    }
+    if (!total || somme <= 0.0f) return;
+    for (float& v : mm) v *= d.pluie / somme;
+}
+
+int jour_tranche_forte(const int (&force)[DayForecastData::kTranches]) {
+    constexpr int kApresMidi = 4;  // 12 h à 15 h
+    int fort = kApresMidi;
+    for (int b = 0; b < DayForecastData::kTranches; b++)
+        if (force[b] > force[fort] || (force[b] == force[fort] && std::abs(b - kApresMidi) < std::abs(fort - kApresMidi)))
+            fort = b;
+    return fort;
 }
 
 void ciel_peindre(const CielScene& s, const CielGeometrie& g, const CielCourbe& courbe, CielColonne& travail,
@@ -294,6 +387,8 @@ void ciel_peindre(const CielScene& s, const CielGeometrie& g, const CielCourbe& 
     const auto eau = [&](float x) {
         return entre_heures(s.n, x * par_px).de(s.pluie) / s.pluie_max * static_cast<float>(g.pluie_h);
     };
+    const bool etroit = g.unite > 1.5f;
+    const int voisins = etroit ? static_cast<int>(std::ceil(20.0f * g.echelle / px_h)) : 0;  // un dessin plus large que son créneau
     const Colonne c(travail);
     for (int x = std::max(0, x0); x < std::min(x1, g.largeur); x++) {
         const float xf = static_cast<float>(x) + 0.5f;
@@ -319,9 +414,11 @@ void ciel_peindre(const CielScene& s, const CielGeometrie& g, const CielCourbe& 
         const float couvert = std::max(e.de(s.nappe[1]), e.de(s.nappe[2]));
         if (jour < 0.05f && couvert < 0.9f) {
             for (int i = std::max(0, k - 1); i <= std::min(s.n - 1, k + 1); i++) {
+                // Sur les jours, une par créneau, et chaque nuit a les siennes.
+                const uint32_t nuit = etroit ? static_cast<uint32_t>(s.debut[i] / 1440) * 1021U : 0U;
                 const uint32_t heure = static_cast<uint32_t>(s.debut[i] / 60 % 24);
-                for (uint32_t q = 0; q < 4; q++) {
-                    const uint32_t z = hachage(heure * 16U + q + 1U);
+                for (uint32_t q = 0; q < (etroit ? 1U : 4U); q++) {
+                    const uint32_t z = hachage((heure + nuit) * 16U + q + 1U);
                     const float sx = (static_cast<float>(i) + static_cast<float>(z & 255U) / 255.0f) * px_h;
                     const float rayon = (0.9f + static_cast<float>((z >> 8) & 255U) / 255.0f) * g.echelle;
                     const float dx = std::fabs(sx - xf);
@@ -382,7 +479,7 @@ void ciel_peindre(const CielScene& s, const CielGeometrie& g, const CielCourbe& 
         // 6. Les trois nappes de nuages : l'épaisseur est la couverture ; les bords ondulent
         //    avec l'heure du jour, la même forme quand la fenêtre glisse.
         //    (Compté en créneaux : au pas de 3 h, l'onde garde sa largeur à l'écran.)
-        const float t = static_cast<float>(s.debut[0]) / 60.0f + h;
+        const float t = static_cast<float>(s.debut[0]) / 60.0f + h / g.unite;
         for (int q = 0; q < 3; q++) {
             const float v = e.de(s.nappe[q]);
             if (v <= kNappeMin) continue;
@@ -409,35 +506,39 @@ void ciel_peindre(const CielScene& s, const CielGeometrie& g, const CielCourbe& 
         }
 
         // 8. Les gouttes (ou les flocons) sous le nuage bas, dans leur heure.
-        const float x_heure = static_cast<float>(k) * px_h;
-        const int nb = gouttes_nombre(s.pluie[k]);
-        for (int q = 0; q < nb; q++) {
-            const float marge = 7.0f * g.echelle;
-            const float gx = x_heure + marge + (px_h - 2.0f * marge) * (static_cast<float>(q) + 0.5f) / static_cast<float>(nb);
-            const float gy = static_cast<float>(g.gouttes_y) +
-                             static_cast<float>((q * 7 + k * 3) % 5) / 4.0f * static_cast<float>(g.gouttes_h);
-            if (std::fabs(gx - xf) > 6.0f * g.echelle) continue;
-            const float long_g = 9.0f * g.echelle;
-            for (int y = std::max(0, static_cast<int>(gy) - 4); y <= std::min(H - 1, static_cast<int>(gy + long_g) + 3); y++) {
-                const float yf = static_cast<float>(y) + 0.5f;
-                const float d = s.neige[k] ? std::sqrt((xf - gx) * (xf - gx) + (yf - gy) * (yf - gy)) - 1.2f * g.echelle
-                                           : distance_segment(xf, yf, gx, gy, gx - 3.0f * g.echelle, gy + long_g);
-                const float a = borne(1.4f * g.echelle + 0.5f - d);
-                if (a > 0.0f) c.poser(y, rvb(s.neige[k] ? p.flocon : p.goutte), a * 0.95f);
+        for (int i = std::max(0, k - voisins); i <= std::min(s.n - 1, k + voisins); i++) {
+            const float x_heure = static_cast<float>(i) * px_h;
+            const int nb = gouttes_dans(s.pluie[i], g.unite, i);
+            for (int q = 0; q < nb; q++) {
+                const float marge = etroit ? 0.0f : 7.0f * g.echelle;
+                const float gx = x_heure + marge + (px_h - 2.0f * marge) * (static_cast<float>(q) + 0.5f) / static_cast<float>(nb);
+                const float gy = static_cast<float>(g.gouttes_y) +
+                                 static_cast<float>((q * 7 + i * 3) % 5) / 4.0f * static_cast<float>(g.gouttes_h);
+                if (std::fabs(gx - xf) > 6.0f * g.echelle) continue;
+                const float long_g = 9.0f * g.echelle;
+                for (int y = std::max(0, static_cast<int>(gy) - 4); y <= std::min(H - 1, static_cast<int>(gy + long_g) + 3); y++) {
+                    const float yf = static_cast<float>(y) + 0.5f;
+                    const float d = s.neige[i] ? std::sqrt((xf - gx) * (xf - gx) + (yf - gy) * (yf - gy)) - 1.2f * g.echelle
+                                               : distance_segment(xf, yf, gx, gy, gx - 3.0f * g.echelle, gy + long_g);
+                    const float a = borne(1.4f * g.echelle + 0.5f - d);
+                    if (a > 0.0f) c.poser(y, rvb(s.neige[i] ? p.flocon : p.goutte), a * 0.95f);
+                }
             }
         }
 
         // 9. L'éclair d'une heure d'orage, à cheval sur le nuage bas ; bords lissés (3 × 3).
-        if (s.orage[k]) {
+        for (int i = std::max(0, k - voisins); i <= std::min(s.n - 1, k + voisins); i++) {
+            if (!s.orage[i]) continue;
+            const float x_heure = static_cast<float>(i) * px_h;
             const float taille = 32.0f * g.echelle, u = taille / 24.0f;
             const float ex = x_heure + (px_h - taille) * 0.5f;
             const float ey = static_cast<float>(g.centre[2] + g.epaisseur[2] / 2) - taille * 0.35f;
             if (xf > ex - 2.0f && xf < ex + taille + 2.0f) {
                 for (int y = std::max(0, static_cast<int>(ey)); y < std::min(H, static_cast<int>(ey + taille) + 1); y++) {
                     int dedans = 0, bord = 0;
-                    for (int i = 0; i < 9; i++) {
-                        const float sx = (static_cast<float>(x) + (static_cast<float>(i % 3) + 0.5f) / 3.0f - ex) / u;
-                        const float sy = (static_cast<float>(y) + (static_cast<float>(i / 3) + 0.5f) / 3.0f - ey) / u;
+                    for (int r = 0; r < 9; r++) {
+                        const float sx = (static_cast<float>(x) + (static_cast<float>(r % 3) + 0.5f) / 3.0f - ex) / u;
+                        const float sy = (static_cast<float>(y) + (static_cast<float>(r / 3) + 0.5f) / 3.0f - ey) / u;
                         dedans += dans_eclair(sx, sy);
                         bord += dans_eclair(sx - 0.9f, sy - 0.9f) || dans_eclair(sx + 0.9f, sy + 0.9f) ||
                                 dans_eclair(sx - 0.9f, sy + 0.9f) || dans_eclair(sx + 0.9f, sy - 0.9f);
@@ -455,8 +556,9 @@ void ciel_peindre(const CielScene& s, const CielGeometrie& g, const CielCourbe& 
             const float apres = x + 1 < g.largeur && courbe.y[x + 1] >= 0.0f ? courbe.y[x + 1] : yc;
             const float pente = (apres - avant) * 0.5f;
             const Rvb couleur = entre(rvb(courbe.couleur[e.i0]), rvb(courbe.couleur[e.i1]), e.f);
-            trait(c, yc, pente, 9.0f * g.echelle, rvb(p.encre), 0.55f, H);
-            trait(c, yc, pente, 4.5f * g.echelle, couleur, 1.0f, H);
+            const float opa = courbe.opacite != nullptr ? courbe.opacite[x] : 1.0f;
+            trait(c, yc, pente, 9.0f * g.echelle, rvb(p.encre), 0.55f * opa, H);
+            trait(c, yc, pente, 4.5f * g.echelle, couleur, opa, H);
         }
 
         // 11. Le tampon : RGB565, tramage ordonné (sans lui, la nuit se lit en bandes).

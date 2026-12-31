@@ -2,6 +2,8 @@
 la fin de chaque jour (vent, direction, pluie, nuages par étage et force de la pluie par tranche de
 3 h, température de chaque heure). Données inventées."""
 import datetime as dt
+import re
+from pathlib import Path
 
 import pytest
 
@@ -121,3 +123,10 @@ def test_temperature_du_jour_inconnue():
     vu = _entrees(_envoi([_jour(0, templow=None), _jour(1)], [_heure(0, 14), _heure(1, 14)]))
     assert vu[0][3:5] == ["", "20.0"] and vu[0][9:] == []
     assert vu[1][16] == "-" * 14 + "U" + "-" * 9
+
+
+def test_heures_de_tous_les_jours_montres():
+    """Home Assistant envoie la température des heures pour chaque jour de la page Météo."""
+    montres = int(re.search(r"kCielJours = (\d+);", (Path(__file__).resolve().parent.parent / "Tab5/socle/tab5_ciel.h").read_text(encoding="utf-8"))[1])
+    vu = _plus([_jour(j) for j in range(15)], [_heure(j, 15, temperature=12.0) for j in range(15)])
+    assert [len(j) == 8 for j in vu] == [True] * montres + [False] * (15 - montres)

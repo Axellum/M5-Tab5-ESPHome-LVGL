@@ -371,6 +371,17 @@ std::string format_short_day_label(int jour_offset) {
     return std::string(buf);
 }
 
+std::string format_full_day_label(int jour_offset) {
+    struct tm t;
+    if (!local_day_from_offset(jour_offset, t)) return "";
+    char buf[32];
+    snprintf(buf, sizeof(buf), "%s %02d", day_long_utf8(t.tm_wday), t.tm_mday);
+    // Majuscule en tête : ASCII, ou lettre latine accentuée (« çarşamba »).
+    if (buf[0] >= 'a' && buf[0] <= 'z') buf[0] -= 'a' - 'A';
+    else if (buf[0] == '\xC3' && static_cast<uint8_t>(buf[1]) >= 0xA0) buf[1] -= 0x20;
+    return buf;
+}
+
 // Jours et mois en toutes lettres pour les titres de la carte centrale.
 // UTF-8 explicite (\xC3\xA9 = e, \xC3\xBB = u circonflexe) — jamais du Latin-1.
 // Minuscules : en francais, jours et mois ne prennent pas de majuscule hors debut
