@@ -7,14 +7,16 @@
  *       Un ciel est peint UNE fois par prévision, par tranches de colonnes d'environ kTrancheMs
  *       dans un lv_timer, dans un bloc à part : l'écran garde le ciel d'avant, textes compris,
  *       jusqu'à l'échange. Ensuite, redessiner la page ne coûte que des copies et des textes.
- * @memory_constraint Un bloc `Ciel` (image RGB565 de la zone : ~0,9 Mo sur le Tab5, 0,6 Mo sur la
- *       7B), PSRAM seulement, rendu dès qu'on quitte ce style ; un pour les heures, un pour les
+ * @memory_constraint Un bloc `Ciel` (image RGB565 : ~0,9 Mo sur le Tab5, 0,6 Mo sur la 7B
+ *       pour les heures, presque le double pour quatorze jours), PSRAM seulement, rendu dès qu'on quitte ce style ; un pour les heures, un pour les
  *       jours (changer de page est instantané), et un de plus le temps de peindre.
  * @ai_warning Les couleurs du ciel (kCielPalette) sont celles d'une image : les mêmes sous un
  *       thème clair ou sombre, comme les textes posés dessus et leur liseré. Seul le contour de
  *       l'heure choisie suit le thème.
  *       L'objet arrête le geste gauche / droite (LV_OBJ_FLAG_GESTURE_BUBBLE retiré) : ici, le
  *       doigt choisit une heure ; les pages se changent par leurs noms ou depuis la carte du haut.
+ *       Plus de sept jours : glisser fait défiler la zone (tab5_meteo.cpp), toucher choisit le jour
+ *       (defile()), et au bout du défilement le geste change de page.
  */
 #include "tab5_ciel_page.h"
 #include "tab5_ciel.h"
@@ -25,6 +27,7 @@
 #include "tab5_geometrie.h"
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
 #include <type_traits>
@@ -36,7 +39,8 @@
 
 namespace {
 
-constexpr int32_t kL = kGraphiqueL;
+constexpr int32_t kL = kGraphiqueL;               // les heures ; les jours : frise_jours_largeur()
+constexpr int32_t kLMax = kFriseJoursL;
 constexpr int32_t kH = kCorpsH - hauteur_carte(150) - 16 - hauteur_carte(14) - 14;  // meteo_zone_heures
 constexpr int32_t kHeureH = 30;                  // le nom de l'heure (roboto_22, police fixe)
 constexpr int32_t kCielY = kHeureH + 5;
@@ -78,11 +82,13 @@ struct Ciel {
     CielGeometrie geo;
     CielCourbe trait;
     int n;                         // colonnes montrées
+    int32_t l;                     // largeur de l'image
+    size_t place;                  // pixels réservés dans px
     Colonne colonnes[kCielHeures];
     CielColonne travail;           // la colonne du peintre : 5 Ko, trop pour la pile de la boucle
-    float courbe[kL], opacite[kL];
+    float courbe[kLMax], opacite[kLMax];
     lv_image_dsc_t image;
-    uint16_t px[static_cast<size_t>(kL) * kCielH];
+    uint16_t px[static_cast<size_t>(kLMax) * kCielH];  // en dernier : seul `place` est réservé
 };
 static_assert(std::is_trivially_destructible_v<Ciel> && alignof(Ciel) <= 8, "Ciel : pris et rendu en octets");
 
@@ -105,6 +111,7 @@ struct Page {
     int peint = 0;                 // colonnes de pixels de `neuf` déjà peintes
     uint32_t cumul_ms = 0, pire_ms = 0;
     bool glisse = false;           // le doigt a changé de colonne depuis l'appui
+    lv_point_t appui = {0, 0};     // où le doigt s'est posé
     bool deja = false;             // la colonne touchée était déjà choisie à l'appui
 };
 Page s;
@@ -120,14 +127,29 @@ int colonnes_prevues(CielVue vue) {
     return frise_jours_montres(premier, date);
 }
 
-void nom_du_jour(char* out, size_t l, int j, int premier, bool date) {
-    if (date) snprintf(out, l, "%s", format_short_day_label(j).c_str());
-    else snprintf(out, l, "%s", ha_day_name(cal_jours_data[premier + j].nom_jour));
-}
-
-int32_t gauche(int k, int n) { return n > 0 ? static_cast<int32_t>(k * kL / n) : 0; }
+int32_t largeur_vue(CielVue vue, int n) { return vue == CielVue::JOURS ? frise_jours_largeur(n) : kL; }
+int32_t gauche(int k, int n, int32_t l) { return n > 0 ? static_cast<int32_t>(k * l / n) : 0; }
 
 const lv_font_t* police() { return g_meteo_ui.police != nullptr ? g_meteo_ui.police->get_lv_font() : nullptr; }
+
+int32_t largeur(const char* txt) {
+    const lv_font_t* f = police();
+    if (f == nullptr) return 0;
+    lv_point_t p;
+    lv_text_get_size(&p, txt, f, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    return p.x;
+}
+
+// « Mercredi 17 » si les colonnes (`n` jours) le permettent à toute la semaine, sinon « Mer 17 ».
+void nom_du_jour(char* out, size_t l, int j, int n, int premier, bool date) {
+    if (!date) {
+        snprintf(out, l, "%s", ha_day_name(cal_jours_data[premier + j].nom_jour));
+        return;
+    }
+    bool entier = true;
+    for (int k = 0; k < std::min(n, 7) && entier; k++) entier = largeur(format_full_day_label(k).c_str()) <= frise_jours_largeur(n) / n - kEcart - 2;
+    snprintf(out, l, "%s", (entier ? format_full_day_label(j) : format_short_day_label(j)).c_str());
+}
 
 void ciel_rendre(Ciel*& c) {
     if (c == nullptr) return;
@@ -136,21 +158,26 @@ void ciel_rendre(Ciel*& c) {
     c = nullptr;
 }
 
-bool ciel_prendre() {
+// Un bloc pour une image de `l` pixels de large ; celui qui a servi à l'autre vue ne va pas toujours.
+bool ciel_prendre(int32_t l) {
+    const size_t place = static_cast<size_t>(l) * kCielH, octets = offsetof(Ciel, px) + place * sizeof(uint16_t);
+    if (s.neuf != nullptr && s.neuf->place != place) ciel_rendre(s.neuf);
     if (s.neuf != nullptr) return true;
-    void* p = heap_caps_calloc(1, sizeof(Ciel), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    void* p = heap_caps_calloc(1, octets, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (p == nullptr) {
-        ESP_LOGW("tab5.ciel", "Ciel non peint : %u octets de PSRAM refusés", static_cast<unsigned>(sizeof(Ciel)));
+        ESP_LOGW("tab5.ciel", "Ciel non peint : %u octets de PSRAM refusés", static_cast<unsigned>(octets));
         return false;
     }
     s.neuf = static_cast<Ciel*>(p);  // que des nombres : le bloc à zéro est un Ciel valable
+    s.neuf->l = l;
+    s.neuf->place = place;
     lv_image_dsc_t& d = s.neuf->image;
     d.header.magic = LV_IMAGE_HEADER_MAGIC;
     d.header.cf = LV_COLOR_FORMAT_RGB565;
-    d.header.w = kL;
+    d.header.w = l;
     d.header.h = kCielH;
-    d.header.stride = kL * sizeof(uint16_t);
-    d.data_size = sizeof(s.neuf->px);
+    d.header.stride = l * sizeof(uint16_t);
+    d.data_size = place * sizeof(uint16_t);
     d.data = reinterpret_cast<const uint8_t*>(s.neuf->px);
     return true;
 }
@@ -230,21 +257,21 @@ void jours_copier(Ciel& c, int premier, bool date) {
     f.premier = premier;
     f.n = c.n;
     f.x0 = 0.0f;
-    f.pas = f.journee = static_cast<float>(kL) / static_cast<float>(c.n);
+    f.pas = f.journee = static_cast<float>(c.l) / static_cast<float>(c.n);
     f.y_haut = kTempHaut;
     f.y_bas = kTempBas;
-    frise_calculer(f, c.courbe, c.opacite, kL);
+    frise_calculer(f, c.courbe, c.opacite, c.l);
     // Les heures arrivent au demi-degré près, à moins de 5 px l'une de l'autre : la courbe ferait
     // des marches. Moyenne sur 7 px ; `avant` garde les valeurs déjà remplacées.
     constexpr int kR = 3;
     float avant[kR] = {kCielSansCourbe, kCielSansCourbe, kCielSansCourbe};
-    for (int x = 0; x < kL; x++) {
+    for (int x = 0; x < c.l; x++) {
         const float ici = c.courbe[x];
         if (ici >= 0.0f) {
             float somme = 0.0f;
             int nb = 0;
             for (int d = -kR; d <= kR; d++) {
-                const float v = d < 0 ? avant[d + kR] : (x + d < kL ? c.courbe[x + d] : kCielSansCourbe);
+                const float v = d < 0 ? avant[d + kR] : (x + d < c.l ? c.courbe[x + d] : kCielSansCourbe);
                 if (v < 0.0f) continue;
                 somme += v;
                 nb++;
@@ -258,14 +285,14 @@ void jours_copier(Ciel& c, int premier, bool date) {
     c.trait.y = c.courbe;
     c.trait.opacite = c.opacite;
     for (int k = 0; k < c.scene.n; k++) {
-        const int x = static_cast<int>((static_cast<float>(k) + 0.5f) * kL / static_cast<float>(c.scene.n));
+        const int x = static_cast<int>((static_cast<float>(k) + 0.5f) * c.l / static_cast<float>(c.scene.n));
         if (c.courbe[x] >= 0.0f) c.trait.couleur[k] = ciel_couleur_temperature(frise_temperature(f, c.courbe[x]));
         else c.trait.couleur[k] = k > 0 ? c.trait.couleur[k - 1] : kCielPalette.texte;
     }
     for (int j = 0; j < c.n; j++) {
         const DayForecastData& q = cal_jours_data[premier + j];
         Colonne& d = c.colonnes[j];
-        nom_du_jour(d.nom, sizeof(d.nom), j, premier, date);
+        nom_du_jour(d.nom, sizeof(d.nom), j, c.n, premier, date);
         d.vide = frise_jour_vide(q);
         d.pluvio = q.pluie;
         d.vent = q.vent;
@@ -292,13 +319,14 @@ bool composer(Ciel& c, CielVue vue) {
     std::memset(c.colonnes, 0, sizeof(c.colonnes));  // comparées octet par octet (meme_ciel)
     // Le bloc a pu servir à l'autre vue : les heures n'ont pas d'opacité, celle des jours resterait.
     c.trait = {};
+    std::memset(c.courbe, 0, sizeof(c.courbe));
     std::memset(c.opacite, 0, sizeof(c.opacite));
     CielGeometrie& g = c.geo;
-    g.largeur = kL;
+    g.largeur = c.l;
     g.hauteur = kCielH;
     g.horizon = kHorizon;
     g.echelle = std::fmax(kEchelle, 0.8f);
-    g.unite = vue == CielVue::HEURES ? 1.0f : static_cast<float>(c.scene.n) / static_cast<float>(kHeures);
+    g.unite = vue == CielVue::HEURES ? 1.0f : static_cast<float>(c.scene.n) * kL / static_cast<float>(kHeures * c.l);
     constexpr int kCentre[3] = {27, 58, 94}, kEpais[3] = {26, 34, 44};
     for (int e = 0; e < 3; e++) {
         g.centre[e] = static_cast<int>(kCentre[e] * kEchelle);
@@ -316,7 +344,7 @@ bool composer(Ciel& c, CielVue vue) {
 // Home Assistant renvoie souvent la même prévision : octet par octet la même, rien à repeindre.
 // (Une différence de remplissage entre deux champs ne coûterait qu'une peinture de trop.)
 bool meme_ciel(const Ciel& a, const Ciel& b) {
-    return a.n == b.n && std::memcmp(&a.scene, &b.scene, sizeof(a.scene)) == 0 &&
+    return a.n == b.n && a.l == b.l && std::memcmp(&a.scene, &b.scene, sizeof(a.scene)) == 0 &&
            std::memcmp(a.colonnes, b.colonnes, sizeof(a.colonnes)) == 0 && std::memcmp(a.courbe, b.courbe, sizeof(a.courbe)) == 0 &&
            std::memcmp(a.opacite, b.opacite, sizeof(a.opacite)) == 0;
 }
@@ -349,11 +377,12 @@ void tic(lv_timer_t*) {
         v.a_composer = false;
         s.peint = 0;
         s.cumul_ms = s.pire_ms = 0;
-        if (!ciel_prendre() && v.vu != nullptr) {
+        const int32_t l = largeur_vue(static_cast<CielVue>(i), colonnes_prevues(static_cast<CielVue>(i)));
+        if (!ciel_prendre(l) && v.vu != nullptr) {
             // Pas de place pour deux : plutôt un ciel uni le temps de peindre qu'un ciel périmé.
             ciel_rendre(v.vu);
             if (s.obj != nullptr) lv_obj_invalidate(s.obj);
-            ciel_prendre();
+            ciel_prendre(l);
         }
         // Mémoire refusée (nouvel essai à la prochaine prévision) ou prévision illisible : « Nuages ».
         if (s.neuf == nullptr || !composer(*s.neuf, static_cast<CielVue>(i))) {
@@ -365,15 +394,16 @@ void tic(lv_timer_t*) {
         return;  // la peinture commence au tour suivant
     }
     const uint32_t debut = lv_tick_get();
-    while (s.peint < kL && lv_tick_elaps(debut) < kTrancheMs) {
-        const int fin = std::min<int>(s.peint + kTrancheCol, kL);
-        ciel_peindre(s.neuf->scene, s.neuf->geo, s.neuf->trait, s.neuf->travail, s.neuf->px, kL, s.peint, fin);
+    const int l = s.neuf->l;
+    while (s.peint < l && lv_tick_elaps(debut) < kTrancheMs) {
+        const int fin = std::min<int>(s.peint + kTrancheCol, l);
+        ciel_peindre(s.neuf->scene, s.neuf->geo, s.neuf->trait, s.neuf->travail, s.neuf->px, l, s.peint, fin);
         s.peint = fin;
     }
     const uint32_t duree = lv_tick_elaps(debut);
     s.cumul_ms += duree;
     s.pire_ms = std::max(s.pire_ms, duree);
-    if (s.peint < kL) return;
+    if (s.peint < l) return;
     const bool jours = s.neuve == static_cast<int>(CielVue::JOURS);
     ESP_LOGI("tab5.ciel", "Ciel %s peint en %u ms, tranche la plus longue %u ms", jours ? "des jours" : "des heures",
              static_cast<unsigned>(s.cumul_ms), static_cast<unsigned>(s.pire_ms));
@@ -386,6 +416,8 @@ void tic(lv_timer_t*) {
     if (r >= 0) v.choisie_rang = r;
     else v.choisie[0] = '\0';
     if (!montree || s.obj == nullptr || lv_obj_is_hidden(s.obj)) return;
+    ui_poser(s.obj, 0, 0, v.vu->l, kH);  // le nombre de jours a pu changer
+    meteo_zone_recaler();
     lv_obj_invalidate(s.obj);
     meteo_colonne_choisie();
 }
@@ -413,14 +445,6 @@ void ecrire(lv_layer_t* layer, const char* txt, uint32_t couleur, int32_t cx, in
         poser(o.x, o.y);
     d.color = lv_color_hex(couleur);
     poser(0, 0);
-}
-
-int32_t largeur(const char* txt) {
-    const lv_font_t* f = police();
-    if (f == nullptr) return 0;
-    lv_point_t p;
-    lv_text_get_size(&p, txt, f, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-    return p.x;
 }
 
 // Sommet d'un épisode de pluie : la seule heure dont la quantité est écrite (peu de chiffres,
@@ -453,7 +477,7 @@ void dessiner_colonne(lv_layer_t* layer, const Ciel& c, CielVue vue, int k, int3
     const Colonne& h = c.colonnes[k];
     const bool jours = vue == CielVue::JOURS;
     const int n = c.n;
-    const int32_t x0 = ox + gauche(k, n) + kEcart / 2, x1 = ox + gauche(k + 1, n) - kEcart / 2 - 1;
+    const int32_t x0 = ox + gauche(k, n, c.l) + kEcart / 2, x1 = ox + gauche(k + 1, n, c.l) - kEcart / 2 - 1;
     const int32_t cx = (x0 + x1) / 2;
     char buf[24];
 
@@ -467,12 +491,6 @@ void dessiner_colonne(lv_layer_t* layer, const Ciel& c, CielVue vue, int k, int3
     const bool demain = jours ? k > 0 && k == en_cours_vue(s.vues[1]) + 1
                               : k > 0 && c.scene.debut[k - 1] / 1440 == 0 && c.scene.debut[k] / 1440 == 1;
     const char* nom = demain && largeur(tr("Demain")) <= x1 - x0 ? tr("Demain") : h.nom;
-    // Quatorze jours sur la 7B : « Mer » seul, la carte du haut dit « Mer 17 ».
-    if (jours && largeur(nom) > x1 - x0) {
-        snprintf(buf, sizeof(buf), "%s", nom);
-        if (char* blanc = std::strchr(buf, ' ')) *blanc = '\0';
-        nom = buf;
-    }
     ecrire(layer, nom, kCielPalette.texte, cx, oy + 2, x1 - x0 + 1);
     if (h.vide) return;
 
@@ -486,8 +504,7 @@ void dessiner_colonne(lv_layer_t* layer, const Ciel& c, CielVue vue, int k, int3
     ecrire_repere(layer, h.bas, couleur(h.bas.t, k), ox, x0, x1, y0 + h.bas.y + kSousDy);
     buf[0] = '\0';
     if (jours && h.pluvio >= 0.5f) {
-        // Sans l'unité si « 88 mm » déborde (quatorze jours sur la 7B) : la carte du haut l'écrit.
-        snprintf(buf, sizeof(buf), largeur("88 mm") <= x1 - x0 ? "%ld mm" : "%ld", lroundf(h.pluvio));
+        snprintf(buf, sizeof(buf), "%ld mm", lroundf(h.pluvio));
     } else if (!jours && sommet_pluie(c.scene, k)) {
         snprintf(buf, sizeof(buf), h.pluvio < 9.95f ? "%.1fmm" : "%.0fmm", h.pluvio);
         if (largeur(buf) > x1 - x0) snprintf(buf, sizeof(buf), h.pluvio < 9.95f ? "%.1f" : "%.0f", h.pluvio);
@@ -500,7 +517,7 @@ void dessiner_colonne(lv_layer_t* layer, const Ciel& c, CielVue vue, int k, int3
     const int32_t yv = y0 + kHorizon + kVentH / 2;
     int32_t xf = cx;
     if (chiffre) {
-        snprintf(buf, sizeof(buf), "%ld", lroundf(h.vent));
+        snprintf(buf, sizeof(buf), jours ? "%ld km/h" : "%ld", lroundf(h.vent));
         const int32_t lt = largeur(buf);
         const int32_t total = lt + (fleche ? 24 : 0);
         xf = cx - total / 2 + 9;
@@ -519,9 +536,10 @@ void dessiner(lv_event_t* e) {
     const CielVue vue = static_cast<CielVue>(s.montree);
     const Vue& v = s.vues[s.montree];
     const int n = v.vu != nullptr ? v.vu->n : colonnes_prevues(vue);
+    const int32_t l = v.vu != nullptr ? v.vu->l : largeur_vue(vue, n);
     const int choisie = choisie_vue(v), cadre = choisie >= 0 ? choisie : en_cours_vue(v);
     for (int k = 0; k < n; k++) {
-        const int32_t x0 = gauche(k, n) + kEcart / 2, x1 = gauche(k + 1, n) - kEcart / 2 - 1;
+        const int32_t x0 = gauche(k, n, l) + kEcart / 2, x1 = gauche(k + 1, n, l) - kEcart / 2 - 1;
         if (hors_decoupe(layer, ox + x0 - 3, oy, x1 - x0 + 7, kH)) continue;
         // Une seule image, posée une fois par colonne sous une découpe arrondie.
         const lv_area_t colonne = {ox + x0, oy + kCielY, ox + x1, oy + kCielY + kCielH - 1};
@@ -533,7 +551,7 @@ void dessiner(lv_event_t* e) {
                 d.src = &v.vu->image;
                 d.clip_radius = kArrondi;
                 d.image_area = colonne;
-                const lv_area_t tout = {ox, oy + kCielY, ox + kL - 1, oy + kCielY + kCielH - 1};
+                const lv_area_t tout = {ox, oy + kCielY, ox + l - 1, oy + kCielY + kCielH - 1};
                 layer->_clip_area = coupe;
                 lv_draw_image(layer, &d, &tout);
                 layer->_clip_area = decoupe;
@@ -569,7 +587,7 @@ void invalider_colonne(int k) {
     if (vu == nullptr || k < 0 || k >= vu->n) return;
     lv_area_t c;
     lv_obj_get_coords(s.obj, &c);
-    const lv_area_t a = {c.x1 + gauche(k, vu->n) - 1, c.y1, c.x1 + gauche(k + 1, vu->n) + 1, c.y2};
+    const lv_area_t a = {c.x1 + gauche(k, vu->n, vu->l) - 1, c.y1, c.x1 + gauche(k + 1, vu->n, vu->l) + 1, c.y2};
     lv_obj_invalidate_area(s.obj, &a);
 }
 
@@ -585,6 +603,9 @@ void choisir(int k) {  // -1 : retour au moment présent
     meteo_colonne_choisie();
 }
 
+// La page défile sous le doigt : seul un toucher choisit (LVGL n'émet pas CLICKED après un défilement).
+bool defile() { return s.montree == static_cast<int>(CielVue::JOURS) && lv_obj_is_scrollable(g_meteo_ui.zone_heures); }
+
 void doigt(lv_event_t* e) {
     lv_indev_t* indev = lv_indev_active();
     const Vue& v = s.vues[s.montree];
@@ -594,9 +615,16 @@ void doigt(lv_event_t* e) {
     lv_area_t c;
     lv_obj_get_coords(s.obj, &c);
     const int n = v.vu->n;
-    const int k = std::clamp<int>(static_cast<int>((p.x - c.x1) * n / kL), 0, n - 1);
+    const int k = std::clamp<int>(static_cast<int>((p.x - c.x1) * n / v.vu->l), 0, n - 1);
     const bool change = k != choisie_vue(v);
-    switch (lv_event_get_code(e)) {
+    const lv_event_code_t code = lv_event_get_code(e);
+    if (defile() || code == LV_EVENT_CLICKED) {
+        if (code == LV_EVENT_PRESSED) s.appui = p;
+        // Un glissé vers le haut ou le bas ne défile pas, mais n'est pas un toucher non plus.
+        if (defile() && code == LV_EVENT_CLICKED && !appui_deplace(p.x - s.appui.x, p.y - s.appui.y)) choisir(change ? k : -1);
+        return;
+    }
+    switch (code) {
         case LV_EVENT_PRESSED:
             s.deja = !change;
             s.glisse = false;
@@ -622,9 +650,8 @@ bool construire() {
     lv_obj_set_clickable(s.obj, true);
     lv_obj_set_gesture_bubble(s.obj, false);
     lv_obj_add_event_cb(s.obj, dessiner, LV_EVENT_DRAW_MAIN, nullptr);
-    for (const lv_event_code_t code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED})
+    for (const lv_event_code_t code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_CLICKED})
         lv_obj_add_event_cb(s.obj, doigt, code, nullptr);
-    ui_poser(s.obj, 0, 0, kL, kH);
     return true;
 }
 
@@ -657,7 +684,7 @@ bool ciel_page_montrer(CielVue vue, int n, int en_cours) {
         bool date;
         frise_jours_montres(premier, date);
         char nom[sizeof(v.en_cours)];
-        nom_du_jour(nom, sizeof(nom), 0, premier, date);
+        nom_du_jour(nom, sizeof(nom), 0, n, premier, date);
         // Minuit passé sans nouvelle prévision : le premier jour n'est plus le même.
         if (v.vu != nullptr && !v.a_composer && s.neuve != i && std::strcmp(v.vu->colonnes[0].nom, nom) != 0) ciel_page_actualiser(vue);
         snprintf(v.en_cours, sizeof(v.en_cours), "%s", en_cours == 0 ? nom : "");
@@ -668,6 +695,8 @@ bool ciel_page_montrer(CielVue vue, int n, int en_cours) {
     // la prochaine prévision.
     if ((v.vu == nullptr && !v.a_composer && s.neuve != i) || !construire()) return false;
     s.montree = i;
+    ui_poser(s.obj, 0, 0, v.vu != nullptr ? v.vu->l : largeur_vue(vue, n), kH);
+    lv_obj_set_gesture_bubble(s.obj, defile());  // défiler jusqu'au bout, puis changer de page
     ui_hidden(s.obj, false);
     lv_obj_invalidate(s.obj);
     return true;
@@ -691,8 +720,9 @@ int ciel_page_choisie() {
     int premier;
     bool date;
     char nom[sizeof(v.choisie)];
-    for (int k = std::min(frise_jours_montres(premier, date) - 1, v.choisie_rang); k >= 0; k--) {
-        nom_du_jour(nom, sizeof(nom), k, premier, date);
+    const int n = frise_jours_montres(premier, date);
+    for (int k = std::min(n - 1, v.choisie_rang); k >= 0; k--) {
+        nom_du_jour(nom, sizeof(nom), k, n, premier, date);
         if (std::strcmp(nom, v.choisie) == 0) return k;
     }
     return -1;

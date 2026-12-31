@@ -6,7 +6,8 @@
  *       heure) et « N jours » (une colonne par jour) : l'image du ciel (peinte par tab5_ciel.cpp,
  *       pur) dans un tampon en PSRAM, et l'objet qui la pose en colonnes arrondies avec les
  *       noms, les températures, la pluie et le vent. On glisse le doigt sur les colonnes : la
- *       carte du haut suit (tab5_meteo.cpp).
+ *       carte du haut suit (tab5_meteo.cpp) ; au-delà de sept jours, glisser fait défiler et
+ *       toucher choisit.
  */
 #include <cstdint>
 

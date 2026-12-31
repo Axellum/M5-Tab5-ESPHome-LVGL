@@ -17,11 +17,16 @@
 #include "tab5_geometrie.h"
 #include "tab5_internal.h"
 
+// Largeur de `n` jours dans le popup Météo : au-delà de sept, les colonnes gardent la leur et la page
+// défile ; le huitième jour, coupé au bord, montre qu'il y a une suite.
+constexpr int32_t frise_jours_largeur(int n) { return n <= 7 ? kGraphiqueL : static_cast<int32_t>(n * kGraphiqueL * 2 / 15); }
+constexpr int32_t kFriseJoursL = frise_jours_largeur(kCielJours);
+
 struct FriseJours {
     static constexpr int kMax = kCielJours;
     static constexpr int kTranches = DayForecastData::kTranches;
     static constexpr int32_t kPasX = 6;  // un point de courbe tous les kPasX pixels
-    static constexpr int kPoints = kEcranL / kPasX + 1;
+    static constexpr int kPoints = (kFriseJoursL > kEcranL ? kFriseJoursL : kEcranL) / kPasX + 1;
     enum class Trait : uint8_t {
         RIEN,
         PLEIN,

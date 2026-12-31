@@ -107,6 +107,8 @@ void meteo_afficher_page(int page);
 // Style « Ciel dessiné » : une heure ou un jour vient d'être choisi au doigt (ciel_page_choisie) ; la
 // carte du haut le montre.
 void meteo_colonne_choisie();
+// Le contenu de la zone a changé de largeur : le défilement et ses sens suivent.
+void meteo_zone_recaler();
 // Action tab5_maj_meteo_actuelle : condition (état météo de HA), température (°C, NAN si
 // illisible), humidité (%, NAN si illisible). Gardées ; le popup affiché se repeint.
 void meteo_actuelle_recue(const std::string& condition, float temperature, float humidite);
