@@ -16,8 +16,8 @@ The page names sit at the bottom: the page shown is filled with the accent colou
 - **Interface** (from 3.13): the layout of the home screen. **Classic** is the usual one; **Alerts** shows the alerts large, see [another layout](home.md#another-layout-alerts-in-large); **Today** shows the first card large, see [a third layout](home.md#a-third-layout-the-day-in-large).
 - **Home screen at startup**: **Weather** (the default) or **Devices**: your devices room by room come back after a restart, when the screen wakes up and when Home Assistant asks for the home screen ([device mode](tiles.md#your-devices)).
 - **Auto screen off**: **Never**, or 1, 2, 5, 10 or 30 min without a touch. Never while the alarm rings, the voice assistant is busy or a game is open. To have it only on battery, turn on « Screen auto-off on battery only » in Home Assistant.
-- **Wake the screen on « Okay Nabu »**: a switch. When it is off, the screen stays dark and the answer is only spoken.
-- **Wake the screen with a tap**: a switch; a small knock on the case.
+- **On with « Okay Nabu »**: a switch. When it is off, the screen stays dark and the answer is only spoken.
+- **On with a tap**: a switch; a small knock on the case.
 
 **Appearance**
 
@@ -69,8 +69,8 @@ Les noms des pages sont en bas : la page affichée est remplie de la couleur d'a
 - **Interface** (à partir de la 3.13) : la mise en page de l'accueil. **Classique** est celle de toujours ; **Alertes** montre les alertes en grand, voir [une autre mise en page](home.md#une-autre-mise-en-page--les-alertes-en-grand) ; **Journée** montre la première carte en grand, voir [une troisième mise en page](home.md#une-troisième-mise-en-page--la-journée-en-grand).
 - **Accueil au démarrage** : **Météo** (d'origine) ou **Appareils** : vos appareils, pièce par pièce, reviennent après un redémarrage, au réveil de l'écran et quand Home Assistant demande l'accueil ([mode appareils](tiles.md#vos-appareils)).
 - **Extinction auto** : **Jamais**, ou 1, 2, 5, 10 ou 30 min sans toucher. Jamais pendant que le réveil sonne, que l'assistant vocal travaille ou qu'un jeu est ouvert. Pour qu'elle ne joue que sur batterie, allumer « Screen auto-off on battery only » dans Home Assistant.
-- **Rallumer l'écran à « Okay Nabu »** : un interrupteur. Éteint, l'écran reste noir et la réponse est seulement parlée.
-- **Rallumer l'écran d'une tape** : un interrupteur ; un petit coup sur le boîtier.
+- **Allumer par « Okay Nabu »** : un interrupteur. Éteint, l'écran reste noir et la réponse est seulement parlée.
+- **Allumer d'une tape** : un interrupteur ; un petit coup sur le boîtier.
 
 **Apparence**
 

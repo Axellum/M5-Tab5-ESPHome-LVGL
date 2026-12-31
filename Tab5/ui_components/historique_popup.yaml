@@ -5,7 +5,7 @@
 #       minimum et le maximum de la période (et la prévision pour la seconde
 #       température, ou l'humidité d'une pièce qui en a une, ADR-0047) ; en bas la courbe
 #       (et celle de l'humidité), ses trois vues (24 h / 7 jours / 30 jours) et la
-#       prévision de la météo à sa suite. À côté du titre, un onglet par température
+#       prévision de la météo à sa suite. En bas, un onglet par température
 #       connue ; un glissement passe à la suivante. Ouvert par un appui long sur une
 #       température (climate_card.yaml → tab5_historique_ouvrir).
 # @architecture_constraint Chrome modal partagé (ADR-0009 : modal_scrim + modal_header,

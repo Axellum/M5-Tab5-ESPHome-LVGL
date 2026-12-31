@@ -1175,13 +1175,13 @@ blueprint:
           name: Autres télécommandes · Other remotes
           description: >-
             Jusqu'à trois autres télécommandes (Apple TV, Freebox Player…). Chacune a sa page
-            dans le popup de la télécommande : son nom en haut, et l'on glisse de l'une à
+            dans le popup de la télécommande : son nom en bas, et l'on glisse de l'une à
             l'autre. Celles de l'intégration Apple TV ont le pavé, la lecture et le volume,
             sans les boutons d'applications ; les autres, les touches de la TV.
 
 
             Up to three other remotes (Apple TV, Freebox Player…). Each one gets its page in
-            the remote popup: its name at the top, and a swipe goes from one to the next.
+            the remote popup: its name at the bottom, and a swipe goes from one to the next.
             Those of the Apple TV integration get the pad, playback and volume, without the
             app buttons; the others, the keys of the TV.
           default: []

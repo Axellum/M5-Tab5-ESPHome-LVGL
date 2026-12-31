@@ -242,17 +242,42 @@ def test_select_par_la_routine_unique():
     assert console == [], console
 
 
+GLYPHES_DES_ECRANS = {
+    "ASSISTANT": "000F036C",    # microphone
+    "CALENDRIER": "000F0E17",   # calendar-month
+    "REVEIL": "000F0020",       # alarm
+    "CLIM": "000F0717",         # snowflake
+    "PLANTES": "000F024A",      # flower
+    "TV": "000F07C0",           # desktop-classic
+    "CONSOLE": "000F018D",      # console
+    "ENERGIE": "000F0A72",      # solar-power
+    "REGLAGES": "000F0493",     # cog
+    "ALERTES": "000F0E81",      # bell-alert-outline
+    "MAISON": "000F02DC",       # home
+    "LUMIERES": "000F0335",     # lightbulb
+    "VOLET": "000F111E",        # window-shutter-open
+    "TEMPERATURE": "000F050F",  # thermometer
+    "METEO": "000F0595",        # weather-partly-cloudy
+    "MUSIQUE": "000F075A",      # music
+    "CAMERAS": "000F07AE",      # cctv
+    "SUIVI": "000F012A",        # chart-line
+    "FROID": "000F0290",        # fridge
+    "SERVEUR_IA": "000F048B",   # server
+    "ARCADE": "000F0297",       # gamepad-variant
+}
+
+
 def test_mini_glyphes():
-    """Un glyphe par écran, distinct de celui de son voisin, et présent dans la police du mini-bouton.
+    """Le bon glyphe pour chaque écran, présent dans la police du mini-bouton.
     (Il était comparé à l'icône de l'en-tête, que « Le plein écran » a retirée, 31/12/2026.)"""
     corps = _fonction(_lire(ZONES_CPP), "const char* code_glyphe(")
     glyphes = dict(re.findall(r'case Ecran::(\w+): return "\\U(000F[0-9A-F]{4})"', corps))
     assert set(glyphes) == (set(CODES.values()) | set(ROUE_CODES.values()) | set(ECRANS_APRES.values())
                             | set(ECRANS_FIN.values())) - {"AUCUN"}
     corps += _fonction(_lire(ZONES_CPP), "const char* mini_glyphe(")
-    # La console (page Système des Réglages) gardait autrefois le flocon de la clim ; l'Arcade
-    # porte la manette du bouton.
-    assert glyphes["CONSOLE"] != glyphes["CLIM"]
+    # Le nom MDI attendu de chaque écran : deux glyphes échangés ne se voient qu'ici.
+    assert glyphes == GLYPHES_DES_ECRANS
+    # L'Arcade porte la manette du bouton.
     assert f'"\\U{glyphes["ARCADE"]}", align: CENTER' in _bloc_bouton("btn_control_tv")
     police = re.search(r"id: mdi_font_26\n(.*?)\n  - ", _lire(STYLES), re.S).group(1)
     for g in set(glyphes.values()) | set(re.findall(r'\\U(000F[0-9A-F]{4})', corps)):

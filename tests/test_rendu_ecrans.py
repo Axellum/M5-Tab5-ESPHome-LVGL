@@ -8,7 +8,7 @@ CI, sous la forme d'une capture identique à une autre. De même pour les pièce
 décalerait tous les suivants, et un geste parti d'un bouton le déclencherait."""
 import os
 import re
-from tests.commun import avec_jetons, boite, boites, geometrie_cpp, jeton, onglets, lire as _lire
+from tests.commun import avec_jetons, boite, boites, geometrie_cpp, jeton, onglets, textes, lire as _lire
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
@@ -319,19 +319,34 @@ def _centres(noms):
     return [(marge // 2 + x + l // 2, y) for x, l in onglets(noms)]
 
 
+def _dans_leurs_onglets(points, noms):
+    """Chaque point (None : pas d'appui) dans l'onglet du même rang, langue par langue. La page des
+    jours de la Météo porte leur nombre (nommer_jours(), tab5_meteo.cpp) : quatorze dans la démo."""
+    en_langues = [[t.replace("%d", "14") for t in
+                   textes("%d jours" if nom == "Jours" and "Normale" in noms else nom).values()] for nom in noms]
+    g = geometrie_cpp("tab5")
+    marge = (g["kEcranL"] - g["kCarteL"]) // 2
+    for traduits in zip(*en_langues, strict=True):
+        for point, (x0, l) in zip(points, onglets(traduits), strict=True):
+            if point is None:
+                continue
+            assert marge + x0 + 8 <= point[0] <= marge + x0 + l - 8, (traduits, point, marge + x0, l)
+            assert point[1] == jeton("onglets_y") + jeton("onglets_h") // 2, point
+
+
 def test_les_appuis_sur_les_noms_des_pages():
-    """Chaque appui d'ecrans.py sur le nom d'une page tombe au milieu de l'onglet (à 3 px près : LVGL
-    ajoute le crénage), page par page dans l'ordre ; à défaut, la capture montre une autre page."""
+    """Chaque appui d'ecrans.py sur le nom d'une page tombe dans son onglet, à 8 px au moins du bord,
+    dans toutes les langues (rendu-host.yml les capture toutes) : la largeur des noms déplace les
+    onglets ; à défaut, la capture montre une autre page."""
     # Les pièces qui ont une lampe pilotable (option r : lecture seule), comme est_lumiere().
     pieces = [PIECES[r].nom for r in sorted(PIECES)
               if any(t.type == "lum" and "r" not in t.options for t in PIECES[r].tuiles.values())]
     for points, noms in ((list(ecrans.REGLAGES_PAGES.values()), _noms_des_pages("reglages_popup.yaml")),
                          (list(ecrans.REVEIL_PAGES.values()), _noms_des_pages("alarm_popup.yaml")),
                          (list(ecrans.METEO_PAGES.values()), _noms_des_pages("meteo_popup.yaml"))):
-        centres = _centres(noms)
-        assert len(points) == len(centres) >= 4
-        for (x, y), (xc, yc) in zip(points, centres):
-            assert abs(x - xc) <= 3 and y == yc, (noms, x, xc)
+        assert len(points) == len(noms) >= 4
+        _dans_leurs_onglets(points, noms)
+    _dans_leurs_onglets([None, ecrans.ONGLET_ETAT_VOITURES], ["Aperçu", "État"])
     assert list(ecrans.REGLAGES_PAGES) == ["ecran", "apparence", "batterie", "systeme"]
     assert list(ecrans.REVEIL_PAGES) == ["heure", "jours", "ouverture", "sonnerie", "annonces"]
     # Un nom de pièce : 24 octets au plus dans le firmware (kNom). L'appui dans le troisième onglet,
@@ -339,16 +354,28 @@ def test_les_appuis_sur_les_noms_des_pages():
     noms = [nom.encode()[:NOM_OCTETS_GARDES].decode(errors="ignore") for nom in pieces]
     (x, y), (centre, _y), (_x0, l) = ecrans.LUMIERES_ONGLET_3, _centres(noms)[2], onglets(noms)[2]
     assert len(noms) == 3 and abs(x - centre) <= l // 2 - 10 and y == ecrans.ONGLETS_CENTRE_Y, (noms, x, centre, l)
-    # Température : le salon, les pièces de la démo qui en ont une, la serre. Voitures : Aperçu et État.
+    # Température : le salon, les pièces de la démo qui en ont une, la serre (en français, à 3 px près :
+    # LVGL ajoute le crénage).
     noms = ["Salon", PIECES[1].nom, PIECES[3].nom, "Serre"]
-    for (x, y), (xc, yc) in [*zip(ecrans.TEMPERATURE_ONGLETS.values(), _centres(noms)),
-                             (ecrans.ONGLET_ETAT_VOITURES, _centres(["Aperçu", "État"])[1])]:
+    for (x, y), (xc, yc) in zip(ecrans.TEMPERATURE_ONGLETS.values(), _centres(noms)):
         assert abs(x - xc) <= 3 and y == yc, (x, xc, y, yc)
     # Aucun appui resté à l'ancienne place des onglets, sur la ligne du titre (la croix exceptée).
     for ecran in ECRANS:
         for e in _etapes(ecran):
             if isinstance(e, Toucher) and (e.x, e.y) != ecrans.FERMER_POPUP:
                 assert e.y != ecrans.FERMER_POPUP[1], (ecran.nom, e)
+
+
+def test_la_derniere_page_des_voitures_part_de_l_apercu():
+    """La fenêtre Voitures garde la page choisie : un glissement qui compte les pages part de l'Aperçu
+    (VOITURES_A_L_APERCU), sinon la capture dépend de l'écran d'avant (vu en CI le 31/12/2026)."""
+    noms = []
+    for ecran in ECRANS:
+        gestes = [e for e in ecran.etapes if e in (ecrans.VOITURES_DERNIERE_PAGE, ecrans.VOITURES_PAGE_SUIVANTE)]
+        if ecrans.VOITURES_DERNIERE_PAGE in gestes or len(gestes) > 1:
+            noms.append(ecran.nom)
+            assert ecran.etapes[:3] == ecrans.VOITURES_A_L_APERCU, ecran.nom
+    assert noms == ["voitures-trajets-3-onglets", "voitures-etat-3-onglets", "voitures-4-onglets"]
 
 
 def _dedans(point, b, marge=4):

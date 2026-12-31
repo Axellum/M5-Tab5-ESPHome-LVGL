@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-07-25
+**Amended by:** [ADR-0092](0092-full-screen-windows.md) (2026-12-31): full screen, no frame, a large title without an icon
 **Supersedes:** the v3 chrome shipped earlier the same day (`modal_header_brand.yaml` + `modal_close_btn.yaml`, both deleted here)
 
 ## Context
