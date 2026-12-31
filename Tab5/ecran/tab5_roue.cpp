@@ -656,8 +656,9 @@ bool roue_ouvrir(lv_obj_t* ancre, const RoueTete& tete, const RoueBouton* b, int
     lv_area_t a, f;
     lv_obj_get_coords(ancre, &a);
     lv_obj_get_coords(u.fond, &f);
-    s.xa = a.x1 + lv_area_get_width(&a) / 2 - f.x1;
-    s.ya = a.y1 + lv_area_get_height(&a) / 2 - f.y1;
+    // Au centre de l'ancre ; près d'un bord, juste assez loin pour que la jauge reste entière.
+    s.xa = std::clamp(a.x1 + lv_area_get_width(&a) / 2 - f.x1, kJauge / 2, kEcranL - kJauge / 2);
+    s.ya = std::clamp(a.y1 + lv_area_get_height(&a) / 2 - f.y1, kJauge / 2, kEcranH - kJauge / 2);
     // Au-dessus de l'ancre ; en dessous seulement si le second anneau et ses mots n'y
     // tiennent pas (une ancre haute : une ligne du haut du popup Maison). Décidé pour les
     // deux anneaux à l'ouverture : déplier une famille ne fait pas sauter le premier.

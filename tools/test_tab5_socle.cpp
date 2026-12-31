@@ -94,7 +94,10 @@ static bool egal_ou_nan(float a, float b) { return (std::isnan(a) && std::isnan(
 // ── Géométrie (tab5_geometrie.h) : vérifiée à la compilation ────────────────
 static_assert(kCorpsW == 1202, "corps des popups à cartes : x 24..1226");
 static_assert(kCorpsX + kCorpsW + kCorpsX == kCarteL, "corps centré dans la carte");
-static_assert(kEcranL - kCarteL == 30 && kEcranH - kCarteH == 30, "carte à 15 px des bords");
+static_assert(kPageMarge == 39 && kCarteH == kEcranH && (kEcranL - kCarteL) / 2 + kCorpsX == kPageMarge,
+              "fenêtre en plein écran : ses cartes commencent à la marge de la page");
+static_assert(kPageH == kPageHTab5 && kCorpsY + kPageH < kOngletsY && kOngletsY + kOngletsH < kEcranH,
+              "page au-dessus de ses onglets");
 static_assert(kGraphiqueL == kCorpsW - 2 * 18, "zone du graphique : 18 px de marge dans sa carte");
 static_assert(kPiecesMax == 10 && kPiecesDefaut == 5 && kPagesMeteo == 5 && kPlacesTuiles == 5,
               "dix pièces au plus, cinq sans « pn », cinq pages de météo, cinq places (ADR-0023, ADR-0066)");

@@ -376,11 +376,10 @@ ATTENTE_APRES_CREATION = 20.0
 # en actions (packages/tab5_evenements.yaml), le select qui ouvre une fenêtre depuis HA
 # (tab5-ha-controls.yaml), et le bouton « MAJ Écran » de la console système (page Système
 # des Réglages depuis le 08/10/2026, ouverte par l'option « Console système »), touché par
-# le doigt virtuel : carte GESTION à (652, 395) à l'écran, bouton de 266 × 107 à (22, 46)
-# dans la carte, juste au-dessus de « Redémarrer HA » de tools/rendu/ecrans.py.
+# le doigt virtuel : le premier des quatre boutons du bas de la page (tests/test_rendu_ecrans.py).
 ID_EVENEMENTS = "tab5_evenements"
 SELECT_ECRAN = f"select.{PREFIXE_ENTITES}_aller_a_l_ecran"
-MAJ_ECRAN = (807, 494)
+MAJ_ECRAN = (185, 565)
 EVT_MOIS = "esphome.tab5_calendrier_mois"
 EVT_MAJ_ECRAN = "esphome.tab5_maj_ecran"
 EVT_REDEMARRAGE = "esphome.tab5_redemarrage_ha_confirme"

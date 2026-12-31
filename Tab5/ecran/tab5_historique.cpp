@@ -762,10 +762,13 @@ void peindre_axe(const Serie& s, const Repere& r) {
     const bool jour_seul = iv >= 1440;
     const int32_t cale = jour_seul ? 1440 : iv;
     int32_t m = (cale - (s.debut_min % cale)) % cale;
+    // Au bord droit, le dernier libellé est ramené dans le graphique : retiré s'il touche le précédent.
+    const int32_t bord = kGraphiqueL - kAxeLibelleL / 2;
     char buf[32];
     int a = 0;
     for (; m <= r.fin && a < kAxeMax; m += iv) {
         libelle_moment(s, m, jour_seul, false, buf, sizeof(buf));
+        if (a > 0 && r.x(m) > bord && bord - r.x(m - iv) < ui_largeur_texte(s_axe[a], buf) + 8) break;
         peindre_libelle_centre(s_axe[a++], buf, r.x(m));
     }
     for (; a < kAxeMax; a++) ui_hidden(s_axe[a], true);

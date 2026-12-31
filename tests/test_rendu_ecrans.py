@@ -339,6 +339,16 @@ def test_les_appuis_sur_les_noms_des_pages():
     noms = [nom.encode()[:NOM_OCTETS_GARDES].decode(errors="ignore") for nom in pieces]
     (x, y), (centre, _y), (_x0, l) = ecrans.LUMIERES_ONGLET_3, _centres(noms)[2], onglets(noms)[2]
     assert len(noms) == 3 and abs(x - centre) <= l // 2 - 10 and y == ecrans.ONGLETS_CENTRE_Y, (noms, x, centre, l)
+    # Température : le salon, les pièces de la démo qui en ont une, la serre. Voitures : Aperçu et État.
+    noms = ["Salon", PIECES[1].nom, PIECES[3].nom, "Serre"]
+    for (x, y), (xc, yc) in [*zip(ecrans.TEMPERATURE_ONGLETS.values(), _centres(noms)),
+                             (ecrans.ONGLET_ETAT_VOITURES, _centres(["Aperçu", "État"])[1])]:
+        assert abs(x - xc) <= 3 and y == yc, (x, xc, y, yc)
+    # Aucun appui resté à l'ancienne place des onglets, sur la ligne du titre (la croix exceptée).
+    for ecran in ECRANS:
+        for e in _etapes(ecran):
+            if isinstance(e, Toucher) and (e.x, e.y) != ecrans.FERMER_POPUP:
+                assert e.y != ecrans.FERMER_POPUP[1], (ecran.nom, e)
 
 
 def _dedans(point, b, marge=4):
@@ -380,6 +390,10 @@ def test_les_autres_appuis_dans_une_fenetre():
     boutons = sorted((b for b in boites("reglages_popup.yaml") if b.parent is systeme and b.type == "button"),
                      key=lambda b: (b.y, b.x))[-4:]
     assert _dedans(ecrans.CONSOLE_REDEMARRER_HA, boutons[2]) and _dedans(ecrans.CONSOLE_REBOOT, boutons[3])
+    # « MAJ Écran », le premier : touché par l'essai dans un HA neuf.
+    x, y = map(int, re.search(r"^MAJ_ECRAN = \((\d+), (\d+)\)", _lire("tools", "installation_ha",
+                                                                      "verifier_installation.py"), re.M).groups())
+    assert _dedans((x, y), boutons[0])
 
 
 def test_captures_remises_a_l_endroit_selon_la_carte():

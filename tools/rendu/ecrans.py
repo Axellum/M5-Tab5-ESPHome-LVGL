@@ -314,6 +314,7 @@ LUMIERES_LIGNE_0 = (39 + 220, 88 + 38)
 # constantes : un écran de popup touche le « Détails » calculé ici, un écran de roue une
 # famille. Ancre en mode météo : le centre du bouton de la tuile.
 ROUE_ECRAN = (1280, 720)
+ROUE_JAUGE = 148
 ROUE_RAYON = 180
 ROUE_DIAMETRE = 72
 ROUE_RAYON2 = 290
@@ -380,8 +381,15 @@ def _roue_disposer(xa: int, ya: int, n: int, rayon: int, pas: int, centre: int, 
              min(max(y, ROUE_MARGE + r), hauteur - ROUE_MARGE - r), a) for x, y, a in centres]
 
 
+def _roue_ancre(xa: int, ya: int, ecran: tuple[int, int]) -> tuple[int, int]:
+    """L'ancre, écartée d'un bord trop proche pour que la jauge reste entière (roue_ouvrir)."""
+    r = ROUE_JAUGE // 2
+    return min(max(xa, r), ecran[0] - r), min(max(ya, r), ecran[1] - r)
+
+
 def roue_centres(xa: int, ya: int, n: int, ecran: tuple[int, int] = ROUE_ECRAN) -> list[tuple[int, int]]:
     """Centres des n boutons du premier anneau autour de l'ancre (xa, ya)."""
+    xa, ya = _roue_ancre(xa, ya, ecran)
     return [(x, y) for x, y, _ in _roue_disposer(xa, ya, n, ROUE_RAYON, ROUE_PAS_ANGLE, 90,
                                                   ROUE_DIAMETRE // 2, roue_dessous(ya), ecran)]
 
@@ -390,6 +398,7 @@ def roue_choix_centres(xa: int, ya: int, n: int, famille: int, m: int,
                        ecran: tuple[int, int] = ROUE_ECRAN) -> list[tuple[int, int]]:
     """Centres des m choix du second anneau, déplié au-dessus du bouton `famille` des n du
     premier."""
+    xa, ya = _roue_ancre(xa, ya, ecran)
     a = _roue_disposer(xa, ya, n, ROUE_RAYON, ROUE_PAS_ANGLE, 90, ROUE_DIAMETRE // 2, roue_dessous(ya), ecran)[famille][2]
     return [(x, y) for x, y, _ in _roue_disposer(xa, ya, m, ROUE_RAYON2, ROUE_PAS_ANGLE2, a,
                                                   ROUE_DIAMETRE2 // 2, roue_dessous(ya), ecran)]
@@ -717,9 +726,10 @@ VOITURE_1_PSI = _voiture(1, {**VOITURES[0], "pneu_av_g": "42", "pneu_av_d": "42"
                              "logiciel_a_jour": "1"})
 VOITURE_1_PARTIELLE = _voiture(1, {**VOITURES[0], "temp_int": "21", "unite_temperature": "°C",
                                    "verrouillee": "1"})
-# Le nom de la page « État » dans l'en-tête : la seconde de deux pages, 200 px calés à gauche de la
-# croix (la dernière page des Réglages, de la Température : x 1048, y 41).
-ONGLET_ETAT_VOITURES = (1048, 41)
+# La page « État » : un appui sur son nom quand elle est la seconde de deux ; sinon (trois ou quatre
+# noms, une page de moins sur la 7B), un glissement vers la droite depuis l'Aperçu : la dernière page.
+ONGLET_ETAT_VOITURES = (705, ONGLETS_CENTRE_Y)
+VOITURES_DERNIERE_PAGE = Glisser(265, 520, 1015, 520, dans_popup=True)
 
 
 # Les dernières charges des voitures (ADR-0077), datées du jour figé des captures : les six de la
@@ -790,10 +800,10 @@ TRAJETS_AUCUN = tuple(_trajets(rang, None) for rang in TRAJETS)
 # la seule autre page ; sans autre page, le geste ne fait rien).
 VOITURES_PAGE_SUIVANTE = Glisser(1015, 520, 265, 520, dans_popup=True)
 # Onglets du popup (ADR-0047) : une page par température connue — le salon, les pièces de
-# la démo qui ont une température (Entrée p1, Bureau p3), la serre —, 200 × 44 calés à
-# droite jusqu'à x 1148 de la carte modale, soit les places des pages des Réglages.
+# la démo qui ont une température (Entrée p1, Bureau p3), la serre.
 # Un glissement vers la gauche dans le graphique : la page suivante (salon → Entrée).
-TEMPERATURE_ONGLETS = {"salon": (433, 41), "p1": (643, 41), "p3": (853, 41), "serre": (1063, 41)}
+TEMPERATURE_ONGLETS = {"salon": (456, ONGLETS_CENTRE_Y), "p1": (576, ONGLETS_CENTRE_Y),
+                       "p3": (703, ONGLETS_CENTRE_Y), "serre": (824, ONGLETS_CENTRE_Y)}
 TEMPERATURE_SUIVANTE = Glisser(1100, 520, 450, 520, dans_popup=True)
 assert PIECES[1].climat is not None and not PIECES[1].climat.humidite, "l'Entrée : sa température seule"
 
@@ -2215,14 +2225,14 @@ ECRANS: tuple[Ecran, ...] = (
     # Les trois pages ensemble (Aperçu, Charge, État : la Charge dès que les heures du jour sont reçues) :
     # trois noms en haut, le dernier calé contre la croix, comme avec deux.
     Ecran("voitures-etat-3-onglets",
-          (VOITURE_1_ETAT, VOITURE_2_ETAT) + CONSO_DEUX_VOITURES + (Aller("Cars"), Toucher(*ONGLET_ETAT_VOITURES)),
+          (VOITURE_1_ETAT, VOITURE_2_ETAT) + CONSO_DEUX_VOITURES + (Aller("Cars"), VOITURES_DERNIERE_PAGE),
           FLUX_SANS_VOITURE + CONSO_AUCUNE),
     # Les quatre pages ensemble (Aperçu, Charge, Trajets, État) : la rangée d'onglets au plus large, la
     # dernière ouverte, calée contre la croix comme avec deux ou trois noms. Sur la 7B la page Charge
     # n'existe pas (kChargePage) : trois noms seulement. Les séries, les trajets et les voitures sont retirés.
     Ecran("voitures-4-onglets",
           (VOITURE_1_ETAT, VOITURE_2_ETAT) + CONSO_DEUX_VOITURES + TRAJETS_DEUX_VOITURES
-          + (Aller("Cars"), Toucher(*ONGLET_ETAT_VOITURES)),
+          + (Aller("Cars"), VOITURES_DERNIERE_PAGE),
           TRAJETS_AUCUN + FLUX_SANS_VOITURE + CONSO_AUCUNE),
     Ecran("telecommande-tv", (Long(*BOUTON_TV),)),
     # Plusieurs télécommandes (ADR-0056) : la page de la TV avec les noms en haut, puis un
