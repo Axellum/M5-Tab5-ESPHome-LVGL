@@ -119,15 +119,15 @@ static void test_previsions_heures() {
     expect(std::isnan(h[0].vent) && std::isnan(h[0].lumiere), "heures : champs absents = oubliés");
 
     // Écriture en mémoire : seuls les cinq premiers champs comptent.
-    expect(previsions_heures_meme_base("0|10:00|rainy|15|1.2|22|41;1|11:00|sunny|16|0|3;",
-                                       "0|10:00|rainy|15|1.2|25|50|9;1|11:00|sunny|16|0;"),
+    expect(previsions_meme_base("0|10:00|rainy|15|1.2|22|41;1|11:00|sunny|16|0|3;",
+                                "0|10:00|rainy|15|1.2|25|50|9;1|11:00|sunny|16|0;", kPrevisionHeureBase),
            "heures : vent et nuages seuls = même base");
-    expect(!previsions_heures_meme_base("0|10:00|rainy|15|1.2|22;", "0|10:00|rainy|15|1.3|22;") &&
-               !previsions_heures_meme_base("0|10:00|rainy|15|1;", "0|10:00|rainy|15|12;") &&
-               !previsions_heures_meme_base("0|10:00|rainy|15|1.2;", "0|11:00|rainy|15|1.2;"),
+    expect(!previsions_meme_base("0|10:00|rainy|15|1.2|22;", "0|10:00|rainy|15|1.3|22;", kPrevisionHeureBase) &&
+               !previsions_meme_base("0|10:00|rainy|15|1;", "0|10:00|rainy|15|12;", kPrevisionHeureBase) &&
+               !previsions_meme_base("0|10:00|rainy|15|1.2;", "0|11:00|rainy|15|1.2;", kPrevisionHeureBase),
            "heures : pluie, heure ou température = autre base");
-    expect(!previsions_heures_meme_base("0|a|b|1|2;1|a|b|1|2;", "0|a|b|1|2;") && !previsions_heures_meme_base("", "0|a|b|1|2;") &&
-               !previsions_heures_meme_base("0|a|b|1", "0|a|b|1|") && previsions_heures_meme_base("", ""),
+    expect(!previsions_meme_base("0|a|b|1|2;1|a|b|1|2;", "0|a|b|1|2;", kPrevisionHeureBase) && !previsions_meme_base("", "0|a|b|1|2;", kPrevisionHeureBase) &&
+               !previsions_meme_base("0|a|b|1", "0|a|b|1|", kPrevisionHeureBase) && previsions_meme_base("", "", kPrevisionHeureBase),
            "heures : créneau de plus, vide ou tronqué = autre base");
 
     vider(h);
@@ -239,6 +239,35 @@ static void test_previsions_jours() {
     vider(d);
     previsions_jours_lire("4|Ven|a|1|2|0|0|0|h|x|y", d, ancre);
     expect(d[4].nom_jour == "Ven" && d[4].heures_ouverture == "h", "jours : champs en trop ignorés");
+
+    // Style « Nuages » (ADR-0088) : huit champs facultatifs, inconnus s'ils manquent.
+    vider(d);
+    previsions_jours_lire("5|Sam|rainy|1|2|0|0|0|h|22|250|3.4|01239999|--------|0000000-|--012349", d, ancre);
+    expect(d[5].vent == 22.0f && d[5].direction == 250.0f && d[5].pluie == 3.4f && d[5].nuages[0][3] == 3 &&
+               d[5].nuages[0][7] == 9 && d[5].nuages[1][0] == -1 && d[5].nuages[2][0] == 0 && d[5].nuages[2][7] == -1,
+           "jours : vent, pluie et nuages par tranche lus, « - » = inconnu, un vrai 0 gardé");
+    expect(d[5].averses[1] == -1 && d[5].averses[2] == 0 && d[5].averses[6] == 4 && d[5].averses[7] == -1,
+           "jours : force de la pluie de 0 à 4, au-delà inconnue");
+    previsions_jours_lire("5|Sam|rainy|1|2|0|0|0|h|-1|400|x|0123|012345678|abcdefgh|", d, ancre);
+    bool inconnu = std::isnan(d[5].vent) && std::isnan(d[5].direction) && std::isnan(d[5].pluie);
+    for (int b = 0; b < DayForecastData::kTranches; b++)
+        inconnu = inconnu && d[5].nuages[0][b] < 0 && d[5].nuages[1][b] < 0 && d[5].nuages[2][b] < 0 && d[5].averses[b] < 0;
+    expect(inconnu && d[5].tmax == 2.0f, "jours : champ facultatif aberrant ou de mauvaise longueur = inconnu, jour gardé");
+    previsions_jours_lire("5|Sam|rainy|1|2|0|0|0|h|22|250|3.4|01239999|01239999|01239999|00000000", d, ancre);
+    previsions_jours_lire("5|Sam|rainy|1|2|0|0|0|h", d, ancre);
+    expect(std::isnan(d[5].vent) && d[5].nuages[0][3] < 0 && d[5].averses[0] < 0, "jours : champs absents = oubliés");
+    vider(d);
+    previsions_jours_lire("6|Dim|sunny|10|20|0|0|0|h||||||||-0Fkz-------------------", d, ancre);
+    expect(std::isnan(d[6].temperature_heure(0)) && d[6].temperature_heure(1) == 5.0f && d[6].temperature_heure(4) == 25.0f &&
+               std::fabs(d[6].temperature_heure(2) - 10.0f) < 0.2f && std::fabs(d[6].temperature_heure(3) - 20.0f) < 0.2f &&
+               std::isnan(d[6].temperature_heure(23)),
+           "jours : température des heures, de 5 degrés sous la plus basse à 5 au-dessus de la plus haute");
+    previsions_jours_lire("6|Dim|sunny|10|20|0|0|0|h||||||||0Fkz", d, ancre);
+    expect(std::isnan(d[6].temperature_heure(0)), "jours : températures de mauvaise longueur = inconnues");
+    expect(previsions_meme_base("0|a|b|1|2|0|0|0|h|22|250|1|0;1|a|b|1|2|0|0|0|;",
+                                "0|a|b|1|2|0|0|0|h;1|a|b|1|2|0|0|0||9;", kPrevisionJourBase) &&
+               !previsions_meme_base("0|a|b|1|2|0|0|0|h|22", "0|a|b|1|2|0|0|0|i|22", kPrevisionJourBase),
+           "jours : ciel et vent seuls = même base ; heures de travail = autre base");
 
     vider(d);
     previsions_jours_lire("15|a|b|1|2|0|0|0|h;-1|a|b|1|2|0|0|0|h", d, ancre);

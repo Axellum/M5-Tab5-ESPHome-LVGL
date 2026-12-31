@@ -143,7 +143,7 @@ api:
       variables:
         payload:
           type: string
-          description: "Quinze jours « idx|libellé|condition|tmin|tmax|repos|dimanche|passé|heures » séparés par ; — repos, dimanche et passé valent 0 ou 1, heures vaut « HH:MM-HH:MM » ou reste vide."
+          description: "Quinze jours « idx|libellé|condition|tmin|tmax|repos|dimanche|passé|heures » séparés par ; — repos, dimanche et passé valent 0 ou 1, heures vaut « HH:MM-HH:MM » ou reste vide. Huit champs facultatifs à la suite : vent (km/h), direction (°), pluie (mm), nuages hauts, moyens, bas et force de la pluie par tranche de 3 h, température des 24 heures (codes : Tab5/README.md)."
           example: "0|Auj 17|sunny|12.1|24.3|0|0|0|;1|Ven 18|rainy|11.0|19.8|1|0|0|08:00-16:00;"
       then:
         - lambda: |-

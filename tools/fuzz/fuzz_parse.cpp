@@ -36,7 +36,8 @@ namespace {
 void heures(const std::string& p) {
     previsions_premier_creneau(p.c_str());
     previsions_heures_lire(p.c_str(), cal_heures_data);
-    previsions_heures_meme_base(p.c_str(), p.c_str() + p.size() / 2);
+    previsions_meme_base(p.c_str(), p.c_str() + p.size() / 2, kPrevisionHeureBase);
+    previsions_meme_base(p.c_str(), p.c_str() + p.size() / 2, kPrevisionJourBase);
     float t[15];
     temperatures_courbe(cal_heures_data, 15, t);
     char degres[8];

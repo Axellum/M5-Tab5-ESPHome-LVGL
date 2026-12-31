@@ -297,7 +297,7 @@ def test_six_jours_de_met_no_puis_des_jours_vides():
     entrees = _entrees(payload)
     assert len(entrees) == 15
     noms = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"]
-    for i, (indice, nom, condition, tmin, tmax, repos, dimanche, passe, heures) in enumerate(entrees):
+    for i, (indice, nom, condition, tmin, tmax, repos, dimanche, passe, heures, *_ciel) in enumerate(entrees):
         jour = MAINTENANT + dt.timedelta(days=i)
         assert indice == str(i)
         assert nom == ("Auj" if i == 0 else noms[int(jour.strftime("%w"))])

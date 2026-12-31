@@ -57,7 +57,7 @@ def _payload_jours(evenements, mots=("travail",)):
 def test_jour_de_fin_d_une_journee_entiere_exclu():
     entrees = _payload_jours(EVENEMENTS)
     assert len(entrees) == 15
-    for i, (_indice, _nom, _cond, _tmin, _tmax, repos, _dim, _passe, _heures) in enumerate(entrees):
+    for i, (_indice, _nom, _cond, _tmin, _tmax, repos, _dim, _passe, _heures, *_ciel) in enumerate(entrees):
         jour = (MAINTENANT + dt.timedelta(days=i)).date()
         travail = any(_couvre(e, jour) for e in EVENEMENTS if "travail" in (e.get("summary") or e.get("message")).lower())
         assert repos == ("0" if travail else "1"), (i, jour)

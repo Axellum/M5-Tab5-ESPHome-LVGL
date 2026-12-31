@@ -230,6 +230,9 @@ void copier_payload(char* dst, size_t cap, uint16_t& n, const std::string& paylo
 
 void garder_jours(const std::string& payload) {
     prefs_ouvrir();
+    // Même règle d'usure que les heures (garder_heures) : le ciel et le vent seuls n'écrivent rien.
+    if (s_jours_nvs.magic == kMagicJours && s_jours_nvs.n > 0 && s_jours_nvs.ancre == cal_jours_anchor_day &&
+        previsions_meme_base(s_jours_nvs.p, payload.c_str(), kPrevisionJourBase)) return;
     s_jours_nvs.magic = kMagicJours;
     s_jours_nvs.ancre = cal_jours_anchor_day;
     copier_payload(s_jours_nvs.p, sizeof(s_jours_nvs.p), s_jours_nvs.n, payload);
@@ -244,7 +247,7 @@ void garder_heures(int bloc, const std::string& payload) {
     s_heures_nvs.magic = kMagicHeures;
     // Usure de la mémoire : vent, nuages et lumière seuls ne déclenchent pas d'écriture, quel que
     // soit le style (ADR-0088). Ils sont gardés avec la prochaine heure ou température qui change.
-    if (s_heures_nvs.n[bloc] > 0 && previsions_heures_meme_base(s_heures_nvs.p[bloc], payload.c_str())) return;
+    if (s_heures_nvs.n[bloc] > 0 && previsions_meme_base(s_heures_nvs.p[bloc], payload.c_str(), kPrevisionHeureBase)) return;
     copier_payload(s_heures_nvs.p[bloc], sizeof(s_heures_nvs.p[bloc]), s_heures_nvs.n[bloc], payload);
     if (s_heures_nvs.n[bloc] == 0 && !payload.empty())
         ESP_LOGW("tab5.forecast", "heures : bloc %d de %u octets, trop long pour la NVS (%u) : pas gardé",
@@ -443,10 +446,15 @@ static IconCond icon_cond_update(char* cache, const std::string& cond) {
     return first ? IconCond::FIRST : IconCond::CHANGED;
 }
 
+// Peints au moins une fois, même sans prévisions : le cache des icônes seul ne le dit pas.
+static bool s_jours_peints = false, s_heures_peintes = false;
+
 void refresh_daily_forecast(WeatherDaySlot slots[], int page_index,
     esphome::font::Font* f_card, esphome::font::Font* f_card_s) {
 
     if (page_index < 0 || page_index > 2) return;
+    // Style « Nuages » (ADR-0088) : le reste de la carte par style_jours_peindre().
+    const bool nuages = style_jours_preparer();
 
     for (int i = 0; i < 5; i++) {
         int jour = page_index * 5 + i;
@@ -463,8 +471,10 @@ void refresh_daily_forecast(WeatherDaySlot slots[], int page_index,
             ui_text(slot.day_lbl, ha_day_name(data.nom_jour));
         }
 
-        lv_obj_set_hidden(slot.max_lbl, false);
-        lv_obj_set_hidden(slot.min_lbl, false);
+        // « Nuages » dessine ce jour : ni icône ni températures de « Classique ».
+        const bool dessine = nuages && !data.est_passe;
+        lv_obj_set_hidden(slot.max_lbl, dessine);
+        lv_obj_set_hidden(slot.min_lbl, dessine);
 
         // Tmin / Tmax colors
         uint32_t cmax = get_temperature_color(data.tmax);
@@ -484,7 +494,8 @@ void refresh_daily_forecast(WeatherDaySlot slots[], int page_index,
 
         ui_text(slot.max_lbl, !data.est_passe ? buftx : (empile ? "--" : "-- / "));
         ui_text(slot.min_lbl, data.est_passe ? "-- \xC2\xB0" : buftn);
-        const IconCond ic = icon_cond_update(s_day_icon_cond[i], data.condition);
+        if (dessine) s_day_icon_cond[i][0] = '\0';  // icône cachée : à repeindre au retour
+        const IconCond ic = dessine ? IconCond::SAME : icon_cond_update(s_day_icon_cond[i], data.condition);
         if (ic != IconCond::SAME) update_meteo_icon(slot.icon_l1, slot.icon_l2, data.condition, f_card, f_card_s);
         // Rouleau echelonne de gauche a droite (effet vague) — apres
         // update_meteo_icon() qui pose le glyphe et son offset de base.
@@ -515,11 +526,9 @@ void refresh_daily_forecast(WeatherDaySlot slots[], int page_index,
     }
     // Épaules et boutons d'appareil : ceux de la pièce de la page (ADR-0023), posés par
     // tuiles_peindre_meteo() au changement de page — rien à faire ici.
+    s_jours_peints = true;
+    if (nuages) style_jours_peindre(page_index * 5);
 }
-
-// Peintes au moins une fois, même sans prévisions (condition vide, « 0° ») : le cache des icônes
-// seul ne le dit pas.
-static bool s_heures_peintes = false;
 
 void refresh_hourly_forecast(WeatherHourSlot slots[], int page_index,
     esphome::font::Font* f_card, esphome::font::Font* f_card_s) {
@@ -582,14 +591,16 @@ void forecast_rejouer_style(esphome::font::Font* f_card, esphome::font::Font* f_
     for (auto& c : s_hour_icon_cond) c[0] = '\0';
     const int fp = g_central_ctx.forecast_page;
     if (fp < 2 && s_heures_peintes) refresh_hourly_forecast(g_hour_slots, 1 - fp, f_card, f_card_s);
+    else if (fp >= 2 && s_jours_peints) refresh_daily_forecast(g_day_slots, fp - 2, f_card, f_card_s);
 }
 
 // Thèmes (ADR-0029) : caches d'icônes vidés (la prochaine peinture de chaque tuile les
 // repeint, sans rouleau), puis les tuiles du calque affiché si elles ont déjà été peintes.
 void forecast_rejouer_theme(esphome::font::Font* f_card, esphome::font::Font* f_card_s) {
-    bool jours = false, heures = false;
+    // Un jour dessiné (« Nuages ») n'a pas d'icône en cache.
+    const bool jours = s_jours_peints;
+    bool heures = false;
     for (int i = 0; i < 5; i++) {
-        jours |= s_day_icon_cond[i][0] != '\0';
         heures |= s_hour_icon_cond[i][0] != '\0';
         s_day_icon_cond[i][0] = '\0';
         s_hour_icon_cond[i][0] = '\0';
