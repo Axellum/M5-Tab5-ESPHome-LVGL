@@ -13,7 +13,7 @@ obj:
   x: 0
   y: 0
   width: 100%
-  height: ${page_h}
+  height: ${ page_h | int + ombre_bouton_max | int }  # les pages laissent voir l'ombre de leurs cartes, dessous aussi
   hidden: true
   scrollable: false
   styles: style_bg_page

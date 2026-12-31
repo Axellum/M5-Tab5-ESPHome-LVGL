@@ -21,7 +21,6 @@ button:
   y: ${y}
   width: ${w}
   height: ${h}
-  radius: 18
   hidden: ${ hidden | default("false") }
   styles: style_clim_btn
   on_short_click:

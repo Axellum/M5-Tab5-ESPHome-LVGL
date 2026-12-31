@@ -21,7 +21,6 @@ button:
   y: ${ ((y | int) - 40) * (corps_h | int) // 598 + 40 }
   width: ${ (w | int) * (corps_w | int) // 1202 }
   height: ${ (h | default(60) | int) * (corps_h | int) // 598 }
-  radius: 14
   pad_all: 0   # positions exactes : le thème ajoutait ~21 px
   styles: style_clim_btn
   pressed: { bg_opa: 30% }

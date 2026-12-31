@@ -120,7 +120,6 @@ obj:
                     y: 0
                     width: ${ ((corps_w | int) - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) }
                     height: ${ 128 * (corps_h | int) // 598 }
-                    radius: 18
                     styles: style_clim_btn
                     on_short_click:
                       - script.execute: { id: tab5_action, emplacement: !lambda 'return telecommande_cle();', commande: alimentation, valeur: "" }

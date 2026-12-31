@@ -15,7 +15,6 @@
 button:
   width: 100%
   height: 56
-  radius: 14
   pad_all: 0   # positions exactes : le thème ajoutait ~21 px
   hidden: true
   scrollable: false

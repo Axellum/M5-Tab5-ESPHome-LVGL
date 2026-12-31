@@ -108,7 +108,6 @@ obj:
                           id: popup_btn_clim_off
                           width: ${ 386 * (corps_w | int) // 1202 - 44 }
                           height: ${ 88 * (corps_h | int) // 598 }
-                          radius: 18
                           styles: style_clim_btn
                           on_short_click:
                             # Optimiste : mode "off" sur la clim affichée + couleurs avant le retour HA
@@ -174,7 +173,6 @@ obj:
                     y: ${ 396 * (corps_h | int) // 598 }
                     width: ${ 160 * (corps_w | int) // 1202 }
                     height: ${ 84 * (corps_h | int) // 598 }
-                    radius: 18
                     styles: style_clim_btn
                     on_short_click:
                       - lambda: 'clim_popup_pas(-1);'
@@ -186,7 +184,6 @@ obj:
                     y: ${ 396 * (corps_h | int) // 598 }
                     width: ${ 160 * (corps_w | int) // 1202 }
                     height: ${ 84 * (corps_h | int) // 598 }
-                    radius: 18
                     styles: style_clim_btn
                     on_short_click:
                       - lambda: 'clim_popup_pas(+1);'
@@ -254,7 +251,6 @@ obj:
                     y: ${ 102 + 92 * (corps_h | int) // 598 + 24 * (corps_h | int) // 598 }
                     width: ${ 386 * (corps_w | int) // 1202 - 44 }
                     height: ${ 88 * (corps_h | int) // 598 }
-                    radius: 18
                     styles: style_clim_btn
                     on_short_click:
                       # Optimiste : calcule la bascule sur la clim affichée et recolore
@@ -277,7 +273,6 @@ obj:
                     y: ${ 128 + 92 * (corps_h | int) // 598 + 24 * (corps_h | int) // 598 + 88 * (corps_h | int) // 598 + 24 * (corps_h | int) // 598 }
                     width: ${ 386 * (corps_w | int) // 1202 - 44 }
                     height: ${ 88 * (corps_h | int) // 598 }
-                    radius: 18
                     styles: style_clim_btn
                     on_short_click:
                       # Optimiste : bascule sur la clim affichée, couleurs, puis envoi de ce
@@ -295,7 +290,6 @@ obj:
                     y: ${ 128 + 92 * (corps_h | int) // 598 + 24 * (corps_h | int) // 598 + 88 * (corps_h | int) // 598 + 24 * (corps_h | int) // 598 + 88 * (corps_h | int) // 598 + 10 * (corps_h | int) // 598 }
                     width: ${ 386 * (corps_w | int) // 1202 - 44 }
                     height: ${ 88 * (corps_h | int) // 598 }
-                    radius: 18
                     styles: style_clim_btn
                     on_short_click:
                       # Optimiste : bascule windnice ↔ stop sur la clim affichée, couleurs,

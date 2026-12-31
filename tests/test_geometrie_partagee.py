@@ -154,7 +154,9 @@ def test_largeur_des_panneaux_centraux():
 PLACES_PAR_LE_CPP = {"serveur_ia_tps_carte": "tab5_serveur_ia.cpp", "voitures_etat_bas_0": "tab5_voitures_etat.cpp",
                      "voitures_etat_bas_1": "tab5_voitures_etat.cpp"}
 # L'image de la pochette passe exprès sous l'anneau de son cadre (2 px).
-DEBORDE_VOULU = {"lecteur_pochette_img": 2}
+# Une question à confirmer couvre aussi l'ombre des cartes de sa page (ombre_bouton_max).
+DEBORDE_VOULU = {"lecteur_pochette_img": 2,
+                 **dict.fromkeys(("reglages_confirmation", "overlay_confirm_ha", "overlay_confirm_reboot"), 13)}
 
 
 @pytest.mark.parametrize("fichier", FENETRES)
@@ -495,7 +497,8 @@ def test_confirmations_entieres(carte):
     taille = taille_police("${ (32 * (carte_police_echelle | float)) | round | int }", carte)
     for b in vues:
         # Toute la page, marges comprises : l'ombre des cartes de dessous n'en dépasse pas.
-        assert (b.l, b.h) == (b.parent.l, jeton("page_h", carte)) and b.props["bg_opa"] == "100%"
+        assert (b.l, b.h) == (b.parent.l, jeton("page_h", carte) + jeton("ombre_bouton_max", carte))
+        assert b.props["bg_opa"] == "100%"
         titre, phrase = (w["label"] for w in b.props["widgets"][:2])
         for langue, mot in textes(titre["text"]).items():
             assert _largeur_roboto_22(mot, taille) + 40 <= b.l, (langue, mot, carte)

@@ -8,7 +8,6 @@ button:
   id: popup_btn_clim_${suffix}
   width: ${ (386 * (corps_w | int) // 1202 - 58) // 2 }
   height: ${ 88 * (corps_h | int) // 598 }
-  radius: 18
   styles: style_clim_btn
   on_short_click:
     # Optimiste : calcule la bascule une seule fois sur la clim affichée et recolore,

@@ -78,7 +78,6 @@ obj:
                     y: ${ 104 * (corps_h | int) // 598 }
                     width: ${ 168 * (corps_w | int) // 1202 }
                     height: ${ 72 * (corps_h | int) // 598 }
-                    radius: 18
                     styles: style_clim_btn
                     on_short_click:
                       - script.execute:
@@ -93,7 +92,6 @@ obj:
                     y: ${ 104 * (corps_h | int) // 598 }
                     width: ${ 168 * (corps_w | int) // 1202 }
                     height: ${ 72 * (corps_h | int) // 598 }
-                    radius: 18
                     styles: style_clim_btn
                     on_short_click:
                       - script.execute:
@@ -110,7 +108,6 @@ obj:
                     y: ${ 196 * (corps_h | int) // 598 }
                     width: ${ 348 * (corps_w | int) // 1202 }
                     height: ${ 56 * (corps_h | int) // 598 }
-                    radius: 18
                     styles: style_clim_btn
                     on_short_click:
                       - switch.toggle: tab5_wake_word_active
@@ -131,7 +128,6 @@ obj:
                     y: ${ 312 * (corps_h | int) // 598 }
                     width: ${ 168 * (corps_w | int) // 1202 }
                     height: ${ 52 * (corps_h | int) // 598 }
-                    radius: 18
                     styles: style_clim_btn
                     on_short_click:
                       - script.execute:
@@ -146,7 +142,6 @@ obj:
                     y: ${ 312 * (corps_h | int) // 598 }
                     width: ${ 168 * (corps_w | int) // 1202 }
                     height: ${ 52 * (corps_h | int) // 598 }
-                    radius: 18
                     styles: style_clim_btn
                     on_short_click:
                       - script.execute:
@@ -167,7 +162,6 @@ obj:
                     y: ${ 422 * (corps_h | int) // 598 }
                     width: ${ 80 * (corps_w | int) // 1202 }
                     height: ${ 60 * (corps_h | int) // 598 }
-                    radius: 18
                     styles: style_clim_btn
                     on_short_click:
                       - if:
@@ -310,8 +304,12 @@ obj:
                     x: ${ 0 - 100 * (corps_w | int) // 1202 }
                     width: ${ 240 * (corps_w | int) // 1202 }
                     height: ${ 68 * (corps_h | int) // 598 }
-                    radius: 20
-                    styles: style_pill_accent
+                    # Plein d'accent, à la forme des boutons du thème (comme un choix rempli).
+                    styles: [style_clim_btn, style_bg_accent]
+                    pad_all: 0   # positions exactes : le thème ajoutait ~21 px
+                    bg_opa: 100%
+                    bg_grad_dir: NONE
+                    border_width: 0
                     pressed:
                       bg_opa: 45%
                     on_short_click:
@@ -327,7 +325,6 @@ obj:
                     x: ${ 150 * (corps_w | int) // 1202 }
                     width: ${ 130 * (corps_w | int) // 1202 }
                     height: ${ 68 * (corps_h | int) // 598 }
-                    radius: 20
                     styles: style_clim_btn
                     pressed:
                       bg_opa: 30%
@@ -342,7 +339,6 @@ obj:
                     x: -4
                     width: ${ 180 * (corps_w | int) // 1202 }
                     height: ${ 68 * (corps_h | int) // 598 }
-                    radius: 20
                     styles: style_clim_btn
                     pressed:
                       bg_opa: 30%

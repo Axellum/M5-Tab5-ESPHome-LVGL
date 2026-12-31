@@ -134,7 +134,6 @@ obj:
                           y: 16
                           width: ${ demi_w | int - 32 }
                           height: ${ 140 * (corps_h | int) // 598 }
-                          radius: 18
                           pad_all: 0   # positions exactes : le thème ajoutait ~21 px
                           styles: style_clim_btn
                           pressed: { bg_opa: 30% }
@@ -159,8 +158,12 @@ obj:
                           y: ${ corps_h | int - 16 - 100 * (corps_h | int) // 598 }
                           width: ${ 360 * (corps_w | int) // 1202 }
                           height: ${ 100 * (corps_h | int) // 598 }
-                          radius: 20
-                          styles: style_pill_accent
+                          # Plein d'accent, à la forme des boutons du thème (comme un choix rempli).
+                          styles: [style_clim_btn, style_bg_accent]
+                          pad_all: 0   # positions exactes : le thème ajoutait ~21 px
+                          bg_opa: 100%
+                          bg_grad_dir: NONE
+                          border_width: 0
                           pressed:
                             bg_opa: 45%
                           on_short_click:
@@ -182,7 +185,6 @@ obj:
                           y: ${ corps_h | int - 16 - 100 * (corps_h | int) // 598 }
                           width: ${ demi_w | int - 16 - 392 * (corps_w | int) // 1202 }
                           height: ${ 100 * (corps_h | int) // 598 }
-                          radius: 20
                           styles: style_clim_btn
                           pressed: { bg_opa: 30% }
                           on_short_click:

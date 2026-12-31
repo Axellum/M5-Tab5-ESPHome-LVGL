@@ -15,7 +15,6 @@ button:
   x: ${ (rang | int) * (corps_w | int + 16 * (corps_w | int) // 1202) // 5 }
   width: ${ (corps_w | int - 4 * (16 * (corps_w | int) // 1202)) // 5 }
   height: 102
-  radius: 18
   styles: style_clim_btn
   on_short_click:
     - script.execute: { id: tab5_action, emplacement: !lambda 'return telecommande_cle();', commande: appli, valeur: "${app}" }
