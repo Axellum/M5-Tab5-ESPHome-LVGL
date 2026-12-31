@@ -50,13 +50,13 @@ GEOMETRIE_NOMS = ("kEcranL", "kEcranH", "kCarteL", "kCarteH", "kCorpsY", "kCorps
                   "kCartesEcart", "kGraphiqueL", "kAxeLibelleL", "kDemiL", "kDemiX", "kPiecesMax", "kTuilesMax",
                   "kPlacesTuiles", "kAccCaseEcart",
                   "kLecteurCarteL", "kLecteurCarteH", "kPageMarge", "kOngletsH", "kOngletsY", "kPageAirBas",
-                  "kPageH", "kPageHTab5", "kCalColPas", "kCalColW", "kCalColX0",
+                  "kPageH", "kPageHTab5", "kMeteoHautH", "kCalColPas", "kCalColW", "kCalColX0",
                   "kPieceLignePas", "kPieceLigneH", "kCentralCarteL", "kPanneauCentralL",
                   "kCorpsWTab5", "kCorpsHTab5", "kPieceLigneL", "kPieceLigneTexteX")
 # Le même nombre, jeton YAML (tab5-ui-tokens.yaml) ↔ constante C++, sur chaque carte.
 JETONS_CPP = {"corps_w": "kCorpsW", "corps_h": "kCorpsH", "graphique_l": "kGraphiqueL", "demi_w": "kDemiL",
               "demi_x": "kDemiX", "page_marge": "kPageMarge", "onglets_h": "kOngletsH",
-              "onglets_y": "kOngletsY", "page_h": "kPageH", "cal_col_pas": "kCalColPas",
+              "onglets_y": "kOngletsY", "page_h": "kPageH", "meteo_haut_h": "kMeteoHautH", "cal_col_pas": "kCalColPas",
               "cal_col_w": "kCalColW", "cal_col_x0": "kCalColX0", "piece_ligne_pas": "kPieceLignePas",
               "piece_ligne_h": "kPieceLigneH", "central_carte_w": "kCentralCarteL", "central_w": "kPanneauCentralL",
               "piece_ligne_l": "kPieceLigneL", "piece_ligne_texte_x": "kPieceLigneTexteX",
@@ -69,7 +69,7 @@ JETONS_CPP = {"corps_w": "kCorpsW", "corps_h": "kCorpsH", "graphique_l": "kGraph
 # Valeurs du Tab5, au pixel : la marge, le corps et les onglets sont ceux du plein écran
 # (31/12/2026), le reste n'a pas bougé depuis avant le lot 2 du portage.
 TAB5_AU_PIXEL = {"kPageMarge": 39, "kCarteL": 1250, "kCarteH": 720, "kCorpsY": 88, "kCorpsW": 1202, "kCorpsH": 598,
-                 "kOngletsY": 640, "kOngletsH": 60, "kPageH": 536, "kPageHTab5": 536,
+                 "kOngletsY": 640, "kOngletsH": 60, "kPageH": 536, "kPageHTab5": 536, "kMeteoHautH": 134,
                  "kGraphiqueL": 1166, "kDemiL": 589, "kDemiX": 637,
                  "kCalColPas": 172, "kCalColW": 168, "kCalColX0": 25, "kCentralCarteL": 1240, "kPanneauCentralL": 1180,
                  "kPieceLignePas": 89, "kPieceLigneH": 77, "kPieceLigneL": 360, "kPieceLigneTexteX": 87}

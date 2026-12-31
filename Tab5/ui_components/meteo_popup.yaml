@@ -23,15 +23,14 @@
 #       tab5_meteo_normale.cpp) à la première
 #       ouverture. Changement de page instantané (conteneurs masqués / montrés).
 # @geometry Une page = un conteneur sans fond à y ${modal_body_y}, ${page_h} de haut (536), au-dessus
-#       des onglets ; les nombres ci-dessous sont ceux du corps de 598 px, ramenés à cette
-#       hauteur. Cartes à x 24 (1202 de large). Aujourd'hui : « Maintenant » 150 px, puis
-#       les heures 432 px (y 166, zone 1166 × 404 à x 18, y 14). N jours : la même
-#       page. Détails : pluie dans
-#       l'heure 372 px (zone 1166 × 290 à x 18, y 70), puis quatre cartes de 288 × 210 à
-#       y 388 (x 24, 329, 633, 938). Normale : une carte de 598 px (zone 1166 × 578 à x 18,
-#       y 10). Noms des pages : 200 × 44 à x 318, 528, 738 et 948.
+#       des onglets. Cartes à x 24 (1202 de large). Aujourd'hui : « Maintenant » 134 px, puis
+#       les heures 386 px (y 150, zone 1166 × 360 à x 18, y 12). N jours : la même page.
+#       Détails : pluie dans l'heure 333 px (zone 1166 × 259 à x 18, y 62), puis quatre cartes
+#       de 288 × 187 à y 349 (x 24, 329, 633, 938). Normale : une carte de 536 px (zone
+#       1166 × 520 à x 18, y 8). Noms des pages : 200 × 44 à x 318, 528, 738 et 948.
 #       Sur une autre carte (lot 4 du portage, 1024×600) : hauteurs, y et colonnes ramenés
-#       au corps (`v * corps_h // 598`, `v * corps_w // 1202`), les zones des tracés en
+#       au corps (`v * corps_h // 598`, `v * corps_w // 1202`), sauf la carte « Maintenant »,
+#       jamais plus basse que son icône de 120 px (meteo_haut_h) ; les zones des tracés en
 #       découlent (kZoneHeuresH, kZonePluieH de tab5_meteo.cpp, égales par
 #       tests/test_meteo_popup.py). Les icônes météo ont une police fixe : les heures gardent leur
 #       haut (heure, icône, sommet de la courbe).

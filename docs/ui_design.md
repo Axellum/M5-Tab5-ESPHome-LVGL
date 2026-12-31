@@ -71,7 +71,7 @@ This is used for the work hours of the central card, early shifts in their own c
 
 ## Dimming inactive elements
 
-When a button or control is unavailable (e.g., the climate control screen when the AC is off), the common approach is to hide the element with `lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN)`. This works but leaves an empty hole in the layout.
+When a button or control is unavailable (e.g., the climate control screen when the AC is off), the common approach is to hide the element with `lv_obj_set_hidden(obj, true)`. This works but leaves an empty hole in the layout.
 
 This project keeps the element in place and only changes its **colour**: the palette has a role for it, `UIColor.INACTIVE`. A tile whose device is offline keeps its icon, in that grey, with « Offline » under its name, in the same grey.
 

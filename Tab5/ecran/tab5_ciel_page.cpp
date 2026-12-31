@@ -7,7 +7,7 @@
  *       Un ciel est peint UNE fois par prévision, par tranches de colonnes d'environ kTrancheMs
  *       dans un lv_timer, dans un bloc à part : l'écran garde le ciel d'avant, textes compris,
  *       jusqu'à l'échange. Ensuite, redessiner la page ne coûte que des copies et des textes.
- * @memory_constraint Un bloc `Ciel` (image RGB565 : ~0,9 Mo sur le Tab5, 0,6 Mo sur la 7B
+ * @memory_constraint Un bloc `Ciel` (image RGB565 : ~0,8 Mo sur le Tab5, 0,5 Mo sur la 7B
  *       pour les heures, presque le double pour quatorze jours), PSRAM seulement, rendu dès qu'on quitte ce style ; un pour les heures, un pour les
  *       jours (changer de page est instantané), et un de plus le temps de peindre.
  * @ai_warning Les couleurs du ciel (kCielPalette) sont celles d'une image : les mêmes sous un

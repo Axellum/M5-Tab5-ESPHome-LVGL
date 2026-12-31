@@ -63,8 +63,8 @@ def test_zones_des_traces_egales_au_cpp(carte):
 
 @pytest.mark.parametrize("carte", CARTES)
 def test_l_icone_de_la_carte_du_haut_entiere(carte):
-    """La police des icônes ne rétrécit pas sur une petite carte : sa boîte garde la place d'un
-    dessin entier (le nuage coupé des deux côtés sur la 7B, 31/12/2026), avant la température."""
+    """La police des icônes ne rétrécit pas sur une petite carte : sa boîte garde la place d'une
+    ligne entière (le nuage coupé des deux côtés sur la 7B, 31/12/2026), avant la température."""
     jetons = jetons_fenetre("meteo_popup.yaml", carte)
     police = re.search(r"IconeMeteo\.ttf\"\s+id: font_meteo_card\s+size: (\d+)", STYLES)
     assert police, "font_meteo_card introuvable"

@@ -241,8 +241,9 @@ void icone_peindre(Icone& i, const std::string& cond) {
 
 // ─── Page « Aujourd'hui » : les heures (meteo_zone_heures, kGraphiqueL × kZoneHeuresH) ──
 // Sur le Tab5 : 360 px de haut. Sur une autre carte (lot 4 du portage, 1024×600), la carte
-// « Maintenant » et le haut de la zone sont ramenés au corps (hauteur_carte) et la zone
-// prend le reste, comme son YAML (tests/test_meteo_popup.py). Les icônes ont une police
+// « Maintenant » et le haut de la zone sont ramenés à la page (hauteur_page), la carte sans
+// descendre sous son icône (kMeteoHautH) ; la zone prend le reste, comme son YAML
+// (tests/test_meteo_popup.py). Les icônes ont une police
 // fixe (48 px) : l'heure, l'icône et le sommet de la courbe restent en place, le bas
 // (pluie, puis le bas de la courbe) suit le bas de la zone.
 

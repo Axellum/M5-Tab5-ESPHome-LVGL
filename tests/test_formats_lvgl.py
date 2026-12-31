@@ -61,7 +61,7 @@ def test_le_rendu_echoue_sur_un_format_non_active():
 
 def test_aucune_ancienne_fonction_a_drapeau():
     """lv_obj_set_flag(o, LV_OBJ_FLAG_X, v) et ses sœurs : lv_obj_set_x(o, v), sans ligne au journal."""
-    ancienne = re.compile(r"\blv_obj_(?:set|add|remove|clear|update)_flag\(")
+    ancienne = re.compile(r"\blv_obj_(?:set|add|remove|clear|update|has)_flag(?:_any)?\(")
     fautes = []
     for motif in ("*.cpp", "*.h", "*.yaml"):
         for fichier in fichiers_du_depot(TAB5, motif):

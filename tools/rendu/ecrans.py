@@ -1409,6 +1409,8 @@ METEO_SANS_NORMALE = Service("tab5_maj_normale", (("payload", build_normale_payl
 # L'heure de 16 h sur le ciel dessiné (dixième colonne sur quinze, zone x 57, large de 1166).
 CIEL_HEURE_9 = Toucher(795, 500)
 METEO_GLISSER = Glisser(1100, 590, 500, 590, dans_popup=True)
+# En « Ciel dessiné », le doigt posé sur le ciel choisit une heure : glisser sur la carte du haut.
+METEO_GLISSER_HAUT = Glisser(1100, 160, 500, 160, dans_popup=True)
 
 # Popup Caméras (ADR-0049, ADR-0057, cameras_popup.yaml) : la liste que le blueprint
 # renverrait à l'événement esphome.tab5_cameras (« nom|image|pièce|depuis »), poussée avant
@@ -2040,6 +2042,12 @@ ECRANS: tuple[Ecran, ...] = (
     Ecran("nuages-meteo-total", METEO_DONNEES + METEO_CIEL_TOTAL + (STYLE_NUAGES, Aller("Weather")),
           (STYLE_CLASSIQUE,) + METEO_SCENE_3),
     Ecran("nuages-meteo-sans-donnees", METEO_DONNEES + (STYLE_NUAGES, Aller("Weather")),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    # La page des jours dans les deux autres styles : la même zone, plus basse sur la 7B.
+    Ecran("nuages-meteo-jours", METEO_DONNEES + (METEO_JOURS_CIEL, STYLE_NUAGES, Aller("Weather"), METEO_GLISSER),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("ciel-meteo-jours",
+          METEO_DONNEES + METEO_SOLEIL + (METEO_JOURS_CIEL, STYLE_CIEL, Aller("Weather"), METEO_GLISSER_HAUT, Attendre(3.0)),
           (STYLE_CLASSIQUE,) + METEO_SCENE_3),
     # Style « Ciel dessiné » (ADR-0091) : la page Météo avec tout, une heure choisie au doigt,
     # la couverture totale seule, le payload d'avant, une nuit de neige ; l'accueil, qui
