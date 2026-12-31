@@ -17,6 +17,7 @@ POPUP = lire("Tab5", "ui_components", "meteo_popup.yaml")
 CARTE = lire("Tab5", "ui_components", "meteo_carte.yaml")
 CPP = lire(source("tab5_meteo.cpp"))
 CPP_NORMALE = lire(source("tab5_meteo_normale.cpp"))
+CPP_CIEL = lire(source("tab5_ciel_page.cpp"))
 
 
 def _zone(ident: str, jetons: dict) -> tuple[int, int]:
@@ -41,7 +42,7 @@ def test_zones_des_traces_egales_au_cpp(carte):
     # Aujourd'hui : « Maintenant » puis les heures, 16 px d'écart, jusqu'au bas du corps.
     assert m_y == 0 and h_y == m_h + 16 and h_y + h_h == corps_h
     zy, zh = _zone("meteo_zone_heures", jetons)
-    assert zh == k["kZoneHeuresH"] and zy + zh <= h_h
+    assert zh == k["kZoneHeuresH"] == constantes_cpp(CPP_CIEL, carte)["kH"] and zy + zh <= h_h
     assert k["kCourbeHaut"] < k["kCourbeBas"] < k["kPluieBase"] - k["kPluieH"]
     assert k["kPluieTexteY"] + 26 <= k["kZoneHeuresH"], "hauteur d'eau sous les barres, dans la zone"
     # 10 jours : une carte du corps entier ; la zone a l'écart icône − ligne de plus.
@@ -60,7 +61,7 @@ def test_zones_des_traces_egales_au_cpp(carte):
     assert k["kTempsX1"] <= k["kGraphiqueL"]
     if carte == "tab5":
         assert (m_h, h_y, h_h, zh) == (134, 150, 386, 259)
-        assert (k["kZoneHeuresH"], k["kPluieBase"], k["kPluieTexteY"], k["kCourbeBas"]) == (360, 306, 312, 205)
+        assert (k["kZoneHeuresH"], k["kPluieBase"], k["kPluieTexteY"], k["kCourbeBas"]) == (360, 306, 312, 227)
         assert (k["kLigneH"], k["kLignesY0"], k["kZoneJoursH"]) == (51, 3, 517)
         assert (k["kMaxX"], k["kPisteL"], k["kTempsX1"], k["kPiedY"], k["kNiveauH"], k["kAxeY"]) == (
             1060, 580, 1150, 195, 40, 213)

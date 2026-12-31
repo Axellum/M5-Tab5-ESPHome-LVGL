@@ -4364,6 +4364,13 @@ void theme_formes(lv_style_t* const styles[], int n) {
     lv_obj_tree_walk(nullptr, rafraichir_porteur, &porteurs);
 }
 
+// Le rayon est lu au dessin, et l'écran entier est déjà invalidé : aucun porteur à prévenir.
+void theme_piste(const lv_style_t* bouton, lv_style_t* piste) {
+    lv_style_value_t v{};
+    const bool lu = lv_style_get_prop(bouton, LV_STYLE_RADIUS, &v) == LV_STYLE_RES_FOUND;
+    lv_style_set_radius(piste, lu && v.num > 0 ? v.num + 5 : 0);
+}
+
 // --- Polices d'affichage ------------------------------------------------------
 void theme_polices(lv_style_t* st_horloge, lv_style_t* st_date, lv_style_t* st_titre,
     esphome::font::Font* const polices[], int n, lv_obj_t* const horloge[9], lv_obj_t* date) {

@@ -30,6 +30,9 @@ bool theme_horloge_fond(bool fond);
 // dégradés, ombres) sur les styles partagés `styles` (dans l'ordre des tables générées
 // de tab5_theme.cpp ; tab5_theme_repeindre les passe, eux ne sont atteignables que par id()).
 void theme_formes(lv_style_t* const styles[], int n);
+// Le creux d'une piste (onglets, choix, vues) suit le rayon des boutons du thème, posés à
+// 5 px de son bord. Après theme_formes().
+void theme_piste(const lv_style_t* bouton, lv_style_t* piste);
 // Polices d'affichage du thème choisi (`polices:`) sur les styles style_police_horloge,
 // style_police_date et style_police_titre, et géométrie de l'horloge : `polices` = les
 // polices compilées (0-2 : les Roboto des trois rôles, puis celles des thèmes), `horloge`

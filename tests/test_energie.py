@@ -2153,7 +2153,7 @@ def test_mise_en_page_ramenee_au_corps(carte):
     (droite_x, droite_l), = _nombres_carte(r"x: (\$\{ 24 \+ 862.+)\s+y: 0\s+width: (.+)\s+height: \$\{corps_h\}", popup, jetons)
     assert (sz_l, sz_h, si_l, si_h) == (k["kSolZoneL"], k["kSolZoneH"], k["kInfosL"], k["kSolZoneH"])
     assert 24 + sz_l + 36 < droite_x and droite_x + droite_l == 24 + corps_w and sz_h + 28 == corps_h
-    assert k["kMidiY"] + 27 <= k["kArcHaut"] < k["kHorizonY"] < k["kLeverY"] < k["kSolMaxY"] < k["kSolHaut"] < k["kSolBas"]
+    assert k["kMidiY"] + 26 + k["kAstre"] // 2 <= k["kArcHaut"] < k["kHorizonY"] < k["kLeverY"] < k["kSolMaxY"] < k["kSolHaut"] < k["kSolBas"]
     assert k["kSolBas"] < k["kSolAxeY"] < k["kLegendeY"] and k["kLegendeY"] + 27 <= k["kSolZoneH"]
     assert k["kSolBord"] + 4 * k["kLegendePas"] <= k["kSolZoneL"] + 30, "quatre légendes dans la zone"
     # « 00:00 » centré sous 00:30 (sol_x) : sa boîte de kSolAxeL ne sort pas de plus de 4 px
@@ -2194,7 +2194,7 @@ def test_mise_en_page_ramenee_au_corps(carte):
         assert (h_carte, k["kCartesSeulesY"], graphes[0], k["kZoneH"], k["kBarresBas"], k["kAxeY"]) == (188, 174, (204, 332), 254, 220, 226)
         assert (k["kSolZoneL"], k["kInfosL"], droite_x, k["kLegendePas"], k["kInfosLigne"], k["kCadreY"]) == (810, 304, 886, 200, 86, 268)
         assert (k["kArcHaut"], k["kHorizonY"], k["kLeverY"], k["kSolMaxY"], k["kSolHaut"], k["kSolBas"], k["kSolAxeY"],
-                k["kLegendeY"], k["kSourceY"]) == (43, 170, 178, 212, 242, 434, 440, 478, 478)
+                k["kLegendeY"], k["kSourceY"]) == (45, 170, 178, 212, 242, 434, 440, 478, 478)
 
 
 # ─── Flux : les voitures (ADR-0076, lot B1) ──────────────────────────────────

@@ -26,7 +26,6 @@ obj:
         y: ${ 2 - (reglage_marge | int) + (ombre_bouton_max | int if fond is defined else 0) }
         width: ${ (corps_w | int if (cols | default(1) | int) == 2 else reglage_l | int) - 40 + (2 * (ombre_bouton_max | int) if fond is defined else 0) }
         height: ${ reglage_choix_h | int + (ombre_bouton_max | int if fond is defined else 0) }
-        radius: 19   # celui des choix + 5 px de marge, comme pages_piste.yaml
         pad_top: 0
         pad_left: ${ ombre_bouton_max if fond is defined else 0 }
         pad_right: ${ ombre_bouton_max if fond is defined else 0 }

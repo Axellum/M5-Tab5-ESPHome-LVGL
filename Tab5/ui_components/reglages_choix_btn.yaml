@@ -1,7 +1,7 @@
 # ═══════════════════════════════════════════════════════
 # [AI-CONTEXT] Un choix d'un réglage (reglages_popup.yaml, 06/10/2026), dans la piste de sa carte
 # (reglage_carte.yaml) : accueil au démarrage (2), interface (3), extinction auto (6), clair ou
-# sombre (3), style météo (2), animations (3), limite (2) et mode de charge (2), économie
+# sombre (3), style météo (3), animations (3), limite (2) et mode de charge (2), économie
 # d'énergie (3), Wi-Fi éco (3). Même dessin que les noms des pages (pages_onglet.yaml) : le choix
 # en service rempli d'accent, les autres à plat. Un appui écrit l'entité par le script
 # tab5_reglages_choisir (tab5-reglages.yaml) ; le remplissage est posé par reglages_peindre()

@@ -494,6 +494,7 @@ script:
           theme_polices(id(style_police_horloge), id(style_police_date), id(style_police_titre), polices, 48, horloge, id(lbl_date));
       # <<< styles
       - lambda: |-
+          theme_piste(id(style_clim_btn), id(style_bg_piste));
           // Fond de la page principale (les pages des jeux restent sombres) et styles
           // des cases du calendrier (s'il est construit).
           lv_obj_set_style_bg_color(id(page_main)->obj, lv_color_hex(UIColor.BG), LV_PART_MAIN);

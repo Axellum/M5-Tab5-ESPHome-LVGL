@@ -1171,8 +1171,10 @@ lvgl:
       bg_color: !lambda 'return lv_color_hex(UIColor.GOLD);'
     - id: style_bg_page
       bg_color: !lambda 'return lv_color_hex(UIColor.PAGE);'
+    # Rayon : celui des boutons (style_clim_btn) + 5 px de marge ; theme_piste() le suit.
     - id: style_bg_piste
       bg_color: !lambda 'return lv_color_hex(UIColor.PISTE);'
+      radius: 23
     - id: style_bg_modal_scrim
       bg_color: !lambda 'return lv_color_hex(UIColor.MODAL_SCRIM);'
     - id: style_bg_soft

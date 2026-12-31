@@ -10,7 +10,6 @@ obj:
   y: ${onglets_y}
   width: 100
   height: ${onglets_h}
-  radius: 19   # celui des onglets + 5 px de marge
   pad_all: 0
   border_width: 0
   bg_opa: 100%

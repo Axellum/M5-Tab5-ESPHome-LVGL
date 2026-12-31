@@ -291,7 +291,8 @@ constexpr int kArcPoints = 29;              // points de l'arc, lever et coucher
 constexpr int32_t kArcPoint = 6;
 constexpr int32_t kAstre = 30;              // le soleil
 constexpr int32_t kMidiY = 4;               // « Midi 13:40 » au-dessus du sommet
-constexpr int32_t kArcHaut = hauteur_page(48);    // sommet de l'arc
+// Sommet de l'arc : à midi, le soleil est sous « Midi 13:40 » (26 px), pas dessus.
+constexpr int32_t kArcHaut = kMidiY + 26 + kAstre / 2;
 constexpr int32_t kHorizonY = hauteur_page(190);
 constexpr int32_t kLeverY = kHorizonY + 8;         // « Lever 07:12 », « Coucher 20:05 » (198)
 constexpr int32_t kHeureL = 180;            // largeur de ces trois libellés

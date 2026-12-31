@@ -237,7 +237,7 @@ void icone_peindre(Icone& i, const std::string& cond) {
 }
 
 // ─── Page « Aujourd'hui » : les heures (meteo_zone_heures, kGraphiqueL × kZoneHeuresH) ──
-// Sur le Tab5 : 404 px de haut. Sur une autre carte (lot 4 du portage, 1024×600), la carte
+// Sur le Tab5 : 360 px de haut. Sur une autre carte (lot 4 du portage, 1024×600), la carte
 // « Maintenant » et le haut de la zone sont ramenés au corps (hauteur_carte) et la zone
 // prend le reste, comme son YAML (tests/test_meteo_popup.py). Les icônes ont une police
 // fixe (48 px) : l'heure, l'icône et le sommet de la courbe restent en place, le bas
@@ -257,10 +257,11 @@ constexpr int32_t kIconeL = 72;
 constexpr int32_t kIconeH = 56;
 constexpr int32_t kCourbeHaut = 132;            // y des points : du plus chaud…
 constexpr int32_t kZoneHeuresH = kPageH - hauteur_page(150) - 16 - hauteur_page(14) - 14;
-constexpr int32_t kPluieBase = kZoneHeuresH - 54;   // pied des barres de pluie (350)
+constexpr int32_t kPluieBase = kZoneHeuresH - 54;   // pied des barres de pluie (306)
 constexpr int32_t kPluieH = hauteur_page(70);      // barre de la plus forte pluie
-constexpr int32_t kPluieTexteY = kZoneHeuresH - 48; // 356
-constexpr int32_t kCourbeBas = kPluieBase - kPluieH - hauteur_page(44);  // … au plus froid (236)
+constexpr int32_t kPluieTexteY = kZoneHeuresH - 48; // 312
+constexpr int32_t kCourbeBas = kPluieBase - kPluieH - hauteur_page(20);  // … au plus froid (227)
+static_assert(kCourbeBas - kCourbeHaut >= 36, "Classique : la courbe des heures est trop plate");
 constexpr int32_t kValeurDy = 36;               // valeur au-dessus de son point
 constexpr int32_t kPoint = 12;
 constexpr float kPluieEchelleMin = 2.0f;        // mm : une bruine reste une petite barre

@@ -115,11 +115,14 @@ def test_toute_couleur_des_styles_lit_la_palette():
 
 
 def test_styles_de_role_une_seule_couleur_et_le_bon_champ():
+    rayon_bouton = next(s["radius"] for s in _lvgl()["style_definitions"] if s["id"] == "style_clim_btn")
     roles = {s["id"]: s for s in _lvgl()["style_definitions"] if RE_ROLE.match(s["id"])}
     assert len(roles) >= 30, "le motif ne trouve plus les styles de rôle"
     for sid, style in roles.items():
         prop, role = RE_ROLE.match(sid).groups()
         props = {k: v for k, v in style.items() if k != "id"}
+        if sid == "style_bg_piste":
+            assert props.pop("radius") == rayon_bouton + 5, "la piste suit ses boutons (theme_piste)"
         assert list(props) == [f"{prop}_color"], f"{sid} : une seule propriété, {prop}_color"
         m = RE_LAMBDA.match(str(props[f"{prop}_color"]).strip())
         assert m and m.group(1) == _champ_du_role(role), f"{sid} doit lire UIColor.{_champ_du_role(role)}"
