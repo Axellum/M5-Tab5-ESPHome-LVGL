@@ -10,18 +10,22 @@ la mauvaise entité ou reste sans surbrillance. Ce test relit :
 
 - chaque ReglageId est appelé par le popup et traité par tab5_reglages_choisir ;
 - une pastille par option, valeurs 0..n-1 dans l'ordre des options du select, autant que
-  REGLAGES_NB_* (et, pour les langues, que de fichiers dans Tab5/lang/) ;
-- Oui vaut 1 et Non 0 ; les flèches du thème valent −1 et +1 ;
-- tab5_reglages_ouvrir pose chaque bouton à son index (Oui en 0, Non en 1) ;
+  REGLAGES_NB_* ; `n` et `cols` d'un choix sont ceux de sa carte (reglage_carte.yaml) ;
+- « Le plein écran » (31/12/2026) : un interrupteur par réglage Oui / Non, qui envoie l'inverse
+  de ce qu'il montre (reglages_inverse) ; les enfants que lit bascule_peindre sont ceux de
+  reglage_bascule.yaml, la piste de peindre_choix celle de reglage_carte.yaml ;
+- les flèches du thème et de la langue valent −1 et +1 ; toucher le nom de la langue (0) passe
+  par une confirmation, et une langue par fichier de Tab5/lang/ ;
+- tab5_reglages_ouvrir pose chaque bouton à son index, chaque interrupteur dans son champ ;
 - les fenêtres inscrites au registre (tab5-navigation.yaml) tiennent dans ModalRegistry::MAX ;
-- quatre pages (08/10/2026) : un nom en haut et un conteneur par ReglagesPage, rangés à
+- quatre pages (08/10/2026) : un nom en bas et un conteneur par ReglagesPage, rangés à
   leur index, et le geste de changement de page qui ne sort pas du popup, n'est pas pris
   à un curseur et rend le lever du doigt muet."""
 import pathlib
 import re
 
 import yaml
-from tests.commun import ChargeurBalisesBrutes as _Chargeur, contrat, lire as _lire, source
+from tests.commun import ChargeurBalisesBrutes as _Chargeur, boites, contrat, fenetre, lire as _lire, source, widgets
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 TAB5 = REPO / "Tab5"
@@ -30,21 +34,22 @@ SCRIPTS = TAB5 / "paquets" / "tab5-reglages.yaml"
 # Les traductions anglaises de l'écran (clé = le texte français du code).
 ANGLAIS = yaml.safe_load((TAB5 / "lang" / "en.yaml").read_text(encoding="utf-8"))
 
-BOUTON = re.compile(r"file: reglages_choix_btn\.yaml, vars: \{ id: (\w+), x: \d+, y: \d+, w: \d+, "
+BOUTON = re.compile(r"file: reglages_choix_btn\.yaml, vars: \{ id: (\w+), n: (\d+), (?:cols: (\d+), )?"
                     r"reglage: (\d+), valeur: (-?\d+), label_text: \"([^\"]*)\" \}")
-FLECHE = re.compile(r"file: bouton_pas\.yaml, .*appui: \[ script\.execute: \{ id: tab5_reglages_choisir, "
-                    r"reglage: (\d+), valeur: (-?\d+) \} \]")
-# Champ de ReglagesUI de chaque réglage à boutons (le thème a ses flèches et son nom).
-CHAMPS = {"REGLAGE_ACCUEIL": "accueil", "REGLAGE_EXTINCTION": "extinction", "REGLAGE_OKAY_NABU": "okay_nabu", "REGLAGE_TAPE": "tape",
-          "REGLAGE_MODE": "mode", "REGLAGE_NUIT": "nuit", "REGLAGE_LANGUE": "langue",
+BASCULE = re.compile(r"file: reglage_bascule\.yaml, vars: \{ id: (\w+), col: \d, rang: \d, demi: [01], reglage: (\d+), ")
+FLECHE = re.compile(r"file: fleche_btn\.yaml, .*appui: \{ script\.execute: \{ id: tab5_reglages_choisir, "
+                    r"reglage: (\d+), valeur: (-?\d+) \} \}")
+# Champ de ReglagesUI de chaque réglage à choix (le thème et la langue ont leurs flèches et leur
+# nom), puis de chaque interrupteur.
+CHAMPS = {"REGLAGE_ACCUEIL": "accueil", "REGLAGE_EXTINCTION": "extinction", "REGLAGE_MODE": "mode",
           "REGLAGE_LIMITE_CHARGE": "limite", "REGLAGE_ECONOMIE": "economie",
-          "REGLAGE_BATTERIE_MONTEE": "montee", "REGLAGE_MODE_CHARGE": "mode_charge",
+          "REGLAGE_MODE_CHARGE": "mode_charge",
           "REGLAGE_WIFI_ECO": "wifi_eco", "REGLAGE_ANIMATIONS": "animations",
-          "REGLAGE_HORLOGE_FOND": "horloge_fond", "REGLAGE_STYLE_METEO": "style_meteo",
-          "REGLAGE_INTERFACE": "interface"}
-OUI_NON = ("REGLAGE_OKAY_NABU", "REGLAGE_TAPE", "REGLAGE_NUIT", "REGLAGE_BATTERIE_MONTEE",
-            "REGLAGE_HORLOGE_FOND")
-ONGLET = re.compile(r"file: reglages_onglet\.yaml, vars: \{ prefixe: reglages, id: (\w+), x: \d+, page: (\d+), label_text: \"([^\"]*)\" \}")
+          "REGLAGE_STYLE_METEO": "style_meteo", "REGLAGE_INTERFACE": "interface"}
+OUI_NON = {"REGLAGE_OKAY_NABU": "okay_nabu", "REGLAGE_TAPE": "tape", "REGLAGE_NUIT": "nuit",
+           "REGLAGE_BATTERIE_MONTEE": "montee", "REGLAGE_HORLOGE_FOND": "horloge_fond"}
+ONGLET = re.compile(r"file: pages_onglet\.yaml, vars: \{ id: (\w+), page: (\d+), choisir: reglages_afficher_page, "
+                    r"label_text: \"([^\"]*)\" \}")
 # Conteneur de chaque page (reglages_popup.yaml ; la page Système est console_sys.yaml).
 PAGES = {"REGLAGES_PAGE_ECRAN": "reglages_page_ecran", "REGLAGES_PAGE_APPARENCE": "reglages_page_apparence",
          "REGLAGES_PAGE_BATTERIE": "reglages_page_batterie", "REGLAGES_PAGE_SYSTEME": "reglages_page_systeme"}
@@ -70,14 +75,25 @@ def _nb(nom):
     return int(m.group(1))
 
 
+def _nom(numero):
+    return next(nom for nom, n in _reglages().items() if n == int(numero))
+
+
 def _boutons():
     """{nom du réglage: [(id, valeur, libellé)]}, dans l'ordre du popup."""
-    noms = {n: nom for nom, n in _reglages().items()}
     rangees = {}
-    for ident, reglage, valeur, libelle in BOUTON.findall(_lire(POPUP)):
-        rangees.setdefault(noms[int(reglage)], []).append((ident, int(valeur), libelle))
+    for ident, _n, _cols, reglage, valeur, libelle in BOUTON.findall(_lire(POPUP)):
+        rangees.setdefault(_nom(reglage), []).append((ident, int(valeur), libelle))
     assert sum(len(b) for b in rangees.values()) >= 20, "le motif ne reconnaît plus les boutons du popup"
+    assert _lire(POPUP).count("file: reglages_choix_btn.yaml") == sum(len(b) for b in rangees.values())
     return rangees
+
+
+def _bascules():
+    """{nom du réglage: id} des interrupteurs."""
+    trouves = BASCULE.findall(_lire(POPUP))
+    assert len(trouves) == _lire(POPUP).count("file: reglage_bascule.yaml"), "interrupteur non reconnu"
+    return {_nom(reglage): ident for ident, reglage in trouves}
 
 
 def _options(fichier, ident):
@@ -87,8 +103,7 @@ def _options(fichier, ident):
 
 def test_chaque_reglage_est_appele_et_traite():
     reglages = _reglages()
-    appeles = set(_boutons()) | {next(n for n, v in reglages.items() if v == int(r))
-                                 for r, _ in FLECHE.findall(_lire(POPUP))}
+    appeles = set(_boutons()) | set(_bascules()) | {_nom(r) for r, _ in FLECHE.findall(_lire(POPUP))}
     assert appeles == set(reglages), f"réglages sans bouton : {sorted(set(reglages) - appeles)}"
     script = _lire(SCRIPTS)
     for nom in reglages:
@@ -120,35 +135,108 @@ def test_une_pastille_par_option_dans_l_ordre_du_select():
         assert _nb(nb) == len(options), f"{nb} ≠ {len(options)} options de {select}"
 
 
-def test_une_pastille_par_langue():
+def test_les_choix_d_un_reglage_se_partagent_sa_piste():
+    """reglages_choix_btn.yaml calcule la place d'un choix d'après `n` (combien) et `cols` (carte
+    d'une ou deux colonnes) : faux, un choix en couvre un autre ou sort de la piste."""
+    trouves = {}
+    for _id, n, cols, reglage, valeur, _libelle in BOUTON.findall(_lire(POPUP)):
+        trouves.setdefault(_nom(reglage), []).append((int(n), int(cols or 1), int(valeur)))
+    for nom, choix in trouves.items():
+        assert {n for n, _c, _v in choix} == {len(choix)}, nom
+        assert len({c for _n, c, _v in choix}) == 1, nom
+    # La carte de deux colonnes le dit aussi à ses choix, et elle seule.
+    larges = [bloc for bloc in _lire(POPUP).split("file: reglage_carte.yaml")[1:]
+              if re.search(r"^\s+cols: 2$", bloc.split("contenu:", 1)[0], re.M)]
+    assert len(larges) == 1 and "reglages_extinction_0" in larges[0]
+    assert [nom for nom, choix in trouves.items() if choix[0][1] == 2] == ["REGLAGE_EXTINCTION"]
+
+
+def test_une_langue_par_fichier_derriere_une_confirmation():
+    """‹ › montrent une langue sans rien changer ; toucher son nom demande la confirmation, la seule
+    porte vers le redémarrage. Autant de langues que de fichiers, dans l'ordre du select."""
     langues = _options("tab5-ha-controls.yaml", "tab5_langue")
-    fichiers = sorted((TAB5 / "lang").glob("*.yaml"))
-    assert len(langues) == len(fichiers), "select « Langue » ≠ fichiers de Tab5/lang/"
-    assert _nb("REGLAGES_NB_LANGUES") == len(langues)
-    pastilles = _boutons()["REGLAGE_LANGUE"]
-    assert [valeur for _, valeur, _ in pastilles] == list(range(len(langues)))
-    # Le nom natif est écrit par reglages_preparer() : aucun texte dans le YAML.
-    assert all(libelle == "" for _, _, libelle in pastilles)
+    assert len(langues) == len(sorted((TAB5 / "lang").glob("*.yaml"))), "select « Langue » ≠ fichiers de Tab5/lang/"
+    cpp, script = _cpp(), _lire(SCRIPTS)
+    assert "const int n = static_cast<int>(i18n_language_count());" in _corps(cpp, "void reglages_langue_voisine(")
+    donnees = _lire(TAB5 / "socle" / "tab5_i18n_data.h")
+    noms = re.search(r"kI18nLangNames\[[^\]]*\]\s*=\s*\{([^}]*)\}", donnees)
+    assert noms and re.findall(r'"([^"]+)"', noms.group(1)) == langues, "noms natifs ≠ options du select"
+    (nom,) = [p for _t, p in widgets(fenetre("reglages_popup.yaml")) if p.get("id") == "reglages_langue_nom"]
+    assert nom["on_short_click"] == [{"script.execute": {"id": "tab5_reglages_choisir",
+                                                         "reglage": _reglages()["REGLAGE_LANGUE"], "valeur": 0}}]
+    assert re.search(r"case REGLAGE_LANGUE:\s+if \(valeur == 0\) reglages_langue_demander\(\); "
+                     r"else reglages_langue_voisine\(valeur\);\s+break;", script)
+    assert "ui_hidden(u.confirmation, false);" in _corps(cpp, "void reglages_langue_demander()")
+    # Le select n'est écrit que par « Confirmer ».
+    assert script.count("id(tab5_langue).make_call()") == 1
+    assert "id(tab5_langue).make_call()" in script.split("- id: tab5_reglages_langue_confirmer", 1)[1]
 
 
-def test_oui_vaut_1_non_vaut_0_et_les_fleches_du_theme():
-    boutons = _boutons()
-    for nom in OUI_NON:
-        assert [(libelle, valeur) for _, valeur, libelle in boutons[nom]] == [("Oui", 1), ("Non", 0)], nom
-    fleches = FLECHE.findall(_lire(POPUP))
-    assert sorted(int(v) for _, v in fleches) == [-1, 1]
-    assert {int(r) for r, _ in fleches} == {_reglages()["REGLAGE_THEME"]}
+def test_les_fleches_du_theme_et_de_la_langue():
+    fleches = {}
+    for reglage, valeur in FLECHE.findall(_lire(POPUP)):
+        fleches.setdefault(_nom(reglage), []).append(int(valeur))
+    assert fleches == {"REGLAGE_THEME": [-1, 1], "REGLAGE_LANGUE": [-1, 1]}
+
+
+def test_un_interrupteur_envoie_l_inverse_de_ce_qu_il_montre():
+    bascules = _bascules()
+    assert set(bascules) == set(OUI_NON)
+    modele = _lire(TAB5 / "ui_components" / "reglage_bascule.yaml")
+    assert "valeur: !lambda 'return reglages_inverse(${reglage});'" in modele
+    inverse = _corps(_cpp(), "int reglages_inverse(")
+    peindre, script = _corps(_cpp(), "void reglages_peindre("), _lire(SCRIPTS)
+    for nom, champ in OUI_NON.items():
+        assert f"case {nom}: oui = s_etat.{champ}; break;" in inverse, nom
+        assert f"bascule_peindre(u.{champ}, e.{champ});" in peindre, nom
+        assert script.count(f"u.{champ} = id({bascules[nom]});") == 1, nom
+        # 1 allume, 0 éteint le même interrupteur de HA.
+        assert re.search(rf"case {nom}:\s+if \(valeur != 0\) id\((\w+)\)\.turn_on\(\); else id\(\1\)\.turn_off\(\);", script), nom
+    assert inverse.count("case REGLAGE_") == len(OUI_NON) and "return oui ? 0 : 1;" in inverse
+
+
+def test_les_enfants_d_un_interrupteur_dans_l_ordre_lu_par_bascule_peindre():
+    """bascule_peindre lit l'enfant 2 (la piste) et son enfant 0 (le bouton rond), par leur rang : une
+    ligne déplacée dans reglage_bascule.yaml peindrait le nom, ou rien."""
+    corps = _corps(_cpp(), "void bascule_peindre(")
+    rang_piste = int(re.search(r"piste = lv_obj_get_child\(ligne, (\d)\);", corps).group(1))
+    rang_rond = int(re.search(r"rond = lv_obj_get_child\(piste, (\d)\);", corps).group(1))
+    droite, gauche = map(int, re.search(r"ui_x\(rond, oui \? (\d+) : (\d+)\);", corps).groups())
+    (ligne,) = [p for _t, p in widgets(fenetre("reglages_popup.yaml")) if p.get("id") == "reglages_tape"]
+    enfants = ligne["widgets"]
+    assert [next(iter(w)) for w in enfants] == ["label", "label", "obj"]
+    piste = enfants[rang_piste]["obj"]
+    rond = piste["widgets"][rang_rond]["obj"]
+    assert len(piste["widgets"]) == 1 and int(rond["radius"]) * 2 == int(rond["width"]) == int(rond["height"])
+    # Le bouton rond à la même distance de chaque bout de la piste, et en haut comme en bas.
+    assert gauche == int(rond["x"]) == int(rond["y"]) == (int(piste["height"]) - int(rond["height"])) // 2
+    assert droite + int(rond["width"]) + gauche == int(piste["width"])
+
+
+def test_la_piste_des_choix_est_le_parent_du_premier():
+    """peindre_choix arrondit le parent du premier choix : la piste de reglage_carte.yaml, et leur nom
+    est bien le premier enfant de chaque choix (choix_peindre)."""
+    assert "piste_arrondir(lv_obj_get_parent(boutons[0]), boutons[0]);" in _corps(_cpp(), "void peindre_choix(")
+    vus = 0
+    for b in boites("reglages_popup.yaml"):
+        if b.type != "button" or not re.fullmatch(r"reglages_(?!onglet)\w+_\d", str(b.props.get("id"))):
+            continue
+        vus += 1
+        assert b.parent.props["styles"] == "style_bg_piste", b.props["id"]
+        assert [next(iter(w)) for w in b.props["widgets"]] == ["label"], b.props["id"]
+    assert vus == sum(len(b) for b in _boutons().values())
 
 
 def test_ouvrir_pose_chaque_bouton_a_son_index():
     script = _lire(SCRIPTS)
+    peindre = _corps(_cpp(), "void reglages_peindre(")
     for nom, boutons in _boutons().items():
         champ = CHAMPS[nom]
-        for ident, valeur, libelle in boutons:
-            index = (0 if libelle == "Oui" else 1) if nom in OUI_NON else valeur
-            ligne = f"u.{champ}[{index}] = id({ident});"
+        for ident, valeur, _libelle in boutons:
+            ligne = f"u.{champ}[{valeur}] = id({ident});"
             assert script.count(ligne) == 1, f"tab5_reglages_ouvrir : « {ligne} » attendu une fois"
         assert len(re.findall(rf"u\.{champ}\[\d+\] = ", script)) == len(boutons), champ
+        assert re.search(rf"peindre_choix\(u\.{champ}, REGLAGES_NB_\w+, e\.{champ}\);", peindre), champ
 
 
 def test_registre_des_fenetres_assez_grand():
@@ -165,6 +253,10 @@ def _pages():
     bloc = texte[texte.index("enum ReglagesPage"):]
     bloc = bloc[:bloc.index("};")]
     return {nom: int(n) for nom, n in re.findall(r"(REGLAGES_PAGE_\w+) = (\d+)", bloc)}
+
+
+def _cpp():
+    return _lire(TAB5 / "ecran" / "tab5_reglages.cpp").replace("\r\n", "\n")
 
 
 def _corps(texte, signature):

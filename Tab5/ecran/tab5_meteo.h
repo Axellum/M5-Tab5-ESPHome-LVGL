@@ -24,7 +24,7 @@ class Font;
 // Météo graphique (ADR-0043, 09/10/2026, demande d'Axel) — tab5_meteo.cpp
 // =============================================================================
 // Popup « Météo » (meteo_popup.yaml) en trois pages (quatre avec la normale), comme les Réglages : leurs noms en
-// haut, à côté du titre, celle affichée en couleur d'accent ; un geste gauche / droite
+// bas, celle affichée remplie d'accent ; un geste gauche / droite
 // dans le popup ou un tap sur un nom change de page, sans animation.
 //   - « Aujourd'hui » : le temps du moment (icône, température, condition, minimum et
 //     maximum du jour, pluie prévue), puis les heures qui viennent (15 au plus) en
@@ -44,7 +44,7 @@ class Font;
 // prévisions, la pluie, la météo actuelle et les probabilités qu'il pousse déjà ; la
 // quatrième a son action, tab5_maj_normale (ADR-0087).
 //
-// Pages, dans l'ordre des noms en haut (reglages_onglet.yaml, `page` en nombre dans le
+// Pages, dans l'ordre des noms en bas (pages_onglet.yaml, `page` en nombre dans le
 // YAML) : ne pas les renuméroter.
 enum MeteoPage : int {
     METEO_PAGE_JOUR = 0,
@@ -102,7 +102,7 @@ extern MeteoUI g_meteo_ui;
 // g_meteo_ui.popup est nul.
 void meteo_ouvrir(int page);
 // Montre une page (MeteoPage) : les autres masquées, son nom en couleur d'accent, peinte.
-// Un nom en haut (reglages_onglet.yaml) et le geste gauche / droite du popup.
+// Un nom en bas (pages_onglet.yaml) et le geste gauche / droite du popup.
 void meteo_afficher_page(int page);
 // Style « Ciel dessiné » : une heure ou un jour vient d'être choisi au doigt (ciel_page_choisie) ; la
 // carte du haut le montre.

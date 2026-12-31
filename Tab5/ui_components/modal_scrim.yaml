@@ -1,25 +1,27 @@
 # ═══════════════════════════════════════════════════════
-# [AI-CONTEXT] Voile sombre plein écran (tap = fermer) — cadre modal v4.
-# Seul voile du projet : aucun popup ne redéfinit un scrim inline (ADR-0009).
-# vars : popup_id ou close_lambda (même contrat que modal_header.yaml),
-#        scrim_opa (opacité SANS le %, "100" pour un popup de premier niveau —
-#        opaque depuis l'essai D7 du 26/09/2026 : LVGL ne redessine plus le tableau
-#        de bord caché —, "60" pour un sous-popup empilé sur un voile déjà présent).
-#        Exception : "70" pour Musique (ADR-0050, le tableau de bord se devine autour de
-#        sa carte) ; popup_voile_carte() (tab5_anim.cpp) y garde la carte sans le
-#        tableau de bord caché dessous, et celle du détail du jour (60 %) sans le
-#        calendrier. Inutile sous un voile opaque (mesuré le 17/10/2026, tab5_anim.cpp).
+# [AI-CONTEXT] Fond d'une fenêtre, derrière son contenu (ADR-0009) : seul du projet, aucune
+# fenêtre ne redéfinit le sien. À "100" : le fond de la page, opaque, à la couleur du thème
+# (« plein écran », 31/12/2026) — LVGL ne redessine plus l'accueil caché. Moins : le voile
+# d'une petite fenêtre posée sur une autre ("60", détail d'un jour du calendrier ; "0", roue ;
+# "70", Musique), et popup_voile_carte() (tab5_anim.cpp) garde sa carte sans ce qu'elle cache.
+# vars : scrim_opa (opacité SANS le %) ; popup_id ou close_lambda (même contrat que
+#        modal_header.yaml) quand un tap sur le voile ferme. Une fenêtre plein écran n'en donne
+#        pas : ses marges ne ferment rien, seule la croix ferme.
 # ═══════════════════════════════════════════════════════
 button:
   align: CENTER
   width: 100%
   height: 100%
-  styles: style_bg_modal_scrim
+  styles: ${ "style_bg_page" if (scrim_opa | int) == 100 else "style_bg_modal_scrim" }
   bg_opa: ${scrim_opa}%
   border_width: 0
   # Coins carrés : un bouton reçoit un rayon du thème LVGL, et un voile arrondi
   # n'est plus « couvrant » — LVGL redessinerait tout le tableau de bord dessous.
   radius: 0
+  # Le thème LVGL assombrit un bouton appuyé (35 sur 255). Le fond d'une fenêtre ne ferme rien :
+  # un doigt dans sa marge ne doit rien changer à l'écran.
+  pressed:
+    recolor_opa: ${ "0%" if (scrim_opa | int) == 100 else "14%" }
   on_short_click:
-    # Juste au-dessus d'un onglet, c'est l'onglet qui est touché (zones_entete_poser).
-    - lambda: 'if (!voile_onglet_touche()) { ${ close_lambda | default("animate_popup_close(id(" ~ (popup_id | default("")) ~ "));") } }'
+    # Juste au-dessus d'un onglet de Musique, c'est l'onglet qui est touché (zones_entete_poser).
+    - lambda: 'if (!voile_onglet_touche()) { ${ close_lambda | default(("animate_popup_close(id(" ~ popup_id ~ "));") if popup_id is defined else "") } }'

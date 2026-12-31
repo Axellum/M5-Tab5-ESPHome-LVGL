@@ -1,0 +1,19 @@
+# ═══════════════════════════════════════════════════════
+# [AI-CONTEXT] La piste des onglets d'une fenêtre à pages (« plein écran », 31/12/2026) : une
+# bande creuse en bas, centrée, qui tient les noms des pages (pages_onglet.yaml).
+# @architecture_constraint Posée JUSTE AVANT le premier onglet : pages_onglets()
+#        (tab5_pages.cpp) la trouve là, lui donne sa largeur et la cache avec eux
+#        (tests/test_pages_popup.py vérifie chaque fenêtre).
+# ═══════════════════════════════════════════════════════
+obj:
+  align: TOP_MID
+  y: ${onglets_y}
+  width: 100
+  height: ${onglets_h}
+  pad_all: 0
+  border_width: 0
+  bg_opa: 100%
+  hidden: true
+  clickable: false
+  scrollable: false
+  styles: style_bg_piste

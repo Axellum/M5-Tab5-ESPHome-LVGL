@@ -1072,7 +1072,7 @@ void bouton_ha_peindre() {
     }
     // Retour exact au style du bouton (style_clim_btn_page : liseré à 35 %), pas au gris
     // « inactif » de highlight_button_border (40 %) : le rendu hors tablette le voyait.
-    for (lv_style_prop_t p : {LV_STYLE_BORDER_COLOR, LV_STYLE_BORDER_OPA, LV_STYLE_BORDER_WIDTH})
+    for (lv_style_prop_t p : {LV_STYLE_BORDER_COLOR, LV_STYLE_BORDER_OPA, LV_STYLE_BORDER_WIDTH, LV_STYLE_BORDER_SIDE})
         lv_obj_remove_local_style_prop(u.bouton_ha, p, LV_PART_MAIN);
 }
 

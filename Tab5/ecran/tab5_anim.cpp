@@ -825,40 +825,17 @@ void zone_curseur(lv_obj_t* curseur, ZoneTactile z) {
     lv_obj_set_adv_hittest(o, true);
 }
 
-// Barre de titre : 4 px au-dessus et 24 au-dessous (y 48 à 72) sont vides, 4 restent libres
-// avant le corps. En haut, 24 px mènent au bord de l'écran. Rien sur les côtés, sauf à droite
-// de la croix (le bord de la carte) : « Éteindre les lumières » (Maison) est à sa gauche.
-static constexpr ZoneTactile kZoneOnglet = {0, 24, 0, 20};
-static constexpr ZoneTactile kZoneCroix = {0, 24, 24, 20};
+// La croix est au milieu de sa bande (modal_header.yaml) : la zone en prend toute la hauteur et
+// va jusqu'au bord. Les onglets, en bas : jusqu'au bord de l'écran, et presque tout l'air
+// au-dessus de leur piste ; rien sur les côtés, le voisin est à 4 px. Ceux de Musique, sur la ligne
+// du titre : jusqu'en haut de sa carte et jusqu'à la page dessous ; au-dessus de la carte, le voile
+// leur rend encore 20 px (voile_onglet_touche).
+static constexpr ZoneTactile kZoneOnglet = {0, 14, 0, 20};
+static constexpr ZoneTactile kZoneOngletTitre = {0, 14, 0, 14};
+static constexpr ZoneTactile kZoneOngletVoile = {0, 34, 0, 0};
+static constexpr ZoneTactile kZoneCroix = {0, 16, 24, 16};
 
-static bool s_barre_croix = false;  // le doigt s'est posé dans la zone de la croix
-
-// La zone de la croix dépasse sous la barre de titre (52 px), son parent, où LVGL ne la cherche
-// plus. Agrandir la barre changerait l'image (elle coupe l'ombre de la croix) : c'est la barre
-// qui répond dans cette zone, et passe le toucher à la croix.
-static void barre_rappel(lv_event_t* e) {
-    lv_obj_t* const croix = static_cast<lv_obj_t*>(lv_event_get_user_data(e));
-    const lv_event_code_t code = lv_event_get_code(e);
-    if (code == LV_EVENT_HIT_TEST) {
-        lv_hit_test_info_t* info = lv_event_get_hit_test_info(e);
-        lv_obj_t* const barre = static_cast<lv_obj_t*>(lv_event_get_current_target(e));
-        info->res = dans_zone(barre, {0, 0, 0, 0}, *info->point) || dans_zone(croix, kZoneCroix, *info->point);
-        return;
-    }
-    lv_indev_t* const indev = lv_event_get_indev(e);
-    if (indev == nullptr) return;
-    // L'endroit où le doigt se pose décide, comme pour un bouton : entre la croix et l'onglet
-    // voisin, un doigt qui roule vers la croix ne ferme rien. Un glissement non plus.
-    if (code == LV_EVENT_PRESSED) {
-        lv_point_t p;
-        lv_indev_get_point(indev, &p);
-        s_barre_croix = dans_zone(croix, kZoneCroix, p);
-        return;
-    }
-    if (s_barre_croix && !appui_parti()) lv_obj_send_event(croix, LV_EVENT_SHORT_CLICKED, indev);
-}
-
-static std::vector<lv_obj_t*> s_onglets;  // tous les onglets d'en-tête, posés une fois
+static std::vector<lv_obj_t*> s_onglets;  // tous les onglets, posés une fois
 
 // Un objet marqué qui a déjà sa zone (« ⋯ ») garde la sienne.
 static void zones_marques_poser(lv_obj_t* parent) {
@@ -867,17 +844,11 @@ static void zones_marques_poser(lv_obj_t* parent) {
         // Un bouton seulement : LVGL marque lui-même ses images (lv_image.c), pochettes comprises.
         if (lv_obj_check_type(o, &lv_button_class) && lv_obj_is_adv_hittest(o) &&
             (o->spec_attr == nullptr || o->spec_attr->ext_click_pad == 0)) {
-            // La croix est dans la barre de titre, premier enfant de la carte ; un onglet, non.
+            // La croix est dans l'en-tête, premier enfant de la fenêtre ; un onglet, non.
             const bool croix = lv_obj_get_index(parent) == 0;
-            zone_tactile(o, croix ? kZoneCroix : kZoneOnglet);
-            if (croix) {
-                for (lv_event_code_t code : {LV_EVENT_HIT_TEST, LV_EVENT_PRESSED, LV_EVENT_SHORT_CLICKED})
-                    lv_obj_add_event_cb(parent, barre_rappel, code, o);
-                lv_obj_set_ext_click_area(parent, std::max(kZoneCroix.haut, kZoneCroix.bas));
-                lv_obj_set_adv_hittest(parent, true);
-            } else {
-                s_onglets.push_back(o);
-            }
+            const bool titre = lv_obj_get_style_y(o, LV_PART_MAIN) < kCorpsY;
+            zone_tactile(o, croix ? kZoneCroix : (titre ? kZoneOngletTitre : kZoneOnglet));
+            if (!croix) s_onglets.push_back(o);
         }
         zones_marques_poser(o);
     }
@@ -887,8 +858,8 @@ void zones_entete_poser(lv_obj_t* popup) {
     if (popup != nullptr) zones_marques_poser(popup);
 }
 
-// Au-dessus de la carte, LVGL trouve le voile, jamais l'onglet : un onglet raté de 0,7 mm vers
-// le haut fermait la fenêtre.
+// Musique (petite fenêtre) : au-dessus d'elle, LVGL trouve le voile, jamais l'onglet : un
+// onglet raté de 0,7 mm vers le haut fermait la fenêtre.
 bool voile_onglet_touche() {
     lv_indev_t* const indev = lv_indev_active();
     lv_obj_t* const voile = indev != nullptr ? lv_indev_get_active_obj() : nullptr;
@@ -897,7 +868,7 @@ bool voile_onglet_touche() {
     lv_indev_get_point(indev, &p);
     const lv_obj_t* const popup = lv_obj_get_parent(voile);
     for (lv_obj_t* const o : s_onglets) {
-        if (!dans_zone(o, kZoneOnglet, p)) continue;
+        if (!dans_zone(o, kZoneOngletVoile, p)) continue;
         // Visible, et dans la fenêtre de ce voile.
         const lv_obj_t* a = o;
         while (a != nullptr && a != popup && !lv_obj_is_hidden(a)) a = lv_obj_get_parent(a);
@@ -961,6 +932,9 @@ void highlight_button_border(lv_obj_t* btn, bool active, uint32_t color, int32_t
     ui_style_couleur(btn, LV_STYLE_BORDER_COLOR, active ? color : UIColor.GLASS_RIM);
     ui_style_num(btn, LV_STYLE_BORDER_OPA, active ? LV_OPA_COVER : LV_OPA_40);
     ui_style_num(btn, LV_STYLE_BORDER_WIDTH, active ? active_width : 1);
+    // Un thème en relief n'éclaire que deux côtés d'un bouton : le choisi est entouré en entier.
+    if (active) ui_style_num(btn, LV_STYLE_BORDER_SIDE, LV_BORDER_SIDE_FULL);
+    else lv_obj_remove_local_style_prop(btn, LV_STYLE_BORDER_SIDE, LV_PART_MAIN);
 }
 
 // --- Tracés construits en C++ (Température ADR-0032, Météo ADR-0043) -----------------------

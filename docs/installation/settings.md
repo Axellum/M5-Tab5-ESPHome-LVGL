@@ -52,8 +52,8 @@ Home Assistant shows the theme names in English (« Soft relief » for « Relief
 | Charge limit | 100 %, 80 %; 100 % by default | with a battery: at « 80 % », charging stops at 80 % and starts again at 70 %, after at least 10 minutes stopped, for a tablet that stays plugged in. The level is estimated from the voltage, which reads higher while charging: charging stops a little before a real 80 %. Since 3.8.0 ([battery](../tab5-battery.md#charge-limit)) |
 | Charge mode (Charging mode) | Classic, Fast; Classic by default | with a battery: « Fast » switches on the charger's quick charge, only while the charger is on. Currents not measured ([battery](../tab5-battery.md#charge-mode)). Since 3.8.0 |
 | WiFi power saving (Eco Wi-Fi) | Never, On battery, Always; Never by default | the Wi-Fi's light power save, on battery or always, never during voice, sound or an update. Answers may come a little later; current saved and latency not measured ([ADR-0045](../decisions/0045-charging-animations-eco-wifi.md)). Since 3.8.0 |
-| Tap to wake (Wake the screen with a tap) | on / off, on by default | a tap on the tablet lights the screen up again when it is off |
-| Wake screen on Okay Nabu (Wake the screen with Okay Nabu) | on / off, on by default | « Okay Nabu » lights the screen up again when it is off, as the assistant starts listening (not « Stop »). Off, the screen stays dark and the answer is only spoken |
+| Tap to wake (On with a tap) | on / off, on by default | a tap on the tablet lights the screen up again when it is off |
+| Wake screen on Okay Nabu (On with Okay Nabu) | on / off, on by default | « Okay Nabu » lights the screen up again when it is off, as the assistant starts listening (not « Stop »). Off, the screen stays dark and the answer is only spoken |
 | Volume | 0 to 100 % | speaker volume; also on the System page of the settings and in the assistant popup |
 | Speaker Enable (Speaker) | on / off | turns the speaker on or off (a line of the IO expander) |
 | DAC Output (Audio output) | LINE1, LINE2, BOTH | output of the ES8388 audio chip; the author's tablet uses LINE1 |
@@ -148,8 +148,8 @@ Home Assistant montre les noms des thèmes en anglais (« Soft relief » pour «
 | Charge limit (Limite de charge) | 100 %, 80 % ; 100 % par défaut | avec une batterie : à « 80 % », la charge s'arrête à 80 % et reprend à 70 %, après au moins 10 minutes d'arrêt, pour une tablette toujours branchée. Le niveau est estimé d'après la tension, qui lit plus haut pendant la charge : la charge s'arrête un peu avant 80 % réels. Depuis la 3.8.0 ([batterie](../tab5-battery.md#limite-de-charge)) |
 | Charge mode (Mode de charge) | Classic, Fast (classique, rapide) ; Classic par défaut | avec une batterie : « Fast » allume la charge rapide du chargeur, seulement quand le chargeur est allumé. Courants non mesurés ([batterie](../tab5-battery.md#mode-de-charge)). Depuis la 3.8.0 |
 | WiFi power saving (Wi-Fi éco) | Never, On battery, Always ; Never par défaut | l'économie légère du Wi-Fi, sur batterie ou toujours, jamais pendant la voix, un son ou une mise à jour. Les réponses peuvent arriver un peu plus tard ; courant gagné et latence non mesurés ([ADR-0045](../decisions/0045-charging-animations-eco-wifi.md)). Depuis la 3.8.0 |
-| Tap to wake (Rallumer l'écran d'une tape) | allumé / éteint, allumé par défaut | une tape sur la tablette rallume l'écran éteint |
-| Wake screen on Okay Nabu (Rallumer l'écran à Okay Nabu) | allumé / éteint, allumé par défaut | « Okay Nabu » rallume l'écran éteint, quand l'assistant se met à écouter (pas « Stop »). Éteint, l'écran reste noir et la réponse est seulement parlée |
+| Tap to wake (Allumer d'une tape) | allumé / éteint, allumé par défaut | une tape sur la tablette rallume l'écran éteint |
+| Wake screen on Okay Nabu (Allumer par Okay Nabu) | allumé / éteint, allumé par défaut | « Okay Nabu » rallume l'écran éteint, quand l'assistant se met à écouter (pas « Stop »). Éteint, l'écran reste noir et la réponse est seulement parlée |
 | Volume | 0 à 100 % | volume du haut-parleur ; aussi sur la page Système des réglages et dans le popup de l'assistant |
 | Speaker Enable (Haut-parleur) | allumé / éteint | allume ou coupe le haut-parleur (une ligne de l'expandeur d'E/S) |
 | DAC Output (Sortie audio) | LINE1, LINE2, BOTH | sortie de la puce audio ES8388 ; la tablette de l'auteur est sur LINE1 |

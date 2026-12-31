@@ -53,7 +53,6 @@ button:
         y: 52
         width: 36
         height: 36
-        radius: 18
         styles: style_clim_btn
         on_short_click:
           - lambda: 'maison_ligne_appui(${c}, ${k}, true);'

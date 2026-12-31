@@ -158,7 +158,7 @@ void frise_dessiner_nuages(const FriseJours& f, lv_layer_t* layer, int j, int32_
     if (soleil > 0) rectangle(layer, d, ox + x, oy + f.seule_y, soleil, f.seule_h);
 }
 
-void frise_dessiner_courbe(const FriseJours& f, lv_layer_t* layer, int32_t ox, int32_t oy) {
+void frise_dessiner_courbe(const FriseJours& f, lv_layer_t* layer, int32_t ox, int32_t oy, uint32_t fond) {
     lv_draw_line_dsc_t l;
     lv_draw_line_dsc_init(&l);
     l.width = 4;
@@ -182,7 +182,7 @@ void frise_dessiner_courbe(const FriseJours& f, lv_layer_t* layer, int32_t ox, i
     d.radius = LV_RADIUS_CIRCLE;
     d.bg_opa = d.border_opa = fondu(layer, LV_OPA_COVER);
     d.border_width = 2;
-    d.border_color = lv_color_hex(UIColor.BG);
+    d.border_color = lv_color_hex(fond);
     for (const Extreme* extremes : {f.hautes, f.basses}) {
         for (int j = 0; j < f.n; j++) {
             const Extreme& p = extremes[j];

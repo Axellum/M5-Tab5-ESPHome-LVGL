@@ -72,7 +72,8 @@ float frise_temperature(const FriseJours& f, float y);  // température de l'ord
 int frise_derniere_tranche(const DayForecastData& d);
 // Dessin, dans LV_EVENT_DRAW_MAIN : (ox, oy) = coin de l'objet à l'écran.
 void frise_dessiner_nuages(const FriseJours& f, lv_layer_t* layer, int j, int32_t ox, int32_t oy, int derniere);
-void frise_dessiner_courbe(const FriseJours& f, lv_layer_t* layer, int32_t ox, int32_t oy);
+// `fond` : la couleur derrière la courbe, celle du cerne des points (UIColor.BG ou PAGE).
+void frise_dessiner_courbe(const FriseJours& f, lv_layer_t* layer, int32_t ox, int32_t oy, uint32_t fond);
 
 // Les jours montrés par le popup Météo : combien (0 à kCielJours), à partir de quelle case de
 // cal_jours_data ; `date` faux tant que l'horloge n'est pas réglée. Un jour sans prévision au

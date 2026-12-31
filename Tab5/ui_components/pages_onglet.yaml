@@ -1,37 +1,30 @@
 # ═══════════════════════════════════════════════════════
-# [AI-CONTEXT] Nom d'une page d'un popup à pages (ADR-0046, 09/10/2026), réutilisé 10 fois
-# par light_popup.yaml et 10 fois par volet_popup.yaml (dix pièces au plus, ADR-0066) : le
-# nom d'une pièce, en haut, sur la ligne du titre ; 4 fois par maison_popup.yaml (groupes de
-# pièces ou tranches de lignes, ADR-0066, placés par tab5_maison.cpp) ; 4 fois par musique_calques.yaml (les pages
-# du popup Musique : Lecture, Playlists, Pièces, Bibliothèque, ADR-0067 et ADR-0068, placées
-# par tab5_musique.cpp : sa carte n'est pas la carte modale). Un tap montre sa page (`choisir`) ; un tap
-# au bout d'un glissement ne fait rien (appui_parti).
-# Position, largeur, nom (coupé avec « … »), affichage et couleur d'accent de la page
-# affichée : posés par pages_onglets() (tab5_pages.cpp) — collés à la croix, 200 px au
-# plus, aucun sous deux pages. Ce qui est écrit ici n'est que l'état d'avant.
-# Options d'en-tête : frères de la barre de titre (modal_header.yaml), alignés sur sa ligne
-# (y = 4, hauteur 44), comme les noms des pages des Réglages (reglages_onglet.yaml, aux
-# positions fixes : leurs noms sont traduits au démarrage, pas posés par le C++).
+# [AI-CONTEXT] Nom d'une page d'une fenêtre à pages (ADR-0046), le seul modèle d'onglet : en
+# bas, dans la piste (pages_piste.yaml, posée juste avant le premier). Un tap montre sa page
+# (`choisir`) ; un tap au bout d'un glissement ne fait rien (appui_parti).
+# Place, largeur, affichage et couleur de la page affichée (accent plein) : posés par
+# pages_onglets() (tab5_pages.cpp), aucun sous deux pages. Le nom aussi, sauf `label_text`
+# (Réglages, Météo, Réveil : traduit au démarrage). Musique (musique_calques.yaml) place les
+# siens elle-même (tab5_musique.cpp : sa fenêtre est plus petite).
 # vars : id, page (0 à 9, en nombre NON quoté), choisir (nom de la fonction C++, sans
-#        parenthèses : popup_lumiere_page, popup_volet_page, maison_page, musique_onglet).
+#        parenthèses : popup_lumiere_page, popup_volet_page, reglages_afficher_page…) ;
+#        facultatives : label_text, y, h (Musique).
 # @architecture_constraint Le nom est le PREMIER enfant (lu par pages_onglets et
 #        choix_peindre).
 # ═══════════════════════════════════════════════════════
 button:
   id: ${id}
   align: TOP_LEFT
-  x: 318
-  y: 4
-  width: 200
-  height: 44
-  radius: 14
+  x: 24
+  y: ${ y | default((onglets_y | int) + 5) }
+  width: 100
+  height: ${ h | default((onglets_h | int) - 10) }
   pad_all: 0   # positions exactes : le thème ajoutait ~21 px
   hidden: true
   scrollable: false
-  styles: style_clim_btn
+  styles: [style_clim_btn, style_choix_plat]
   adv_hittest: true  # zone sensible plus grande que le dessin : zones_entete_poser() (tab5_anim.cpp)
-  pressed: { bg_opa: 30% }
   on_short_click:
     - lambda: 'if (!appui_parti()) ${choisir}(${page});'
   widgets:
-    - label: { text: "", align: CENTER }
+    - label: { text: "${ label_text | default('') }", align: CENTER }

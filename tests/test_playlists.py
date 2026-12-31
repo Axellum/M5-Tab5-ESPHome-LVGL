@@ -80,7 +80,7 @@ def test_pages_par_la_brique_commune():
     assert "lecteur_onglet" not in lire(*POPUP)
     calques = lire("Tab5", "ui_components", "musique_calques.yaml")
     for i in range(4):
-        assert f"file: pages_onglet.yaml, vars: {{ id: musique_onglet_{i}, page: {i}, choisir: musique_onglet }}" in calques
+        assert f"file: pages_onglet.yaml, vars: {{ id: musique_onglet_{i}, page: {i}, choisir: musique_onglet," in calques
 
 
 def test_le_script_de_commande_ignore_la_playlist():

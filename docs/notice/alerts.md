@@ -15,7 +15,7 @@
 - **Mark all as read**, top right: every alert still to read is read at once, also those that did not fit on the central card. The button is hidden when nothing is left to read.
 - Before Home Assistant answers, the window says « Waiting for Home Assistant »; with nothing to list, « No alerts ».
 
-The window only shows. Closing it is the **×** or a tap on the dark area around it.
+The window only shows. Closing it is the **×**.
 
 ## On the central card
 
@@ -68,7 +68,7 @@ No incident of [known incidents](../troubleshooting.md) is about the alerts them
 - **Tout marquer comme lu**, en haut à droite : toutes les alertes à lire sont lues d'un coup, même celles qui ne tenaient pas sur la carte centrale. Le bouton disparaît quand il ne reste rien à lire.
 - Avant que Home Assistant réponde, la fenêtre dit « En attente de Home Assistant » ; sans rien à lister, « Aucune alerte ».
 
-La fenêtre montre seulement. Pour la fermer : la **×**, ou un tap sur la zone sombre autour.
+La fenêtre montre seulement. Pour la fermer : la **×**.
 
 ## Sur la carte centrale
 

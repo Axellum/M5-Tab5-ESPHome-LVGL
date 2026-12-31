@@ -8,7 +8,7 @@
 # choix_peindre() (tab5_pages.cpp), qui lit le texte comme PREMIER enfant du bouton.
 # vars : id, x, y, w, label_text (traduit au démarrage ; vide si le C++ l'écrit),
 #        appui (actions du tap) ; facultative : h (hauteur, défaut 60).
-# Piège ESPHome (comme bouton_pas.yaml) : la substitution garde le type de la variable,
+# Piège ESPHome : la substitution garde le type de la variable,
 # les paramètres d'un script doivent rester des nombres NON quotés.
 # Taille (lot 4 du portage 1024×600, ADR-0061) : x, w et h sont ceux du Tab5, ramenés ici au
 # corps de la carte ; y aussi, mais compté depuis 40 px au-dessus (le titre de rangée de
@@ -21,7 +21,6 @@ button:
   y: ${ ((y | int) - 40) * (corps_h | int) // 598 + 40 }
   width: ${ (w | int) * (corps_w | int) // 1202 }
   height: ${ (h | default(60) | int) * (corps_h | int) // 598 }
-  radius: 14
   pad_all: 0   # positions exactes : le thème ajoutait ~21 px
   styles: style_clim_btn
   pressed: { bg_opa: 30% }

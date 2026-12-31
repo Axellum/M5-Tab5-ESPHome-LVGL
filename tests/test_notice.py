@@ -75,6 +75,8 @@ NON_MONTREES = {
     "ciel-meteo-total": "ciel-meteo avec la couverture totale seule (contrôle du rendu)",
     "ciel-meteo-sans-donnees": "ciel-meteo sans nuages, vent ni soleil reçus (contrôle du rendu)",
     "ciel-meteo-neige": "ciel-meteo, une nuit de neige (contrôle du rendu)",
+    "nuages-meteo-jours": "meteo-jours en Nuages, style montré par nuages-meteo (contrôle du rendu)",
+    "ciel-meteo-jours": "meteo-jours en Ciel dessiné, style montré par ciel-meteo-heure (contrôle du rendu)",
     "ciel-meteo-retour-classique": "retour de Ciel dessiné à Classique (contrôle du rendu)",
     # Page « Normale » du popup Météo (ADR-0087, 29/11/2026) : pas encore décrite dans weather.md ;
     # à faire une fois le rendu validé par Axel (images à tirer du rendu de la PR), puis retirer ces lignes.
@@ -281,7 +283,7 @@ NON_MONTREES = {
     "voitures-trajets-aucun": "voitures-2 montre la même fenêtre ; sans trajets reçus, la page et son onglet n'existent pas",
     "voitures-trajets-3-onglets": "voitures-trajets-2 montre la même page ; ici avec la page Charge en plus (trois onglets, "
                                   "Tab5 seulement : la 7B n'a pas de page Charge)",
-    "voitures-4-onglets": "voitures-etat-2 montre la même page ; quatre onglets en haut (Aperçu, Charge, Trajets, État), "
+    "voitures-4-onglets": "voitures-etat-2 montre la même page ; quatre onglets (Aperçu, Charge, Trajets, État), "
                           "Tab5 seulement : la 7B n'a pas de page Charge",
 }
 

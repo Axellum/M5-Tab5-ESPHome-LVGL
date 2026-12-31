@@ -463,7 +463,6 @@ font:
     size: 32
     bpp: 1
     glyphs:
-      - "\U000F0020"  # alarm
       - "\U000F0030"  # amplifier (popup Musique : pastille d'un ampli)
       - "\U000F0045"  # arrow-down
       - "\U000F005D"  # arrow-up
@@ -473,10 +472,6 @@ font:
       - "\U000F0083"  # battery-alert
       - "\U000F0084"  # battery-charging
       - "\U000F0091"  # battery-unknown
-      - "\U000F0290"  # fridge (titre du popup Froid, ADR-0055)
-      - "\U000F048B"  # server (titre du popup Serveur IA, ADR-0059)
-      - "\U000F075A"  # music (titre du popup Musique, ADR-0050)
-      - "\U000F0B6C"  # car-electric (titre du popup Voitures, ADR-0079)
       - "\U000F12A1"  # battery-low
       - "\U000F12A2"  # battery-medium
       - "\U000F12A6"  # battery-charging-high (Réglages : mode de charge)
@@ -484,7 +479,6 @@ font:
       - "\U000F00DF"  # brightness-6 (Réglages : luminosité)
       - "\U000F00EB"  # cake-variant
       - "\U000F00F0"  # calendar-clock
-      - "\U000F012A"  # chart-line (titre du popup Suivi, ADR-0054)
       - "\U000F01EA"  # eject (popup Serveur IA : décharger le modèle, ADR-0060)
       - "\U000F0709"  # restart (popup Serveur IA : redémarrer le service, ADR-0060)
       - "\U000F0141"  # chevron-left
@@ -497,14 +491,12 @@ font:
       - "\U000F032A"  # leaf (Réglages : économie d'énergie)
       - "\U000F0335"  # lightbulb
       - "\U000F035B"  # memory (popup Serveur IA : RAM, ADR-0059)
-      - "\U000F036C"  # microphone
       - "\U000F0379"  # monitor
       - "\U000F0387"  # music-note
       - "\U000F03E4"  # pause
       - "\U000F0425"  # power
       - "\U000F0450"  # refresh
       - "\U000F0474"  # school
-      - "\U000F0493"  # cog (Réglages : en-tête)
       - "\U000F04C5"  # speedometer (popup Serveur IA : tokens par seconde, ADR-0059)
       - "\U000F0533"  # trending-down (baisse d'un capteur suivi, ADR-0054)
       - "\U000F0534"  # trending-neutral (capteur suivi stable)
@@ -520,10 +512,8 @@ font:
       - "\U000F05CA"  # translate (Réglages : langue)
       - "\U000F05CB"  # account-voice
       - "\U000F06E8"  # lightbulb-on
-      - "\U000F0717"  # snowflake
       - "\U000F0741"  # gesture-tap (Réglages : rallumer d'une tape)
       - "\U000F075D"  # volume-plus (Réveil : volume progressif)
-      - "\U000F07AE"  # cctv (titre du popup Caméras, ADR-0049)
       - "\U000F07C0"  # desktop-classic
       - "\U000F07D0"  # home-assistant
       - "\U000F08AE"  # expansion-card (popup Serveur IA : VRAM, ADR-0059)
@@ -531,7 +521,6 @@ font:
       - "\U000F09D3"  # calendar-star
       - "\U000F0D90"  # monitor-off (Réglages : extinction auto)
       - "\U000F0E17"  # calendar-month
-      - "\U000F0E81"  # bell-alert-outline (popup Alertes : en-tête)
       - "\U000F1051"  # led-strip-variant
       - "\U000F1056"  # party-popper
       - "\U000F111C"  # window-shutter
@@ -1047,6 +1036,23 @@ lvgl:
     # (style_modal_overlay supprimé le 25/07/2026 : le voile unique est
     #  ui_components/modal_scrim.yaml, opacité passée en var — ADR-0009.)
 
+    # --- Choix à plat ---
+    # Un choix dans une piste (onglets, réglages) : par-dessus style_clim_btn, il en garde le
+    # rayon et perd le relief. Celui qui est choisi est rempli d'accent (choix_peindre).
+    - id: style_choix_plat
+      bg_opa: 0%
+      border_width: 0
+      shadow_width: 0
+
+    # --- Fenêtre plein écran (31/12/2026) ---
+    # Ni fond, ni cadre : le fond de la page est derrière (modal_scrim.yaml).
+    - id: style_fenetre
+      bg_opa: 0%
+      border_width: 0
+      shadow_width: 0
+      radius: 0
+      pad_all: 0
+
     # --- Carte modale "verre" flottante ---
     # Essai D7 (26/09/2026) : posée sur un voile désormais OPAQUE, elle est
     # pré-mélangée (même rendu, opaque) — LVGL ne mélange plus 860 000 px à chaque
@@ -1129,8 +1135,6 @@ lvgl:
       text_color: !lambda 'return lv_color_hex(UIColor.TEXT_ON_ACCENT);'
     - id: style_text_console_label
       text_color: !lambda 'return lv_color_hex(UIColor.CONSOLE_LABEL);'
-    - id: style_text_console_value
-      text_color: !lambda 'return lv_color_hex(UIColor.CONSOLE_VALUE);'
     - id: style_text_error
       text_color: !lambda 'return lv_color_hex(UIColor.ERROR);'
     - id: style_text_gold
@@ -1157,12 +1161,16 @@ lvgl:
       bg_color: !lambda 'return lv_color_hex(UIColor.ARC_TRACK);'
     - id: style_bg_bar_inactive
       bg_color: !lambda 'return lv_color_hex(UIColor.BAR_INACTIVE);'
-    - id: style_bg_console_bg
-      bg_color: !lambda 'return lv_color_hex(UIColor.CONSOLE_BG);'
     - id: style_bg_dim
       bg_color: !lambda 'return lv_color_hex(UIColor.TEXT_DIM);'
     - id: style_bg_gold
       bg_color: !lambda 'return lv_color_hex(UIColor.GOLD);'
+    - id: style_bg_page
+      bg_color: !lambda 'return lv_color_hex(UIColor.PAGE);'
+    # Rayon : celui des boutons (style_clim_btn) + 5 px de marge ; theme_piste() le suit.
+    - id: style_bg_piste
+      bg_color: !lambda 'return lv_color_hex(UIColor.PISTE);'
+      radius: 23
     - id: style_bg_modal_scrim
       bg_color: !lambda 'return lv_color_hex(UIColor.MODAL_SCRIM);'
     - id: style_bg_soft
@@ -1175,6 +1183,8 @@ lvgl:
       border_color: !lambda 'return lv_color_hex(UIColor.ACCENT);'
     - id: style_border_error
       border_color: !lambda 'return lv_color_hex(UIColor.ERROR);'
+    - id: style_border_piste
+      border_color: !lambda 'return lv_color_hex(UIColor.PISTE);'
     - id: style_border_glass_rim
       border_color: !lambda 'return lv_color_hex(UIColor.GLASS_RIM);'
     - id: style_border_soft

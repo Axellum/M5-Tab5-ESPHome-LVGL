@@ -85,8 +85,9 @@ _Base = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 
 class Chargeur(_Base):
-    """Balises ESPHome et HA à None ; `<<: !include …` sauté (le fichier inclus n'est pas
-    lu, et PyYAML refuse une fusion qui n'est pas un dict)."""
+    """Balises ESPHome et HA à None, sauf `!include` écrit en dict : ses `vars` peuvent porter
+    des actions (bouton de console_sys.yaml). `<<: !include …` sauté (le fichier inclus n'est
+    pas lu, et PyYAML refuse une fusion qui n'est pas un dict)."""
 
     def flatten_mapping(self, noeud):
         noeud.value = [(k, v) for k, v in noeud.value
@@ -94,7 +95,13 @@ class Chargeur(_Base):
         super().flatten_mapping(noeud)
 
 
-Chargeur.add_multi_constructor("!", lambda chargeur, suffixe, noeud: None)
+def _balise(chargeur, suffixe, noeud):
+    if suffixe == "include" and isinstance(noeud, yaml.MappingNode):
+        return chargeur.construct_mapping(noeud, deep=True)
+    return None
+
+
+Chargeur.add_multi_constructor("!", _balise)
 
 
 def charger(texte: str):

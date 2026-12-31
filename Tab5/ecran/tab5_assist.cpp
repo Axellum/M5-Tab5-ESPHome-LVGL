@@ -205,10 +205,13 @@ void assist_apply_text_size(lv_obj_t* lbl_response, int size_idx,
     esphome::font::Font* f_s, lv_obj_t* btn_s, lv_obj_t* btn_l) {
     const bool large = size_idx >= 2;
     ui_police(lbl_response, assist_font(size_idx, f_s));
-    // Bouton de la taille active : bordure INFO 2 px (dessinée à l'intérieur du
-    // widget, la position ne bouge pas).
-    highlight_button_border(btn_s, !large, UIColor.INFO);
-    highlight_button_border(btn_l, large, UIColor.INFO);
+    lv_obj_t* const tailles[] = {btn_s, btn_l};
+    choix_peindre(tailles, 2, large ? 1 : 0);
+}
+
+void assist_mode_peindre(lv_obj_t* domo, lv_obj_t* discussion, bool discute) {
+    lv_obj_t* const modes[] = {domo, discussion};
+    choix_peindre(modes, 2, discute ? 1 : 0);
 }
 
 // Couleur + libellé d'un état du pipeline (mêmes valeurs que les 5 anciens blocs).

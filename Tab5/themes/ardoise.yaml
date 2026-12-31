@@ -23,14 +23,12 @@ sombre:
   GLASS_LO: 0x131C2C
   GLASS_RIM: 0x93A3BC
   MODAL_SCRIM: 0x05080F
-  CONSOLE_BG: 0x0A0E16
   ARC_TRACK: 0x2A2D35
   # --- Texte ---
   TEXT_SOFT: 0xF1F5F9          # slate-100
   TEXT_PRIMARY: 0xFFFFFF
   TEXT_DIM: 0x94A3B8           # slate-400
   CONSOLE_LABEL: 0x8595AD
-  CONSOLE_VALUE: 0xFFFFFF
   TEXT_ON_ACCENT: 0xF1F5F9     # le texte courant, comme avant ce rôle
   # --- Sémantiques ---
   SUCCESS: 0x34D399            # emerald-400
@@ -61,10 +59,8 @@ sombre:
   CLIM_COOL_INACTIVE: 0x60748F
   CLIM_HEAT_ACTIVE: 0xFF4D4D
   CLIM_HEAT_INACTIVE: 0x8F6060
-  CLIM_OFF_ACTIVE: 0xFFA500
   CLIM_OFF_INACTIVE: 0xB48154
   CLIM_TRACK_INACTIVE: 0x4A596E
-  CLIM_ECO: 0x4CD964
   # --- Pluie, icônes météo, humidité ---
   RAIN_LIGHT: 0x81D4FA
   RAIN_MODERATE: 0x29B6F6
@@ -99,17 +95,15 @@ clair:
   GLASS_LO_MODAL: 0xEAEEF3
   GLASS_RIM: 0x8D99AA
   MODAL_SCRIM: 0xC5CDD8
-  CONSOLE_BG: GLASS_HI_MODAL   # encadrés de confirmation de la console : le verre du popup
   ARC_TRACK: 0xD3DAE3
   # --- Texte : encre ardoise ---
   TEXT_SOFT: 0x1E2733
   TEXT_PRIMARY: 0x0E141B
   TEXT_DIM: 0x4F5A69
   # Console système en clair : l'encre du thème (renvois résolus après l'héritage, chaque
-  # thème clair y met son TEXT_DIM / TEXT_PRIMARY). Avant le 05/10/2026 : gris 8595AD et
-  # blanc de la console sombre, illisibles sur le verre clair (retour d'Axel).
+  # thème clair y met son TEXT_DIM). Avant le 05/10/2026 : gris 8595AD de la console
+  # sombre, illisible sur le verre clair (retour d'Axel).
   CONSOLE_LABEL: TEXT_DIM
-  CONSOLE_VALUE: TEXT_PRIMARY
   TEXT_ON_ACCENT: 0xFFFFFF
   # --- Sémantiques : mêmes teintes, assombries pour se lire sur du blanc ---
   SUCCESS: 0x12785A
@@ -140,10 +134,8 @@ clair:
   CLIM_COOL_INACTIVE: 0x5F7290
   CLIM_HEAT_ACTIVE: 0xC92F2F
   CLIM_HEAT_INACTIVE: 0x9E6767
-  CLIM_OFF_ACTIVE: 0xAF6200
   CLIM_OFF_INACTIVE: 0x8E6A48
   CLIM_TRACK_INACTIVE: 0x6F7988
-  CLIM_ECO: 0x1C8240
   # --- Pluie, icônes météo, humidité ---
   RAIN_LIGHT: 0x5AA8DA
   RAIN_MODERATE: 0x2C82C9

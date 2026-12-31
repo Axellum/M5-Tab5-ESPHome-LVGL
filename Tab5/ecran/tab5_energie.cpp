@@ -98,6 +98,7 @@
 #include "tab5_geometrie.h"
 #include "tab5_parse.h"
 #include "lvgl.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -144,18 +145,18 @@ constexpr const char* kNomsPages[NB_PAGES] = {tr_noop("Flux"), tr_noop("Aujourd'
 constexpr const char* kPeriodes[NB_VUES] = {tr_noop("Aujourd'hui"), tr_noop("30 derniers jours"),
                                             tr_noop("12 derniers mois")};
 
-// Géométrie (energie_popup.yaml) : une page = un conteneur de 1250 × 598 à y 72 de la
+// Géométrie (energie_popup.yaml) : une page = un conteneur de 1250 × 536 à y 88 de la
 // carte ; corps x 24..1226 (kCorpsX, kCorpsW, kCartesEcart : tab5_geometrie.h).
 constexpr int32_t kCartesY = 0;             // avec le graphique
 // Sur une autre carte (lot 4 du portage 1024×600), hauteurs et y ramenés au corps
 // (hauteur_carte), comme energie_popup.yaml et energie_carte.yaml (tests/test_energie.py).
-constexpr int32_t kCarteH210 = hauteur_carte(210);   // hauteur des cartes (210 sur le Tab5)
-constexpr int32_t kCartesSeulesY = (kCorpsH - kCarteH210) / 2;  // sans : centrées dans le corps (194)
+constexpr int32_t kCarteH210 = hauteur_page(210);   // hauteur des cartes (210 sur le Tab5)
+constexpr int32_t kCartesSeulesY = (kPageH - kCarteH210) / 2;  // sans : centrées dans le corps (194)
 constexpr int32_t kMargeTexte = 44;         // 22 px de chaque côté
 // Zone des barres (energie_zone, energie_bilan_zone : kGraphiqueL × kZoneH, 286 sur le Tab5) :
 // maximum en haut, repère, barres, axe ; libellés de l'axe de kAxeLibelleL px, texte centré
 // (tab5_geometrie.h). La carte du graphique prend le corps sous les cartes, la zone le reste.
-constexpr int32_t kZoneH = kCorpsH - kCarteH210 - 16 - hauteur_carte(72) - 14;
+constexpr int32_t kZoneH = kPageH - kCarteH210 - 16 - hauteur_page(72) - 14;
 constexpr int32_t kBordX = 20;              // marge : le premier libellé de l'axe tient entier
 constexpr int32_t kBarresHaut = 34;
 constexpr int32_t kBarresBas = kZoneH - 34;   // 252
@@ -200,17 +201,18 @@ constexpr Centre kCentresSansV2[NB_NOEUDS] = {{625, 110}, {1035, 290}, {215, 290
 constexpr Centre kCentresBatterieV1[NB_NOEUDS] = {{625, 110}, {1035, 290}, {215, 290}, {775, 455}, {475, 455}, {0, 0}};
 // Batterie et deux voitures : mêmes centres, la voiture 1 est le cercle commun des deux.
 constexpr Centre kCentresBatterieV2[NB_NOEUDS] = {{625, 110}, {1035, 290}, {215, 290}, {775, 455}, {475, 455}, {0, 0}};
-// Ces centres sont ceux du Tab5. Sur une autre carte (lot 4 du portage), un centre est ramené
-// à sa page : x depuis le milieu de la carte (largeur_carte), y entre 110 (le haut, gardé) et
-// le bas de la page moins 143 (les 43 px sous la batterie et son rayon) ; les cercles gardent
-// leur taille (polices fixes), la disposition est la même, resserrée. Sur le Tab5 : identité.
+// Ces centres sont ceux d'une page de 598 px. Un centre est ramené à la sienne : x depuis le
+// milieu de la carte (largeur_carte), y entre 110 (le haut, gardé) et la rangée du bas, posée à
+// kFluxBasMarge du bas de la page (rayon d'un cercle, anneau compris quand les voitures se
+// dessinent) ; les cercles gardent leur taille (polices fixes).
 constexpr int32_t kFluxHautY = 110;
-constexpr int32_t kFluxBasMarge = 143;
+constexpr int32_t kFluxBasY = 455;       // la rangée du bas des tableaux
+constexpr int32_t kFluxBasMarge = kPageH >= kPageHTab5 ? 124 : 103;
 constexpr int32_t kFluxMilieuTab5 = (kCorpsWTab5 + 2 * kCorpsX) / 2;   // 625
 constexpr Centre centre_carte(Centre t) {
     return {kCarteL / 2 + largeur_carte(t.x - kFluxMilieuTab5),
-            kFluxHautY + (t.y - kFluxHautY) * (kCorpsH - kFluxBasMarge - kFluxHautY) /
-                             (kCorpsHTab5 - kFluxBasMarge - kFluxHautY)};
+            kFluxHautY + (t.y - kFluxHautY) * (kPageH - kFluxBasMarge - kFluxHautY) /
+                             (kFluxBasY - kFluxHautY)};
 }
 enum Trait : int { T_SOL_MAISON,
                    T_SOL_RESEAU,
@@ -263,20 +265,20 @@ constexpr int kDispositionDe[2][kVoituresMax + 1] = {{D_SANS, D_SANS_V1, D_SANS_
 // n'a sa place ni sur la 7B (994 × 478 : cercles de 200 px qui se touchent, traits de moins de
 // 25 px), ni sur une carte plus basse. Ailleurs, la page est celle d'avant, la charge des
 // voitures n'est pas retranchée de la maison (rien ne la montrerait).
-constexpr bool kFluxVoitures = kCorpsH >= kCorpsHTab5;
+constexpr bool kFluxVoitures = kPageH >= kPageHTab5;
 // Deux lignes au coin de la page, sous la rangée du bas, par voiture : à gauche la première,
 // à droite la seconde (« +12.4 kWh ajoutés », « Prête dans 1 h 35 »).
 constexpr int32_t kFluxLegendeL = 300;
 constexpr int32_t kFluxLegendeX = 36;
-constexpr int32_t kFluxLegendeY = 512;
 constexpr int32_t kFluxLegendePas = 32;
+constexpr int32_t kFluxLegendeY = kPageH - 2 * kFluxLegendePas - 22;
 
 // Page Aujourd'hui : zone de gauche (energie_soleil_zone, 810 × 570 sur le Tab5), heures sur
 // kSolL px. Sur une autre carte (lot 4 du portage) : colonnes ramenées au corps
 // (largeur_carte), le haut (arc) ramené (hauteur_carte), le bas (axe, légende) posé depuis le
 // bas de la zone ; les libellés gardent leur taille (energie_popup.yaml, même calcul).
 constexpr int32_t kSolZoneL = largeur_carte(846) - 36;
-constexpr int32_t kSolZoneH = kCorpsH - 28;
+constexpr int32_t kSolZoneH = kPageH - 28;
 // Bords de la zone des heures : 12 px sur le Tab5. « 00:00 » (57 px en roboto_22, qui ne
 // rétrécit pas), centré sous 00:30 sur kSolAxeL, perd la gauche de son premier zéro si 00:30
 // tombe avant x 28 : sur une zone plus étroite, le bord grandit d'autant (16 px sur la 7B,
@@ -289,8 +291,9 @@ constexpr int kArcPoints = 29;              // points de l'arc, lever et coucher
 constexpr int32_t kArcPoint = 6;
 constexpr int32_t kAstre = 30;              // le soleil
 constexpr int32_t kMidiY = 4;               // « Midi 13:40 » au-dessus du sommet
-constexpr int32_t kArcHaut = hauteur_carte(48);    // sommet de l'arc
-constexpr int32_t kHorizonY = hauteur_carte(190);
+// Sommet de l'arc : à midi, le soleil est sous « Midi 13:40 » (26 px), pas dessus.
+constexpr int32_t kArcHaut = kMidiY + 26 + kAstre / 2;
+constexpr int32_t kHorizonY = hauteur_page(190);
 constexpr int32_t kLeverY = kHorizonY + 8;         // « Lever 07:12 », « Coucher 20:05 » (198)
 constexpr int32_t kHeureL = 180;            // largeur de ces trois libellés
 constexpr int32_t kSolMaxY = kLeverY + 34;  // maximum et « Courbe en cours d'apprentissage » (232)
@@ -306,9 +309,10 @@ constexpr int kSolLegendes = 4;
 constexpr int kLisse = 4;                   // points de la courbe par heure
 // Colonne de droite (energie_soleil_infos, 304 × 570 sur le Tab5 : le reste du corps).
 constexpr int32_t kInfosL = kCorpsW - largeur_carte(862) - 36;
-constexpr int32_t kInfosLigne = hauteur_carte(96);  // une rangée « libellé, valeur »
-constexpr int32_t kCadreY = hauteur_carte(300);
-constexpr int32_t kCadreH = hauteur_carte(112);
+constexpr int32_t kInfosLigne = hauteur_page(96);  // une rangée « libellé, valeur »
+constexpr int32_t kCadreY = hauteur_page(300);
+constexpr int32_t kCadreH = hauteur_page(112);
+constexpr int32_t kCadreTexteY = (kCadreH - 64) / 2;   // deux lignes, roboto_22 puis 32
 constexpr int32_t kSourceY = kSolZoneH - 30;       // 540
 
 // Consommation du jour empilée (ADR-0078), seulement avec une voiture qui a des heures connues
@@ -320,7 +324,7 @@ constexpr int32_t kSourceY = kSolZoneH - 30;       // 540
 // charge par le soleil » dans un cadre doré sous celui du meilleur créneau (le même cadre). Seulement sur une
 // page aussi haute que celle du Tab5 : sur la 7B (994 × 478) la légende et le cadre n'ont pas leur place
 // (le dessous du cadre du meilleur créneau n'y laisse que 72 px), comme les voitures de la page Flux.
-constexpr bool kJourVoitures = kCorpsH >= kCorpsHTab5;
+constexpr bool kJourVoitures = kPageH >= kPageHTab5;
 constexpr float kConsoBarre = 0.34f;        // largeur d'une barre de la paire, en part du pas des heures
 constexpr int32_t kConsoEcart = 2;          // entre la barre de production et la pile
 constexpr int32_t kConsoLegendeY = 6;
@@ -329,8 +333,10 @@ constexpr int32_t kConsoNomX = kSolBord + kLegendeMarque + 8;
 constexpr int32_t kConsoNomL = 136;         // « Tesla 2025 » : 110 px en roboto_22, « Renault Zoé » : ~125 ; coupé par « … » au-delà
 constexpr int32_t kConsoValeurX = kConsoNomX + kConsoNomL + 4;
 constexpr int32_t kConsoValeurL = 100;      // « 158 kWh » (sans décimale dès 100 kWh) : jamais atteint en une journée
-constexpr int32_t kConsoPartY = kCadreY + kCadreH + 12;   // sous le cadre du meilleur créneau (424)
-constexpr int32_t kConsoPartH = 100;       // trois lignes de roboto_22 (26-27 px) y tiennent ; la source est à 540
+constexpr int32_t kConsoPartY = kCadreY + kCadreH + 12;   // sous le cadre du meilleur créneau (380)
+constexpr int32_t kConsoPartH = 88;        // trois lignes de roboto_22 (26-27 px) y tiennent
+static_assert(!kJourVoitures || kConsoPartY + kConsoPartH + 8 <= kSourceY,
+              "le cadre de la charge solaire reste au-dessus de la source");
 constexpr int32_t kConsoPartPctL = 104;     // « 100 % » en roboto_32_b : 87 px
 constexpr int32_t kConsoPartTexteX = 16 + kConsoPartPctL;
 constexpr int32_t kConsoPartTexteL = kInfosL - kConsoPartTexteX - 12;   // 172 px : deux à trois lignes de 22 px
@@ -346,7 +352,7 @@ constexpr int32_t kConsoPartTexteL = kInfosL - kConsoPartTexteX - 12;   // 172 p
 // 174 px « Yesterday · 23:55 » ; le jour de la semaine est abrégé : « Mer 12 · 11:15 » 144 px).
 // Sur la 7B, sans barre, le jour garde 196 px.
 constexpr int32_t kChL = kCorpsW - 4;
-constexpr int32_t kChH = kCorpsH - 4;
+constexpr int32_t kChH = kPageH - 4;
 constexpr int32_t kChBord = 32;             // marge du titre, de la légende, du total
 constexpr int32_t kChTitreY = 22;
 constexpr int32_t kChFiletY = 62;           // sous le titre
@@ -389,13 +395,13 @@ constexpr int32_t kChTitreL = kChL - 2 * kChBord - kChLegendes * kChLegendeL;
 // sa zone. Sur le Tab5, chaque valeur reste la même.
 constexpr int32_t kHerosX = 24;
 constexpr int32_t kHerosW = 372;
-constexpr int32_t kHerosTitreY = hauteur_carte(22);
-constexpr int32_t kHerosGrandY = hauteur_carte(50);  // net du mois (police_grande)
+constexpr int32_t kHerosTitreY = hauteur_page(16);
+constexpr int32_t kHerosGrandY = hauteur_page(43);  // net du mois (police_grande)
 constexpr int32_t kHerosUniteDy = police_px(21);     // « kWh » sur la même ligne de base
-constexpr int32_t kHerosSousY = hauteur_carte(124);
-constexpr int32_t kJaugeY = hauteur_carte(168);
+constexpr int32_t kHerosSousY = hauteur_page(116);
+constexpr int32_t kJaugeY = hauteur_page(158);
 constexpr int32_t kJaugeL = 330;
-constexpr int32_t kJaugeH = hauteur_carte(80);
+constexpr int32_t kJaugeH = hauteur_page(74);
 constexpr int32_t kJaugeBord = 3;
 constexpr int32_t kJaugeJeu = 8;            // entre le bord et le remplissage
 constexpr int32_t kJaugeBoutL = 12;         // le « + » de la pile, à droite
@@ -403,12 +409,12 @@ constexpr int32_t kJaugeBoutH = 30;
 constexpr int32_t kJaugeDedans = kJaugeBord + kJaugeJeu;
 constexpr int32_t kJaugeDemi = (kJaugeL - 2 * kJaugeDedans) / 2;
 constexpr int32_t kJaugeZeroX = kHerosX + kJaugeDedans + kJaugeDemi;
-constexpr int32_t kEchelleY = hauteur_carte(254);
-constexpr int32_t kFinY = hauteur_carte(288);  // « Fin du mois (…) » à gauche, valeur à droite
+constexpr int32_t kEchelleY = hauteur_page(237);
+constexpr int32_t kFinY = hauteur_page(273);  // « Fin du mois (…) » à gauche, valeur à droite
 constexpr int32_t kFinEcart = 8;            // entre les deux (la valeur prend sa largeur :
                                             // « ~ +37 » 83 px, le titre français 272 px)
-constexpr int32_t kSep1Y = hauteur_carte(336);
-constexpr int32_t kLigneY = hauteur_carte(346);  // produit, consommé, économies
+constexpr int32_t kSep1Y = hauteur_page(321);
+constexpr int32_t kLigneY = hauteur_page(330);  // produit, consommé, économies
 constexpr int32_t kLignePas = police_px(38);
 constexpr int32_t kLigneValeurL = 190;
 constexpr int32_t kAnneauBilanD = police_px(92);
@@ -422,7 +428,7 @@ constexpr int kHerosLignes = 3;
 // tiennent (240 px chacune), sinon la troisième (le cumul) sur une seconde ligne.
 constexpr int kBilanLegendes = 3;
 constexpr int32_t kBilZoneL = kCorpsW - 438;
-constexpr int32_t kBilZoneH = kCorpsH - hauteur_carte(64) - 4;
+constexpr int32_t kBilZoneH = kPageH - hauteur_page(64) - 4;
 constexpr int32_t kBilUniteY = 4;           // « kWh / jour », « cumul »
 constexpr int32_t kBilX0 = 60;
 constexpr int32_t kBilX1 = kBilZoneL - 68;  // 696 ; les graduations du cumul à droite
@@ -458,16 +464,16 @@ constexpr int kGrille = 8;                  // graduations de chaque axe, au plu
 // un corps aussi haut que celui du Tab5, comme les voitures du Flux : sur la 7B (508 × 423) il n'y a pas la
 // place, le bouton « Voitures » ne se montre jamais. Mesures en Roboto 700 (roboto_22 est le 700) : « 214 kWh »
 // 130 px en 32, « 123 » 100 px en 55, « Part du soleil » 150 px, « chargés ce mois-ci » 190 px en 22.
-constexpr bool kBilanVoitures = kCorpsH >= kCorpsHTab5;
+constexpr bool kBilanVoitures = kPageH >= kPageHTab5;
 constexpr int kVueVoitures = 3;             // energie_bilan_vue_3 : après heures, jours, mois
 static_assert(kVueVoitures == NB_VUES, "le bouton « Voitures » vient juste après les vues du graphique");
 static_assert(kVueVoitures < 4, "EnergieUI::bilan_vue_btn a quatre places (tab5_energie.h)");
-// Les quatre boutons de vue, de 110 px, 10 px entre eux, le dernier à 18 px du bord (vue_btn.yaml) : avec
-// les trois d'avant (3 × 150 + 2 × 10 + 18) 488 px de la droite ; avec quatre (4 × 110 + 3 × 10 + 18) 488 aussi :
-// le titre du graphique garde ses 248 px.
+// Les quatre boutons de vue, de 110 px, 6 px entre eux, le dernier à 22 px du bord (vue_btn.yaml, dont 4 px
+// de piste) : 484 px de la droite avec quatre (4 × 110 + 3 × 6 + 26), 488 avec les trois d'avant
+// (3 × 150 + 2 × 6 + 26) : le titre du graphique garde ses 248 px.
 constexpr int32_t kBvBtnL = 110;
-constexpr int32_t kBvBtnEcart = 10;
-constexpr int32_t kBvBtnBord = 18;
+constexpr int32_t kBvBtnEcart = 6;
+constexpr int32_t kBvBtnBord = 22;
 constexpr int32_t kBvMarge = 20;
 constexpr int32_t kBvHaut = 6;
 constexpr int32_t kBvBas = kBilNoteY - 10;                  // 478 : 10 px au-dessus de la note
@@ -478,33 +484,38 @@ constexpr int32_t kBvCartesL = kBilZoneL - kBvMarge - kBvCartesX;   // 500 : une
 constexpr int32_t kBvCartesEcart = 12;
 constexpr int32_t kBvLarge = 400;           // une carte au moins aussi large met km et kWh/100 km côte à côte
 constexpr int32_t kBvPad = 14;              // dans une carte
-// Bloc de gauche (212 px, 16 de marge) : l'anneau, puis trois rangées « titre / valeur ».
-constexpr int32_t kBvAnneauD = 168;
-constexpr int32_t kBvAnneauL = 16;
-constexpr int32_t kBvAnneauY = 12;
+// Bloc de gauche (212 px, 16 de marge) : l'anneau, le total, le soleil, puis le réseau sur une ligne.
+constexpr int32_t kBvAnneauD = 160;
+constexpr int32_t kBvAnneauL = 12;
+constexpr int32_t kBvAnneauY = 10;
 constexpr int32_t kBvGPad = 16;
 constexpr int32_t kBvGL = kBvGaucheL - 2 * kBvGPad;       // 180 : la largeur des textes du bloc
-constexpr int32_t kBvGTotalY = 192;
-constexpr int32_t kBvGTexteY = 230;         // trois lignes de 26 px au plus
-constexpr int32_t kBvGFiletY = 318;
-constexpr int32_t kBvGSoleilY = 328;        // le titre, sa valeur 26 px dessous
-constexpr int32_t kBvGReseauY = 402;
+constexpr int32_t kBvGTotalY = 174;
+constexpr int32_t kBvGTexteY = 210;         // trois lignes de 26 px au plus
+constexpr int32_t kBvGFiletY = 292;
+constexpr int32_t kBvGSoleilY = 298;        // le titre, sa valeur 26 px dessous
+constexpr int32_t kBvGReseauY = 368;
+constexpr int32_t kBvGReseauL = 104;         // « 888.8 kWh » 97 px ; « Réseau », 72 px, dans le reste
+constexpr int32_t kBvGKwhDy = 9;             // roboto_22 sur la ligne de base de roboto_32_b
 // Une carte : icône et nom, le grand nombre de kWh, sa légende, la part du soleil et sa barre, le réseau,
 // un filet, puis km et kWh/100 km (chacun : sa valeur et sa légende dessous).
 constexpr int32_t kBvIconeL = 52;
-constexpr int32_t kBvNomY = 18;
-constexpr int32_t kBvGrandY = 62;
-constexpr int32_t kBvLegendeY = 128;
-constexpr int32_t kBvSoleilY = 174;
-constexpr int32_t kBvBarreY = 206;
+constexpr int32_t kBvNomY = 14;
+constexpr int32_t kBvGrandY = 54;
+constexpr int32_t kBvLegendeY = 118;
+constexpr int32_t kBvSoleilY = 156;
+constexpr int32_t kBvBarreY = 186;
 constexpr int32_t kBvBarreH = 16;
-constexpr int32_t kBvReseauY = 238;
-constexpr int32_t kBvFiletY = 276;
-constexpr int32_t kBvKmY = 290;
-constexpr int32_t kBvConsoY = 368;          // sous km ; à côté de lui sur une carte large (kBvLarge)
+constexpr int32_t kBvReseauY = 212;
+constexpr int32_t kBvFiletY = 246;
+constexpr int32_t kBvKmY = 254;
+constexpr int32_t kBvConsoY = 324;          // sous km ; à côté de lui sur une carte large (kBvLarge)
 constexpr int32_t kBvValeurH = 38;          // la hauteur d'une ligne de roboto_32_b : la légende dessous
 constexpr int32_t kBvPctL = 70;
 constexpr int32_t kBvReseauL = 120;
+constexpr int32_t kBvLigneH = 26;           // une ligne de roboto_22
+static_assert(!kBilanVoitures || (kBvConsoY + kBvValeurH + kBvLigneH <= kBvH && kBvGReseauY + kBvLigneH <= kBvH),
+              "les textes du bilan des voitures tiennent dans leurs cartes");
 
 struct Mesure {
     bool choisi = false;
@@ -1222,7 +1233,7 @@ void peindre_axe(lv_obj_t* const* axe, const Serie& s, int nb, int32_t pas) {
 
 void peindre_graphique() {
     EnergieUI& u = g_energie_ui;
-    for (int v = 0; v < NB_VUES; v++) highlight_button_border(u.vue_btn[v], v == s_vue, UIColor.ACCENT);
+    vues_peindre(u.vue_btn, NB_VUES, s_vue);
     if (s_barres[0] == nullptr) return;
     const Serie& s = s_series[s_vue];
     peindre_titre(s);
@@ -2332,7 +2343,7 @@ lv_obj_t* texte_bv(lv_obj_t* parent, const esphome::font::Font* police, int32_t 
 }
 
 // Les boutons de vue du Bilan : les trois d'avant (kBilVueL de large, x de vue_btn.yaml), ou les quatre de
-// 110 px quand le bilan des voitures est reçu (le quatrième, « Voitures », à 18 px du bord).
+// 110 px quand le bilan des voitures est reçu (le quatrième, « Voitures », à 22 px du bord).
 void bilan_boutons(bool voitures) {
     const EnergieUI& u = g_energie_ui;
     const int n = voitures ? NB_VUES + 1 : NB_VUES;
@@ -2387,9 +2398,11 @@ void peindre_voitures_bilan() {
     if (soleil_kwh) {
         kwh(t, sizeof(t), tot.soleil_kwh);
         ui_text(o.soleil_kwh, t);
-        ui_x(o.soleil_kwh, kBvGPad + ui_largeur_texte(o.soleil_valeur, x) + 10);
+        // Au bord droit du bloc, comme la valeur du réseau dessous ; après le pourcentage au plus près.
+        ui_x(o.soleil_kwh, std::max(kBvGPad + ui_largeur_texte(o.soleil_valeur, x) + 8,
+                                    kBvGPad + kBvGL - ui_largeur_texte(o.soleil_kwh, t)));
     }
-    texte_ha_coupe(o.reseau_titre, tr_ctx("energie", "Réseau"), kBvGL);
+    texte_ha_coupe(o.reseau_titre, tr_ctx("energie", "Réseau"), kBvGL - kBvGReseauL);
     kwh(x, sizeof(x), tot.reseau);
     ui_text(o.reseau_valeur, x);
 
@@ -2467,7 +2480,7 @@ void couleurs_voitures_bilan() {
     BilanVoituresUI& o = s_bvu;
     if (o.cont == nullptr) return;
     for (lv_obj_t* f : {o.gauche, o.carte[0].fond, o.carte[1].fond}) {
-        ui_style_couleur(f, LV_STYLE_BG_COLOR, UIColor.BG);
+        ui_style_couleur(f, LV_STYLE_BG_COLOR, UIColor.PAGE);
         contour(f, UIColor.GLASS_RIM, 2, LV_OPA_60);
     }
     ui_text_color(o.anneau_pct, UIColor.TEXT_PRIMARY);
@@ -2507,8 +2520,7 @@ void peindre_bilan() {
         s_bil_boutons_voitures = avec;
     }
     ui_hidden(u.bilan_vue_btn[kVueVoitures], !avec);
-    for (int v = 0; v < NB_VUES; v++) highlight_button_border(u.bilan_vue_btn[v], !face && v == s_vue, UIColor.ACCENT);
-    if (avec) highlight_button_border(u.bilan_vue_btn[kVueVoitures], face, UIColor.ACCENT);
+    vues_peindre(u.bilan_vue_btn, avec ? NB_VUES + 1 : NB_VUES, face ? kVueVoitures : s_vue);
     if (s_bil.courbe == nullptr) return;
     peindre_heros();
     if (face) {
@@ -2537,8 +2549,7 @@ void peindre() {
         noms[i] = tr(kNomsPages[liste[i]]);
         if (liste[i] == s_page) rang = i;
     }
-    // Titre court : à cinq pages, la bande des onglets s'étend jusque sous le titre sur la 7B.
-    pages_onglets(u.onglet, kEnergiePages, noms, n, rang, nullptr, true);
+    pages_onglets(u.onglet, kEnergiePages, noms, n, rang);
     for (int p = 0; p < NB_PAGES; p++) ui_hidden(u.page[p], p != s_page);
     switch (s_page) {
         case P_FLUX:
@@ -2652,7 +2663,7 @@ void couleurs() {
     BilanUI& b = s_bil;
     ui_text_color(b.titre, UIColor.ACCENT);
     ui_text_color(b.sous, UIColor.TEXT_PRIMARY);
-    ui_style_couleur(b.jauge, LV_STYLE_BG_COLOR, UIColor.BG);
+    ui_style_couleur(b.jauge, LV_STYLE_BG_COLOR, UIColor.PAGE);
     contour(b.jauge, UIColor.TEXT_DIM, kJaugeBord, LV_OPA_COVER);
     ui_style_couleur(b.jauge_bout, LV_STYLE_BG_COLOR, UIColor.TEXT_DIM);
     ui_style_couleur(b.jauge_zero, LV_STYLE_BG_COLOR, UIColor.TEXT_DIM);
@@ -2672,7 +2683,7 @@ void couleurs() {
     ui_style_couleur(b.zero, LV_STYLE_BG_COLOR, UIColor.TEXT_DIM);
     ui_style_couleur(b.courbe, LV_STYLE_LINE_COLOR, UIColor.ACCENT);
     for (lv_obj_t* p : b.proj) ui_style_couleur(p, LV_STYLE_BG_COLOR, UIColor.ACCENT);
-    ui_style_couleur(b.point, LV_STYLE_BG_COLOR, UIColor.BG);
+    ui_style_couleur(b.point, LV_STYLE_BG_COLOR, UIColor.PAGE);
     contour(b.point, UIColor.ACCENT, 4, LV_OPA_COVER);
     ui_style_couleur(b.bulle, LV_STYLE_BG_COLOR, UIColor.ACCENT);
     ui_text_color(b.bulle_texte, UIColor.TEXT_ON_ACCENT);
@@ -2801,11 +2812,11 @@ void construire_soleil() {
     o.cadre = ui_rectangle(d, LV_OPA_10, 14);
     ui_poser(o.cadre, 0, kCadreY, kInfosL, kCadreH);
     o.cadre_titre = libelle(o.cadre, u.police, kInfosL - 32);
-    lv_obj_set_pos(o.cadre_titre, 16, 16);
+    lv_obj_set_pos(o.cadre_titre, 16, kCadreTexteY);
     texte_ha_coupe(o.cadre_titre, tr("Meilleur créneau"), kInfosL - 32);
     ui_hidden(o.cadre_titre, false);
     o.cadre_valeur = libelle(o.cadre, u.police_grasse, kInfosL - 32);
-    lv_obj_set_pos(o.cadre_valeur, 16, 52);
+    lv_obj_set_pos(o.cadre_valeur, 16, kCadreTexteY + 28);
     ui_hidden(o.cadre_valeur, false);
     o.source = libelle(d, u.police, 0);
     lv_obj_set_pos(o.source, 0, kSourceY);
@@ -2920,9 +2931,9 @@ void construire_voitures_bilan() {
     ui_poser(o.filet, kBvGPad, kBvGFiletY, gl, 1);
     o.soleil_titre = texte_bv(g, u.police, kBvGPad, kBvGSoleilY, gl);
     o.soleil_valeur = texte_bv(g, u.police_grasse, kBvGPad, kBvGSoleilY + 26, 0);
-    o.soleil_kwh = texte_bv(g, u.police, kBvGPad, kBvGSoleilY + 26 + kHerosUniteDy, 0);
-    o.reseau_titre = texte_bv(g, u.police, kBvGPad, kBvGReseauY, gl);
-    o.reseau_valeur = texte_bv(g, u.police_grasse, kBvGPad, kBvGReseauY + 26, gl);
+    o.soleil_kwh = texte_bv(g, u.police, kBvGPad, kBvGSoleilY + 26 + kBvGKwhDy, 0);
+    o.reseau_titre = texte_bv(g, u.police, kBvGPad, kBvGReseauY, gl - kBvGReseauL);
+    o.reseau_valeur = texte_bv(g, u.police, kBvGPad + gl - kBvGReseauL, kBvGReseauY, kBvGReseauL, LV_TEXT_ALIGN_RIGHT);
 
     // Une carte par voiture : fond, puis ses textes, enfants du fond (x depuis son bord gauche, ou la droite
     // pour ce qui s'aligne à droite : la largeur de la carte ne compte pas).

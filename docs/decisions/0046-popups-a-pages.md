@@ -2,6 +2,7 @@
 
 **Status:** Accepted (2026-10-09, asked for by the author; not tried on a tablet when written).
 **Date:** 2026-10-09
+**Amended by:** [ADR-0092](0092-full-screen-windows.md) (2026-12-31): the page names are at the bottom, in a track
 
 ## Context
 

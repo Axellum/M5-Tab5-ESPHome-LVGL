@@ -284,26 +284,27 @@ TUILES = {"chambre": (640, 572), "salon": (890, 572)}
 TUILE_VOLET = (390, 572)
 VOLET_SANS_POSITION = Service("tab5_maj_emplacements", (("payload", "t01|closing|nan|;"),))
 VOLET_DE_LA_DEMO = Service("tab5_maj_emplacements", (("payload", "t01|opening|45|;"),))
-# Le volet dessiné du popup (06/10/2026), tiré du doigt vers le bas : 150 px de la fenêtre
-# de 456 px, de 45 % à 13 % (volet_cadre_rappel, tab5_tuiles_popups.cpp). Vertical, au-dessus
-# des tuiles : ni swipe de page ni bouton sous le doigt. Le relâcher envoie « position »,
-# que personne n'applique ici : la capture montre le volet là où le doigt l'a laissé.
-# Depuis l'ADR-0046 le volet dessiné est dans la carte de droite (x 426 + 22 dans la carte
-# modale) : écran x 463 à 799.
-VOLET_TIRE = Glisser(665, 250, 665, 400)
-# Popups Lumières et Volets, une page par pièce (ADR-0046, 09/10/2026). La démo a des
-# lumières au Salon, dans la Chambre d'amis et au Jardin (l'Applique de l'Entrée est en
-# lecture seule), des volets au Salon et au Jardin. Le glissement part loin de l'arc et
-# du volet dessiné (ils gardent leur geste) : bas de la carte COULEURS, droite de la carte
-# POSITION.
-LUMIERES_SUIVANTE = Glisser(1150, 660, 450, 660, dans_popup=True)
+# Le volet dessiné (06/10/2026), tiré du doigt vers le bas : 150 px de la fenêtre de 504 px, de
+# 45 % à 15 % (volet_cadre_rappel, tab5_tuiles_popups.cpp). Vertical : ni swipe de page ni bouton
+# sous le doigt. Le relâcher envoie « position », que personne n'applique ici : la capture montre
+# le volet là où le doigt l'a laissé. « Plein écran » (31/12/2026) : à gauche, x 39 à 664.
+VOLET_TIRE = Glisser(350, 250, 350, 400)
+# Onglets des fenêtres à pages : en bas, centrés, au milieu de leur piste (jetons onglets_y et
+# onglets_h). Leurs centres suivent la largeur des noms (pages_onglets, tab5_pages.cpp ;
+# tests/test_rendu_ecrans.py les recalcule). Un appui à cette hauteur EST un onglet pour
+# vers_carte.py.
+ONGLETS_CENTRE_Y = 670
+# Lumières et Volets, une page par pièce (ADR-0046, 09/10/2026). La démo a des lumières au
+# Salon, dans la Chambre d'amis et au Jardin (l'Applique de l'Entrée est en lecture seule), des
+# volets au Salon et au Jardin. Le glissement part loin de l'arc et du volet dessiné (ils gardent
+# leur geste) : des couleurs, du nombre du volet.
+LUMIERES_SUIVANTE = Glisser(1150, 600, 450, 600, dans_popup=True)
 VOLETS_SUIVANTE = Glisser(1180, 300, 480, 300, dans_popup=True)
-# Nom de la troisième pièce en haut (trois noms de 200 px collés à la croix : x 948 à 1148
-# dans la carte modale, y 4 à 48 ; pages_onglets, tab5_pages.cpp).
-LUMIERES_ONGLET_3 = (15 + 1048, 15 + 26)
-# Première ligne de la carte AMPOULES (x 24 + 22, y 72 + 50 dans la carte modale, 342 × 84),
-# sur le nom : l'appui long ouvre la roue de la tuile autour de sa pastille.
-LUMIERES_LIGNE_0 = (15 + 24 + 22 + 200, 15 + 72 + 50 + 42)
+# Nom de la troisième pièce (« Jardin », après « Salon » et « Chambre d'amis »).
+LUMIERES_ONGLET_3 = (807, ONGLETS_CENTRE_Y)
+# Première ligne des lampes (x 39, y 88, 360 × 77), sur le nom : l'appui long ouvre la roue de la
+# tuile autour de sa pastille.
+LUMIERES_LIGNE_0 = (39 + 220, 88 + 38)
 
 # Roue d'actions rapides (ADR-0036, 07/10/2026) : l'appui long d'une lampe, d'un volet ou
 # d'une clim pose un moyeu sur la tuile et deux anneaux de boutons au-dessus. Premier anneau :
@@ -313,6 +314,7 @@ LUMIERES_LIGNE_0 = (15 + 24 + 22 + 200, 15 + 72 + 50 + 42)
 # constantes : un écran de popup touche le « Détails » calculé ici, un écran de roue une
 # famille. Ancre en mode météo : le centre du bouton de la tuile.
 ROUE_ECRAN = (1280, 720)
+ROUE_JAUGE = 148
 ROUE_RAYON = 180
 ROUE_DIAMETRE = 72
 ROUE_RAYON2 = 290
@@ -379,8 +381,15 @@ def _roue_disposer(xa: int, ya: int, n: int, rayon: int, pas: int, centre: int, 
              min(max(y, ROUE_MARGE + r), hauteur - ROUE_MARGE - r), a) for x, y, a in centres]
 
 
+def _roue_ancre(xa: int, ya: int, ecran: tuple[int, int]) -> tuple[int, int]:
+    """L'ancre, écartée d'un bord trop proche pour que la jauge reste entière (roue_ouvrir)."""
+    r = ROUE_JAUGE // 2
+    return min(max(xa, r), ecran[0] - r), min(max(ya, r), ecran[1] - r)
+
+
 def roue_centres(xa: int, ya: int, n: int, ecran: tuple[int, int] = ROUE_ECRAN) -> list[tuple[int, int]]:
     """Centres des n boutons du premier anneau autour de l'ancre (xa, ya)."""
+    xa, ya = _roue_ancre(xa, ya, ecran)
     return [(x, y) for x, y, _ in _roue_disposer(xa, ya, n, ROUE_RAYON, ROUE_PAS_ANGLE, 90,
                                                   ROUE_DIAMETRE // 2, roue_dessous(ya), ecran)]
 
@@ -389,6 +398,7 @@ def roue_choix_centres(xa: int, ya: int, n: int, famille: int, m: int,
                        ecran: tuple[int, int] = ROUE_ECRAN) -> list[tuple[int, int]]:
     """Centres des m choix du second anneau, déplié au-dessus du bouton `famille` des n du
     premier."""
+    xa, ya = _roue_ancre(xa, ya, ecran)
     a = _roue_disposer(xa, ya, n, ROUE_RAYON, ROUE_PAS_ANGLE, 90, ROUE_DIAMETRE // 2, roue_dessous(ya), ecran)[famille][2]
     return [(x, y) for x, y, _ in _roue_disposer(xa, ya, m, ROUE_RAYON2, ROUE_PAS_ANGLE2, a,
                                                   ROUE_DIAMETRE2 // 2, roue_dessous(ya), ecran)]
@@ -593,24 +603,23 @@ NAV_PIECES_SUITE = Toucher(*roue_choix_centres(*CARTE_CENTRALE, ROUE_NAVIGATION,
 NAV_BUREAU = Toucher(*roue_choix_centres(*CARTE_CENTRALE, ROUE_NAVIGATION, NAV_PIECES, 1 + len(PIECES_OCCUPEES))
                      [1 + PIECES_OCCUPEES.index(PIECE_CLIMAT)])
 
-# Popup Réveil (alarm_popup.yaml), cinq pages depuis le 09/10/2026, sur le modèle des
-# Réglages : noms des pages de 184 × 44 à x 196 + 190 × i de la carte modale (posée à
-# 15 px des bords), sur la ligne du titre ; pages à y 72 de la carte, cartes à x 24
-# (et 637). « Tester » : 360 × 100 à (16, 482) de la carte de droite de la page Heure.
-REVEIL_PAGES = {"heure": (303, 41), "jours": (493, 41), "ouverture": (683, 41),
-                "sonnerie": (873, 41), "annonces": (1063, 41)}
-REVEIL_TESTER = (848, 619)
+# Popup Réveil (alarm_popup.yaml), cinq pages depuis le 09/10/2026 ; pages à y 88. « Tester » :
+# 360 × 100 à (16, 482) de la carte de droite de la page Heure.
+REVEIL_PAGES = {"heure": (366, ONGLETS_CENTRE_Y), "jours": (474, ONGLETS_CENTRE_Y),
+                "ouverture": (604, ONGLETS_CENTRE_Y), "sonnerie": (757, ONGLETS_CENTRE_Y),
+                "annonces": (909, ONGLETS_CENTRE_Y)}
+REVEIL_TESTER = (848, 563)
 # Geste vers la gauche sur la page Jours, parti du préréglage « Week-end » (286 × 60 à
 # (899, 302) de la carte, Lundi-Vendredi par défaut) : la page suivante (Ouverture), et
 # le préréglage ne se déclenche pas au relâché (« reveil-jours », capturé ensuite, montre
 # toujours « Lundi-Vendredi »).
-REVEIL_GLISSER_DEPUIS_UN_BOUTON = Glisser(1150, 419, 550, 419, dans_popup=True)
+REVEIL_GLISSER_DEPUIS_UN_BOUTON = Glisser(1150, 388, 550, 388, dans_popup=True)
 SONNERIE_ARRETER = (440, 540)
 CAL_JOUR_18 = (642, 342)      # cellule du jeudi 18 (rangée 2, colonne 3)
-# Carte GESTION de la console (page Système des Réglages depuis le 08/10/2026 : carte de
-# 589 × 290 à (652, 395) à l'écran) : deux rangées de deux boutons de 266 × 107.
-CONSOLE_REDEMARRER_HA, CONSOLE_REBOOT = (807, 611), (1085, 611)
-CONFIRMATION_ANNULER = (829, 592)   # jamais « Confirmer » (1065, 592)
+# Page Système des Réglages : quatre boutons de 289 × 117 en bas de la page (y 507 à 624), les
+# deux derniers ouvrent une question par-dessus la page.
+CONSOLE_REDEMARRER_HA, CONSOLE_REBOOT = (793, 565), (1097, 565)
+CONFIRMATION_ANNULER = (510, 416)   # jamais « Confirmer » (770, 416)
 # Popup Énergie (ADR-0028, energie_popup.yaml) : la tuile du capteur solaire de la démo
 # (pièce « Bureau », page 1 des heures, T1 : deuxième tuile, x 275-505), la croix de
 # l'en-tête (ADR-0009, commune à tous les popups) et les boutons de vue (carte du
@@ -628,16 +637,16 @@ TUILE_ORDINATEUR = (140, 572)
 TUILE_SCENE = (1140, 572)
 TUILE_JE_PARS = (890, 572)
 BOUTON_APPAREIL = (1048, 341)
-ENERGIE_VUES = {"heures": (828, 347), "jours": (988, 347), "mois": (1148, 347)}
+ENERGIE_VUES = {"heures": (828, 323), "jours": (988, 323), "mois": (1148, 323)}
 # Le popup Énergie a quatre pages depuis l'ADR-0058 : Flux, Aujourd'hui, Production (les
 # cartes et les barres d'avant, avec les boutons de vue ci-dessus), Bilan. Il s'ouvre sur la
 # première qui a des données (la démo les pousse toutes : Flux) ; un glisser vers la gauche
 # passe à la suivante, en boucle (pages_brancher, ADR-0046). Les captures changent de page
 # par le geste, pas par le nom de l'onglet (leur place dépend du firmware, non mesurée) :
-# le geste part de la carte du graphique (y 640, hors des boutons de vue) et chaque écran
+# le geste part de la carte du graphique (y 600, hors des boutons de vue) et chaque écran
 # ramène le popup sur Flux avant de le fermer, au cas où il garde sa page.
-ENERGIE_PAGE_SUIVANTE = Glisser(1150, 640, 450, 640, dans_popup=True)
-ENERGIE_PAGE_PRECEDENTE = Glisser(450, 640, 1150, 640, dans_popup=True)
+ENERGIE_PAGE_SUIVANTE = Glisser(1150, 600, 450, 600, dans_popup=True)
+ENERGIE_PAGE_PRECEDENTE = Glisser(450, 600, 1150, 600, dans_popup=True)
 ENERGIE_VERS_AUJOURDHUI = (ENERGIE_PAGE_SUIVANTE,)
 ENERGIE_VERS_PRODUCTION = (ENERGIE_PAGE_SUIVANTE,) * 2
 ENERGIE_VERS_BILAN = (ENERGIE_PAGE_PRECEDENTE,)   # Flux → Bilan : la page d'avant, en boucle
@@ -656,24 +665,23 @@ ENERGIE_BILAN_VUES = {"heures": (828, 121), "jours": (988, 121), "mois": (1148, 
 # (« Voitures ») à 18 px du bord droit de la carte (x 1241) : centres à 808, 928, 1048 et 1168.
 ENERGIE_BILAN_VUES_VOITURES = {"heures": (808, 121), "jours": (928, 121), "mois": (1048, 121),
                                "voitures": (1168, 121)}
-# Popup Réglages (reglages_popup.yaml), quatre pages depuis le 08/10/2026. Noms des pages
-# en haut : 200 × 44 à x 318 + 210 × i de la carte modale (posée à 15 px des bords), sur
-# la ligne du titre. Cartes des pages Écran et Apparence à (39, 87) à l'écran, 1202 de
-# large ; pastilles « English » et « Français » (x 311 et 17, y 457, 286 × 56 dans la
-# carte) ; « Annuler » de la confirmation (centre de la carte − 130, + 60). Jamais
-# « Confirmer » : la tablette redémarrerait. La langue de l'écran n'ouvre pas la
-# confirmation : « Français » en anglais.
-REGLAGES_PAGES = {"ecran": (433, 41), "apparence": (643, 41), "batterie": (853, 41), "systeme": (1063, 41)}
-REGLAGES_LANGUE_EN, REGLAGES_LANGUE_FR = (493, 572), (199, 572)
-REGLAGES_ANNULER = (510, 446)
-# Gestes dans le popup : vers la gauche = page suivante, en boucle. Le premier part du
-# bouton « Non » de « Rallumer l'écran d'une tape » (x 606-1185, y 523-579 de la carte) :
-# la page change et le bouton ne se déclenche pas au relâché (« reglages », capturé
-# ensuite, montre toujours « Oui »). Le second glisse le curseur de luminosité (x 70-617, y 205-225
-# à l'écran) : son réglage, pas une page ; le dernier le remet à 100 %.
-REGLAGES_GLISSER_DEPUIS_UN_BOUTON = Glisser(1100, 638, 500, 638, dans_popup=True)
-REGLAGES_GLISSER_CURSEUR = Glisser(300, 215, 130, 215, dans_popup=True)
-REGLAGES_CURSEUR_A_100 = Glisser(130, 215, 600, 215, dans_popup=True)
+# Réglages (reglages_popup.yaml), quatre pages depuis le 08/10/2026, un réglage par carte depuis
+# le 31/12/2026 (reglage_carte.yaml : 593 × 168, x 39 et 648, y 88, 272 et 456 ; la commande en
+# bas, son milieu 55 px au-dessus du bas de la carte). Langue : › montre la suivante, la toucher
+# ouvre la confirmation ; « Annuler » (centre de la page − 130, + 60). Jamais « Confirmer » : la
+# tablette redémarrerait.
+REGLAGES_PAGES = {"ecran": (414, ONGLETS_CENTRE_Y), "apparence": (555, ONGLETS_CENTRE_Y),
+                  "batterie": (707, ONGLETS_CENTRE_Y), "systeme": (849, ONGLETS_CENTRE_Y)}
+REGLAGES_LANGUE_SUIVANTE, REGLAGES_LANGUE_NOM = (579, 569), (335, 569)
+REGLAGES_ANNULER = (510, 416)
+# Gestes dans le popup : vers la gauche = page suivante, en boucle. Le premier part de
+# l'interrupteur « Allumer d'une tape » (à droite, y 364 à 440) : la page change et il ne se
+# déclenche pas au relâché (« reglages », capturé ensuite, le montre toujours en service). Le
+# second glisse le curseur de luminosité (x 73 à 508, y 202) : son réglage, pas une page ; le
+# dernier le remet à 100 %.
+REGLAGES_GLISSER_DEPUIS_UN_BOUTON = Glisser(1100, 402, 500, 402, dans_popup=True)
+REGLAGES_GLISSER_CURSEUR = Glisser(300, 201, 130, 201, dans_popup=True)
+REGLAGES_CURSEUR_A_100 = Glisser(130, 201, 600, 201, dans_popup=True)
 
 # Popup Température (ADR-0032, historique_popup.yaml) : appui long sur la température de
 # la pièce (btn_reglables_liste, aussi le carrousel des clims au toucher court ; x 859-1051
@@ -682,7 +690,7 @@ REGLAGES_CURSEUR_A_100 = Glisser(130, 215, 600, 215, dans_popup=True)
 # à 18, 178 et 338 px de son bord droit (x 1241). Le rendu ne répond à aucun événement :
 # il pousse lui-même la réponse de script.tab5_historique, datée de l'heure figée.
 SALON_TEMP = (954, 158)
-TEMPERATURE_VUES = {"jour": (828, 287), "semaine": (988, 287), "mois": (1148, 287)}
+TEMPERATURE_VUES = {"jour": (828, 269), "semaine": (988, 269), "mois": (1148, 269)}
 MOMENT_DES_CAPTURES = _dt.datetime(2026, 6, 16, 7, 45)
 # Bilan du mois civil (ADR-0062) de la démo, avec compteurs et prix, puis tel que la scène
 # le pousse (estimé, sans prix).
@@ -718,9 +726,13 @@ VOITURE_1_PSI = _voiture(1, {**VOITURES[0], "pneu_av_g": "42", "pneu_av_d": "42"
                              "logiciel_a_jour": "1"})
 VOITURE_1_PARTIELLE = _voiture(1, {**VOITURES[0], "temp_int": "21", "unite_temperature": "°C",
                                    "verrouillee": "1"})
-# Le nom de la page « État » dans l'en-tête : la seconde de deux pages, 200 px calés à gauche de la
-# croix (la dernière page des Réglages, de la Température : x 1048, y 41).
-ONGLET_ETAT_VOITURES = (1048, 41)
+# La page « État » : un appui sur son nom quand elle est la seconde de deux ; sinon (trois ou quatre
+# noms, une page de moins sur la 7B), un glissement vers la droite depuis l'Aperçu : la dernière page.
+ONGLET_ETAT_VOITURES = (705, ONGLETS_CENTRE_Y)
+VOITURES_DERNIERE_PAGE = Glisser(265, 520, 1015, 520, dans_popup=True)
+# La fenêtre ouverte avec deux voitures sans état : une seule page, l'Aperçu, quelle que soit celle
+# choisie avant (peindre(), tab5_voitures.cpp). Les données viennent ensuite, fenêtre ouverte.
+VOITURES_A_L_APERCU = (VOITURE_1, VOITURE_2, Aller("Cars"))
 
 
 # Les dernières charges des voitures (ADR-0077), datées du jour figé des captures : les six de la
@@ -791,10 +803,10 @@ TRAJETS_AUCUN = tuple(_trajets(rang, None) for rang in TRAJETS)
 # la seule autre page ; sans autre page, le geste ne fait rien).
 VOITURES_PAGE_SUIVANTE = Glisser(1015, 520, 265, 520, dans_popup=True)
 # Onglets du popup (ADR-0047) : une page par température connue — le salon, les pièces de
-# la démo qui ont une température (Entrée p1, Bureau p3), la serre —, 200 × 44 calés à
-# droite jusqu'à x 1148 de la carte modale, soit les places des pages des Réglages.
+# la démo qui ont une température (Entrée p1, Bureau p3), la serre.
 # Un glissement vers la gauche dans le graphique : la page suivante (salon → Entrée).
-TEMPERATURE_ONGLETS = {"salon": (433, 41), "p1": (643, 41), "p3": (853, 41), "serre": (1063, 41)}
+TEMPERATURE_ONGLETS = {"salon": (456, ONGLETS_CENTRE_Y), "p1": (576, ONGLETS_CENTRE_Y),
+                       "p3": (703, ONGLETS_CENTRE_Y), "serre": (824, ONGLETS_CENTRE_Y)}
 TEMPERATURE_SUIVANTE = Glisser(1100, 520, 450, 520, dans_popup=True)
 assert PIECES[1].climat is not None and not PIECES[1].climat.humidite, "l'Entrée : sa température seule"
 
@@ -1386,17 +1398,19 @@ STYLE_CIEL = Choisir("Tab5 Style météo", "Painted sky")
 STYLE_CLASSIQUE = Choisir("Tab5 Style météo", "Classic")
 # Retour de la météo après SANS_METEO (accueil-appareils-sans-meteo).
 AVEC_METEO = (Service("tab5_maj_zones", (("absentes", build_zones_absentes(frozenset())),)),) + METEO_SCENE_3
-# Noms des pages en haut (reglages_onglet.yaml, mêmes places que ceux des Réglages) et un
-# geste dans le popup, vers la gauche (page suivante), parti du verre de la carte des
-# heures, sous ses barres de pluie (y 645 à l'écran : zone 1166 × 404 à y 87 + 166 + 14).
-METEO_PAGES = {"jour": (433, 41), "jours": (643, 41), "details": (853, 41), "normale": (1063, 41)}
+# Noms des pages en bas (pages_onglet.yaml) et un geste dans le popup, vers la gauche (page
+# suivante), parti de la carte des heures, sous ses barres de pluie (elle finit à y 610).
+METEO_PAGES = {"jour": (433, ONGLETS_CENTRE_Y), "jours": (589, ONGLETS_CENTRE_Y),
+               "details": (723, ONGLETS_CENTRE_Y), "normale": (859, ONGLETS_CENTRE_Y)}
 # Page « Normale » (ADR-0087) : les vraies normales de Biarritz du 22/11/2026 (la démo les
 # pousse à chaque scène) ; sans normales (payload vide), ni page ni onglet.
 METEO_NORMALE = Service("tab5_maj_normale", (("payload", build_normale_payload(NORMALE_BIARRITZ)),))
 METEO_SANS_NORMALE = Service("tab5_maj_normale", (("payload", build_normale_payload(None)),))
 # L'heure de 16 h sur le ciel dessiné (dixième colonne sur quinze, zone x 57, large de 1166).
 CIEL_HEURE_9 = Toucher(795, 500)
-METEO_GLISSER = Glisser(1100, 675, 500, 675, dans_popup=True)
+METEO_GLISSER = Glisser(1100, 590, 500, 590, dans_popup=True)
+# En « Ciel dessiné », le doigt posé sur le ciel choisit une heure : glisser sur la carte du haut.
+METEO_GLISSER_HAUT = Glisser(1100, 160, 500, 160, dans_popup=True)
 
 # Popup Caméras (ADR-0049, ADR-0057, cameras_popup.yaml) : la liste que le blueprint
 # renverrait à l'événement esphome.tab5_cameras (« nom|image|pièce|depuis »), poussée avant
@@ -1701,7 +1715,7 @@ ECRANS: tuple[Ecran, ...] = (
 
     # --- Fenêtres ---------------------------------------------------------------------
     # Réveil : appui long sur les heures (lot A ; les minutes l'ouvrent aussi), toujours
-    # sur la page Heure ; les autres pages par leur nom en haut, Ouverture par un geste.
+    # sur la page Heure ; les autres pages par leur nom, Ouverture par un geste.
     Ecran("reveil", (Service("tab5_maj_rdv_prochains", (("payload", RDV),)), Long(*HEURES))),
     Ecran("reveil-ouverture", (Long(*HEURES), Toucher(*REVEIL_PAGES["jours"]), REVEIL_GLISSER_DEPUIS_UN_BOUTON)),
     Ecran("reveil-jours", (Long(*HEURES), Toucher(*REVEIL_PAGES["jours"]))),
@@ -1976,14 +1990,14 @@ ECRANS: tuple[Ecran, ...] = (
           (Long(*SALON_TEMP), _historique("salon", "jour"), Toucher(*TEMPERATURE_VUES["semaine"]),
            _historique("salon", "semaine"), Toucher(*TEMPERATURE_ONGLETS["p3"]), _historique("p3", "semaine"))),
     # Popup Météo (ADR-0043) : ses trois pages, avec des données qui varient ; la page
-    # « N jours » par un geste dans le popup, « Détails » par son nom en haut.
+    # « N jours » par un geste dans le popup, « Détails » par son nom.
     Ecran("meteo-aujourdhui", METEO_DONNEES + (Aller("Weather"),), METEO_SCENE_3),
     Ecran("meteo-jours", METEO_DONNEES + (Aller("Weather"), METEO_GLISSER), METEO_SCENE_3),
     Ecran("meteo-details", METEO_DONNEES + (Aller("Weather"), Toucher(*METEO_PAGES["details"])), METEO_SCENE_3),
     # Des températures inconnues : points masqués sur la courbe, jours sans barre, « --° ».
     Ecran("meteo-aujourdhui-inconnues", METEO_DONNEES + METEO_INCONNUES + (Aller("Weather"),), METEO_SCENE_3),
     Ecran("meteo-jours-inconnues", METEO_DONNEES + METEO_INCONNUES + (Aller("Weather"), METEO_GLISSER), METEO_SCENE_3),
-    # Page « Normale » (ADR-0087) par son nom en haut ; sans normales, le popup à trois pages.
+    # Page « Normale » (ADR-0087) par son nom ; sans normales, le popup à trois pages.
     Ecran("meteo-normale", METEO_DONNEES + (METEO_NORMALE, Aller("Weather"), Toucher(*METEO_PAGES["normale"])),
           METEO_SCENE_3),
     Ecran("meteo-sans-normale", METEO_DONNEES + (METEO_SANS_NORMALE, Aller("Weather")),
@@ -2028,6 +2042,12 @@ ECRANS: tuple[Ecran, ...] = (
     Ecran("nuages-meteo-total", METEO_DONNEES + METEO_CIEL_TOTAL + (STYLE_NUAGES, Aller("Weather")),
           (STYLE_CLASSIQUE,) + METEO_SCENE_3),
     Ecran("nuages-meteo-sans-donnees", METEO_DONNEES + (STYLE_NUAGES, Aller("Weather")),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    # La page des jours dans les deux autres styles : la même zone, plus basse sur la 7B.
+    Ecran("nuages-meteo-jours", METEO_DONNEES + (METEO_JOURS_CIEL, STYLE_NUAGES, Aller("Weather"), METEO_GLISSER),
+          (STYLE_CLASSIQUE,) + METEO_SCENE_3),
+    Ecran("ciel-meteo-jours",
+          METEO_DONNEES + METEO_SOLEIL + (METEO_JOURS_CIEL, STYLE_CIEL, Aller("Weather"), METEO_GLISSER_HAUT, Attendre(3.0)),
           (STYLE_CLASSIQUE,) + METEO_SCENE_3),
     # Style « Ciel dessiné » (ADR-0091) : la page Météo avec tout, une heure choisie au doigt,
     # la couverture totale seule, le payload d'avant, une nuit de neige ; l'accueil, qui
@@ -2199,8 +2219,8 @@ ECRANS: tuple[Ecran, ...] = (
     # Les trois pages ensemble (Aperçu, Charge, Trajets) : la rangée d'onglets au plus large, deux glissements
     # vers la gauche. Sur la 7B la page Charge n'existe pas (kChargePage) : le second glissement ramène à l'Aperçu.
     Ecran("voitures-trajets-3-onglets",
-          (VOITURE_1, VOITURE_2) + CONSO_DEUX_VOITURES + TRAJETS_DEUX_VOITURES
-          + (Aller("Cars"), VOITURES_PAGE_SUIVANTE, VOITURES_PAGE_SUIVANTE),
+          VOITURES_A_L_APERCU + CONSO_DEUX_VOITURES + TRAJETS_DEUX_VOITURES
+          + (VOITURES_PAGE_SUIVANTE, VOITURES_PAGE_SUIVANTE),
           TRAJETS_AUCUN + FLUX_SANS_VOITURE + CONSO_AUCUNE),
     # Page État (ADR-0081, lot 7) : l'Aperçu avec le nom de ses deux pages dès qu'une voiture a un état
     # (celui-là d'abord : le popup garde sa page), puis la page État avec deux voitures, une seule, en psi
@@ -2213,19 +2233,20 @@ ECRANS: tuple[Ecran, ...] = (
     Ecran("voitures-etat-incomplet",
           (VOITURE_1_PARTIELLE, VOITURE_2, Aller("Cars"), Toucher(*ONGLET_ETAT_VOITURES)), FLUX_SANS_VOITURE),
     # Les trois pages ensemble (Aperçu, Charge, État : la Charge dès que les heures du jour sont reçues) :
-    # trois noms en haut, le dernier calé contre la croix, comme avec deux.
+    # trois noms. La fenêtre garde la page choisie par l'écran d'avant : ouverte sans état ni séries, elle
+    # revient à l'Aperçu, puis reçoit ses données ; le glissement mène alors toujours à la page État.
     Ecran("voitures-etat-3-onglets",
-          (VOITURE_1_ETAT, VOITURE_2_ETAT) + CONSO_DEUX_VOITURES + (Aller("Cars"), Toucher(*ONGLET_ETAT_VOITURES)),
+          VOITURES_A_L_APERCU + (VOITURE_1_ETAT, VOITURE_2_ETAT) + CONSO_DEUX_VOITURES + (VOITURES_DERNIERE_PAGE,),
           FLUX_SANS_VOITURE + CONSO_AUCUNE),
     # Les quatre pages ensemble (Aperçu, Charge, Trajets, État) : la rangée d'onglets au plus large, la
-    # dernière ouverte, calée contre la croix comme avec deux ou trois noms. Sur la 7B la page Charge
+    # dernière ouverte (même départ de l'Aperçu). Sur la 7B la page Charge
     # n'existe pas (kChargePage) : trois noms seulement. Les séries, les trajets et les voitures sont retirés.
     Ecran("voitures-4-onglets",
-          (VOITURE_1_ETAT, VOITURE_2_ETAT) + CONSO_DEUX_VOITURES + TRAJETS_DEUX_VOITURES
-          + (Aller("Cars"), Toucher(*ONGLET_ETAT_VOITURES)),
+          VOITURES_A_L_APERCU + (VOITURE_1_ETAT, VOITURE_2_ETAT) + CONSO_DEUX_VOITURES + TRAJETS_DEUX_VOITURES
+          + (VOITURES_DERNIERE_PAGE,),
           TRAJETS_AUCUN + FLUX_SANS_VOITURE + CONSO_AUCUNE),
     Ecran("telecommande-tv", (Long(*BOUTON_TV),)),
-    # Plusieurs télécommandes (ADR-0056) : la page de la TV avec les noms en haut, puis un
+    # Plusieurs télécommandes (ADR-0056) : la page de la TV avec les noms en bas, puis un
     # boîtier en première page (Stop, icône du volume, rangée de lecture). La liste vidée
     # ensuite : la page unique d'avant pour les écrans suivants.
     Ecran("telecommande-plusieurs", (TELECOMMANDES_TV_D_ABORD, Long(*BOUTON_TV)), (TELECOMMANDES_AUCUNE,)),
@@ -2237,9 +2258,9 @@ ECRANS: tuple[Ecran, ...] = (
     Ecran("reglages-curseur", (Toucher(*BOUTON_SYS), REGLAGES_GLISSER_CURSEUR),
           (REGLAGES_CURSEUR_A_100,)),
     Ecran("reglages-langue", (Toucher(*BOUTON_SYS), Toucher(*REGLAGES_PAGES["apparence"]),
-                              Toucher(*REGLAGES_LANGUE_EN, selon_langue=(("en", *REGLAGES_LANGUE_FR),))),
+                              Toucher(*REGLAGES_LANGUE_SUIVANTE), Toucher(*REGLAGES_LANGUE_NOM)),
           (Toucher(*REGLAGES_ANNULER),)),
-    # Page Batterie, par son nom en haut : en charge, puis sans batterie (tension sous 3 V).
+    # Page Batterie, par son nom : en charge, puis sans batterie (tension sous 3 V).
     Ecran("reglages-batterie-en-charge",
           (_batterie(True, 60.0, True), Toucher(*BOUTON_SYS), Toucher(*REGLAGES_PAGES["batterie"])),
           SANS_BATTERIE),

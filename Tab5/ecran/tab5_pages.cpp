@@ -3,30 +3,22 @@
  * @file tab5_pages.cpp
  * @role Popup à pages (ADR-0046, 09/10/2026, demande d'Axel) : LA brique commune des popups
  *       qui ont plusieurs pages — Réglages (quatre pages), Lumières et Volets (une page par
- *       pièce, tab5_tuiles_popups.cpp), Réveil (cinq pages, alarm_render.cpp :
- *       pages_brancher et choix_peindre seulement, ses noms gardent leur place du YAML)
+ *       pièce, tab5_tuiles_popups.cpp), Réveil (cinq pages, alarm_render.cpp)
  *       — et, plus tard, le carrousel des clims :
  *         - le glissement gauche / droite qui change de page (gauche = la suivante, droite
  *           = la précédente, en boucle : reglages_page_voisine, tab5_core.cpp) ;
- *         - les noms des pages en haut, sur la ligne du titre (onglets d'en-tête,
- *           pages_onglet.yaml) : posés de droite à gauche jusqu'à la croix, 200 px chacun
- *           au plus, celui de la page affichée en couleur d'accent (choix_peindre, la
- *           même recette que l'option active d'une rangée des Réglages). Moins de deux
- *           pages : aucun onglet, aucun glissement.
+ *         - les noms des pages (pages_onglet.yaml), toujours en bas de la fenêtre, centrés
+ *           dans leur piste (pages_piste.yaml) : chacun à la largeur de son texte, celui de
+ *           la page affichée rempli d'accent (choix_peindre, la même recette que l'option
+ *           active d'un réglage). Moins de deux pages : ni onglets, ni piste, ni glissement.
  *       Le popup garde sa page et dit comment la compter, la lire et l'afficher
  *       (PagesPopup, tab5_internal.h) : rien n'est gardé ici.
  * @architecture_constraint Changement de page INSTANTANÉ (préférence d'Axel, AGENTS.md) :
  *       rien ne glisse ni ne fond, la page est repeinte. Couleurs par la palette active
  *       (UIColor.X) et les styles de rôle du YAML, jamais une couleur écrite ici.
- *       Géométrie des onglets = celle des quatre noms des Réglages (x 318, 528, 738, 948
- *       pour quatre pages : reglages_popup.yaml, tests/test_pages_popup.py compare).
- *       Titre court (`titre_court`, popup Énergie) : à cinq pages ou plus, sur une carte plus
- *       étroite que celle du Tab5, la bande commence à x 196 (celle du Réveil) au lieu de
- *       318. Les noms ne rétrécissent pas avec la carte, la bande si : sur la 7B, cinq noms
- *       à 318 ne laissaient que 116 px par onglet, « Aujourd'hui » (110 px) et « Production »
- *       (104 px) y étaient coupés (« Aujourd'… », vu au rendu du 09/11/2026) ; à 196, 133 px
- *       (117 px pour le nom, le plus large des sept langues en demande 113). Sur le Tab5 et
- *       à quatre pages ou moins : rien ne bouge.
+ *       « Plein écran » (31/12/2026, choix d'Axel) : une seule place pour les onglets et un
+ *       seul dessin du choix, dans toutes les fenêtres. Trop de noms pour la largeur : les
+ *       plus longs seuls raccourcissent, avec « … ».
  * @ai_warning [AI-WARNING] Le geste s'arrête au popup : LV_OBJ_FLAG_GESTURE_BUBBLE retiré
  *       (pages_brancher). Sans ça, LVGL le remonte jusqu'à page_main, dont le on_gesture
  *       change les prévisions ou la pièce derrière le popup (handle_swipe_gesture,
@@ -45,25 +37,14 @@
 
 namespace {
 
-// Onglets d'en-tête (pages_onglet.yaml, reglages_onglet.yaml) : sur la ligne du titre de
-// la carte modale du Tab5, de x = 318 (après l'icône et le titre) à 1148 (8 px avant la
-// croix, modal_header.yaml), 10 px entre deux, 200 px au plus ; le nom à 8 px des bords.
-// Sur une carte plus étroite, ces places sont ramenées à la carte depuis la croix
-// (onglet_x, onglet_echelle : tab5_geometrie.h, ADR-0061), comme celles des Réglages.
-constexpr int32_t kOngletsDebut = 318;
-constexpr int32_t kOngletEcart = 10;
-constexpr int32_t kOngletL = 200;
-constexpr int32_t kOngletMarge = 8;
-
-// La carte est plus étroite que celle du Tab5 (la 7B) : places et largeurs des onglets y sont
-// ramenées du rapport des deux zones (onglet_echelle), pas le texte des noms.
-constexpr bool kCarteEtroite = onglet_echelle(kOngletsZoneTab5) < kOngletsZoneTab5;
-
-// Largeur d'un onglet de n pages, sur la carte du Tab5, la bande commençant à `debut`.
-int32_t largeur_tab5(int n, int32_t debut) {
-    if (n < 1) return kOngletL;
-    return std::min(kOngletL, (kOngletsFinTab5 - debut - (n - 1) * kOngletEcart) / n);
-}
+// Onglets (pages_onglet.yaml) dans leur piste (pages_piste.yaml) : 5 px autour d'eux, 4 px
+// entre deux ; de l'air de chaque côté du nom, moins quand il faut le couper.
+constexpr int32_t kPisteMarge = 5;
+constexpr int32_t kVueMarge = 4;   // boutons de vue d'un graphique (vue_btn.yaml, vue_piste.yaml)
+constexpr int32_t kOngletEcart = 4;
+constexpr int32_t kOngletAir = acc_x(28);
+constexpr int32_t kOngletAirMin = 8;
+constexpr int kOngletsMax = 10;  // dix pièces au plus (ADR-0066)
 
 // LV_EVENT_GESTURE du popup (pages_brancher). LVGL l'émet pendant l'appui, dès que le
 // doigt a parcouru gesture_min_distance (lv_indev.c, indev_gesture), comme pour les
@@ -94,56 +75,117 @@ void geste_rappel(lv_event_t* e) {
     p->afficher(reglages_page_voisine(p->courante(), n, dir == LV_DIR_LEFT));
 }
 
+// L'ombre des cartes posées en bas d'une page déborde d'elle, dans l'air au-dessus des onglets :
+// LVGL la coupe au bord du conteneur, sauf dans sa marge de dessin, 0 quand il est transparent.
+void marge_des_ombres(lv_event_t* e) { lv_event_set_ext_draw_size(e, kPageAirBas); }
+
 }  // namespace
 
 void pages_brancher(PagesPopup* p) {
     if (p == nullptr || p->popup == nullptr) return;
     // Geste gauche / droite : arrêté au popup ([AI-WARNING] de l'en-tête), traité ici.
     lv_obj_set_gesture_bubble(p->popup, false);
+    for (uint32_t i = 0; i < lv_obj_get_child_count(p->popup); i++) {
+        lv_obj_t* const fenetre = lv_obj_get_child(p->popup, static_cast<int32_t>(i));
+        for (uint32_t j = 0; j < lv_obj_get_child_count(fenetre); j++) {
+            lv_obj_t* const page = lv_obj_get_child(fenetre, static_cast<int32_t>(j));
+            if (lv_obj_get_style_height(page, LV_PART_MAIN) != kPageH) continue;
+            lv_obj_set_overflow_visible(page, true);
+            lv_obj_remove_event_cb(page, marge_des_ombres);
+            lv_obj_add_event_cb(page, marge_des_ombres, LV_EVENT_REFR_EXT_DRAW_SIZE, nullptr);
+            lv_obj_refresh_ext_draw_size(page);
+        }
+    }
     lv_obj_remove_event_cb_with_user_data(p->popup, geste_rappel, p);
     lv_obj_add_event_cb(p->popup, geste_rappel, LV_EVENT_GESTURE, p);
 }
 
-// L'option active en couleur d'accent (bordure et texte), les autres exactement au style
-// du bouton (style_clim_btn, bordure et formes du thème) : la bordure locale est retirée au
-// lieu du gris « inactif » de highlight_button_border, comme le bouton « HA »
-// (tab5_tuiles.cpp). Le texte est le premier enfant du bouton.
+// L'option choisie remplie d'accent, son texte dans la couleur prévue pour lui ; les autres
+// exactement au style du bouton (verre du thème, ou à plat dans une piste) : les propriétés
+// locales sont retirées. Le texte est le premier enfant du bouton.
+void choix_fond(lv_obj_t* b, bool on) {
+    if (on) {
+        ui_style_couleur(b, LV_STYLE_BG_COLOR, UIColor.ACCENT);
+        ui_style_num(b, LV_STYLE_BG_GRAD_DIR, LV_GRAD_DIR_NONE);
+        ui_style_num(b, LV_STYLE_BG_OPA, LV_OPA_COVER);
+        ui_style_num(b, LV_STYLE_BORDER_OPA, LV_OPA_TRANSP);
+        return;
+    }
+    for (lv_style_prop_t p : {LV_STYLE_BG_COLOR, LV_STYLE_BG_GRAD_DIR, LV_STYLE_BG_OPA, LV_STYLE_BORDER_OPA})
+        lv_obj_remove_local_style_prop(b, p, LV_PART_MAIN);
+}
+
 void choix_peindre(lv_obj_t* const* boutons, int n, int actif) {
     for (int i = 0; i < n; i++) {
         lv_obj_t* const b = boutons[i];
         if (b == nullptr) continue;
         const bool on = (i == actif);
-        if (on) {
-            highlight_button_border(b, true, UIColor.ACCENT, 3);
-        } else {
-            for (lv_style_prop_t p : {LV_STYLE_BORDER_COLOR, LV_STYLE_BORDER_OPA, LV_STYLE_BORDER_WIDTH})
-                lv_obj_remove_local_style_prop(b, p, LV_PART_MAIN);
-        }
-        ui_text_color(lv_obj_get_child(b, 0), on ? UIColor.ACCENT : UIColor.TEXT_SOFT);
+        choix_fond(b, on);
+        ui_text_color(lv_obj_get_child(b, 0), on ? UIColor.TEXT_ON_ACCENT : UIColor.TEXT_SOFT);
     }
 }
 
+void piste_arrondir(lv_obj_t* piste, lv_obj_t* choix) {
+    if (piste == nullptr || choix == nullptr) return;
+    const int32_t r = lv_obj_get_style_radius(choix, LV_PART_MAIN);
+    ui_style_num(piste, LV_STYLE_RADIUS, r > 0 ? r + kPisteMarge : 0);
+}
+
+void vues_peindre(lv_obj_t* const* boutons, int n, int actif) {
+    if (n < 1 || boutons[0] == nullptr || boutons[n - 1] == nullptr) return;
+    lv_obj_t* const piste = lv_obj_get_child(lv_obj_get_parent(boutons[0]), lv_obj_get_index(boutons[0]) - 1);
+    // Boutons comptés depuis le bord droit de la carte (x négatifs), du premier au dernier.
+    const int32_t droite = lv_obj_get_style_x(boutons[n - 1], LV_PART_MAIN);
+    const int32_t gauche = lv_obj_get_style_x(boutons[0], LV_PART_MAIN) - lv_obj_get_style_width(boutons[0], LV_PART_MAIN);
+    ui_x(piste, droite + kVueMarge);
+    ui_style_num(piste, LV_STYLE_WIDTH, droite - gauche + 2 * kVueMarge);
+    piste_arrondir(piste, boutons[0]);
+    choix_peindre(boutons, n, actif);
+}
+
 void pages_onglets(lv_obj_t* const* onglets, int max, const char* const* noms, int n, int courante,
-                   const char* const* suffixes, bool titre_court) {
-    const bool montres = n >= 2;
-    // Titre court sur une carte étroite : la bande reprend la place que la mise à l'échelle
-    // lui prenait à gauche (jusqu'à x 196 du Tab5, comme le Réveil). Ne joue qu'à cinq
-    // pages ou plus : jusqu'à quatre, les onglets sont déjà à 200 px.
-    const int32_t debut = titre_court && kCarteEtroite ? kOngletsDebutTab5 : kOngletsDebut;
-    const int32_t w5 = largeur_tab5(n, debut);
-    const int32_t w = onglet_echelle(w5);
-    for (int i = 0; i < max; i++) {
-        lv_obj_t* const b = onglets[i];
-        const bool visible = montres && i < n;
-        ui_hidden(b, !visible);
-        if (!visible || b == nullptr) continue;
-        // Collés à la croix, de droite à gauche : quatre pages tombent sur les noms des
-        // Réglages ; cinq se partagent la place (158 px sur le Tab5).
-        ui_x(b, onglet_x(kOngletsFinTab5 - (n - i) * w5 - (n - 1 - i) * kOngletEcart));
-        lv_obj_set_width(b, w);  // LVGL 9.5.0 compare lui-même (lv_obj_pos.c)
-        if (noms != nullptr && noms[i] != nullptr)
-            texte_ha_coupe(lv_obj_get_child(b, 0), noms[i], w - 2 * kOngletMarge,
-                           suffixes != nullptr ? suffixes[i] : nullptr);
+                   const char* const* suffixes) {
+    if (max < 1 || onglets[0] == nullptr) return;
+    n = n < 2 ? 0 : std::min({n, max, kOngletsMax});
+    // La piste est posée juste avant le premier onglet (pages_piste.yaml).
+    lv_obj_t* const piste = lv_obj_get_child(lv_obj_get_parent(onglets[0]), lv_obj_get_index(onglets[0]) - 1);
+    ui_hidden(piste, n == 0);
+    piste_arrondir(piste, onglets[0]);
+    for (int i = 0; i < max; i++) ui_hidden(onglets[i], i >= n);
+    if (n == 0) return;
+    // Sans `noms` : ceux du YAML (Réglages, Météo, Réveil), traduits au démarrage.
+    const auto nom = [&](int i) {
+        lv_obj_t* const l = lv_obj_get_child(onglets[i], 0);
+        return noms != nullptr && noms[i] != nullptr ? noms[i] : lv_label_get_text(l);
+    };
+    int32_t largeur[kOngletsMax] = {};
+    int32_t plafond = 0;
+    for (int i = 0; i < n; i++) {
+        lv_obj_t* const l = lv_obj_get_child(onglets[i], 0);
+        largeur[i] = ui_largeur_texte(l, nom(i)) + 2 * kOngletAir;
+        if (suffixes != nullptr && suffixes[i] != nullptr) largeur[i] += ui_largeur_texte(l, suffixes[i]);
+        plafond = std::max(plafond, largeur[i]);
     }
-    if (montres) choix_peindre(onglets, std::min(n, max), courante);
+    // Trop larges : le plafond baisse jusqu'à ce que tout tienne dans le corps.
+    const int32_t place = kCorpsW - 2 * kPisteMarge - (n - 1) * kOngletEcart;
+    const auto somme = [&] {
+        int32_t s = 0;
+        for (int i = 0; i < n; i++) s += std::min(largeur[i], plafond);
+        return s;
+    };
+    while (somme() > place) plafond--;
+    const int32_t total = somme() + 2 * kPisteMarge + (n - 1) * kOngletEcart;
+    if (piste != nullptr) lv_obj_set_width(piste, total);  // LVGL compare lui-même (lv_obj_pos.c)
+    int32_t x = (kCarteL - total) / 2 + kPisteMarge;
+    for (int i = 0; i < n; i++) {
+        lv_obj_t* const b = onglets[i];
+        const int32_t w = std::min(largeur[i], plafond);
+        ui_x(b, x);
+        lv_obj_set_width(b, w);
+        if (noms != nullptr)
+            texte_ha_coupe(lv_obj_get_child(b, 0), nom(i), w - 2 * kOngletAirMin,
+                           suffixes != nullptr ? suffixes[i] : nullptr);
+        x += w + kOngletEcart;
+    }
+    choix_peindre(onglets, n, courante);
 }

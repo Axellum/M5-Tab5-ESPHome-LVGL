@@ -12,7 +12,7 @@
 # @architecture_constraint Chrome modal partagé (ADR-0009 : modal_scrim + modal_header,
 #       corps à y = ${modal_body_y}), registre unique (ADR-0013 : « Froid » dans
 #       tab5_modal_registry_init, ouvert par tab5_froid_ouvrir). Corps : x 24..1226,
-#       y 72..670 ; tab5_froid.cpp y répartit les cartes (une rangée pour un ou deux
+#       y 88..686 ; tab5_froid.cpp y répartit les cartes (une rangée pour un ou deux
 #       appareils, deux rangées de deux au-delà, 16 px d'écart) : aucune place posée ici.
 # @ai_instruction Un widget de plus = son champ dans FroidUI (tab5_froid.h) et sa ligne
 #       dans le script tab5_froid_lier (tab5-froid.yaml).
@@ -26,19 +26,19 @@ obj:
   scrollable: false
   styles: style_invisible
   widgets:
-    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100", popup_id: froid_popup } }
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100" } }
 
-    # Carte modale — 15 px des bords écran (1280×720)
+    # La fenêtre : plein écran, sans cadre
     - obj:
         align: CENTER
         width: ${modal_card_w}
         height: ${modal_card_h}
-        styles: style_modal_card
+        styles: style_fenetre
         scrollable: false
         widgets:
 
-          # ═══ BARRE DE TITRE (cadre v4 : icône + titre + croix, corps à y=72) ═══
-          - !include { file: modal_header.yaml, vars: { icon: "\U000F0290", icon_style: "style_text_accent", title: "Frigos et congélateurs", title_id: "froid_popup_titre", close_btn_id: "btn_froid_close", popup_id: froid_popup } }
+          # ═══ EN-TÊTE : le titre et la croix ═══
+          - !include { file: modal_header.yaml, vars: { title: "Frigos et congélateurs", title_id: "froid_popup_titre", close_btn_id: "btn_froid_close", popup_id: froid_popup } }
 
           # ═══ UNE CARTE PAR APPAREIL (placées par tab5_froid.cpp) ═══
           - !include { file: froid_carte.yaml, vars: { n: "0" } }

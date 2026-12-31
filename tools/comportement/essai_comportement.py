@@ -102,6 +102,17 @@ def sous(objets: list, titre: str) -> list[str]:
     return [o.texte for o in objets if o.texte and c.x1 <= o.centre[0] <= c.x2 and c.y1 <= o.centre[1] <= c.y2]
 
 
+def autour(objets: list, dedans):
+    """Le bouton qui porte ce texte : la plus petite boîte qui le contient."""
+    return min((o for o in objets if o is not dedans and not o.texte and o.x1 <= dedans.x1 and o.x2 >= dedans.x2
+                and o.y1 <= dedans.y1 and o.y2 >= dedans.y2), key=lambda o: (o.x2 - o.x1) * (o.y2 - o.y1))
+
+
+def reglette(objets: list):
+    """La luminosité écrite au milieu de l'arc, dans la fenêtre Lumières : le plus grand des pourcentages."""
+    return max((o for o in objets if o.texte.endswith(" %")), key=lambda o: o.y2 - o.y1)
+
+
 # ─── Scénarios ──────────────────────────────────────────────────────────────
 
 async def fenetres(t: Tablette) -> None:
@@ -164,7 +175,15 @@ async def glissements(t: Tablette) -> None:
     await t.evenement("esphome.tab5_redemarrage_ha_confirme")
     # Changer de langue redémarre la tablette : ici, seulement glissé.
     await t.toucher((await t.trouver("Apparence")).centre)
-    await t.toucher((await t.trouver("English")).centre)
+    # ‹ › montre une autre langue sans rien changer ; toucher son nom ouvre la question.
+    langue = await t.trouver("Français")
+    suivante = min((o for o in t.objets if o.texte == SUIVANT and o.x1 > langue.x2),
+                   key=lambda o: abs(o.centre[1] - langue.centre[1]))
+    await t.toucher(suivante.centre)
+    await asyncio.sleep(0.4)
+    if "Changer de langue ?" in await t.textes():
+        raise Echec("› change de langue avant qu'on ait touché son nom")
+    await t.toucher(langue.centre)
     x, y = (await t.trouver("Confirmer")).centre
     await t.glisser((x + 60, y), (x - 60, y))
     if "Changer de langue ?" not in await t.textes():
@@ -184,7 +203,7 @@ async def glissements(t: Tablette) -> None:
 
     async def pastille(nom: str) -> tuple[int, int]:
         """La pastille d'une ligne, à gauche de son nom (coupé faute de place : son début suffit)."""
-        noms = [o for o in await t.voir() if o.texte.startswith(nom) and o.y1 > 100]
+        noms = [o for o in await t.voir() if o.texte.startswith(nom) and o.y1 > 80]  # sous le titre
         if not noms:
             raise Echec(f"aucune ligne « {nom} » dans la fenêtre {t.etat['fenetre']}")
         o = min(noms, key=lambda o: o.x1)
@@ -203,9 +222,24 @@ async def glissements(t: Tablette) -> None:
     await commande("la première couleur", (x - 8, y + 105), ("t02", "couleur", "gold"))  # sous « Chaud »
     await commande("la pastille d'une lampe", await pastille("Lampe d'am"), ("t02", "basculer", ""))
     await t.ouvrir("Shutter")
+    await commande("« Ouvrir » du volet", (await t.trouver("Ouvrir")).centre, ("t01", "ouvrir", ""))
+    # Un second volet dans la pièce : « Tout… » et › répondent au toucher, jamais à un glissement.
+    await deux_volets(t, "t01|open|50|;t05|open|50|;")
     for texte, action in (("Tout ouvrir", "ouvrir"), ("Tout fermer", "fermer")):
-        await commande(f"« {texte} »", (await t.trouver(texte)).centre, ("t01", action, ""))
-    await commande("la pastille du volet", await pastille("Volet du"), ("t01", "fermer", ""))
+        x, y = (await t.trouver(texte)).centre
+        t.oublier()
+        await t.glisser((x, y), (x - 160, y))
+        await asyncio.sleep(0.4)
+        t.lire()
+        if t.ordres():
+            raise Echec(f"glissement parti de « {texte} » : {t.ordres()}")
+        await tout_ordonner(t, texte, action)
+    x, y = (await t.trouver(SUIVANT)).centre
+    await t.glisser((x, y), (x - 160, y))
+    if "Volet du salon" not in await t.textes():
+        raise Echec("› touché en glissant change de volet")
+    await t.appeler("tab5_maj_tuiles", payload=build_tuiles_payload(salon, RANGEE, REGLABLES))
+    await etat(t, "t01|open|50|;")
     # Ni la fenêtre d'un appareil ni la roue n'ont de pages.
     t.choisir("Aller à l'écran", "Home")
     await t.attendre_fenetre("Home", "la fenêtre Volets ne se ferme pas")
@@ -343,13 +377,15 @@ async def doigt_imprecis(t: Tablette) -> None:
         await a_cote(f"{nom} : la valeur, près de −", await t.trouver(MOINS), valeur, 0, "Air conditioning")
         t.choisir("Aller à l'écran", "Home")
         await t.attendre_fenetre("Home", f"{nom} : la fenêtre de la clim ne se ferme pas")
-    # Onglets et croix : 44 px de haut, 22 du milieu au bord. Le premier rate par le voile, hors de la carte.
-    for dy in (-30, -40, 22 + 16):
+    # Onglets, en bas de l'écran : 50 px de haut, 25 du milieu au bord.
+    for dy in (-25 - 10, 25 + 5 + 8):
         await t.ouvrir("Settings")
         await a_cote(f"onglet « Apparence » à {dy} px", await t.trouver("Apparence"), 0, dy, "Settings", page="Thème")
     await t.ouvrir("Weather")  # les Réglages rouvrent sur leur première page
     await t.ouvrir("Settings")
-    await a_cote("entre deux onglets", await t.trouver("Apparence"), 100 + 5, 0, "Settings", page="Luminosité")
+    onglet = await t.trouver("Apparence")
+    await a_cote("entre deux onglets", onglet, autour(t.objets, onglet).x2 + 2 - onglet.centre[0], 0, "Settings",
+                 page="Luminosité")
     # Un glissement qui finit sous la croix n'est pas un toucher.
     await t.ouvrir("House")
     x, y = (await t.trouver(CROIX)).centre
@@ -358,16 +394,16 @@ async def doigt_imprecis(t: Tablette) -> None:
     t.lire()
     if t.etat["fenetre"] != "House":
         rates.append("un glissement fini sous la croix ferme la fenêtre")
-    # Posé entre le dernier onglet et la croix, le doigt roule de 3 mm vers elle : rien ne se ferme.
+    # Posé à gauche de la croix, le doigt roule de 3 mm vers elle : rien ne se ferme.
     await t.ouvrir("Settings")
     x, y = (await t.trouver(CROIX)).centre
     await t.glisser((x - 44, y), (x - 10, y))
     await asyncio.sleep(0.5)
     t.lire()
     if t.etat["fenetre"] != "Settings":
-        rates.append("un doigt qui roule d'à côté de l'onglet voisin jusqu'à la croix ferme la fenêtre")
+        rates.append("un doigt qui roule d'à côté de la croix jusqu'à elle ferme la fenêtre")
     await t.ouvrir("Weather")
-    await a_cote("sous la croix", await t.trouver(CROIX), 0, 22 + 16, "Home")
+    await a_cote("sous la croix", await t.trouver(CROIX), 0, 28 + 12, "Home")
     # Maison : « ⋯ » (36 px) ouvre, le reste de la ligne commande ; « Éteindre les lumières », voisin
     # de la croix, ne devient pas plus facile à toucher.
     await t.ouvrir("House")
@@ -382,9 +418,9 @@ async def doigt_imprecis(t: Tablette) -> None:
     await a_cote("roue refermée", prise, 0, 0, "House", [("t30", "allumer", "")])
     await t.ouvrir("House")
     eteindre = await t.trouver("Éteindre les lumières")
-    await a_cote("sous « Éteindre les lumières »", eteindre, 100, 22 + 6, "House")
+    await a_cote("sous « Éteindre les lumières »", eteindre, 100, 28 + 6, "House")
     await a_cote("à droite de « Éteindre les lumières »", eteindre, 130 + 25, 0, "House")
-    await a_cote("au-dessus de « Éteindre les lumières »", eteindre, 100, -32, "Home")
+    await a_cote("au-dessus de « Éteindre les lumières »", eteindre, 100, -32, "House")
     # Le curseur du volume de Musique : 14 px de dessin.
     await t.appeler("tab5_maj_lecteur", lecteurs="Salon|tv;Cuisine|speaker",
                     etat="1|Cuisine|speaker|playing|Le vent du large|Les Marées|Carnets|Spotify|83|254|42|0|0|off|lspnvmar|")
@@ -398,6 +434,14 @@ async def doigt_imprecis(t: Tablette) -> None:
         t.lire()
         if not any(e == "esphome.tab5_lecteur" and d["action"] == "volume" for e, d in t.evenements):
             rates.append(f"curseur du volume à {dy} px : {t.evenements}")
+    # Ses onglets, sur la ligne du titre (44 px, 14 px sous le haut de la carte) : dans la carte, puis
+    # au-dessus, sur le voile qui sinon fermerait la fenêtre.
+    pieces = ecrans.MUSIQUE_PIECES_MA
+    for dy in (-22 - 10, -22 - 14 - 12, 22 + 8):
+        await t.appeler(pieces.nom, **dict(pieces.donnees))
+        await t.ouvrir("Music")
+        await a_cote(f"onglet « Pièces » de Musique à {dy} px", await t.trouver("Pièces"), 0, dy, "Music", page="Tout séparer")
+        await t.ouvrir("Weather")  # Musique rouvre sur sa première page
     await glissements_imprecis(t, rates)
     if rates:
         raise Echec(" ; ".join(rates))
@@ -430,12 +474,9 @@ async def lampes(t: Tablette) -> None:
     await bouton(t, "Tout éteindre", ("p0", "eteindre", ""))
     for payload, texte in (("t03|on|128|;", "50 %"), ("t03|off|nan|;", "Éteint"), ("t03|on|255|;", "100 %")):
         await etat(t, payload)
-        await t.attendre_vue(lambda vus: texte in sous(vus, "AMPOULES"), 3, f"{payload} : la liste ne dit pas {texte}")
-        reglette = "0 %" if texte == "Éteint" else texte
-        # Les quatre boutons de niveau portent aussi un pourcentage : la réglette est en plus.
-        attendus = 2 if texte == "100 %" else 1
-        await t.attendre_vue(lambda vus: sous(vus, "LUMINOSITÉ").count(reglette) == attendus, 3,
-                             f"{payload} : la réglette ne dit pas {reglette}")
+        await t.attendre_vue(lambda vus: texte in sous(vus, "Plafonnier"), 3, f"{payload} : la liste ne dit pas {texte}")
+        niveau = "0 %" if texte == "Éteint" else texte
+        await t.attendre_vue(lambda vus: reglette(vus).texte == niveau, 3, f"{payload} : la réglette ne dit pas {niveau}")
     await t.ouvrir("House")
     await bouton(t, "Chevet", ("t20", "basculer", ""))
     t.oublier()
@@ -447,14 +488,35 @@ async def lampes(t: Tablette) -> None:
 
 async def tablier(t: Tablette) -> tuple[int, int]:
     """Le milieu du volet dessiné, dans la fenêtre Volets."""
-    titre, ouvrir = await t.trouver("POSITION"), await t.trouver("Ouvrir")
-    dessin = max((o for o in t.objets if o.x1 > titre.x1 and o.y1 > titre.y2 and o.x2 < ouvrir.x1),
+    croix, ouvrir = await t.trouver(CROIX), await t.trouver("Ouvrir")
+    dessin = max((o for o in t.objets if o.y1 > croix.y2 and o.x2 < ouvrir.x1),
                  key=lambda o: (o.x2 - o.x1) * (o.y2 - o.y1))
     return dessin.centre
 
 
+async def deux_volets(t: Tablette, etats: str) -> None:
+    """Le salon seul, avec un second volet, « Store » (t05) ; la fenêtre Volets ouverte sur le premier."""
+    salon = {0: dataclasses.replace(PIECES[0], tuiles={**PIECES[0].tuiles, 5: Tuile("vol", "Store", "store")})}
+    await t.appeler("tab5_maj_tuiles", payload=build_tuiles_payload(salon, RANGEE, REGLABLES))
+    await etat(t, etats)
+    await t.ouvrir("Shutter")
+    await t.attendre_vue(lambda vus: {"Volet du salon", "Tout ouvrir"} <= {o.texte for o in vus}, 3,
+                         "deux volets dans la pièce : « Tout ouvrir » ne s'affiche pas")
+
+
+async def tout_ordonner(t: Tablette, texte: str, action: str) -> None:
+    """« Tout ouvrir » ou « Tout fermer » : un ordre par volet de la pièce."""
+    t.oublier()
+    await t.toucher((await t.trouver(texte)).centre)
+    await t.attendre(lambda: len(t.ordres()) >= 2, 3, f"« {texte} » : un volet manque")
+    await asyncio.sleep(0.4)
+    t.lire()
+    if sorted(t.ordres()) != [("t01", action, ""), ("t05", action, "")]:
+        raise Echec(f"« {texte} » : {t.ordres()}")
+
+
 async def volets(t: Tablette) -> None:
-    """Un volet : ouvrir, fermer, arrêter, selon ce qu'il fait ; sa position s'affiche."""
+    """Un volet : ouvrir, fermer, arrêter, selon ce qu'il fait ; sa position s'affiche ; ‹ › passent au suivant."""
     await maison(t)
     for payload, commande in (("t01|opening|45|;", "arreter"), ("t01|open|100|;", "fermer"), ("t01|closed|0|;", "ouvrir")):
         await etat(t, payload)
@@ -478,7 +540,7 @@ async def volets(t: Tablette) -> None:
         await bouton(t, texte, ("t01", commande, ""))
     for payload, position, mot in (("t01|open|30|;", "30", "Partiel"), ("t01|closed|0|;", "0", "Fermé")):
         await etat(t, payload)
-        await t.attendre_vue(lambda vus: {position, mot} <= set(sous(vus, "POSITION")), 3, f"{payload} mal affiché")
+        await t.attendre_vue(lambda vus: {position, mot} <= {o.texte for o in vus}, 3, f"{payload} mal affiché")
     # Le tablier dessiné suit le doigt : vers le haut le volet s'ouvre, vers le bas il se ferme.
     x, milieu = await tablier(t)
     for sens, course, mini, maxi in (("haut", -120, 65, 85), ("bas", 120, 15, 35)):
@@ -491,6 +553,17 @@ async def volets(t: Tablette) -> None:
         [(cle, action, valeur), *reste] = t.ordres()
         if reste or (cle, action) != ("t01", "position") or not mini <= float(valeur) <= maxi:
             raise Echec(f"volet à 50 % glissé vers le {sens} : {t.ordres()}, entre {mini} et {maxi} % attendu")
+    # Seul dans sa pièce : rien à faire défiler, rien à commander d'un coup.
+    if de_trop := {"Tout ouvrir", "Tout fermer", PRECEDENT, SUIVANT} & set(await t.textes()):
+        raise Echec(f"un seul volet dans la pièce, et pourtant {de_trop}")
+    # Deux volets : › et ‹ montrent l'autre avec sa position, et les commandes vont à celui qu'on voit.
+    await deux_volets(t, "t01|open|50|;t05|open|20|;")
+    for fleche, nom, position, cle in ((SUIVANT, "Store", "20", "t05"), (SUIVANT, "Volet du salon", "50", "t01"),
+                                       (PRECEDENT, "Store", "20", "t05")):
+        await t.toucher((await t.trouver(fleche)).centre)
+        await t.attendre_vue(lambda vus: {nom, position} <= {o.texte for o in vus}, 3, f"la flèche ne montre pas {nom}")
+        await bouton(t, "Fermer", (cle, "fermer", ""))
+    await tout_ordonner(t, "Tout ouvrir", "ouvrir")
 
 
 async def appareils(t: Tablette) -> None:
@@ -975,7 +1048,7 @@ async def volume(t: Tablette) -> None:
     t.choisir("Aller à l'écran", "System console")
     await t.attendre_fenetre("Settings", "la page Système ne s'ouvre pas")
     icone = await t.trouver(HAUT_PARLEUR)
-    await t.toucher((icone.x1 - 200, icone.centre[1]))
+    await t.toucher((icone.x2 + 500, icone.centre[1]))  # vers le milieu de la réglette, à droite de l'icône
     await asyncio.sleep(0.5)
     vu = next((x for x in await t.textes() if re.fullmatch(r"\d+ ?%", x)), None)
     regle = int(re.match(r"\d+", vu).group()) / 100 if vu else 1.0
@@ -1237,11 +1310,11 @@ async def connexion(t: Tablette) -> None:
 
 async def sans_ha(t: Tablette) -> None:
     """Home Assistant coupé : ni « OK », ni « Confirmer ? », ni valeur demandée ; à son retour, rien n'est rejoué."""
-    async def jamais(texte: str, quoi: str, carte: str | None = None, permis: int = 0, duree: float = 1.5) -> None:
+    async def jamais(texte: str, quoi: str, ou=lambda vus: vus, duree: float = 1.5) -> None:
         fin = time.monotonic() + duree
         while time.monotonic() < fin:
             vus = await t.voir()
-            if (sous(vus, carte) if carte else [o.texte for o in vus]).count(texte) > permis:
+            if texte in [o.texte for o in ou(vus)]:
                 raise Echec(f"sans Home Assistant, {quoi} montre « {texte} »")
             await asyncio.sleep(0.1)
 
@@ -1294,18 +1367,18 @@ async def sans_ha(t: Tablette) -> None:
     await jamais("21.5", "la fenêtre de la clim")
 
     await t.ouvrir("Lights")
-    await t.attendre_vue(lambda vus: "40 %" in sous(vus, "LUMINOSITÉ"), 3, "la réglette ne dit pas 40 %")
+    await t.attendre_vue(lambda vus: reglette(vus).texte == "40 %", 3, "la réglette ne dit pas 40 %")
     await t.toucher((await t.trouver("100 %")).centre)
-    await jamais("100 %", "la réglette (bouton 100 %)", "LUMINOSITÉ", permis=1)
-    centre = max(o.centre for o in await t.voir() if o.texte == "40 %")  # la lampe de la liste l'écrit aussi
-    await t.toucher((centre[0], centre[1] - 149), 400)  # le haut de l'arc : 50 %
-    await t.attendre_vue(lambda vus: "40 %" in sous(vus, "LUMINOSITÉ"), 1, "la réglette garde la luminosité demandée")
+    await jamais("100 %", "la réglette (bouton 100 %)", lambda vus: [reglette(vus)])
+    centre = reglette(await t.voir()).centre
+    await t.toucher((centre[0], centre[1] - 178), 400)  # le haut de l'arc (lum_arc / 2 − 11) : 50 %
+    await t.attendre_vue(lambda vus: reglette(vus).texte == "40 %", 1, "la réglette garde la luminosité demandée")
 
     await t.ouvrir("Shutter")
-    await t.attendre_vue(lambda vus: "50" in sous(vus, "POSITION"), 3, "le volet n'est pas à 50 %")
+    await t.attendre_vue(lambda vus: "50" in [o.texte for o in vus], 3, "le volet n'est pas à 50 %")
     x, milieu = await tablier(t)
     await t.glisser((x, milieu), (x, milieu - 120))
-    await t.attendre_vue(lambda vus: "50" in sous(vus, "POSITION"), 1, "le volet garde la position demandée")
+    await t.attendre_vue(lambda vus: "50" in [o.texte for o in vus], 1, "le volet garde la position demandée")
     await t.toucher((await t.trouver(CROIX)).centre)
     await t.attendre_fenetre("Home", "la fenêtre des volets ne se ferme pas")
 

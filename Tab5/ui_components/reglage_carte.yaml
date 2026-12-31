@@ -1,0 +1,38 @@
+# ═══════════════════════════════════════════════════════
+# [AI-CONTEXT] Une carte de la fenêtre Réglages (« plein écran », 31/12/2026), réutilisée 11 fois :
+# l'icône et le nom du réglage en haut, sa commande en bas (`contenu`), dans la piste creuse d'un
+# sélecteur (reglages_choix_btn.yaml) ou, avec `fond: style_transparent`, sans fond (‹ valeur ›,
+# curseur). Six cases par page : col 0 ou 1, rang 0 à 2 ; `cols: 2` prend toute la largeur.
+# vars : col, rang, icon (glyphe de mdi_font_32, règle 9), label_text (traduit au démarrage),
+#        contenu (liste de widgets, placés dans la commande) ; facultatives : cols, fond.
+# Tailles : jetons reglage_* (tab5-ui-tokens.yaml), ramenés à la page de la carte (ADR-0061).
+# ═══════════════════════════════════════════════════════
+obj:
+  align: TOP_LEFT
+  x: ${ 24 + (col | int) * (reglage_l | int + 16) }
+  y: ${ (rang | int) * (reglage_h | int + 16) }
+  width: ${ corps_w if (cols | default(1) | int) == 2 else reglage_l }
+  height: ${reglage_h}
+  pad_all: 0   # positions exactes : le thème ajoutait ~21 px
+  styles: style_clim_btn
+  clickable: false
+  scrollable: false
+  widgets:
+    - label: { text: "${icon}", align: TOP_LEFT, x: 18, y: "${ reglage_marge | int - 2 }", text_font: mdi_font_32, styles: style_text_accent }
+    - label: { text: "${label_text}", align: TOP_LEFT, x: 62, y: "${ reglage_marge | int + 1 }" }
+    - obj:
+        align: BOTTOM_MID
+        # Sans piste (flèches), une marge pour l'ombre des boutons, coupée au bord sinon.
+        y: ${ 2 - (reglage_marge | int) + (ombre_bouton_max | int if fond is defined else 0) }
+        width: ${ (corps_w | int if (cols | default(1) | int) == 2 else reglage_l | int) - 40 + (2 * (ombre_bouton_max | int) if fond is defined else 0) }
+        height: ${ reglage_choix_h | int + (ombre_bouton_max | int if fond is defined else 0) }
+        pad_top: 0
+        pad_left: ${ ombre_bouton_max if fond is defined else 0 }
+        pad_right: ${ ombre_bouton_max if fond is defined else 0 }
+        pad_bottom: ${ ombre_bouton_max if fond is defined else 0 }
+        border_width: 0
+        bg_opa: ${ "0%" if fond is defined else "100%" }
+        styles: ${ fond | default("style_bg_piste") }
+        clickable: false
+        scrollable: false
+        widgets: ${contenu}

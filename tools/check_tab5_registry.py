@@ -17,8 +17,8 @@ oubliée :
      l'IMU jeu par jeu (`X::on_imu(`) : tout passe par `GameRegistry` ;
   3. les anciennes tables `kPopups` / `kScreens` / `kTargetOf` n'existent plus ;
   4. `ModalRegistry::add(` n'apparaît que dans `tab5-navigation.yaml` ;
-  5. chaque popup à carte modale de `ui_components/` (fichier contenant
-     `style_modal_card`, id racine = premier `id:`) est enregistré ;
+  5. chaque fenêtre de `ui_components/` (fichier contenant `style_fenetre`, ou
+     `style_modal_card` pour une petite, id racine = premier `id:`) est enregistrée ;
   6. chaque option du select « Aller à l'écran » (hors « — » et « Accueil »)
      correspond exactement au libellé d'une fenêtre enregistrée — `find()` la
      retrouve par ce nom, un écart serait un no-op silencieux. Seule exception,
@@ -104,11 +104,11 @@ def registered_modals(navigation: Path = NAVIGATION_YAML) -> dict[str, str | Non
 
 
 def modal_root_ids(ui_dir: Path = UI) -> dict[str, str]:
-    """{id racine: fichier} des popups à carte modale."""
+    """{id racine: fichier} des fenêtres, en plein écran ou petites."""
     roots: dict[str, str] = {}
     for path in sorted(ui_dir.glob("*.yaml")):
         text = strip_comments(path.read_text(encoding="utf-8"))
-        if "style_modal_card" not in text:
+        if "style_fenetre" not in text and "style_modal_card" not in text:
             continue
         m = re.search(r"^\s*id:\s*(\w+)", text, re.M)
         if m:

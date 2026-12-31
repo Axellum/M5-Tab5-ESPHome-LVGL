@@ -1,0 +1,20 @@
+# ═══════════════════════════════════════════════════════
+# [AI-CONTEXT] ‹ ou › : le précédent, le suivant (« plein écran », 31/12/2026). Un bouton carré
+# de chaque côté du nom de ce qu'on parcourt : volets d'une pièce (volet_popup.yaml), thèmes et
+# langues (reglages_popup.yaml), mois (calendar_popup.yaml).
+# vars : id, x, y, c (côté), icon (U+F0141 ou U+F0142), appui (actions du toucher) ;
+#        facultative : align.
+# ═══════════════════════════════════════════════════════
+button:
+  id: ${id}
+  align: ${ align | default("TOP_LEFT") }
+  x: ${x}
+  y: ${y}
+  width: ${c}
+  height: ${c}
+  pad_all: 0   # positions exactes : le thème ajoutait ~21 px
+  scrollable: false
+  styles: style_clim_btn
+  on_short_click: ${appui}
+  widgets:
+    - label: { text: "${icon}", align: CENTER, text_font: mdi_font_32 }

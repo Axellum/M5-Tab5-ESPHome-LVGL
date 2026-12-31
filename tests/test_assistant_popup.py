@@ -39,7 +39,7 @@ def test_colonnes_et_barre_dans_le_corps(carte):
     reponse = _bloc("          # --- Réponse (texte + tableaux + image) ---\n          - obj:", jetons, 14)
     barre = _bloc("          # ═══ BARRE D'ACTION (bas) ═══\n          - obj:", jetons, 14)
     zone = _bloc("id: assist_response_scroll", jetons, 20)
-    barre_haut = carte_h + int(jetons["modal_bottom_y"]) - barre["height"]
+    barre_haut = carte_h + barre["y"] - barre["height"]
     # Panneau à gauche, colonne de droite jusqu'au bord du corps, 8 px au-dessus de la barre.
     assert panneau["x"] + panneau["width"] < demande["x"] == reponse["x"]
     assert demande["x"] + demande["width"] == reponse["x"] + reponse["width"] == 24 + corps_w

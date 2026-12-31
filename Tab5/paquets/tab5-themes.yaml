@@ -439,7 +439,6 @@ script:
           lv_style_set_text_color(id(style_text_accent_alt), lv_color_hex(UIColor.ACCENT_ALT));
           lv_style_set_text_color(id(style_text_on_accent), lv_color_hex(UIColor.TEXT_ON_ACCENT));
           lv_style_set_text_color(id(style_text_console_label), lv_color_hex(UIColor.CONSOLE_LABEL));
-          lv_style_set_text_color(id(style_text_console_value), lv_color_hex(UIColor.CONSOLE_VALUE));
           lv_style_set_text_color(id(style_text_error), lv_color_hex(UIColor.ERROR));
           lv_style_set_text_color(id(style_text_gold), lv_color_hex(UIColor.GOLD));
           lv_style_set_text_color(id(style_text_inactive), lv_color_hex(UIColor.INACTIVE));
@@ -453,15 +452,17 @@ script:
           lv_style_set_bg_color(id(style_bg_accent_alt), lv_color_hex(UIColor.ACCENT_ALT));
           lv_style_set_bg_color(id(style_bg_arc_track), lv_color_hex(UIColor.ARC_TRACK));
           lv_style_set_bg_color(id(style_bg_bar_inactive), lv_color_hex(UIColor.BAR_INACTIVE));
-          lv_style_set_bg_color(id(style_bg_console_bg), lv_color_hex(UIColor.CONSOLE_BG));
           lv_style_set_bg_color(id(style_bg_dim), lv_color_hex(UIColor.TEXT_DIM));
           lv_style_set_bg_color(id(style_bg_gold), lv_color_hex(UIColor.GOLD));
+          lv_style_set_bg_color(id(style_bg_page), lv_color_hex(UIColor.PAGE));
+          lv_style_set_bg_color(id(style_bg_piste), lv_color_hex(UIColor.PISTE));
           lv_style_set_bg_color(id(style_bg_modal_scrim), lv_color_hex(UIColor.MODAL_SCRIM));
           lv_style_set_bg_color(id(style_bg_soft), lv_color_hex(UIColor.TEXT_SOFT));
           lv_style_set_bg_color(id(style_bg_success), lv_color_hex(UIColor.SUCCESS));
           lv_style_set_bg_color(id(style_bg_warm_pink), lv_color_hex(UIColor.WARM_PINK));
           lv_style_set_border_color(id(style_border_accent), lv_color_hex(UIColor.ACCENT));
           lv_style_set_border_color(id(style_border_error), lv_color_hex(UIColor.ERROR));
+          lv_style_set_border_color(id(style_border_piste), lv_color_hex(UIColor.PISTE));
           lv_style_set_border_color(id(style_border_glass_rim), lv_color_hex(UIColor.GLASS_RIM));
           lv_style_set_border_color(id(style_border_soft), lv_color_hex(UIColor.TEXT_SOFT));
           lv_style_set_arc_color(id(style_arc_arc_track), lv_color_hex(UIColor.ARC_TRACK));
@@ -491,6 +492,7 @@ script:
           theme_polices(id(style_police_horloge), id(style_police_date), id(style_police_titre), polices, 48, horloge, id(lbl_date));
       # <<< styles
       - lambda: |-
+          theme_piste(id(style_clim_btn), id(style_bg_piste));
           // Fond de la page principale (les pages des jeux restent sombres) et styles
           // des cases du calendrier (s'il est construit).
           lv_obj_set_style_bg_color(id(page_main)->obj, lv_color_hex(UIColor.BG), LV_PART_MAIN);

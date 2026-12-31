@@ -7,7 +7,7 @@
  *       Un ciel est peint UNE fois par prévision, par tranches de colonnes d'environ kTrancheMs
  *       dans un lv_timer, dans un bloc à part : l'écran garde le ciel d'avant, textes compris,
  *       jusqu'à l'échange. Ensuite, redessiner la page ne coûte que des copies et des textes.
- * @memory_constraint Un bloc `Ciel` (image RGB565 : ~0,9 Mo sur le Tab5, 0,6 Mo sur la 7B
+ * @memory_constraint Un bloc `Ciel` (image RGB565 : ~0,8 Mo sur le Tab5, 0,5 Mo sur la 7B
  *       pour les heures, presque le double pour quatorze jours), PSRAM seulement, rendu dès qu'on quitte ce style ; un pour les heures, un pour les
  *       jours (changer de page est instantané), et un de plus le temps de peindre.
  * @ai_warning Les couleurs du ciel (kCielPalette) sont celles d'une image : les mêmes sous un
@@ -41,7 +41,7 @@ namespace {
 
 constexpr int32_t kL = kGraphiqueL;               // les heures ; les jours : frise_jours_largeur()
 constexpr int32_t kLMax = kFriseJoursL;
-constexpr int32_t kH = kCorpsH - hauteur_carte(150) - 16 - hauteur_carte(14) - 14;  // meteo_zone_heures
+constexpr int32_t kH = kPageH - kMeteoHautH - 16 - hauteur_page(14) - 14;  // meteo_zone_heures
 constexpr int32_t kHeureH = 30;                  // le nom de l'heure (roboto_22, police fixe)
 constexpr int32_t kCielY = kHeureH + 5;
 constexpr int32_t kCielH = kH - kCielY;
@@ -49,7 +49,7 @@ constexpr int32_t kVentH = 36;
 constexpr int32_t kHorizon = kCielH - kVentH;
 constexpr int32_t kEcart = 4;                    // entre deux colonnes
 constexpr int32_t kArrondi = 12;
-constexpr float kEchelle = static_cast<float>(kHorizon) / 333.0f;  // 1 sur le Tab5
+constexpr float kEchelle = static_cast<float>(kHorizon) / 333.0f;  // 0,87 sur le Tab5
 constexpr int32_t kTempHaut = static_cast<int32_t>(172 * kEchelle);
 constexpr int32_t kTempBas = static_cast<int32_t>(236 * kEchelle);
 constexpr int32_t kValeurDy = 38;                // température au-dessus de la courbe

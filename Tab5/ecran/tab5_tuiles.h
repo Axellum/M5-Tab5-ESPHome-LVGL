@@ -83,7 +83,7 @@ struct TuilesUI {
     // (tab5_telecommande.h, ADR-0056), sur la page de la TV.
     lv_obj_t* popup_clim = nullptr;
     // Popups Lumières et Volets, une page par pièce (ADR-0046) : les lignes de la pièce
-    // affichée (piece_ligne.yaml, 5 au plus) et les noms des pièces (pages_onglet.yaml).
+    // affichée (Lumières : piece_ligne.yaml, 5 au plus) et les noms des pièces (pages_onglet.yaml).
     // Popup Lumières (light_popup.yaml).
     lv_obj_t* lum_popup = nullptr;        // light_options_popup
     lv_obj_t* lum_ligne[kPlacesTuiles] = {};  // btn_light_sel_N
@@ -91,12 +91,15 @@ struct TuilesUI {
     lv_obj_t* lum_arc = nullptr;          // arc_light_brightness
     lv_obj_t* lum_pct = nullptr;          // lbl_light_brightness_val
     std::string* lum_cle = nullptr;       // &id(current_light_slot) : cible des commandes
-    // Popup Volets (volet_popup.yaml, 05/10/2026) : le volet choisi, dessiné, à droite.
+    // Popup Volets (volet_popup.yaml, 05/10/2026) : le volet choisi, dessiné, à gauche.
     lv_obj_t* vol_popup = nullptr;        // volet_popup
-    lv_obj_t* vol_ligne[kPlacesTuiles] = {};  // volet_ligne_N
+    lv_obj_t* vol_fleche[2] = {};         // volet_precedent, volet_suivant : ‹ ›
     lv_obj_t* vol_onglet[kPiecesMax] = {};  // vol_onglet_N
     lv_obj_t* vol_nom = nullptr;          // volet_nom : le nom du volet choisi
+    lv_obj_t* vol_lecture = nullptr;      // volet_lecture : position et état, centrés dans sa hauteur
     lv_obj_t* vol_position = nullptr;     // volet_position : rangée « 45 % »
+    lv_obj_t* vol_cmd[3] = {};            // volet_cmd_ouvrir, _stop, _fermer
+    lv_obj_t* vol_tout[2] = {};           // volet_tout_ouvrir, _fermer
     lv_obj_t* vol_nombre = nullptr;       // volet_nombre : chiffres (police de l'horloge)
     lv_obj_t* vol_etat = nullptr;         // volet_etat : l'état en mots
     lv_obj_t* vol_cadre = nullptr;        // volet_cadre : le volet dessiné, zone de glissement
@@ -182,12 +185,11 @@ void tuiles_heritage_volet_sens();
 
 // Popups à pages par pièce (ADR-0046, 09/10/2026) : Lumières (light_popup.yaml) et Volets
 // (volet_popup.yaml), une page par pièce qui a des lumières (des volets pilotables : vol
-// sans l'option r ni k), de cinq lignes en cinq : une pièce qui en a plus prend plusieurs
-// pages (ADR-0066). Ouverts par l'appui long d'une tuile (sa pièce, cette tuile), par
+// sans l'option r ni k). Lumières, de cinq lignes en cinq : une pièce qui en a plus prend
+// plusieurs pages (ADR-0066) ; Volets : tous ceux de la pièce sur sa page, l'un après l'autre. Ouverts par l'appui long d'une tuile (sa pièce, cette tuile), par
 // « Aller à l'écran », la roue de navigation et les gestes de l'accueil (Ecran::LUMIERES,
 // Ecran::VOLET, tuiles_ecran_ouvrir : la pièce affichée, sinon la première qui en a ; rien
-// sans aucune). Leurs lignes
-// (piece_ligne.yaml) : `idx` = rang dans la page.
+// sans aucune). Lignes des Lumières (piece_ligne.yaml) : `idx` = rang dans la page.
 //   - *_choisir : toucher d'une ligne, elle devient celle que pilotent la partie droite ;
 //   - *_ligne_appui : toucher de sa pastille (le toucher de la tuile) ou appui long (sa
 //     roue d'actions rapides, sinon le chemin de la tuile) ;
@@ -199,9 +201,9 @@ void popup_lumiere_page(int onglet);
 // ceux de la lampe.
 void popup_lumiere_relacher();
 void popup_lumiere_ligne_appui(int idx, bool long_appui);
-void popup_volet_choisir(int idx);
 void popup_volet_page(int onglet);
-void popup_volet_ligne_appui(int idx, bool long_appui);
+// ‹ › : le volet d'avant (−1) ou d'après (1) de la pièce, en boucle.
+void popup_volet_voisin(int sens);
 // Boutons Ouvrir / Stop / Fermer : la commande `action` (ouvrir, arreter, fermer) au
 // volet choisi, comme son appui. Tout ouvrir / Tout fermer : à chaque volet de la pièce.
 void popup_volet_commande(const char* action);

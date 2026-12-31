@@ -8,7 +8,7 @@
 #       de l'accueil (tab5-lvgl.yaml) ou par « Aller à l'écran → Alertes ».
 # @architecture_constraint Chrome modal partagé (ADR-0009 : modal_scrim + modal_header,
 #       corps à y = ${modal_body_y}), registre unique (ADR-0013 : « Alertes » dans
-#       tab5_modal_registry_init). Corps : x 24..1226, y 72..670, une carte de verre qui
+#       tab5_modal_registry_init). Corps : x 24..1226, y 88..686, une carte de verre qui
 #       défile (alertes_liste). Les lignes, et la colonne flex qui les range, sont créées
 #       et peintes par tab5_alertes.cpp : aucune valeur posée ici. Le bouton est 10 px à gauche de la
 #       croix, comme « Aujourd'hui » du calendrier (calendar_popup.yaml).
@@ -24,28 +24,28 @@ obj:
   scrollable: false
   styles: style_invisible
   widgets:
-    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100", popup_id: alertes_popup } }
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100" } }
 
-    # Carte modale — 15 px des bords écran (1280×720)
+    # La fenêtre : plein écran, sans cadre
     - obj:
         align: CENTER
         width: ${modal_card_w}
         height: ${modal_card_h}
-        styles: style_modal_card
+        styles: style_fenetre
         scrollable: false
         widgets:
 
-          # ═══ BARRE DE TITRE (cadre v4 : icône + titre + croix, corps à y=72) ═══
-          - !include { file: modal_header.yaml, vars: { icon: "\U000F0E81", icon_style: "style_text_accent", title: "Alertes", title_id: "alertes_popup_titre", close_btn_id: "btn_alertes_close", popup_id: alertes_popup } }
+          # ═══ EN-TÊTE : le titre et la croix ═══
+          - !include { file: modal_header.yaml, vars: { title: "Alertes", title_id: "alertes_popup_titre", close_btn_id: "btn_alertes_close", popup_id: alertes_popup } }
 
           # « Tout marquer comme lu » : masqué quand rien n'est à lire (tab5_alertes.cpp).
           - button:
               id: btn_alertes_tout_lu
               align: TOP_RIGHT
-              x: -100
-              y: 4
+              x: ${modal_option_x}
+              y: ${modal_option_y}
               width: 380
-              height: 44
+              height: ${modal_croix}
               hidden: true
               styles: style_clim_btn
               on_short_click:

@@ -145,7 +145,7 @@ void dessiner(lv_event_t* e) {
         const Carte& u = s_cartes[j];
         if (u.fleche_x > 0) fleche_vent(layer, ox + u.fleche_x, oy + kSigneY, q.direction, u.fleche_couleur);
     }
-    frise_dessiner_courbe(s_frise, layer, ox, oy);
+    frise_dessiner_courbe(s_frise, layer, ox, oy, UIColor.BG);
 }
 
 // Une fois : la teinte au fond des cartes, puis le tracé et les textes par-dessus.

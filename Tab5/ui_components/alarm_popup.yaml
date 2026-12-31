@@ -4,8 +4,8 @@
 # @role Fenêtre de réglage du réveil, en cinq pages depuis le 09/10/2026 (demande d'Axel :
 #       « plus claire, plus grande, avec le switch pour passer d'une partie à l'autre comme
 #       les Paramètres, les roues dès que possible »). Pages changées au doigt (glisser à
-#       gauche ou à droite, en boucle) ou par leur nom en haut, à côté du titre (celle
-#       affichée en couleur d'accent), par la brique des popups à pages (pages_brancher et choix_peindre, tab5_pages.cpp, ADR-0046 ; les noms gardent leur place ici) :
+#       gauche ou à droite, en boucle) ou par leur nom en bas (celle
+#       affichée remplie d'accent), par la brique des popups à pages (tab5_pages.cpp, ADR-0046) :
 #         - « Heure » : l'heure fixe sur deux rouleaux (heures, minutes de 5 en 5), la
 #           grande bascule marche / arrêt, la prochaine sonnerie, « Tester » et l'arrêt ;
 #         - « Jours » : le mode (Fixe, Travail, Ouverture), les jours de l'heure fixe (7
@@ -17,8 +17,8 @@
 #         - « Annonces » : l'annonce parlée, l'annonce des rendez-vous, son avance
 #           (rouleau) et le prochain rendez-vous.
 # @architecture_constraint Chrome modal partagé (ADR-0009 : modal_scrim + modal_header,
-#       corps à y = ${modal_body_y} ; les noms des pages sont des options d'en-tête,
-#       reglages_onglet.yaml), registre unique (ADR-0013). Ce fichier ne LIT aucun état :
+#       corps à y = ${modal_body_y}, noms des pages en bas : pages_piste.yaml et
+#       pages_onglet.yaml), registre unique (ADR-0013). Ce fichier ne LIT aucun état :
 #       chaque geste écrit une entité de tab5-alarm.yaml (directement, ou par un script :
 #       tab5_alarm_rouleau, tab5_alarm_toggle_day, tab5_alarm_melodie), et TOUT le
 #       repaint passe par alarm_render_settings() (alarm_render.cpp) via
@@ -30,15 +30,14 @@
 #       Contrat HA inchangé : mêmes entités qu'avant le 09/10/2026.
 # @open Appui long sur l'heure de l'accueil (lot A), ou depuis HA par le select
 #       « Aller à l'écran » (tab5_alarm_open : toujours sur la page Heure).
-# @geometry Une page = un conteneur sans fond à y ${modal_body_y}, 598 px de haut (20 px du
-#       bas), comme les Réglages. Heure, Sonnerie et Annonces : deux cartes de 589 de large
+# @geometry Une page = un conteneur sans fond à y ${modal_body_y}, ${page_h} de haut (536),
+#       au-dessus des onglets, comme les Réglages ; les nombres ci-dessous sont ceux du corps
+#       de 598 px, ramenés à cette hauteur. Heure, Sonnerie et Annonces : deux cartes de 589 de large
 #       (x 24 et 637) ; Jours et Ouverture : une carte de 1202 (x 24), commandes de 17 à
 #       1185. Titres de rangée (reglages_rangee.yaml) sur 40 px, commande 40 px plus bas,
 #       boutons à choix de 60 px (choix_btn.yaml). Rouleaux (rouleau.yaml) : heures et
 #       minutes en roboto_130_b, trois rangées de 153 px (459) ; les autres en
-#       roboto_45_b, rangées de 53 + 17 = 70 px (350 = cinq rangées, 210 = trois). Noms des
-#       pages : 184 × 44 à x 196 + 190 × i (titre jusqu'à x ~170 en allemand, croix à
-#       x 1160).
+#       roboto_45_b, rangées de 53 + 17 = 70 px (350 = cinq rangées, 210 = trois).
 #       Sur une autre carte (lot 4 du portage 1024×600, ADR-0061) : les nombres écrits sont
 #       ceux du Tab5, ramenés au corps (`v * corps_w // 1202`, `v * corps_h // 598`, dans
 #       les gabarits choix_btn.yaml, alarm_day_chip.yaml, reglages_rangee.yaml ou ici) ;
@@ -58,26 +57,27 @@ obj:
   scrollable: false
   styles: style_invisible
   widgets:
-    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100", close_lambda: "id(tab5_alarm_close).execute();" } }
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100" } }
 
     - obj:
         align: CENTER
         width: ${modal_card_w}
         height: ${modal_card_h}
-        styles: style_modal_card
+        styles: style_fenetre
         scrollable: false
         scrollbar_mode: "OFF"
         widgets:
 
           # ═══ BARRE DE TITRE (cadre v4) ═══
-          - !include { file: modal_header.yaml, vars: { icon: "\U000F0020", icon_style: "style_text_accent", title: "Réveil", title_id: "popup_alarm_title", close_btn_id: "btn_alarm_close", close_lambda: "id(tab5_alarm_close).execute();" } }
+          - !include { file: modal_header.yaml, vars: { title: "Réveil", title_id: "popup_alarm_title", close_btn_id: "btn_alarm_close", close_lambda: "id(tab5_alarm_close).execute();" } }
 
-          # Noms des pages (options d'en-tête, reglages_onglet.yaml) : `page` = ReveilPage.
-          - !include { file: reglages_onglet.yaml, vars: { prefixe: reveil, id: alarm_onglet_heure, x: 196, w: 184, page: 0, label_text: "Heure" } }
-          - !include { file: reglages_onglet.yaml, vars: { prefixe: reveil, id: alarm_onglet_jours, x: 386, w: 184, page: 1, label_text: "Jours" } }
-          - !include { file: reglages_onglet.yaml, vars: { prefixe: reveil, id: alarm_onglet_ouverture, x: 576, w: 184, page: 2, label_text: "Ouverture" } }
-          - !include { file: reglages_onglet.yaml, vars: { prefixe: reveil, id: alarm_onglet_sonnerie, x: 766, w: 184, page: 3, label_text: "Sonnerie" } }
-          - !include { file: reglages_onglet.yaml, vars: { prefixe: reveil, id: alarm_onglet_annonces, x: 956, w: 184, page: 4, label_text: "Annonces" } }
+          # Noms des pages, en bas : `page` = ReveilPage.
+          - !include { file: pages_piste.yaml }
+          - !include { file: pages_onglet.yaml, vars: { id: alarm_onglet_heure, page: 0, choisir: reveil_afficher_page, label_text: "Heure" } }
+          - !include { file: pages_onglet.yaml, vars: { id: alarm_onglet_jours, page: 1, choisir: reveil_afficher_page, label_text: "Jours" } }
+          - !include { file: pages_onglet.yaml, vars: { id: alarm_onglet_ouverture, page: 2, choisir: reveil_afficher_page, label_text: "Ouverture" } }
+          - !include { file: pages_onglet.yaml, vars: { id: alarm_onglet_sonnerie, page: 3, choisir: reveil_afficher_page, label_text: "Sonnerie" } }
+          - !include { file: pages_onglet.yaml, vars: { id: alarm_onglet_annonces, page: 4, choisir: reveil_afficher_page, label_text: "Annonces" } }
 
           # ═══════════════════════════════════════════════════════════════════
           # PAGE HEURE
@@ -107,13 +107,13 @@ obj:
                     scrollable: false
                     widgets:
                       - label: { text: "HEURE DU RÉVEIL", align: TOP_LEFT, x: 22, y: "${ 14 * (corps_h | int) // 598 }", styles: style_text_accent }
-                      - !include { file: rouleau.yaml, vars: { id: roller_alarm_heure, x: "${ demi_w | int // 2 - 19 - 190 * (corps_w | int) // 1202 }", y: "${ 60 * (corps_h | int) // 598 }", w: "${ 190 * (corps_w | int) // 1202 }", h: "${ 3 * (ligne_roboto_130_b | int) }", police: roboto_130_b, ecart: 0, quoi: 0 } }
-                      - label: { text: ":", align: TOP_MID, x: 0, y: "${ 60 * (corps_h | int) // 598 + (ligne_roboto_130_b | int) - 10 * (corps_h | int) // 598 }", text_font: roboto_130_b, styles: style_text_soft }
-                      - !include { file: rouleau.yaml, vars: { id: roller_alarm_minutes, x: "${ (demi_w | int + 1) // 2 + 19 }", y: "${ 60 * (corps_h | int) // 598 }", w: "${ 190 * (corps_w | int) // 1202 }", h: "${ 3 * (ligne_roboto_130_b | int) }", police: roboto_130_b, ecart: 0, quoi: 1 } }
+                      - !include { file: rouleau.yaml, vars: { id: roller_alarm_heure, x: "${ demi_w | int // 2 - 19 - 190 * (corps_w | int) // 1202 }", y: "${ ([60 * (corps_h | int) // 598, corps_h | int - 3 * (ligne_roboto_130_b | int) - 36] | min) }", w: "${ 190 * (corps_w | int) // 1202 }", h: "${ 3 * (ligne_roboto_130_b | int) }", police: roboto_130_b, ecart: 0, quoi: 0 } }
+                      - label: { text: ":", align: TOP_MID, x: 0, y: "${ ([60 * (corps_h | int) // 598, corps_h | int - 3 * (ligne_roboto_130_b | int) - 36] | min) + (ligne_roboto_130_b | int) - 10 * (corps_h | int) // 598 }", text_font: roboto_130_b, styles: style_text_soft }
+                      - !include { file: rouleau.yaml, vars: { id: roller_alarm_minutes, x: "${ (demi_w | int + 1) // 2 + 19 }", y: "${ ([60 * (corps_h | int) // 598, corps_h | int - 3 * (ligne_roboto_130_b | int) - 36] | min) }", w: "${ 190 * (corps_w | int) // 1202 }", h: "${ 3 * (ligne_roboto_130_b | int) }", police: roboto_130_b, ecart: 0, quoi: 1 } }
                       # Une ligne, à 22 px des bords sur les deux cartes (la phrase espagnole, la plus
                       # longue, fait 403 px en roboto_22, qui ne rétrécit pas). À 21 px sous les
                       # chiffres, ou au milieu de ce qui reste sous eux quand il y a moins (7B).
-                      - label: { text: "Glisser les chiffres pour régler l'heure.", align: TOP_LEFT, x: 22, y: "${ (60 * (corps_h | int) // 598 + 3 * (ligne_roboto_130_b | int)) + ([21 * (corps_h | int) // 598, (corps_h | int - 27 - (60 * (corps_h | int) // 598 + 3 * (ligne_roboto_130_b | int))) // 2] | min) }", width: "${ demi_w | int - 44 }", text_align: CENTER, styles: style_text_dim }
+                      - label: { text: "Glisser les chiffres pour régler l'heure.", align: TOP_LEFT, x: 22, y: "${ (([60 * (corps_h | int) // 598, corps_h | int - 3 * (ligne_roboto_130_b | int) - 36] | min) + 3 * (ligne_roboto_130_b | int)) + ([21 * (corps_h | int) // 598, (corps_h | int - 27 - (([60 * (corps_h | int) // 598, corps_h | int - 3 * (ligne_roboto_130_b | int) - 36] | min) + 3 * (ligne_roboto_130_b | int))) // 2] | min) }", width: "${ demi_w | int - 44 }", text_align: CENTER, styles: style_text_dim }
 
                 # Marche / arrêt, prochaine sonnerie, test : la carte qui répond à « à quelle
                 # heure ça sonne, et pourquoi ».
@@ -134,7 +134,6 @@ obj:
                           y: 16
                           width: ${ demi_w | int - 32 }
                           height: ${ 140 * (corps_h | int) // 598 }
-                          radius: 18
                           pad_all: 0   # positions exactes : le thème ajoutait ~21 px
                           styles: style_clim_btn
                           pressed: { bg_opa: 30% }
@@ -159,8 +158,12 @@ obj:
                           y: ${ corps_h | int - 16 - 100 * (corps_h | int) // 598 }
                           width: ${ 360 * (corps_w | int) // 1202 }
                           height: ${ 100 * (corps_h | int) // 598 }
-                          radius: 20
-                          styles: style_pill_accent
+                          # Plein d'accent, à la forme des boutons du thème (comme un choix rempli).
+                          styles: [style_clim_btn, style_bg_accent]
+                          pad_all: 0   # positions exactes : le thème ajoutait ~21 px
+                          bg_opa: 100%
+                          bg_grad_dir: NONE
+                          border_width: 0
                           pressed:
                             bg_opa: 45%
                           on_short_click:
@@ -182,7 +185,6 @@ obj:
                           y: ${ corps_h | int - 16 - 100 * (corps_h | int) // 598 }
                           width: ${ demi_w | int - 16 - 392 * (corps_w | int) // 1202 }
                           height: ${ 100 * (corps_h | int) // 598 }
-                          radius: 20
                           styles: style_clim_btn
                           pressed: { bg_opa: 30% }
                           on_short_click:
@@ -286,7 +288,7 @@ obj:
                       - label: { text: "après la fermeture", align: TOP_LEFT, x: "${ 905 * (corps_w | int) // 1202 }", y: "${ 62 * (corps_h | int) // 598 + 5 * ((ligne_roboto_45_b | int) + 17 * (corps_h | int) // 598) + 10 }", width: "${ 280 * (corps_w | int) // 1202 }", text_align: CENTER, styles: style_text_dim }
 
                       # Ce que ces réglages donnent, ou qu'ils ne servent pas (autre mode).
-                      - label: { id: lbl_alarm_ouverture_hint, text: "", align: TOP_LEFT, x: 22, y: "${ 486 * (corps_h | int) // 598 }", width: "${ corps_w | int - 44 }", long_mode: WRAP, text_align: CENTER }
+                      - label: { id: lbl_alarm_ouverture_hint, text: "", align: TOP_LEFT, x: 22, y: "${ 62 * (corps_h | int) // 598 + 5 * ((ligne_roboto_45_b | int) + 17 * (corps_h | int) // 598) + 42 }", width: "${ corps_w | int - 44 }", long_mode: WRAP, text_align: CENTER }
 
           # ═══════════════════════════════════════════════════════════════════
           # PAGE SONNERIE

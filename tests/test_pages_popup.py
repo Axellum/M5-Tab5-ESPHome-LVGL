@@ -1,22 +1,29 @@
 # -*- coding: utf-8 -*-
 """Popup à pages (ADR-0046, 09/10/2026) : la brique commune des popups à plusieurs pages
-(Tab5/ecran/tab5_pages.cpp) — Réglages, Lumières, Volets, Température et Réveil — lue dans
-le vrai C++.
+(Tab5/ecran/tab5_pages.cpp), lue dans le vrai C++.
 
 On vérifie :
 - le geste : arrêté au popup (GESTURE_BUBBLE retiré), ignoré quand il part d'un curseur,
   d'un arc ou d'un rouleau, sans effet sous deux pages, lever du doigt muet, page voisine en boucle ;
   branché sans doublon (le rappel retiré avant d'être ajouté) ;
-- la géométrie des onglets : quatre pages tombent sur les noms des Réglages, cinq tiennent
-  entre le titre et la croix ; à cinq pages, un popup à titre court (Énergie) étend la bande
-  jusque sous le titre sur une carte étroite (7B : les noms n'y sont plus coupés) ;
+- les onglets (« Le plein écran », 31/12/2026) : en bas, centrés dans leur piste
+  (pages_piste.yaml, posée juste avant le premier) ; leur calcul refait (tests/commun.py,
+  `onglets`) avec les vrais noms de chaque fenêtre, dans les sept langues et sur chaque carte :
+  aucun nom coupé, tout dans le corps ; des noms de l'utilisateur trop longs raccourcissent sans
+  rien faire déborder ;
+- toutes les fenêtres à pages passent par la brique ;
+- les boutons de vue d'un graphique (24 h, 7 jours…) ont la même piste, posée juste avant le
+  premier (vue_piste.yaml), que vues_peindre() étire autour d'eux ;
 - un seul geste de page dans le firmware hors carrousel des clims (à brancher plus tard) :
   plus aucune copie dans les Réglages."""
 import re
 
 import pytest
 
-from tests.commun import CARTES, TAB5, geometrie_cpp, jeton, lire
+import ecrans  # noqa: F401
+from scenarios import PIECES  # noqa: E402  (tools/demo, chemin ajouté par ecrans)
+from tests.commun import (CARTES, FENETRES, LANGUES, TAB5, boites, constantes_cpp, fenetre, jeton, largeur_texte,
+                          lire, onglets, textes, widgets)
 
 PAGES = TAB5 / "ecran" / "tab5_pages.cpp"
 
@@ -78,113 +85,196 @@ def test_geste_curseur_arc_et_lever_du_doigt():
     assert "lv_anim" not in _cpp()
 
 
-def _echelle(v: int, g: dict) -> int:
-    """onglet_echelle() de tab5_geometrie.h, pour la carte de `g`."""
-    zone = g["kOngletsFin"] - g["kOngletsDebutTab5"]
-    if zone >= g["kOngletsZoneTab5"]:
-        return v
-    return (v * zone + g["kOngletsZoneTab5"] // 2) // g["kOngletsZoneTab5"]
+# Musique est une petite fenêtre : ses quatre onglets, sans piste, restent à côté du titre.
+A_PAGES = tuple(f for f in FENETRES if "file: pages_onglet.yaml" in lire(TAB5 / "ui_components" / f))
 
 
-def _x_onglets(n: int, carte: str = "tab5", titre_court: bool = False) -> tuple[list[int], int]:
-    """Places et largeur des onglets de n pages (pages_onglets), sur la carte."""
-    g = geometrie_cpp(carte)
-    fin = g["kOngletsFinTab5"]
-    etroite = g["kOngletsFin"] - g["kOngletsDebutTab5"] < g["kOngletsZoneTab5"]  # kCarteEtroite
-    debut = g["kOngletsDebutTab5"] if titre_court and etroite else _constante("kOngletsDebut")
-    ecart, largeur = _constante("kOngletEcart"), _constante("kOngletL")
-    w5 = min(largeur, (fin - debut - (n - 1) * ecart) // n)
-    xs5 = [fin - (n - i) * w5 - (n - 1 - i) * ecart for i in range(n)]
-    return [g["kOngletsFin"] - _echelle(fin - x, g) for x in xs5], _echelle(w5, g)
+def _noms(motif: str, fichier: str) -> list[str]:
+    noms = re.findall(r'"([^"]+)"', re.search(motif, lire(TAB5 / "ecran" / fichier), re.S).group(1))
+    assert len(noms) >= 4, (fichier, noms)
+    return noms
 
 
-def test_onglets_a_la_place_des_noms_des_reglages():
-    """Quatre pages : les x des quatre noms des Réglages (reglages_popup.yaml) ; cinq
-    pièces : entre la fin du titre (x 318) et la croix (8 px avant elle)."""
-    popup = lire(TAB5 / "ui_components" / "reglages_popup.yaml")
-    reglages = [int(x) for x in re.findall(r"file: reglages_onglet\.yaml, vars: \{ prefixe: reglages, id: \w+, x: (\d+),", popup)]
-    xs, w = _x_onglets(4)
-    assert xs == reglages and w == 200
-    # Largeur par défaut de reglages_onglet.yaml (le Réveil passe la sienne, `w`).
-    largeur = int(re.search(r"\n  width: \$\{ \(\(w \| default\((\d+)\) \| int\)",
-                            lire(TAB5 / "ui_components" / "reglages_onglet.yaml")).group(1))
-    assert largeur == w
-    xs, w = _x_onglets(5)
-    assert xs[0] >= _constante("kOngletsDebut") and xs[-1] + w == geometrie_cpp("tab5")["kOngletsFin"]
-    assert w >= 150, "cinq noms de pièce lisibles"
+def _noms_du_yaml(fichier: str) -> list[str]:
+    return re.findall(r'file: pages_onglet\.yaml, vars: \{ [^}]*label_text: "([^"]+)" \}', lire(TAB5 / "ui_components" / fichier))
 
 
-# Le plus large des cinq noms du popup Énergie dans les sept langues : « Produzione » et
-# « Producción » (roboto_700 à 22 px, somme des avances : 113 px ; le rendu de la 7B mesure
-# « Aujourd'hui » à 110 px de texte pour 112 de métrique).
-NOM_ENERGIE_LE_PLUS_LARGE = 113
+def _pages() -> dict[str, list[str]]:
+    """Les vrais noms des pages de chaque fenêtre, en français (la clé de tr()) ; ceux que donne
+    l'utilisateur : les pièces de la maison de démo."""
+    pieces = [p.nom for p in PIECES.values()]
+    return {
+        "alarm_popup.yaml": _noms_du_yaml("alarm_popup.yaml"),
+        "meteo_popup.yaml": _noms_du_yaml("meteo_popup.yaml"),
+        "reglages_popup.yaml": _noms_du_yaml("reglages_popup.yaml"),
+        "energie_popup.yaml": _noms(r"kNomsPages\[\w*\] = \{(.*?)\};", "tab5_energie.cpp"),
+        "voitures_popup.yaml": _noms(r"kPages\[\w*\] = \{(.*?)\n\};", "tab5_voitures.cpp"),
+        "maison_popup.yaml": ["Pièces %d à %d"] * 4,
+        "light_popup.yaml": pieces, "volet_popup.yaml": pieces, "historique_popup.yaml": pieces,
+        "tv_remote_popup.yaml": ["Télécommande"] * 4,
+    }
 
 
-def test_onglets_titre_court_cinq_pages():
-    """Page Charges (ADR-0077), 7B : cinq onglets à partir de x 318 ne laissaient que 100 px
-    de nom (« Aujourd'… », « Producti… » au rendu du 09/11/2026). Un popup à titre court
-    (Énergie) étend la bande jusqu'à x 196, comme le Réveil : le plus large nom y tient.
-    Sur le Tab5, et à quatre pages ou moins, rien ne bouge."""
-    cpp = _cpp()
-    assert "constexpr bool kCarteEtroite = onglet_echelle(kOngletsZoneTab5) < kOngletsZoneTab5;" in cpp
-    corps = _corps(cpp, "void pages_onglets(")
-    assert "titre_court && kCarteEtroite ? kOngletsDebutTab5 : kOngletsDebut;" in corps
-    marge = _constante("kOngletMarge")
-    for carte in CARTES:
-        g = geometrie_cpp(carte)
-        for n in (2, 3, 4):
-            assert _x_onglets(n, carte, True) == _x_onglets(n, carte), (carte, n)
-        xs, w = _x_onglets(5, carte, True)
-        if carte == "tab5":
-            assert (xs, w) == _x_onglets(5, carte), "le Tab5 garde ses 158 px"
-            assert w == 158
-            continue
-        assert w - 2 * marge >= NOM_ENERGIE_LE_PLUS_LARGE, (carte, w)
-        # Avant : le même nom était coupé (c'est ce que la correction répare).
-        assert _x_onglets(5, carte)[1] - 2 * marge < NOM_ENERGIE_LE_PLUS_LARGE, carte
-        # Toujours dans la carte : après le début de la bande du Réveil, jusqu'à la croix.
-        debut = g["kOngletsFin"] - _echelle(g["kOngletsFinTab5"] - g["kOngletsDebutTab5"], g)
-        assert xs[0] >= debut and xs[-1] + w == g["kOngletsFin"], carte
-        assert all(xs[i] + w <= xs[i + 1] for i in range(4)), "onglets sans recouvrement"
+def _dans_la_langue(noms: list[str], langue: str) -> list[str]:
+    """Les noms affichés ; « Pièces %d à %d » et « Télécommande n » remplis comme le C++."""
+    traduits = [textes(nom)[langue] for nom in noms]
+    if noms[0] == "Pièces %d à %d":  # vingt pièces au plus : des nombres de deux chiffres
+        return [mot % (4 * i + 13, 4 * i + 16) for i, mot in enumerate(traduits)]
+    return [f"{mot} {i + 1}" for i, mot in enumerate(traduits)] if noms[0] == "Télécommande" else traduits
 
 
-def test_titre_court_reserve_a_l_energie():
-    """Seul le popup Énergie passe `titre_court` : les noms de pièces, de télécommandes et de
-    groupes sont à l'utilisateur, leur bande garde sa place (aucun écran existant ne bouge)."""
-    avec = []
-    for f in (TAB5 / "ecran").glob("*.cpp"):
-        if f.name == "tab5_pages.cpp":  # la définition de la brique
-            continue
-        for appel in re.findall(r"\bpages_onglets\([^;]*;", lire(f).replace("\r\n", "\n")):
-            if "titre_court" in appel or appel.rstrip().endswith("true);"):
-                avec.append(f.name)
-    assert avec == ["tab5_energie.cpp"], avec
+def test_chaque_fenetre_a_pages_a_ses_vrais_noms_ici():
+    assert set(_pages()) == set(A_PAGES), "fenêtre à pages sans noms à vérifier"
+    for fichier, noms in _pages().items():
+        assert len(noms) >= 4 and len(noms) <= lire(TAB5 / "ui_components" / fichier).count("file: pages_onglet.yaml"), fichier
+
+
+@pytest.mark.parametrize("fichier", A_PAGES)
+def test_la_piste_est_posee_juste_avant_le_premier_onglet(fichier):
+    """pages_onglets() prend pour piste le frère qui précède le premier onglet : ailleurs, elle
+    élargirait et cacherait autre chose. Les onglets se suivent, pages 0, 1, 2… dans l'ordre,
+    chacun appelant sa page ; une seule piste par fenêtre."""
+    rangees = [props["widgets"] for _t, props in widgets(fenetre(fichier)) if isinstance(props.get("widgets"), list)]
+
+    def est_onglet(w):
+        return "button" in w and "_onglet_" in str(w["button"].get("id"))
+
+    def est_piste(w):
+        obj = w.get("obj") or {}
+        return obj.get("styles") == "style_bg_piste" and str(obj.get("y")) == str(jeton("onglets_y"))
+
+    (freres,) = [r for r in rangees if any(est_onglet(w) for w in r)]
+    premier = next(i for i, w in enumerate(freres) if est_onglet(w))
+    assert premier > 0 and est_piste(freres[premier - 1]), (fichier, "la piste juste avant le premier onglet")
+    assert sum(est_piste(w) for r in rangees for w in r) == 1, fichier
+    nb = sum(est_onglet(w) for w in freres)
+    assert all(est_onglet(w) for w in freres[premier:premier + nb]), (fichier, "les onglets se suivent")
+    appels = [w["button"]["on_short_click"][0]["lambda"] for w in freres[premier:premier + nb]]
+    fonctions, pages = zip(*(re.fullmatch(r"if \(!appui_parti\(\)\) (\w+)\((\d+)\);", a).groups() for a in appels))
+    assert len(set(fonctions)) == 1 and [int(p) for p in pages] == list(range(nb)), (fichier, appels)
+
+
+def test_le_calcul_refait_est_celui_du_cpp():
+    """`onglets` de tests/commun.py n'a de sens que si pages_onglets() fait encore ce calcul."""
+    corps = _corps(_cpp(), "void pages_onglets(")
+    for ligne in (
+            "n = n < 2 ? 0 : std::min({n, max, kOngletsMax});",
+            "lv_obj_get_child(lv_obj_get_parent(onglets[0]), lv_obj_get_index(onglets[0]) - 1);",
+            "largeur[i] = ui_largeur_texte(l, nom(i)) + 2 * kOngletAir;",
+            "largeur[i] += ui_largeur_texte(l, suffixes[i]);",
+            "plafond = std::max(plafond, largeur[i]);",
+            "const int32_t place = kCorpsW - 2 * kPisteMarge - (n - 1) * kOngletEcart;",
+            "s += std::min(largeur[i], plafond);",
+            "while (somme() > place) plafond--;",
+            "const int32_t total = somme() + 2 * kPisteMarge + (n - 1) * kOngletEcart;",
+            "lv_obj_set_width(piste, total);",
+            "int32_t x = (kCarteL - total) / 2 + kPisteMarge;",
+            "const int32_t w = std::min(largeur[i], plafond);",
+            "x += w + kOngletEcart;",
+            "w - 2 * kOngletAirMin,",
+            "choix_peindre(onglets, n, courante);"):
+        assert ligne in corps, ligne
+    # Sous deux pages : ni onglets, ni piste.
+    assert "ui_hidden(piste, n == 0);" in corps and "ui_hidden(onglets[i], i >= n);" in corps
+
+
+@pytest.mark.parametrize("fichier", A_PAGES)
+@pytest.mark.parametrize("carte", CARTES)
+def test_noms_des_pages_entiers_dans_les_sept_langues(carte, fichier):
+    """Chaque fenêtre, avec ses vrais noms : aucun coupé (« Aujourd'… », « Producti… » l'étaient sur
+    la 7B, 09/11/2026), la piste dans le corps, centrée, les onglets à 4 px l'un de l'autre. Un nom
+    que l'utilisateur ou le nombre de pièces allonge a le droit d'être raccourci, pas de déborder."""
+    c = constantes_cpp(_cpp(), carte)
+    corps_x, corps_w = 24, jeton("corps_w", carte)
+    for langue in LANGUES:
+        noms = _dans_la_langue(_pages()[fichier], langue)
+        places = onglets(noms, carte)
+        assert len(places) == len(noms), (fichier, langue)
+        debut, fin = places[0][0] - c["kPisteMarge"], places[-1][0] + places[-1][1] + c["kPisteMarge"]
+        assert corps_x <= debut and fin <= corps_x + corps_w, (fichier, carte, langue, debut, fin)
+        assert abs(debut + fin - jeton("modal_card_w", carte)) <= 1, (fichier, "centrés")
+        assert {b[0] - a[0] - a[1] for a, b in zip(places, places[1:])} == {c["kOngletEcart"]}
+        for nom, (_x, l) in zip(noms, places):
+            assert largeur_texte(nom) + 2 * c["kOngletAirMin"] <= l, (fichier, carte, langue, nom, l)
 
 
 @pytest.mark.parametrize("carte", CARTES)
-def test_onglets_dans_la_carte(carte):
-    """Sur chaque carte (ADR-0061), les onglets finissent 8 px avant la croix (modal_header.yaml :
-    80 px à 10 px du bord droit de la carte) et ne passent pas sous le titre (x 196 au
-    moins sur le Tab5, réduit comme eux) ; sur le Tab5, rien ne bouge."""
-    g = geometrie_cpp(carte)
-    assert g["kOngletsFin"] == g["kCarteL"] - 10 - 80 - 12
-    debut = g["kOngletsFin"] - _echelle(g["kOngletsFinTab5"] - g["kOngletsDebutTab5"], g)
-    for n in (2, 3, 4, 5):
-        xs, w = _x_onglets(n, carte)
-        assert xs[-1] + w <= g["kOngletsFin"], (carte, n)
-        assert xs[0] >= debut, (carte, n)
-        assert w >= 100, (carte, n, "nom lisible")
-    if carte == "tab5":
-        assert g["kOngletsFin"] == g["kOngletsFinTab5"]
-    # Le YAML fait le même calcul (reglages_onglet.yaml : onglets_fin, onglets_zone).
-    assert jeton("onglets_fin", carte) == g["kOngletsFin"]
-    assert jeton("onglets_zone", carte) == min(g["kOngletsFin"] - g["kOngletsDebutTab5"], g["kOngletsZoneTab5"])
+def test_des_noms_trop_longs_ne_debordent_pas(carte):
+    """Dix pièces au nom interminable (l'utilisateur les nomme) : la piste s'arrête aux bords du
+    corps et chaque onglet garde une largeur qu'un doigt atteint ; un nom court, au milieu de longs,
+    reste entier ; une seule page : pas d'onglet."""
+    corps_w, c = jeton("corps_w", carte), constantes_cpp(_cpp(), carte)
+    places = onglets(["Chambre des parents au premier étage"] * 10, carte)
+    assert places[-1][0] + places[-1][1] + c["kPisteMarge"] <= 24 + corps_w and places[0][0] >= 24 + c["kPisteMarge"]
+    assert min(l for _x, l in places) >= 80, carte
+    places = onglets(["Salon"] + ["Chambre des parents au premier étage"] * 6, carte)
+    assert places[0][1] == largeur_texte("Salon") + 2 * c["kOngletAir"], carte
+    assert onglets(["Salon"], carte) == []
+
+
+@pytest.mark.parametrize("carte", CARTES)
+def test_onglets_dans_leur_piste_en_bas(carte):
+    """L'onglet est dans la hauteur de la piste, 5 px autour (kPisteMarge) ; la piste
+    sous la page et dans l'écran (son arrondi : piste_arrondir)."""
+    marge = _constante("kPisteMarge")
+    for fichier in A_PAGES:
+        piste = next(b for b in boites(fichier, carte) if b.props.get("styles") == "style_bg_piste"
+                     and b.parent.props.get("styles") == "style_fenetre")
+        onglet = next(b for b in boites(fichier, carte) if "_onglet_" in str(b.props.get("id")))
+        assert (onglet.y - piste.y, piste.bas - onglet.bas) == (marge, marge), (fichier, carte)
+        assert piste.y >= jeton("modal_body_y", carte) + jeton("page_h", carte) and piste.bas < jeton("modal_card_h", carte)
+
+
+@pytest.mark.parametrize("carte", CARTES)
+def test_vues_d_un_graphique_dans_leur_piste(carte):
+    """vues_peindre() prend pour piste le frère qui précède le premier bouton de vue et l'étire du
+    premier au dernier, kVueMarge de plus de chaque côté : elle doit être là (sinon c'est le titre
+    qui serait étiré), les boutons se suivre sans se toucher et tenir en hauteur dans la piste."""
+    corps = _corps(_cpp(), "void vues_peindre(")
+    assert "lv_obj_get_index(boutons[0]) - 1);" in corps and "droite - gauche + 2 * kVueMarge" in corps
+    marge = _constante("kVueMarge")
+    groupes = {}
+    for fichier in FENETRES:
+        toutes = boites(fichier, carte)
+        for b in toutes:
+            m = re.fullmatch(r"(\w+)_vue_(\d)", str(b.props.get("id")))
+            if m:
+                groupes.setdefault((fichier, m.group(1)), []).append((int(m.group(2)), b))
+    assert {prefixe for _f, prefixe in groupes} == {"historique", "energie", "energie_bilan"}
+    for (fichier, prefixe), rang in groupes.items():
+        assert [n for n, _b in rang] == list(range(len(rang))), prefixe
+        parent = rang[0][1].parent
+        avant = next(i for i, w in enumerate(parent.props["widgets"])
+                     if w.get("button", {}).get("id") == f"{prefixe}_vue_0") - 1
+        piste = next(b for b in boites(fichier, carte) if b.parent is parent and b.props is parent.props["widgets"][avant].get("obj"))
+        assert piste.props["styles"] == "style_bg_piste", (fichier, prefixe, "la piste juste avant le premier bouton")
+        # Le quatrième bouton du Bilan (« Voitures ») se range par le C++ : tests/test_energie.py.
+        trois = [b for _n, b in rang[:3]]
+        assert all(b.x - a.droite >= marge for a, b in zip(trois, trois[1:])), (carte, prefixe)
+        assert all(piste.y + marge <= b.y and b.bas <= piste.bas - marge for b in trois), (carte, prefixe)
+        assert trois[0].x - marge >= parent.x and trois[-1].droite + marge <= parent.droite, (carte, prefixe)
+
+
+def test_toutes_les_fenetres_a_pages_par_la_brique():
+    """Une seule place et un seul dessin pour les onglets : chaque fenêtre qui a une piste est peinte
+    par pages_onglets(), et aucune ne calcule plus la sienne."""
+    appels = {f.name for f in (TAB5 / "ecran").glob("*.cpp")
+              if f.name != "tab5_pages.cpp" and "pages_onglets(" in lire(f)}
+    assert appels == {"alarm_render.cpp", "tab5_energie.cpp", "tab5_historique.cpp", "tab5_maison.cpp", "tab5_meteo.cpp",
+                      "tab5_reglages.cpp", "tab5_telecommande.cpp", "tab5_tuiles_popups.cpp", "tab5_voitures.cpp"}
+    for f in (TAB5 / "ecran").glob("*.cpp"):
+        if f.name in ("tab5_pages.cpp", "tab5_musique.cpp"):
+            continue
+        assert not re.search(r"\bconstexpr int32_t kOnglet(L|Ecart|sX|sDebut|sFin)\w*", lire(f)), f.name
 
 
 def test_reglages_par_la_brique():
     cpp = lire(TAB5 / "ecran" / "tab5_reglages.cpp")
     assert "pages_brancher(&s_pages);" in cpp
-    assert "constexpr auto peindre_choix = &choix_peindre;" in cpp
+    # Les choix d'un réglage : la même recette que les onglets (le remplissage d'accent, la piste).
+    peindre = _corps(cpp.replace("\r\n", "\n"), "void peindre_choix(")
+    assert "piste_arrondir(lv_obj_get_parent(boutons[0]), boutons[0]);" in peindre
+    assert "choix_peindre(boutons, n, actif);" in peindre
     # Le geste n'est écrit qu'une fois (le carrousel des clims, ADR-0038, a encore le sien :
     # à brancher sur la brique par une PR à part).
     for f in (TAB5 / "ecran").glob("*.cpp"):
@@ -194,25 +284,23 @@ def test_reglages_par_la_brique():
 
 
 def test_temperature_par_la_brique():
-    """Popup Température (ADR-0047) : son geste et la couleur de l'onglet affiché par la
-    brique ; la place de ses onglets (après le titre, jusqu'à sept) reste la sienne. Plus de
-    pages que d'onglets (dix pièces, ADR-0066) : une fenêtre de sept noms autour de la page
+    """Popup Température (ADR-0047) : son geste et ses onglets par la brique. Plus de pages que
+    d'onglets (dix pièces, ADR-0066) : une fenêtre de sept noms autour de la page
     affichée, le glissement les parcourt toutes."""
     cpp = lire(TAB5 / "ecran" / "tab5_historique.cpp").replace("\r\n", "\n")
     assert "pages_brancher(&s_pages);" in cpp
     assert "PagesPopup s_pages{nullptr, nombre_pages, rang_courant, afficher_page};" in cpp
-    assert "choix_peindre(u.onglet, n, rang_courant() - s_premier_onglet);" in cpp
+    assert "pages_onglets(u.onglet, kOngletsMax, ptr, n, rang_courant() - s_premier_onglet);" in cpp
     assert "constexpr int kOngletsMax = 7;" in cpp and "int s_onglets[NB_CLES] = {};" in cpp
     assert "montrer_cle(s_onglets[page]);" in _corps(cpp, "void historique_onglet(")
     assert "void peindre_onglet(" not in cpp, "la couleur de l'onglet : choix_peindre"
 
 
 def test_reveil_par_la_brique():
-    """Popup Réveil (09/10/2026) : son geste et la couleur du nom de la page affichée par la
-    brique ; la place de ses noms reste celle du YAML (alarm_popup.yaml), pas pages_onglets."""
+    """Popup Réveil (09/10/2026) : son geste et ses noms (ceux du YAML, traduits au démarrage) par la
+    brique."""
     cpp = lire(TAB5 / "ecran" / "alarm_render.cpp").replace("\r\n", "\n")
     assert "PagesPopup s_pages{nullptr, nombre_pages, page_courante, reveil_afficher_page};" in cpp
     assert "s_pages.popup = u.popup;\n    pages_brancher(&s_pages);" in cpp
     afficher = _corps(cpp, "void reveil_afficher_page(")
-    assert "choix_peindre(u.onglet, REVEIL_NB_PAGES, page);" in afficher
-    assert "pages_onglets(" not in cpp
+    assert "pages_onglets(u.onglet, REVEIL_NB_PAGES, nullptr, REVEIL_NB_PAGES, page);" in afficher

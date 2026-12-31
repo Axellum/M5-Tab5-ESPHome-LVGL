@@ -56,7 +56,7 @@ script:
   # script d'ouverture, qui pose ses widgets, demande ses données à HA ou recalcule son
   # état avant de l'afficher.
   # Toute nouvelle fenêtre modale DOIT être ajoutée ici — le garde-fou
-  # tools/check_tab5_registry.py le vérifie pour chaque carte `style_modal_card`.
+  # tools/check_tab5_registry.py le vérifie (`style_fenetre`, `style_modal_card`).
   - id: tab5_modal_registry_init
     mode: single
     then:

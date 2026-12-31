@@ -120,8 +120,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Mouvement": "Fährt"
 "Volet arrêté.": "Rollladen gestoppt."
 # Shutter popup (long press of a shutter tile, 2026-10-05)
-"POSITION": "POSITION"
-"VOLETS": "ROLLLÄDEN"
 "Tout ouvrir": "Alle auf"
 "Tout fermer": "Alle zu"
 "Stop": "Stopp"
@@ -168,13 +166,10 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 
 # --- Lights popup ---------------------------------------------------------------
 # Lights and Shutters popups, one page per room (ADR-0046, 2026-10-09).
-"AMPOULES": "LAMPEN"
 "Tout éteindre": "Alle aus"
 # Popup Maison (ADR-0037) : titre, et le bouton de sa barre de titre.
 "Maison": "Zuhause"
 "Éteindre les lumières": "Lichter aus"
-"LUMINOSITÉ": "HELLIGKEIT"
-"COULEURS": "FARBEN"
 "Chaud": "Warm"
 "Crème": "Creme"
 # « Froid » sert aussi au mode Froid de la clim (climate_popup.yaml) : « Kühl »
@@ -246,19 +241,16 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Image indisponible": "Bild nicht verfügbar"
 
 # --- System console -------------------------------------------------------------
-"MÉMOIRE": "SPEICHER"
 "Bloc max": "Max. Block"
 "RÉSEAU": "NETZWERK"
 "Adresse IP": "IP-Adresse"
 "Signal": "Signal"
-"SYSTÈME": "SYSTEM"
 "Temps actif": "Laufzeit"
 "Temp. CPU": "CPU-Temp."
 "Temps de boucle": "Schleifenzeit"
 "Charge CPU": "CPU-Last"
 "Non montée": "Nicht eingebaut"
 "Sur USB": "USB-Betrieb"
-"GESTION": "VERWALTUNG"
 "MAJ Écran": "Aktualisieren"
 "Recharger autos": "Autom. neu laden"
 "Redémarrer HA": "HA neu starten"
@@ -1283,8 +1275,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Auto": "Auto"
 
 # Réglages de la tablette (popup de l'engrenage, 06/10/2026)
-"ÉCRAN": "BILDSCHIRM"
-"APPARENCE": "AUSSEHEN"
 "Luminosité": "Helligkeit"
 "Extinction auto": "Auto-Abschaltung"
 "Jamais": "Nie"
@@ -1293,8 +1283,8 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "5 min": "5 min"
 "10 min": "10 min"
 "30 min": "30 min"
-"Rallumer l'écran à « Okay Nabu »": "Bildschirm bei „Okay Nabu“ einschalten"
-"Rallumer l'écran d'une tape": "Bildschirm durch Antippen einschalten"
+"Allumer par « Okay Nabu »": "An mit „Okay Nabu“"
+"Allumer d'une tape": "An durch Antippen"
 "Oui": "Ja"
 "Non": "Nein"
 "Thème": "Design"

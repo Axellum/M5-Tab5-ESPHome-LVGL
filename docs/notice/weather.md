@@ -6,7 +6,7 @@
 
 **Opens with** a long press on a weather card of the bottom row that holds no device, with « Agenda ▸ Weather » on the [navigation wheel](home.md) (long press on the central card), with the « Weather » entry of the tablet's « Go to screen » list in Home Assistant, or with a tap or a long press of the clock or of a button top right when the blueprint gives it « Météo · Weather » ([home screen](home.md#the-three-buttons-top-right-6-to-8)).
 
-The weather in graphs, on three pages, and a fourth, **Normal**, when Home Assistant knows the normals of your place. Their names are at the top, next to the title, the one shown in colour: **tap a name**, or **swipe** left or right anywhere in the window, to change page (the last one leads back to the first).
+The weather in graphs, on three pages, and a fourth, **Normal**, when Home Assistant knows the normals of your place. Their names are at the bottom, the one shown filled with colour: **tap a name**, or **swipe** left or right anywhere in the window, to change page (the last one leads back to the first).
 
 ![Home Assistant wall screen (ESP32-P4): the weather window, Today page: temperature and rain hour by hour](../images/notice/meteo-aujourdhui-en.webp)
 
@@ -30,13 +30,13 @@ The weather in graphs, on three pages, and a fourth, **Normal**, when Home Assis
 
 ![Home Assistant wall screen (ESP32-P4): the weather window, Today page in the Painted sky style, with one hour picked by the finger](../images/notice/ciel-meteo-heure-en.webp)
 
-**Painted sky** paints the sky of the hours to come: the blue of the day, the stars at night, the clouds at their height, the rain, the snow, the storm, the curve of the temperatures and, at the bottom, the wind. Few numbers are written: **tap an hour**, or **slide your finger over the sky**, and the card above gives its weather, its temperature, its wind and its rain. Tap the same hour again to come back to now. On this page, change page with the names at the top or with a swipe on the card above. The arc of the sun, the dawn and the dusk of the picture need the sunrise and the sunset, which the Home Assistant files do not send yet.
+**Painted sky** paints the sky of the hours to come: the blue of the day, the stars at night, the clouds at their height, the rain, the snow, the storm, the curve of the temperatures and, at the bottom, the wind. Few numbers are written: **tap an hour**, or **slide your finger over the sky**, and the card above gives its weather, its temperature, its wind and its rain. Tap the same hour again to come back to now. On this page, change page with the names at the bottom or with a swipe on the card above. The arc of the sun, the dawn and the dusk of the picture need the sunrise and the sunset, which the Home Assistant files do not send yet.
 
 With either style, the hour and day cards of the home page take the drawing of Clouds, except in the Today interface, which keeps its own. Clouds, light or wind that your weather source does not give are not drawn; without any cloud value, Painted sky draws those of the weather announced (« Rain », « Sunny spells »…).
 
 ### Where the values come from
 
-The first three pages use what Home Assistant already sends to the home page: nothing to set up. A value Home Assistant has not sent yet shows « -- », and a page without any data says « Waiting for Home Assistant ». The window follows the data while it is open. The hours past the tenth need the Home Assistant files of this version. Like every window, it closes with its **×**, a tap on the dark area around it, or after 45 s without a touch.
+The first three pages use what Home Assistant already sends to the home page: nothing to set up. A value Home Assistant has not sent yet shows « -- », and a page without any data says « Waiting for Home Assistant ». The window follows the data while it is open. The hours past the tenth need the Home Assistant files of this version. Like every window, it closes with its **×**, or after 45 s without a touch.
 
 ---
 
@@ -46,7 +46,7 @@ The first three pages use what Home Assistant already sends to the home page: no
 
 **S'ouvre par** un appui long sur une carte météo de la rangée du bas qui ne porte pas d'appareil, par « Agenda ▸ Météo » de la [roue de navigation](home.md#version-française) (appui long sur la carte centrale), par l'entrée « Weather » de la liste « Go to screen » de la tablette dans Home Assistant, ou par un tap ou un appui long sur l'horloge ou un bouton en haut à droite quand le blueprint lui donne « Météo · Weather » ([écran d'accueil](home.md#les-trois-boutons-en-haut-à-droite-6-à-8)).
 
-La météo en graphiques, sur trois pages, et une quatrième, **Normale**, quand Home Assistant connaît les normales de votre lieu. Leurs noms sont en haut, à côté du titre, celle affichée en couleur : **tap sur un nom**, ou **glisser** vers la gauche ou la droite n'importe où dans la fenêtre, pour changer de page (la dernière ramène à la première).
+La météo en graphiques, sur trois pages, et une quatrième, **Normale**, quand Home Assistant connaît les normales de votre lieu. Leurs noms sont en bas, celle affichée remplie de couleur : **tap sur un nom**, ou **glisser** vers la gauche ou la droite n'importe où dans la fenêtre, pour changer de page (la dernière ramène à la première).
 
 ![Écran mural Home Assistant (ESP32-P4) : la fenêtre de la météo, page Aujourd'hui : température et pluie heure par heure](../images/notice/meteo-aujourdhui-fr.webp)
 
@@ -70,10 +70,10 @@ La météo en graphiques, sur trois pages, et une quatrième, **Normale**, quand
 
 ![Écran mural Home Assistant (ESP32-P4) : la fenêtre de la météo, page Aujourd'hui en style Ciel dessiné, une heure choisie au doigt](../images/notice/ciel-meteo-heure-fr.webp)
 
-**Ciel dessiné** peint le ciel des heures qui viennent : le bleu du jour, les étoiles de la nuit, les nuages à leur hauteur, la pluie, la neige, l'orage, la courbe des températures et, en bas, le vent. Peu de chiffres sont écrits : **touchez une heure**, ou **glissez le doigt sur le ciel**, et la carte du haut donne son temps, sa température, son vent et sa pluie. Touchez encore la même heure pour revenir à maintenant. Sur cette page, on change de page par les noms du haut ou en glissant sur la carte du haut. L'arc du soleil, l'aube et le crépuscule de l'image demandent le lever et le coucher du soleil, que les fichiers Home Assistant n'envoient pas encore.
+**Ciel dessiné** peint le ciel des heures qui viennent : le bleu du jour, les étoiles de la nuit, les nuages à leur hauteur, la pluie, la neige, l'orage, la courbe des températures et, en bas, le vent. Peu de chiffres sont écrits : **touchez une heure**, ou **glissez le doigt sur le ciel**, et la carte du haut donne son temps, sa température, son vent et sa pluie. Touchez encore la même heure pour revenir à maintenant. Sur cette page, on change de page par les noms du bas ou en glissant sur la carte du haut. L'arc du soleil, l'aube et le crépuscule de l'image demandent le lever et le coucher du soleil, que les fichiers Home Assistant n'envoient pas encore.
 
 Avec l'un ou l'autre style, les cartes des heures et des jours de l'accueil prennent le dessin de Nuages, sauf dans l'interface Journée, qui garde les siennes. Les nuages, la lumière ou le vent que votre source météo ne donne pas ne sont pas dessinés ; sans aucune valeur de nuages, Ciel dessiné dessine ceux du temps annoncé (« Pluie », « Éclaircies »…).
 
 ### D'où viennent les valeurs
 
-Les trois premières pages prennent ce que Home Assistant envoie déjà à la page d'accueil : rien à régler. Une valeur que Home Assistant n'a pas encore envoyée affiche « -- », et une page sans aucune donnée dit « En attente de Home Assistant ». La fenêtre suit les données pendant qu'elle est ouverte. Les heures au-delà de la dixième demandent les fichiers Home Assistant de cette version. Comme toute fenêtre, elle se ferme par sa **×**, un tap sur la zone sombre autour, ou après 45 s sans toucher.
+Les trois premières pages prennent ce que Home Assistant envoie déjà à la page d'accueil : rien à régler. Une valeur que Home Assistant n'a pas encore envoyée affiche « -- », et une page sans aucune donnée dit « En attente de Home Assistant ». La fenêtre suit les données pendant qu'elle est ouverte. Les heures au-delà de la dixième demandent les fichiers Home Assistant de cette version. Comme toute fenêtre, elle se ferme par sa **×**, ou après 45 s sans toucher.

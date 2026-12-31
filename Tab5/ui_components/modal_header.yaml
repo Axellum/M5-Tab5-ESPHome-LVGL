@@ -1,56 +1,41 @@
 # ═══════════════════════════════════════════════════════
-# [AI-CONTEXT] Barre de titre de popup — cadre modal v4 (ADR-0009).
-# UN SEUL include produit tout le chrome d'en-tête : icône + titre à gauche,
-# croix de fermeture à droite. Remplace modal_header_brand + modal_close_btn.
+# [AI-CONTEXT] En-tête d'une fenêtre (« plein écran », 31/12/2026 ; ADR-0009 pour le partage) :
+# le titre en grand, en haut à gauche, à la marge de la page, sans icône ; la croix carrée en
+# haut à droite, à la même marge. Le même pour toutes les fenêtres : rien à surcharger, sauf
+# dans une petite fenêtre posée sur une autre (détail d'un jour du calendrier).
 #
-# Geometry (identique pour TOUS les popups, ne pas surcharger côté appelant) :
-#   conteneur pleine largeur, hauteur ${modal_hdr_h} = 4 (haut) + 44 (ligne) + 4
-#   → le corps du popup commence à y = ${modal_body_y} = ${modal_hdr_h} + 20 px
-#   d'air (tab5-ui-tokens.yaml) : cet écart de 20 px est VOULU (respiration
-#   titre/corps). Garder body_y >= hdr_h, sinon le corps passe sous la barre.
-# L'alignement vertical est fait par LVGL (LEFT_MID / RIGHT_MID) : plus aucun
-# `y:` recopié popup par popup, donc plus de dérive possible.
+# Bande de ${modal_body_y} de haut (88 px, 80 sur la 7B), où LVGL centre le titre et la croix ;
+# le corps commence dessous. Un bouton de plus sur cette ligne (mois du calendrier, « Tout
+# marquer comme lu ») est un FRÈRE de cet include, en `y: ${modal_option_y}`, `height: ${modal_croix}`.
 #
-# Boutons d'options d'en-tête (nav mois du calendrier, "Aujourd'hui") : ESPHome
-# ne permet pas d'injecter un sous-arbre de widgets via vars — ils restent des
-# FRÈRES de cet include, en `y: 4, height: 44` (4 + 44/2 = 26 = 52/2 → même axe).
-#
-# vars : icon (glyphe MDI, présent dans mdi_font_32), icon_style (style de rôle
-#        style_text_*, tab5-styles.yaml : la couleur suit le thème),
-#        title, title_id (id LVGL du label titre — obligatoire même si jamais
-#        mis à jour, contrainte ESPHome), close_btn_id, et pour fermer :
-#        popup_id (id du popup : animate_popup_close(id(popup_id)), le cas courant,
-#        08/10/2026, audit YML-15) OU close_lambda (corps C++ une ligne, sans
-#        guillemets simples — substitué dans lambda: '...'), quand la fermeture fait
-#        plus (sous-fenêtre, script, clim). close_lambda l'emporte s'il est donné.
-# NOTE : labels en style bloc (pas flow) car ${icon_style} non quotable en flow.
+# vars : title, title_id (id LVGL du label titre — obligatoire même si jamais mis à jour,
+#        contrainte ESPHome), close_btn_id, et pour fermer : popup_id (id du popup :
+#        animate_popup_close(id(popup_id)), le cas courant) OU close_lambda (corps C++ une
+#        ligne, sans guillemets simples — substitué dans lambda: '...'), quand la fermeture
+#        fait plus (sous-fenêtre, script, clim). close_lambda l'emporte s'il est donné.
+#        Petite fenêtre : hdr_h (hauteur de la bande), titre_style, croix (son côté).
 # ═══════════════════════════════════════════════════════
 obj:
   align: TOP_MID
   y: 0
   width: 100%
-  height: ${modal_hdr_h}
+  height: ${ hdr_h | default(modal_body_y) }
   styles: style_transparent
   scrollable: false
   widgets:
     - label:
-        text: "${icon}"
-        align: LEFT_MID
-        x: 10
-        text_font: mdi_font_32
-        styles: ${icon_style}
-    - label:
         id: ${title_id}
         text: "${title}"
         align: LEFT_MID
-        x: 52
-        styles: style_police_titre  # police d'affichage du thème
+        x: 24
+        styles: ${ titre_style | default("style_police_date") }  # police d'affichage du thème
     - button:
         id: ${close_btn_id}
         align: RIGHT_MID
-        x: -10
-        width: 80
-        height: 44
+        x: -24
+        width: ${ croix | default(modal_croix) }
+        height: ${ croix | default(modal_croix) }
+        pad_all: 0
         adv_hittest: true  # zone sensible plus grande que le dessin : zones_entete_poser()
         styles: style_clim_btn
         on_short_click:

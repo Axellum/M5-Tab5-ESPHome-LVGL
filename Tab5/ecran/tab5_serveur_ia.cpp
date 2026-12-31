@@ -63,7 +63,7 @@ static_assert(kServeurIaBoutons == kServeurIaActions, "un bouton par code d'acti
 
 // Corps de la carte modale : x kCorpsX..kCorpsX + kCorpsW, y kCorpsY..kCorpsBas (comme
 // Froid). Bandeau en haut, puis la carte des tokens/s à gauche et la grille 2 × 2 à droite.
-constexpr int32_t kCorpsBas = kCarteH - 20;
+constexpr int32_t kCorpsBas = kCorpsY + kCorpsH;
 constexpr int32_t kBandeauH = 76;
 constexpr int32_t kBasY = kCorpsY + kBandeauH + kCartesEcart;
 constexpr int32_t kBasH = kCorpsBas - kBasY;
@@ -357,7 +357,7 @@ void tracer(int32_t x0, int32_t x1, int32_t y_haut, int32_t y_bas) {
     lv_line_set_points(s_ligne, s_pts, static_cast<uint32_t>(np));
     ui_hidden(s_ligne, false);
     ui_style_couleur(s_point, LV_STYLE_BG_COLOR, trait);
-    ui_style_couleur(s_point, LV_STYLE_BORDER_COLOR, UIColor.BG);
+    ui_style_couleur(s_point, LV_STYLE_BORDER_COLOR, UIColor.PAGE);
     const int32_t px = static_cast<int32_t>(lroundf(xs[m - 1])), py = static_cast<int32_t>(lroundf(ys[m - 1]));
     ui_poser(s_point, px - kPoint / 2, py - kPoint / 2, kPoint, kPoint);
 }

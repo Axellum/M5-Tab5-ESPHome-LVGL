@@ -25,7 +25,7 @@
 #       (basculer, allumer avec l'option o, lancer), même confirmation (option k), même
 #       « OK » ; une tuile en lecture seule (option r) n'ouvre jamais ce popup. Un tap au
 #       bout d'un glissement ne fait rien (appui_parti) : l'interrupteur se touche.
-#       Corps : x 24..1226, y 72..670 (cartes de 800 et 386 px, 16 px d'écart, comme le
+#       Corps : x 24..1226, y 88..686 (cartes de 800 et 386 px, 16 px d'écart, comme le
 #       popup du volet). Valeurs du Tab5 : ramenées au corps de la carte (lot 4 du portage,
 #       ADR-0061 ; 7B : cartes de 629 et 304 px, piste de 141 × 303). Ne pas renommer les ids appareil_* : posés dans g_tuiles_ui
 #       (tab5-tuiles.yaml).
@@ -45,20 +45,20 @@ obj:
   scrollable: false
   styles: style_invisible
   widgets:
-    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100", popup_id: appareil_popup } }
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100" } }
 
-    # Carte modale — 15 px des bords écran (1280×720)
+    # La fenêtre : plein écran, sans cadre
     - obj:
         align: CENTER
         width: ${modal_card_w}
         height: ${modal_card_h}
-        styles: style_modal_card
+        styles: style_fenetre
         scrollable: false
         widgets:
 
-          # ═══ BARRE DE TITRE (cadre v4 : icône + titre + croix, corps à y=72) ═══
+          # ═══ EN-TÊTE : le titre et la croix ═══
           # Titre : le nom de la tuile, posé par popup_appareil_peindre().
-          - !include { file: modal_header.yaml, vars: { icon: "\U000F07D0", icon_style: "style_text_accent", title: "Appareil", title_id: "appareil_popup_titre", close_btn_id: "btn_appareil_close", popup_id: appareil_popup } }
+          - !include { file: modal_header.yaml, vars: { title: "Appareil", title_id: "appareil_popup_titre", close_btn_id: "btn_appareil_close", popup_id: appareil_popup } }
 
           # ═══ CARTE ÉTAT (gauche) : pastille, état en mots, pièce, options ═══
           - obj:

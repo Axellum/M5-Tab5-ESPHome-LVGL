@@ -14,21 +14,27 @@ ESPHome) : ce test la tient égale des deux côtés (audit des conteneurs du 01/
 - Une taille d'écran par carte (ADR-0061) : l'écran et la carte modale du C++ (drapeaux
   -DTAB5_… de chaque carte) égaux aux jetons calculés pour cette carte, pour CHAQUE carte ;
   les défauts de l'en-tête sont ceux du Tab5. Depuis le lot 2 du portage, ce que les popups
-  ont en commun (corps, graphique, demi-cartes, onglets d'en-tête, colonnes du calendrier,
-  lignes des pièces, panneaux de la carte centrale) suit la carte : égal des deux côtés et
-  dans la carte, carte par carte ; sur le Tab5, les valeurs au pixel d'avant.
+  ont en commun (corps, graphique, demi-cartes, onglets, colonnes du calendrier, lignes des
+  pièces, panneaux de la carte centrale) suit la carte : égal des deux côtés et dans la carte,
+  carte par carte ; sur le Tab5, les valeurs au pixel.
+- « Le plein écran » (31/12/2026) : la fenêtre prend l'écran ; une fenêtre à onglets a un corps
+  moins haut (page_h, kPageH), en YAML (`corps_h: "${page_h}"` à son inclusion) comme en C++
+  (hauteur_page). Chaque fenêtre est posée à l'écran, carte par carte (tests/commun.py,
+  `boites`) : aucun widget ne dépasse de celui qui le tient, chaque texte écrit d'un bouton y
+  tient dans les sept langues, et les cartes des Réglages, des Volets et des Lumières ne se
+  couvrent pas.
 """
 import os
 import re
 
 import yaml
 import pytest
-from tests.commun import (CARTES, DRAPEAUX_CARTE, ChargeurSansBalises as _Chargeur, _jetons as jetons_resolus,
-                          charger, constantes_cpp, geometrie, geometrie_cpp, jeton, lire as _lire, resoudre,
-                          source, taille_police)
+from tests.commun import (CARTES, DRAPEAUX_CARTE, FENETRES, LANGUES, ChargeurSansBalises as _Chargeur,
+                          _jetons as jetons_resolus, boite, boites, charger, constantes_cpp, geometrie,
+                          geometrie_cpp, jeton, jetons_fenetre, largeur_texte as _largeur_roboto_22, lire as _lire,
+                          resoudre, source, sources, taille_police, textes, widgets)
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-LANGUES = ("fr", "de", "en", "es", "it", "nl", "tr")
 JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
 
 
@@ -43,12 +49,14 @@ GEOMETRIE = "tab5_geometrie.h"
 GEOMETRIE_NOMS = ("kEcranL", "kEcranH", "kCarteL", "kCarteH", "kCorpsY", "kCorpsX", "kCorpsW", "kCorpsH",
                   "kCartesEcart", "kGraphiqueL", "kAxeLibelleL", "kDemiL", "kDemiX", "kPiecesMax", "kTuilesMax",
                   "kPlacesTuiles", "kAccCaseEcart",
-                  "kLecteurCarteL", "kLecteurCarteH", "kOngletsFin", "kCalColPas", "kCalColW", "kCalColX0",
+                  "kLecteurCarteL", "kLecteurCarteH", "kPageMarge", "kOngletsH", "kOngletsY", "kPageAirBas",
+                  "kPageH", "kPageHTab5", "kMeteoHautH", "kCalColPas", "kCalColW", "kCalColX0",
                   "kPieceLignePas", "kPieceLigneH", "kCentralCarteL", "kPanneauCentralL",
                   "kCorpsWTab5", "kCorpsHTab5", "kPieceLigneL", "kPieceLigneTexteX")
 # Le même nombre, jeton YAML (tab5-ui-tokens.yaml) ↔ constante C++, sur chaque carte.
 JETONS_CPP = {"corps_w": "kCorpsW", "corps_h": "kCorpsH", "graphique_l": "kGraphiqueL", "demi_w": "kDemiL",
-              "demi_x": "kDemiX", "onglets_fin": "kOngletsFin", "cal_col_pas": "kCalColPas",
+              "demi_x": "kDemiX", "page_marge": "kPageMarge", "onglets_h": "kOngletsH",
+              "onglets_y": "kOngletsY", "page_h": "kPageH", "meteo_haut_h": "kMeteoHautH", "cal_col_pas": "kCalColPas",
               "cal_col_w": "kCalColW", "cal_col_x0": "kCalColX0", "piece_ligne_pas": "kPieceLignePas",
               "piece_ligne_h": "kPieceLigneH", "central_carte_w": "kCentralCarteL", "central_w": "kPanneauCentralL",
               "piece_ligne_l": "kPieceLigneL", "piece_ligne_texte_x": "kPieceLigneTexteX",
@@ -58,11 +66,13 @@ JETONS_CPP = {"corps_w": "kCorpsW", "corps_h": "kCorpsH", "graphique_l": "kGraph
               "acc_tuile_l": "kAccTuileL", "acc_tuile_pas": "kAccTuilePas",
               "acc_tuile_h": "kAccTuileH", "acc_tuile_cell_y": "kAccTuileY",
               "police_pct": "kPolicePct", "hor_dx": "kHorlogeDx", "hor_dy": "kHorlogeDy"}
-# Valeurs du Tab5 d'avant le lot 2 : elles ne bougent pas.
-TAB5_AVANT = {"kCorpsW": 1202, "kCorpsH": 598, "kGraphiqueL": 1166, "kDemiL": 589, "kDemiX": 637,
-              "kOngletsFin": 1148, "kCalColPas": 172, "kCalColW": 168, "kCalColX0": 25, "kPieceLignePas": 92,
-              "kPieceLigneH": 84, "kCentralCarteL": 1240, "kPanneauCentralL": 1180,
-              "kPieceLigneL": 342, "kPieceLigneTexteX": 86}
+# Valeurs du Tab5, au pixel : la marge, le corps et les onglets sont ceux du plein écran
+# (31/12/2026), le reste n'a pas bougé depuis avant le lot 2 du portage.
+TAB5_AU_PIXEL = {"kPageMarge": 39, "kCarteL": 1250, "kCarteH": 720, "kCorpsY": 88, "kCorpsW": 1202, "kCorpsH": 598,
+                 "kOngletsY": 640, "kOngletsH": 60, "kPageH": 536, "kPageHTab5": 536, "kMeteoHautH": 134,
+                 "kGraphiqueL": 1166, "kDemiL": 589, "kDemiX": 637,
+                 "kCalColPas": 172, "kCalColW": 168, "kCalColX0": 25, "kCentralCarteL": 1240, "kPanneauCentralL": 1180,
+                 "kPieceLignePas": 89, "kPieceLigneH": 77, "kPieceLigneL": 360, "kPieceLigneTexteX": 87}
 # Fichiers qui s'en servent : aucun ne doit les redéfinir.
 GEOMETRIE_UTILISATEURS = ("tab5_energie.cpp", "tab5_historique.cpp", "tab5_maison.cpp", "tab5_zones.cpp",
                           "tab5_tuiles.cpp", "tab5_tuiles_popups.cpp", "tab5_tuiles_roue.cpp", "tab5_tuiles_cases.cpp",
@@ -91,13 +101,16 @@ def test_jetons_communs_egaux_au_cpp_et_dans_la_carte(carte):
     for nom, cpp in JETONS_CPP.items():
         assert jeton(nom, carte) == g[cpp], (carte, nom, cpp)
     if carte == "tab5":
-        assert {k: g[k] for k in TAB5_AVANT} == TAB5_AVANT, "Tab5 : valeurs d'avant le lot 2"
-    # Corps sous la barre de titre, dans la carte ; deux demi-cartes côte à côte.
+        assert {k: g[k] for k in TAB5_AU_PIXEL} == TAB5_AU_PIXEL
+    # Corps sous le titre, dans l'écran ; deux demi-cartes côte à côte.
     assert g["kCorpsX"] + g["kCorpsW"] + g["kCorpsX"] == g["kCarteL"]
     assert g["kCorpsY"] + g["kCorpsH"] < g["kCarteH"]
     assert g["kDemiX"] + g["kDemiL"] <= g["kCorpsX"] + g["kCorpsW"]
-    # Lignes d'une pièce : les cinq au-dessus des boutons de la pièce (88 px du bas du corps).
-    assert 50 + 4 * g["kPieceLignePas"] + g["kPieceLigneH"] <= g["kCorpsH"] - 88
+    # Une page finit au-dessus de ses onglets, eux-mêmes au-dessus du bord bas de l'écran.
+    assert g["kCorpsY"] + g["kPageH"] + g["kPageAirBas"] == g["kOngletsY"] and g["kPageAirBas"] >= 12
+    assert g["kOngletsY"] + g["kOngletsH"] + 12 <= g["kEcranH"] and g["kOngletsH"] >= 48
+    # Lignes d'une pièce : les cinq au-dessus de « Tout éteindre », au bas de la page.
+    assert 4 * g["kPieceLignePas"] + g["kPieceLigneH"] + 12 <= g["kPageH"] - jeton("volet_tout_h", carte)
     assert g["kPieceLigneH"] >= 56, "une ligne garde sa pastille et ses deux textes"
     # Carte centrale : à la marge de l'accueil des bords de l'écran (20 px sur le Tab5).
     assert g["kCentralCarteL"] + 2 * g["kAccMarge"] == g["kEcranL"]
@@ -135,92 +148,225 @@ def test_largeur_des_panneaux_centraux():
         assert not re.search(r"^\s*width: (1180|1240)\s*$", texte, re.M), "/".join(chemin)
 
 
-def _largeur_roboto_22(texte):
-    """Largeur d'un texte en roboto_22 (Tab5/fonts/roboto_700.ttf, 22 px, qui ne rétrécit pas
-    avec la carte) : la somme des avances, comme lv_text_get_size sans crénage."""
-    from fontTools.ttLib import TTFont
-    police = TTFont(os.path.join(REPO, "Tab5", "fonts", "roboto_700.ttf"))
-    cmap, hmtx = police.getBestCmap(), police["hmtx"]
-    return round(sum(hmtx[cmap[ord(c)]][0] for c in texte) * 22 / police["head"].unitsPerEm)
+# ─── Chaque fenêtre posée à l'écran, carte par carte (« Le plein écran », 31/12/2026) ────
+
+# Placés par le C++ à l'ouverture : la place du YAML n'est jamais montrée.
+PLACES_PAR_LE_CPP = {"serveur_ia_tps_carte": "tab5_serveur_ia.cpp", "voitures_etat_bas_0": "tab5_voitures_etat.cpp",
+                     "voitures_etat_bas_1": "tab5_voitures_etat.cpp"}
+# L'image de la pochette passe exprès sous l'anneau de son cadre (2 px).
+# Une question à confirmer couvre aussi l'ombre des cartes de sa page (ombre_bouton_max).
+DEBORDE_VOULU = {"lecteur_pochette_img": 2,
+                 **dict.fromkeys(("reglages_confirmation", "overlay_confirm_ha", "overlay_confirm_reboot"), 13)}
+
+
+@pytest.mark.parametrize("fichier", FENETRES)
+@pytest.mark.parametrize("carte", CARTES)
+def test_rien_ne_depasse_de_sa_fenetre(carte, fichier):
+    """Chaque widget de taille écrite tient dans l'intérieur de celui qui le tient, jusqu'à
+    l'écran : une carte, un bouton ou une piste coupés par le bord se voient ici."""
+    vus, dehors = 0, []
+    for b in boites(fichier, carte):
+        ident = b.props.get("id")
+        if b.parent is None or ident in PLACES_PAR_LE_CPP:
+            continue
+        vus += 1
+        gauche, haut, droite, bas = b.parent.interieur
+        j = DEBORDE_VOULU.get(ident, 0)
+        # Un conteneur transparent peut dépasser de sa marge (la place de l'ombre de ses boutons) :
+        # c'est ce qu'il tient qui compte.
+        x1, y1, x2, y2 = b.interieur if b.props.get("styles") == "style_transparent" else (b.x, b.y, b.droite, b.bas)
+        if x1 < gauche - j or y1 < haut - j or x2 > droite + j or y2 > bas + j:
+            dehors.append((ident or b.type, b[2:6], b.parent.interieur))
+    assert vus >= 5, "aucun widget posé : le déplieur ne lit plus cette fenêtre"
+    assert not dehors, f"{fichier} ({carte}) : {dehors}"
+
+
+def test_les_places_du_cpp_le_sont_toujours():
+    for ident, cpp in PLACES_PAR_LE_CPP.items():
+        texte = _lire(source(cpp))
+        assert re.search(r"ui_poser\((c, kCorpsX, kBasY|k\.bas, )", texte), (ident, cpp)
+
+
+def _taille(label, carte):
+    """Taille en px de la police d'un label (roboto_22 si rien n'est dit), None si ce n'est pas
+    Roboto (icônes, polices posées par un style de thème)."""
+    m = re.fullmatch(r"roboto_(\d+)(_b)?", str(label.get("text_font", "roboto_22")))
+    if not m:
+        return None
+    n = int(m.group(1))
+    return n if n == 22 else taille_police(f"${{ ({n} * (carte_police_echelle | float)) | round | int }}", carte)
 
 
 @pytest.mark.parametrize("carte", CARTES)
-def test_tout_ouvrir_tout_fermer_dans_leurs_boutons(carte):
-    """Volets : « Tout ouvrir » et « Tout fermer » gardent 8 px d'air de chaque côté dans leur
-    bouton, les deux boutons côte à côte dans la carte de gauche (sur la 7B, le mot touchait
-    les bords d'un bouton de 121 px jusqu'au 18/10/2026). Sur le Tab5 : 163 px à x 22, 16 entre."""
-    j = jetons_resolus(carte)
-    l, x, e = (int(j[n]) for n in ("volet_tout_l", "volet_tout_x", "volet_tout_ecart"))
-    for mot in ("Tout ouvrir", "Tout fermer"):
-        assert _largeur_roboto_22(mot) + 16 <= l, (mot, l, carte)
-    assert e >= 10 and x >= 8 and x + 2 * l + e <= 386 * int(j["corps_w"]) // 1202 - 8, (x, l, e, carte)
-    if carte == "tab5":
-        assert (l, x, e) == (163, 22, 16)
+def test_chaque_texte_de_bouton_tient_dans_les_sept_langues(carte):
+    """Un bouton rétrécit avec la carte, son texte (roboto_22) non : dans chaque langue, chaque
+    texte écrit d'un bouton garde 3 px d'air de chaque côté, l'icône posée devant lui comprise
+    (« Schließen », « Alle schließen », « Classique », « Warnungen », « 100 % » ont été coupés sur la
+    7B). Les onglets, larges de leur nom, sont vérifiés par tests/test_pages_popup.py."""
+    vus, coupes = set(), []
+    for fichier in FENETRES:
+        for b in boites(fichier, carte):
+            if b.type != "button" or "_onglet_" in str(b.props.get("id")):
+                continue
+            labels = [p for type_, p in widgets(b.props.get("widgets") or []) if type_ == "label" and p.get("text")]
+            mots = [p for p in labels if re.search(r"\w", str(p["text"])) and str(p["text"]).isprintable()
+                    and not re.search("[\U000F0000-\U000FFFFF]", str(p["text"]))]
+            rangee = b.props.get("layout") or {}
+            devant = 32 + int(rangee.get("pad_column", 0)) if rangee.get("flex_flow") == "ROW" and len(labels) > len(mots) else 0
+            for p in mots:
+                taille = _taille(p, carte)
+                if taille is None:
+                    continue
+                vus.add(p["text"])
+                for langue, mot in textes(p["text"]).items():
+                    large = _largeur_roboto_22(mot, taille) + devant
+                    if large + 6 > b.l:
+                        coupes.append((fichier, langue, mot, large, b.l))
+    # Le motif lit toujours les boutons de chaque fenêtre refaite.
+    attendus = {"Ouvrir", "Stop", "Fermer", "Tout ouvrir", "Tout fermer", "Tout éteindre", "100 %", "Chaud", "Froid",
+                "Essentielles", "Sur batterie", "Appareils", "Jamais", "Recharger autos", "Reboot tablette",
+                "Annuler", "Confirmer", "Aujourd'hui"}
+    assert attendus <= vus, attendus - vus
+    assert not coupes, f"texte plus large que son bouton ({carte}) : {coupes}"
+
+
+# Les fenêtres refaites, page par page : (fichier, conteneur ou None pour la fenêtre entière).
+PAGES_SANS_CHEVAUCHEMENT = (("volet_popup.yaml", None), ("light_popup.yaml", None),
+                            ("reglages_popup.yaml", "reglages_page_ecran"),
+                            ("reglages_popup.yaml", "reglages_page_apparence"),
+                            ("reglages_popup.yaml", "reglages_page_batterie"),
+                            ("reglages_popup.yaml", "reglages_page_systeme"))
+
+
+@pytest.mark.parametrize("fichier, page", PAGES_SANS_CHEVAUCHEMENT)
+@pytest.mark.parametrize("carte", CARTES)
+def test_les_cartes_d_une_page_ne_se_couvrent_pas(carte, fichier, page):
+    """Boutons, cartes et commandes d'une page : aucun sous un autre (les confirmations, qui
+    couvrent la page, et ce que le C++ montre à la demande à part), tous au-dessus des onglets."""
+    toutes = boites(fichier, carte)
+    parent = next(b for b in toutes if (b.props.get("id") == page if page else b.props.get("styles") == "style_fenetre"))
+    enfants = [b for b in toutes if b.parent is parent and "_onglet_" not in str(b.props.get("id"))
+               and "confirm" not in str(b.props.get("id")) and b.props.get("styles") != "style_bg_piste"]
+    assert len(enfants) >= 6, [b.props.get("id") for b in enfants]
+    couverts = [(a.props.get("id"), a[2:6], b.props.get("id"), b[2:6])
+                for i, a in enumerate(enfants) for b in enfants[i + 1:]
+                if a.couvre(b) and "bar" not in (a.type, b.type)]  # une barre est dans la ligne de sa valeur
+    assert not couverts, (carte, couverts)
+    g = _geometrie(carte)
+    assert max(b.bas for b in enfants) <= g["kCorpsY"] + g["kPageH"], carte
 
 
 @pytest.mark.parametrize("carte", CARTES)
-def test_mots_des_boutons_des_volets_entiers(carte):
-    """Volets : chaque bouton garde son mot dans les sept langues (« Schließen », « Alle
-    schließen » et « Tümünü kapat » étaient tranchés sur la 7B jusqu'au 28/12/2026)."""
-    j = jetons_resolus(carte)
-    for langue in LANGUES:
-        table = {} if langue == "fr" else charger("Tab5", "lang", f"{langue}.yaml")
-        for jeton_l, mots in (("volet_btn_l", ("Ouvrir", "Stop", "Fermer")),
-                              ("volet_tout_l", ("Tout ouvrir", "Tout fermer"))):
-            for mot in mots:
-                assert _largeur_roboto_22(table.get(mot, mot)) + 6 <= int(j[jeton_l]), (langue, mot, carte)
-    if carte == "tab5":
-        assert (int(j["volet_btn_l"]), int(j["volet_btn_pas"]), int(j["volet_cadre_l"])) == (120, 132, 336)
-
-
-@pytest.mark.parametrize("carte", CARTES)
-def test_volet_du_salon_entier_dans_la_liste(carte):
-    """Lignes des Lumières et des Volets : « Volet du salon » (roboto_32_b, qui suit la carte) en
-    entier, coupé avant son dernier mot sur la 7B jusqu'au 28/12/2026. Sur le Tab5, 244 px de texte
-    comme avant."""
+def test_volet_du_salon_entier(carte):
+    """« Volet du salon » (roboto_32_b, qui suit la carte) en entier entre ses deux flèches, et
+    « Lampe du salon » dans la liste des Lumières ; le nom du premier volet était coupé avant son
+    dernier mot sur la 7B jusqu'au 28/12/2026."""
     g = _geometrie(carte)
     popups = constantes_cpp(_lire(source("tab5_tuiles_popups.cpp")), carte)
-    assert popups["kLigneTexte"] == g["kPieceLigneL"] - g["kPieceLigneTexteX"] - (12 if carte == "tab5" else 8)
+    assert popups["kLigneTexte"] == g["kPieceLigneL"] - g["kPieceLigneTexteX"] - 12
     assert _lire("Tab5", "ui_components", "piece_ligne.yaml").count('x: "${piece_ligne_texte_x}"') == 2
     taille = taille_police("${ (32 * (carte_police_echelle | float)) | round | int }", carte)
-    assert _largeur_roboto_22("Volet du salon") * taille / 22 <= popups["kLigneTexte"], carte
+    assert _largeur_roboto_22("Volet du salon", taille) <= popups["kVoletNomLargeur"], carte
+    assert _largeur_roboto_22("Lampe du salon", taille) <= popups["kLigneTexte"], carte
+    # Le nom et l'état d'une lampe commencent après sa pastille.
+    ligne = next(b for b in boites("light_popup.yaml", carte) if b.props.get("id") == "btn_light_sel_0")
+    pastille = next(b for b in boites("light_popup.yaml", carte) if b.parent is ligne)
+    assert 6 <= g["kPieceLigneTexteX"] - (pastille.droite - ligne.x) <= 20, carte
     if carte == "tab5":
-        assert popups["kLigneTexte"] == 244
+        assert (popups["kLigneTexte"], popups["kVoletNomLargeur"]) == (261, 409)
 
 
 @pytest.mark.parametrize("carte", CARTES)
-def test_volet_dessine_et_boutons_aux_memes_marges(carte):
-    """Volets, carte POSITION : le volet dessiné et le bouton Fermer à la même distance de leur
-    bord, et de l'air entre le volet et Ouvrir (10 px jusqu'au 27/12/2026, 56 px à gauche et 14 à
-    droite). Le nom, la position et l'état au milieu des trois boutons."""
-    j = jetons_resolus(carte)
-    texte = _lire("Tab5", "ui_components", "volet_popup.yaml")
-    carte_l = int(j["corps_w"]) - 402 * int(j["corps_w"]) // 1202
-    cadre = texte.split("id: volet_cadre\n", 1)[1]
-    gauche, largeur = (_resolu(re.search(rf"\b{c}: (.+)", cadre).group(1).strip(), carte) for c in ("x", "width"))
-    boutons = [[_resolu(v, carte) for v in b] for b in re.findall(
-        r'volet_btn\.yaml, vars: \{ x: "([^"]+)".*? w: "([^"]+)".*?appel: popup_volet_commande', texte)]
-    assert len(boutons) == 3 and boutons == sorted(boutons)
-    fin = boutons[-1][0] + boutons[-1][1]
-    assert gauche == carte_l - fin, (gauche, carte_l - fin, carte)
-    assert boutons[0][0] - (gauche + largeur) >= 20, (boutons, gauche + largeur, carte)
-    milieu = (boutons[0][0] + fin) // 2 - carte_l // 2
-    for ident in ("volet_nom", "volet_position", "volet_etat"):
-        x = _resolu(re.search(r"\bx: (.+)", texte.split(f"id: {ident}\n", 1)[1]).group(1).strip(), carte)
-        assert abs(x - milieu) <= 1, (ident, x, milieu, carte)
+def test_volet_dessine_et_commandes_aux_memes_marges(carte):
+    """Volets : le volet dessiné à la marge gauche de la page, les commandes à la marge droite, de
+    l'air entre eux, le même bas ; le nom entre ses flèches et la lecture au milieu de la colonne ;
+    trois commandes de même taille, également espacées, d'un bord à l'autre de la colonne."""
+    def b(ident):
+        return boite("volet_popup.yaml", ident, carte)
+
+    page = next(x for x in boites("volet_popup.yaml", carte) if x.props.get("styles") == "style_fenetre")
+    cadre, lecture = b("volet_cadre"), b("volet_lecture")
+    gauche, droite = page.x + 24, page.droite - 24
+    colonne = [b("volet_precedent"), b("volet_suivant")]
+    cmd = [b(f"volet_cmd_{n}") for n in ("ouvrir", "stop", "fermer")]
+    tout = [b(f"volet_tout_{n}") for n in ("ouvrir", "fermer")]
+    assert cadre.x == gauche and cadre.y == colonne[0].y == page.y + jeton("modal_body_y", carte)
+    assert colonne[0].x - cadre.droite >= 20
+    for rangee in (colonne, cmd, tout, [lecture]):
+        assert rangee[0].x == colonne[0].x and rangee[-1].droite == droite, (carte, rangee[0].props.get("id"))
+        assert len({(x.y, x.l, x.h) for x in rangee}) == 1, (carte, rangee[0].props.get("id"))
+    ecarts = {cmd[1].x - cmd[0].droite, cmd[2].x - cmd[1].droite}
+    assert max(ecarts) - min(ecarts) <= 1 and min(ecarts) >= 14, (carte, ecarts)
+    assert tout[1].x - tout[0].droite >= 14 and tout[0].y - cmd[0].bas >= 14, carte
+    assert tout[0].bas == cadre.bas, (carte, "même bas à gauche et à droite")
+    assert lecture.y == colonne[0].bas and lecture.bas == cmd[0].y, carte
+    # Le nom : au milieu de la colonne, sur la ligne des flèches, sans les toucher.
+    nom = next(p for t, p in widgets(page.props["widgets"]) if p.get("id") == "volet_nom")
+    x, l = int(nom["x"]) + page.x, int(nom["width"])
+    assert x >= colonne[0].droite + 6 and x + l <= colonne[1].x - 6 and nom["text_align"] == "CENTER"
+    assert abs(2 * x + l - (colonne[0].x + droite)) <= 1, carte
+    assert colonne[0].y <= int(nom["y"]) and int(nom["y"]) + jeton("ligne_roboto_32_b", carte) <= colonne[0].bas
 
 
 @pytest.mark.parametrize("carte", CARTES)
-def test_raccourcis_de_luminosite_dans_leurs_boutons(carte):
-    """Lumières : « 100 % » garde 3 px d'air de chaque côté dans son bouton (il touchait les
-    bords d'un bouton de 62 px sur la 7B jusqu'au 18/10/2026), les quatre boutons dans la carte
-    du milieu (398 px ramenés au corps). Sur le Tab5 : 80 px au pas de 90 depuis x 22."""
-    j = jetons_resolus(carte)
-    l, pas, x = (int(j[n]) for n in ("lum_niveau_l", "lum_niveau_pas", "lum_niveau_x"))
-    assert _largeur_roboto_22("100 %") + 6 <= l, (l, carte)
-    assert pas - l >= 6 and x >= 8 and x + 3 * pas + l <= 398 * int(j["corps_w"]) // 1202 - 8, (x, l, pas, carte)
-    if carte == "tab5":
-        assert (l, pas, x) == (80, 90, 22)
+def test_lumieres_trois_colonnes(carte):
+    """Lumières : lampes, luminosité et couleurs côte à côte, 20 px d'air au moins entre elles, de
+    la marge gauche à la marge droite ; « Tout éteindre » et les quatre niveaux sur une même ligne,
+    au bas de la page ; l'arc rond au-dessus d'eux ; douze couleurs rondes, chacune au milieu de
+    la colonne d'un blanc."""
+    toutes = boites("light_popup.yaml", carte)
+    page = next(b for b in toutes if b.props.get("styles") == "style_fenetre")
+    enfants = [b for b in toutes if b.parent is page]
+    j = {n: jeton(n, carte) for n in ("lum_col_l", "lum_mil_x", "lum_mil_l", "lum_droite_x", "lum_arc", "volet_tout_h",
+                                      "corps_w", "modal_body_y", "page_h")}
+    assert 24 + j["lum_col_l"] + 20 <= j["lum_mil_x"]
+    assert j["lum_mil_x"] + j["lum_mil_l"] + 20 <= j["lum_droite_x"]
+    assert j["lum_droite_x"] + j["lum_col_l"] == 24 + j["corps_w"]
+    bas = page.y + j["modal_body_y"] + j["page_h"]
+    en_bas = sorted((b for b in enfants if b.type == "button" and b.bas == bas and b.x < page.x + j["lum_droite_x"]),
+                    key=lambda b: b.x)
+    assert len(en_bas) == 5 and {b.h for b in en_bas} == {j["volet_tout_h"]}, carte
+    niveaux = en_bas[1:]
+    assert niveaux[0].x == page.x + j["lum_mil_x"] and niveaux[-1].droite <= page.x + j["lum_mil_x"] + j["lum_mil_l"]
+    assert niveaux[-1].droite >= page.x + j["lum_mil_x"] + j["lum_mil_l"] - 3, (carte, "les niveaux couvrent la colonne")
+    assert all(b.x - a.droite >= 6 for a, b in zip(niveaux, niveaux[1:])), carte
+    arc = boite("light_popup.yaml", "arc_light_brightness", carte)
+    assert arc.l == arc.h == j["lum_arc"] and arc.bas + 6 <= niveaux[0].y, carte
+    droite = [b for b in enfants if b.x >= page.x + j["lum_droite_x"] and b.type == "button"]
+    blancs, ronds = [b for b in droite if b.l != b.h], [b for b in droite if b.l == b.h]
+    assert (len(blancs), len(ronds)) == (3, 12), carte
+    milieux = [2 * b.x + b.l for b in blancs]
+    for i, rond in enumerate(ronds):
+        assert abs(2 * rond.x + rond.l - milieux[i % 3]) <= 1, (carte, i)
+        assert int(rond.props["radius"]) == rond.l // 2 and rond.l >= 44, (carte, i)
+
+
+@pytest.mark.parametrize("fichier", FENETRES)
+def test_une_fenetre_a_onglets_a_le_corps_d_une_page(fichier):
+    """Une fenêtre à onglets reçoit `corps_h` = `page_h` à son inclusion (tab5-lvgl.yaml), une autre
+    non : sinon ses cartes passent sous les onglets, ou laissent un vide en bas."""
+    piste = "pages_piste.yaml" in _lire("Tab5", "ui_components", fichier)
+    for carte in CARTES:
+        corps = int(jetons_fenetre(fichier, carte)["corps_h"])
+        assert corps == jeton("page_h" if piste else "corps_h", carte), (fichier, carte)
+
+
+def test_le_cpp_d_une_fenetre_a_onglets_compte_en_pages():
+    """Le même choix en C++ : un fichier qui pose des onglets (pages_onglets) mesure avec kPageH
+    et hauteur_page(), jamais avec le corps des fenêtres sans onglets. À part :
+    la brique elle-même, Musique (petite fenêtre) et la page d'un appareil (kAppareil…, sans
+    onglets, à côté des Volets et des Lumières)."""
+    vus = set()
+    for chemin in sources("*.cpp"):
+        code = "\n".join(l.split("//", 1)[0] for l in re.sub(r"/\*.*?\*/", "", _lire(chemin), flags=re.S).splitlines())
+        if not re.search(r"\bpages_onglets\(", code) or chemin.name in ("tab5_pages.cpp", "tab5_musique.cpp"):
+            continue
+        vus.add(chemin.name)
+        fautes = [l.strip() for l in code.splitlines()
+                  if re.search(r"\b(?:kCorpsH|hauteur_carte|taille_carte)\b", l) and "kAppareil" not in l]
+        assert not fautes, (chemin.name, fautes)
+    assert {"tab5_energie.cpp", "tab5_historique.cpp", "tab5_maison.cpp", "tab5_meteo.cpp", "tab5_voitures.cpp",
+            "tab5_tuiles_popups.cpp"} <= vus, vus
 
 
 @pytest.mark.parametrize("carte", CARTES)
@@ -243,79 +389,124 @@ def test_en_tete_du_calendrier_sans_chevauchement(carte):
     """‹, le mois, › et « Aujourd'hui » côte à côte sur la ligne du titre, sans se couvrir :
     sur la 7B, › était caché sous « Aujourd'hui » (rendu du 18/10/2026). Sur le Tab5 : 278
     et 420, comme avant."""
-    g = _geometrie(carte)
-    popup = yaml.load(_lire("Tab5", "ui_components", "calendar_popup.yaml"), Loader=_Chargeur)
-    par_id = {p.get("id"): p for _t, p in _widgets([popup]) if p.get("id")}
-    milieu = g["kCarteL"] // 2
-
-    def boite(nom):
-        p = par_id[nom]
-        x, w = _resolu(p["x"], carte), _resolu(p["width"], carte)
-        if p["align"] == "TOP_MID":
-            return milieu + x - w // 2, milieu + x - w // 2 + w
-        assert p["align"] == "TOP_RIGHT", nom
-        return g["kCarteL"] + x - w, g["kCarteL"] + x
-
-    ordre = [boite(n) for n in ("btn_cal_prev", "lbl_cal_month", "btn_cal_next", "btn_cal_today")]
+    page = next(b for b in boites("calendar_popup.yaml", carte) if b.props.get("styles") == "style_fenetre")
+    mois = next(p for _t, p in widgets(page.props["widgets"]) if p.get("id") == "lbl_cal_month")
+    assert mois["align"] == "TOP_MID"
+    x = page.x + (page.l - int(mois["width"])) // 2 + int(mois.get("x", 0))
+    ordre = [(b.x, b.droite) for b in (boite("calendar_popup.yaml", n, carte) for n in (
+        "btn_cal_prev", "btn_cal_next", "btn_cal_today", "btn_cal_close"))]
+    ordre.insert(1, (x, x + int(mois["width"])))
     for (g1, d1), (g2, d2) in zip(ordre, ordre[1:]):
         assert d1 + 16 <= g2, f"en-tête du calendrier : {ordre} ({carte})"
-    assert ordre[0][0] >= 200, f"‹ trop près du titre « Calendrier » ({carte})"
+    # Le titre, dans la police des titres du thème (style_police_date, plus large que roboto_32_b).
+    taille = taille_police("${ (45 * (carte_police_echelle | float)) | round | int }", carte)
+    titre = max(_largeur_roboto_22(t, taille) for t in textes("Calendrier").values())
+    assert ordre[0][0] >= page.x + 24 + titre + 12, f"‹ trop près du titre « Calendrier » ({carte})"
     if carte == "tab5":
         assert (jeton("cal_nav_x"), jeton("cal_mois_l")) == (278, 420)
 
 
-@pytest.mark.parametrize("carte", CARTES)
-def test_reglages_chaque_texte_tient_dans_son_bouton(carte):
-    """Un bouton de choix des Réglages rétrécit avec la carte, son texte non : dans chaque langue
-    de l'écran, il tient entre les bords. « Classique », « Warnungen » (allemand) et « Meldingen »
-    (néerlandais) étaient coupés sur la 7B (94 px de bouton pour 96, 112 et 104 de texte)."""
-    texte = _lire("Tab5", "ui_components", "reglages_popup.yaml")
-    boutons = re.findall(r'file: reglages_choix_btn\.yaml, vars: \{ id: (\w+), .*?\bw: (\d+), .*?label_text: "([^"]+)"', texte)
-    assert len(boutons) >= 30, "le motif ne reconnaît plus les boutons du popup"
-    largeur = yaml.load(_lire("Tab5", "ui_components", "reglages_choix_btn.yaml"), Loader=_Chargeur)["button"]["width"]
-    jetons = jetons_resolus(carte)
-    langues = {}
-    for f in sorted(os.listdir(os.path.join(REPO, "Tab5", "lang"))):
-        if f.endswith(".yaml"):
-            langues[f[:-5]] = yaml.safe_load(_lire("Tab5", "lang", f))
-    assert len(langues) >= 7
-    coupes = []
-    for ident, w, libelle in boutons:
-        place = int(resoudre(largeur, dict(jetons, w=w))) - 6  # la bordure du bouton choisi, 3 px de chaque côté (choix_peindre)
-        for langue, textes in langues.items():
-            mot = textes.get(libelle, libelle)
-            if _largeur_roboto_22(mot) > place:
-                coupes.append((ident, langue, mot, _largeur_roboto_22(mot), place))
-    assert not coupes, f"texte plus large que son bouton ({carte}) : {coupes}"
+def _reglages(carte, page):
+    parent = boite("reglages_popup.yaml", page, carte)
+    return parent, [b for b in boites("reglages_popup.yaml", carte) if b.parent is parent]
 
 
 @pytest.mark.parametrize("carte", CARTES)
-def test_reglages_derniere_commande_au_dessus_du_bas(carte):
-    """Réglages : chaque bouton de choix (reglages_choix_btn.yaml) reste 40 px sous le titre de
-    sa rangée (reglages_rangee.yaml, fixe: 46), et le plus bas garde 16 px au-dessus du bas
-    du corps (3 sur la 7B avant le 18/10/2026). Sur le Tab5, les y d'avant."""
-    texte = _lire("Tab5", "ui_components", "reglages_popup.yaml")
-    rangees = re.findall(r"file: reglages_rangee\.yaml, vars: \{([^}]*)\}", texte)
-    assert rangees and all("fixe: 46," in r for r in rangees)
-    titres = {int(y) for y in re.findall(r"file: reglages_rangee\.yaml, vars: \{[^}]*\by: (\d+),", texte)}
-    boutons = [int(y) for y in re.findall(r"file: reglages_choix_btn\.yaml, vars: \{[^}]*\by: (\d+),", texte)]
-    assert boutons and all(y - 40 in titres for y in boutons)
-    jetons = jetons_resolus(carte)
-    rangee = yaml.load(_lire("Tab5", "ui_components", "reglages_rangee.yaml"), Loader=_Chargeur)["obj"]
-    bouton = yaml.load(_lire("Tab5", "ui_components", "reglages_choix_btn.yaml"), Loader=_Chargeur)["button"]
+@pytest.mark.parametrize("page", ["reglages_page_ecran", "reglages_page_apparence", "reglages_page_batterie"])
+def test_reglages_deux_colonnes_trois_rangs(carte, page):
+    """Réglages (« Le plein écran », 31/12/2026) : chaque réglage est une case de la même grille,
+    deux colonnes et trois rangs, 16 px entre elles, de la marge gauche à la marge droite et du
+    haut au bas de la page ; un interrupteur est une demi-case."""
+    parent, enfants = _reglages(carte, page)
+    l, h = jeton("reglage_l", carte), jeton("reglage_h", carte)
+    corps_w, page_h = jeton("corps_w", carte), jeton("page_h", carte)
+    cases = [b for b in enfants if b.props.get("styles") == "style_clim_btn"]
+    assert len(cases) >= 5, carte
+    for b in cases:
+        x, y = b.x - parent.x - 24, b.y - parent.y
+        assert x in (0, l + 16) and b.l == (corps_w if b.l > l else l), (carte, b[2:6])
+        demi = (h - 16) // 2
+        assert (y % (h + 16), b.h) in ((0, h), (0, demi), (demi + 16, demi)), (carte, b[2:6])
+    assert 0 <= page_h - (3 * h + 32) <= 2 and 0 <= corps_w - (2 * l + 16) <= 1, carte
 
-    def y_rangee(y):
-        return int(resoudre(rangee["y"], dict(jetons, y=str(y), fixe="46")))
 
-    def y_bouton(y):
-        return int(resoudre(bouton["y"], dict(jetons, y=str(y))))
+@pytest.mark.parametrize("carte", CARTES)
+def test_reglages_choix_dans_leur_piste(carte):
+    """Les choix d'un réglage remplissent leur piste : 5 px autour, 4 px au moins entre deux, et
+    ils finissent à 5 px du bord droit (au plus un pixel par choix d'arrondi). Le nom du réglage
+    tient au-dessus d'elle, dans chaque langue."""
+    pistes = {}
+    for b in boites("reglages_popup.yaml", carte):
+        if b.type == "button" and b.parent and b.parent.props.get("styles") == "style_bg_piste":
+            pistes.setdefault(id(b.parent.props), (b.parent, []))[1].append(b)
+    assert len(pistes) >= 10, "le motif ne reconnaît plus les pistes"
+    for piste, choix in pistes.values():
+        ident = choix[0].props["id"]
+        assert choix[0].x - piste.x == 5 and {b.y - piste.y for b in choix} == {5} == {piste.bas - b.bas for b in choix}, ident
+        assert {b.x - a.droite for a, b in zip(choix, choix[1:])} == {4}, ident
+        assert 5 <= piste.droite - choix[-1].droite <= 5 + len(choix), (ident, carte)
+        carte_ = piste.parent
+        nom = carte_.props["widgets"][1]["label"]
+        assert int(nom["y"]) + 27 <= piste.y - carte_.y, (ident, "le nom passe sous la piste", carte)
+        for langue, mot in textes(nom["text"]).items():
+            assert int(nom["x"]) + _largeur_roboto_22(mot) + 12 <= carte_.l, (langue, mot, carte)
 
-    for y in boutons:
-        assert y_bouton(y) == y_rangee(y - 40) + 40, (y, carte)
-    bas = max(y_bouton(y) for y in boutons) + int(resoudre(bouton["height"], jetons))
-    assert bas <= int(jetons["corps_h"]) - 16, f"dernier bouton des Réglages à {bas} ({carte})"
-    if carte == "tab5":
-        assert [y_bouton(y) for y in boutons] == boutons and jeton("reglages_h") == 552
+
+@pytest.mark.parametrize("carte", CARTES)
+def test_reglages_libelles_devant_leur_commande(carte):
+    """Interrupteurs, page Batterie et page Système : chaque libellé écrit finit avant ce qui le
+    suit sur sa ligne, dans les sept langues."""
+    bascules = [b for b in boites("reglages_popup.yaml", carte)
+                if b.type == "button" and len(b.props.get("widgets") or []) == 3 and "obj" in b.props["widgets"][2]]
+    assert len(bascules) == 5, "un interrupteur par réglage Oui / Non"
+    for b in bascules:
+        piste = b.props["widgets"][2]["obj"]
+        nom, fin = b.props["widgets"][1]["label"], b.l + int(piste["x"]) - int(piste["width"])
+        for langue, mot in textes(nom["text"]).items():
+            assert int(nom["x"]) + _largeur_roboto_22(mot) + 12 <= fin, (langue, mot, carte)
+    mesures = [b for b in boites("reglages_popup.yaml", carte)
+               if "layout" in b.props and b.parent.props.get("id") == "reglages_page_batterie"]
+    assert len(mesures) == 3
+    for b in mesures:
+        for langue, mot in textes(b.props["widgets"][2]["label"]["text"]).items():
+            assert _largeur_roboto_22(mot) + 4 <= b.l, (langue, mot, carte)
+    # Page Système : le libellé, puis la valeur à droite (la plus longue écrite : un SSID de 200 px
+    # au moins ; « 768.0 KB » dans une demi-ligne) et, pour la SRAM et la PSRAM, la barre entre les deux.
+    _parent, lignes = _reglages(carte, "reglages_page_systeme")
+    libelles = [b for b in lignes if b.type == "obj" and b.props.get("styles") == "style_transparent"]
+    barres = [b for b in lignes if b.type == "bar"]
+    assert len(libelles) == 13 and len(barres) == 2
+    for b in libelles:
+        barre = next((x for x in barres if x.couvre(b)), None)
+        fin = barre.x - 8 if barre else b.droite - (_largeur_roboto_22("768.0 KB") if b.l < jeton("reglage_l", carte) - 40 else 200)
+        for langue, mot in textes(b.props["widgets"][0]["label"]["text"]).items():
+            assert b.x + _largeur_roboto_22(mot) <= fin, (langue, mot, carte)
+        if barre:
+            # Les plus longues valeurs de update_console_diagnostics_ui : 768 Ko de SRAM, 32 Mo de
+            # PSRAM (« 100% », même, n'arrive pas : la tablette aurait planté avant).
+            for valeur in ("99% (768.0 KB)", "99% (32.00 MB)"):
+                assert b.droite - barre.droite >= _largeur_roboto_22(valeur) + 4, carte
+
+
+@pytest.mark.parametrize("carte", CARTES)
+def test_confirmations_entieres(carte):
+    """confirmation.yaml couvre la page : question et phrase entières dans les sept langues,
+    au-dessus de ses deux boutons."""
+    vues = [b for b in boites("reglages_popup.yaml", carte) if "confirm" in str(b.props.get("id"))]
+    assert {b.props["id"] for b in vues} == {"reglages_confirmation", "overlay_confirm_ha", "overlay_confirm_reboot"}
+    taille = taille_police("${ (32 * (carte_police_echelle | float)) | round | int }", carte)
+    for b in vues:
+        # Toute la page, marges comprises : l'ombre des cartes de dessous n'en dépasse pas.
+        assert (b.l, b.h) == (b.parent.l, jeton("page_h", carte) + jeton("ombre_bouton_max", carte))
+        assert b.props["bg_opa"] == "100%"
+        titre, phrase = (w["label"] for w in b.props["widgets"][:2])
+        for langue, mot in textes(titre["text"]).items():
+            assert _largeur_roboto_22(mot, taille) + 40 <= b.l, (langue, mot, carte)
+        for langue, mot in textes(phrase["text"]).items():
+            assert _largeur_roboto_22(mot) <= int(phrase["width"]), (langue, mot, carte)
+        boutons = [x for x in boites("reglages_popup.yaml", carte) if x.parent is b and x.type == "button"]
+        assert len(boutons) == 2 and not boutons[0].couvre(boutons[1])
+        assert b.y + b.h // 2 + int(phrase["y"]) + 14 < boutons[0].y
 
 
 @pytest.mark.parametrize("carte", CARTES)
@@ -380,10 +571,14 @@ def test_ecran_et_carte_modale_egaux_aux_jetons_de_chaque_carte(carte):
     assert (g["kEcranL"], g["kEcranH"]) == (int(geometrie(carte)["carte_ecran_l"]), int(geometrie(carte)["carte_ecran_h"]))
     assert (g["kCarteL"], g["kCarteH"], g["kCorpsY"]) == (
         jeton("modal_card_w", carte), jeton("modal_card_h", carte), jeton("modal_body_y", carte))
-    # La carte est centrée dans l'écran : 15 px de chaque côté (commentaire des jetons).
-    assert (g["kEcranL"] - g["kCarteL"]) // 2 == (g["kEcranH"] - g["kCarteH"]) // 2 == 15
-    # La grille du calendrier suit la hauteur de la carte.
-    assert jeton("cal_grid_h", carte) == jeton("modal_card_h", carte) - 162
+    # La fenêtre prend toute la hauteur de l'écran ; centrée, son x 24 est à la marge de la page.
+    assert g["kCarteH"] == g["kEcranH"] and (g["kEcranL"] - g["kCarteL"]) // 2 + g["kCorpsX"] == g["kPageMarge"]
+    # La croix et les options d'en-tête, au milieu de la bande du titre, jamais sous le corps.
+    croix, y = jeton("modal_croix", carte), jeton("modal_option_y", carte)
+    assert y + croix <= g["kCorpsY"] and abs(2 * y + croix - g["kCorpsY"]) <= 1 and croix >= 48
+    assert -jeton("modal_option_x", carte) - 24 - croix >= 12, "de l'air entre une option et la croix"
+    # La grille du calendrier finit au-dessus de sa légende, au bas de l'écran.
+    assert jeton("cal_grid_y", carte) + jeton("cal_grid_h", carte) == g["kCarteH"] - 60
 
 
 def test_drapeaux_de_la_carte_dans_les_deux_configurations():

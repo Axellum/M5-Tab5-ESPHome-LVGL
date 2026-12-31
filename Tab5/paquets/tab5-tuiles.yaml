@@ -151,11 +151,14 @@ script:
           // Popup Volets (05/10/2026 ; une page par pièce, ADR-0046) : lignes, noms des
           // pièces, et à droite le volet choisi.
           u.vol_popup = id(volet_popup);
-          u.vol_ligne[0] = id(volet_ligne_0);
-          u.vol_ligne[1] = id(volet_ligne_1);
-          u.vol_ligne[2] = id(volet_ligne_2);
-          u.vol_ligne[3] = id(volet_ligne_3);
-          u.vol_ligne[4] = id(volet_ligne_4);
+          u.vol_fleche[0] = id(volet_precedent);
+          u.vol_fleche[1] = id(volet_suivant);
+          u.vol_cmd[0] = id(volet_cmd_ouvrir);
+          u.vol_cmd[1] = id(volet_cmd_stop);
+          u.vol_cmd[2] = id(volet_cmd_fermer);
+          u.vol_tout[0] = id(volet_tout_ouvrir);
+          u.vol_tout[1] = id(volet_tout_fermer);
+          u.vol_lecture = id(volet_lecture);
           u.vol_onglet[0] = id(vol_onglet_0);
           u.vol_onglet[1] = id(vol_onglet_1);
           u.vol_onglet[2] = id(vol_onglet_2);

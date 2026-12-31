@@ -1,0 +1,27 @@
+# ═══════════════════════════════════════════════════════
+# [AI-CONTEXT] Une mesure lue de la page Batterie des Réglages (31/12/2026), réutilisée 3 fois :
+# l'icône, la valeur en grand et son nom, centrés, en bas à droite. Sans relief ni fond : seul ce
+# qui se touche est une carte.
+# vars : id (la valeur, écrite par reglages_batterie_peindre), place (0 à 2), icon (glyphe de
+#        mdi_font_32, règle 9), label_text (traduit au démarrage).
+# ═══════════════════════════════════════════════════════
+obj:
+  align: TOP_LEFT
+  x: ${ 24 + (reglage_l | int) + 16 + (place | int) * ((reglage_l | int) // 3) }
+  y: ${ 2 * (reglage_h | int + 16) }
+  width: ${ (reglage_l | int) // 3 }
+  height: ${reglage_h}
+  styles: style_transparent
+  clickable: false
+  scrollable: false
+  layout:
+    type: FLEX
+    flex_flow: COLUMN
+    flex_align_main: CENTER
+    flex_align_cross: CENTER
+    flex_align_track: CENTER
+    pad_row: 6
+  widgets:
+    - label: { text: "${icon}", text_font: mdi_font_32, styles: style_text_dim }
+    - label: { id: "${id}", text: "--", text_font: roboto_32_b }
+    - label: { text: "${label_text}", styles: style_text_dim }

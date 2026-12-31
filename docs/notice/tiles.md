@@ -87,7 +87,7 @@ A long press on a switch, a plug, a fan, a scene, a script or a button opens its
 
 ![A card set to « Confirm »: the first tap arms, the window asks « Confirm? »](../images/notice/appareil-confirmer-en.webp)
 
-- The window follows the device while it is open. The cross, or a tap outside the card, closes it.
+- The window follows the device while it is open. The cross closes it.
 
 ---
 
@@ -178,4 +178,4 @@ Un appui long sur un interrupteur, une prise, un ventilateur, une scène, un scr
 
 ![Une carte « Confirmer » : le premier tap arme, la fenêtre demande « Confirmer ? »](../images/notice/appareil-confirmer-fr.webp)
 
-- La fenêtre suit l'appareil tant qu'elle est ouverte. La croix, ou un tap hors de la carte, la ferme.
+- La fenêtre suit l'appareil tant qu'elle est ouverte. La croix la ferme.

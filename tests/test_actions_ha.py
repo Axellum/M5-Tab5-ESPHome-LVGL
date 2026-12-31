@@ -218,9 +218,12 @@ def test_redemarrage_seulement_sur_la_confirmation():
 
     assert _emissions()[REDEMARRAGE] == ["Tab5/ui_components/console_sys.yaml"]
     console = _sans_commentaires((REPO / "Tab5" / "ui_components" / "console_sys.yaml").read_text(encoding="utf-8"))
-    apres = console.split("event: " + REDEMARRAGE, 1)[1]
-    libelle = re.search(r'text:\s*"([^"]+)"', apres).group(1)
-    assert libelle == "Confirmer", f"l'événement de redémarrage doit partir du bouton « Confirmer », pas « {libelle} »"
-    # Et ce bouton est dans l'écran de confirmation, pas sur la carte GESTION.
+    # Dans la confirmation (confirmation.yaml), pas sur la ligne du menu : l'action donnée à
+    # « confirmer », que le gabarit met sur le bouton au libellé « Confirmer ».
     avant = console.split("event: " + REDEMARRAGE, 1)[0]
-    assert avant.rfind("id: overlay_confirm_ha") > avant.rfind("id: btn_restart_ha")
+    inclusion = avant[avant.rindex("file: confirmation.yaml"):]
+    assert "id: overlay_confirm_ha\n" in inclusion
+    assert inclusion.index("annuler:") < inclusion.index("confirmer:"), "l'événement partirait d'« Annuler »"
+    gabarit = _sans_commentaires((REPO / "Tab5" / "ui_components" / "confirmation.yaml").read_text(encoding="utf-8"))
+    boutons = re.findall(r'on_short_click: \$\{(\w+)\}.*?text: "(\w+)"', gabarit, re.S)
+    assert boutons == [("annuler", "Annuler"), ("confirmer", "Confirmer")], boutons

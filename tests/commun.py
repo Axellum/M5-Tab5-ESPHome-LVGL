@@ -27,6 +27,15 @@ Tout est ici, une fois :
   expression `${ … }` comme ESPHome la calcule), `taille_police(size, carte)`,
   `geometrie_cpp(carte)` (les constantes de tab5_geometrie.h pour la carte) et
   `vue_tab5(chemins)` (sans les packages propres aux autres cartes).
+- Fenêtres (« plein écran », 31/12/2026) : `jetons_fenetre(fichier, carte)` (les jetons vus par
+  un popup, avec les `vars` de son `!include` dans tab5-lvgl.yaml : `corps_h` = `page_h` dans
+  une fenêtre à onglets), `fenetre(fichier, carte)` (son arbre, chaque `!include` déplié et
+  chaque `${…}` calculé, comme ESPHome le voit), `widgets(arbre)` (tous ses widgets),
+  `boites(fichier, carte)` et `boite(fichier, id, carte)` (leur place à l'écran), `FENETRES` (tous les `*_popup.yaml`) et
+  `textes(libelle)` (un texte de l'écran dans les sept langues).
+- `largeur_texte(texte, taille)` : largeur d'un texte dans la police de l'écran (roboto_700) ;
+  `onglets(noms, carte)` : la place des noms des pages, le calcul de pages_onglets()
+  (tab5_pages.cpp) refait avec ses constantes.
 - `bloc_service(nom)` : le texte d'un service de `Tab5/paquets/tab5-api-logic.yaml`, de sa ligne
   `- service: nom` à la suivante (ou à la fin du bloc `api:`).
 - `CacheJinja` : cache en mémoire du code compilé des modèles Jinja (`bytecode_cache=` d'un
@@ -45,6 +54,7 @@ import re
 import subprocess
 from pathlib import Path
 from types import MappingProxyType
+from typing import NamedTuple
 
 import jinja2
 import yaml
@@ -123,6 +133,11 @@ def geometrie(carte: str = "tab5") -> dict[str, str]:
     return {k: str(v) for k, v in charger("Tab5", "paquets", f"geometrie-{carte}.yaml")["substitutions"].items()}
 
 
+@functools.lru_cache(maxsize=None)
+def _expression(texte: str):
+    return _JINJA.compile_expression(texte, undefined_to_none=False)
+
+
 def resoudre(valeur, contexte: dict):
     """Une valeur YAML comme ESPHome la substitue : chaque `${expression}` est évaluée par
     Jinja dans `contexte` (substitutions déjà connues) ; une valeur faite d'une seule
@@ -131,7 +146,7 @@ def resoudre(valeur, contexte: dict):
     if not isinstance(valeur, str):
         return valeur
     def evaluer(expression: str):
-        return _JINJA.compile_expression(expression.strip(), undefined_to_none=False)(**contexte)
+        return _expression(expression.strip())(**contexte)
 
     seule = _EXPRESSION.fullmatch(valeur.strip())
     try:
@@ -170,6 +185,212 @@ def avec_jetons(texte: str, carte: str = "tab5") -> str:
     return re.sub(r"\$\{(\w+)\}", lambda m: valeurs.get(m.group(1), m.group(0)), texte)
 
 
+class Inclusion(dict):
+    """Un `!include` (`{"file": …, "vars": {…}}`), déplié par `deplier`."""
+
+
+class ChargeurInclusions(ChargeurBalisesBrutes):
+    """YAML de l'écran : un `!include` vaut une `Inclusion`, une autre balise sa valeur brute."""
+
+
+ChargeurInclusions.add_constructor("!include", lambda chargeur, noeud: Inclusion(
+    chargeur.construct_mapping(noeud, deep=True) if isinstance(noeud, yaml.MappingNode)
+    else {"file": chargeur.construct_scalar(noeud)}))
+
+
+def deplier(chemin: Path, contexte: dict):
+    """Un fichier de `Tab5/` comme ESPHome le voit : chaque `!include` remplacé par son
+    contenu (chemin relatif au fichier qui l'inclut, `vars` ajoutées au contexte) et chaque
+    `${…}` calculé dans `contexte`."""
+    def poser(noeud, dossier: Path, vu: dict):
+        if isinstance(noeud, Inclusion):
+            variables = {k: poser(v, dossier, vu) for k, v in (noeud.get("vars") or {}).items()}
+            cible = (dossier / noeud["file"]).resolve()
+            return poser(yaml.load(lire(cible), Loader=ChargeurInclusions), cible.parent, {**vu, **variables})
+        if isinstance(noeud, dict):
+            return {k: poser(v, dossier, vu) for k, v in noeud.items()}
+        if isinstance(noeud, list):
+            return [poser(v, dossier, vu) for v in noeud]
+        return resoudre(noeud, vu)
+
+    return poser(Inclusion(file=chemin.name), chemin.parent, dict(contexte))
+
+
+@functools.lru_cache(maxsize=None)
+def _inclusions_de_la_page() -> dict[str, dict]:
+    """{fichier de ui_components/: ses `vars`} des `!include` de tab5-lvgl.yaml ; un gabarit
+    inclus plusieurs fois n'y est qu'une fois (les fenêtres, elles, le sont une seule)."""
+    trouves = {}
+
+    def chercher(noeud):
+        if isinstance(noeud, Inclusion):
+            trouves[Path(noeud["file"]).name] = noeud.get("vars") or {}
+        for v in noeud.values() if isinstance(noeud, dict) else noeud if isinstance(noeud, list) else ():
+            chercher(v)
+
+    chercher(charger("Tab5", "paquets", "tab5-lvgl.yaml", chargeur=ChargeurInclusions))
+    return trouves
+
+
+def jetons_fenetre(fichier: str, carte: str = "tab5") -> dict:
+    """Jetons de géométrie vus par une fenêtre (`light_popup.yaml`) : ceux de la carte, avec
+    les `vars` de son `!include` dans tab5-lvgl.yaml (`corps_h: "${page_h}"`)."""
+    jetons = dict(_jetons(carte))
+    variables = _inclusions_de_la_page()[fichier]
+    return {**jetons, **{k: str(resoudre(v, jetons)) for k, v in variables.items()}}
+
+
+@functools.lru_cache(maxsize=None)
+def fenetre(fichier: str, carte: str = "tab5") -> dict:
+    """L'arbre d'une fenêtre de `Tab5/ui_components/`, déplié et calculé pour la carte. Gardé en
+    mémoire : ne pas le modifier."""
+    return deplier(TAB5 / "ui_components" / fichier, jetons_fenetre(fichier, carte))
+
+
+def widgets(noeud):
+    """(type, propriétés) de chaque widget d'un arbre (`fenetre`), parents avant enfants."""
+    for entree in noeud if isinstance(noeud, list) else [noeud]:
+        if not isinstance(entree, dict):
+            continue
+        for type_, props in entree.items():
+            props = props if isinstance(props, dict) else {}
+            yield type_, props
+            yield from widgets(props.get("widgets") or [])
+
+
+def _entier(valeur):
+    try:
+        return int(valeur)
+    except (TypeError, ValueError):
+        return None
+
+
+class Boite(NamedTuple):
+    """Un widget posé à l'écran : son type, ses propriétés, sa place et le widget qui le tient."""
+    type: str
+    props: dict
+    x: int
+    y: int
+    l: int
+    h: int
+    parent: "Boite | None"
+
+    @property
+    def droite(self) -> int:
+        return self.x + self.l
+
+    @property
+    def bas(self) -> int:
+        return self.y + self.h
+
+    @property
+    def interieur(self) -> tuple[int, int, int, int]:
+        """(gauche, haut, droite, bas) où ses enfants doivent tenir : sa bordure et ses marges
+        (pad_*) retirées, comme LVGL les place."""
+        b = _entier(self.props.get("border_width")) or 0
+        marges = [b + (_entier(self.props.get(f"pad_{cote}", self.props.get("pad_all"))) or 0)
+                  for cote in ("left", "top", "right", "bottom")]
+        return self.x + marges[0], self.y + marges[1], self.droite - marges[2], self.bas - marges[3]
+
+    def couvre(self, autre: "Boite") -> bool:
+        return self.x < autre.droite and autre.x < self.droite and self.y < autre.bas and autre.y < self.bas
+
+
+def boites(fichier: str, carte: str = "tab5") -> tuple[Boite, ...]:
+    """Chaque widget d'une fenêtre dont la place est écrite (taille en px ou en %, pas posé par un
+    FLEX), à l'écran de la carte, parents avant enfants. Les mêmes objets d'un appel à l'autre :
+    `b.parent is autre` se compare."""
+    return _boites(fichier, carte)
+
+
+@functools.lru_cache(maxsize=None)
+def _boites(fichier: str, carte: str) -> tuple[Boite, ...]:
+    trouvees = []
+
+    def cote(valeur, total: int):
+        if isinstance(valeur, str) and valeur.endswith("%"):
+            return total * int(valeur[:-1]) // 100
+        return _entier(valeur)
+
+    def poser(entree: dict, parent: Boite | None):
+        (type_, props), = entree.items()
+        gauche, haut, droite, bas = parent.interieur if parent else (
+            0, 0, jeton("carte_ecran_l", carte), jeton("carte_ecran_h", carte))
+        pl, ph = droite - gauche, bas - haut
+        l, h = cote(props.get("width"), pl), cote(props.get("height"), ph)
+        if l is None or h is None:
+            return
+        align = str(props.get("align", "TOP_LEFT"))
+        x, y = gauche + int(props.get("x", 0)), haut + int(props.get("y", 0))
+        x += pl - l if "RIGHT" in align else (pl - l) // 2 if align in ("CENTER", "TOP_MID", "BOTTOM_MID") else 0
+        y += ph - h if "BOTTOM" in align else (ph - h) // 2 if align in ("CENTER", "LEFT_MID", "RIGHT_MID") else 0
+        boite = Boite(type_, props, x, y, l, h, parent)
+        trouvees.append(boite)
+        for enfant in (props.get("widgets") or []) if "layout" not in props else ():
+            poser(enfant, boite)
+
+    poser(fenetre(fichier, carte), None)
+    return tuple(trouvees)
+
+
+def boite(fichier: str, ident: str, carte: str = "tab5") -> Boite:
+    """La place du widget `ident` d'une fenêtre."""
+    return next(b for b in boites(fichier, carte) if b.props.get("id") == ident)
+
+
+FENETRES = tuple(sorted(p.name for p in (TAB5 / "ui_components").glob("*_popup.yaml")))
+
+LANGUES = ("fr", "de", "en", "es", "it", "nl", "tr")
+
+
+@functools.lru_cache(maxsize=None)
+def _langue(langue: str) -> MappingProxyType:
+    return MappingProxyType(charger("Tab5", "lang", f"{langue}.yaml") or {})
+
+
+def textes(libelle: str) -> dict[str, str]:
+    """{langue: texte} d'un libellé de l'écran (le français est la clé, Tab5/lang/)."""
+    return {langue: _langue(langue).get(libelle) or libelle for langue in LANGUES}
+
+
+@functools.lru_cache(maxsize=None)
+def _avances() -> tuple[dict, int]:
+    from fontTools.ttLib import TTFont
+    police = TTFont(TAB5 / "fonts" / "roboto_700.ttf")
+    hmtx = police["hmtx"]
+    return {c: hmtx[nom][0] for c, nom in police.getBestCmap().items()}, police["head"].unitsPerEm
+
+
+def largeur_texte(texte: str, taille: int = 22) -> int:
+    """Largeur d'un texte en Roboto 700 (Tab5/fonts/roboto_700.ttf), à `taille` px : 22 par
+    défaut, celle de roboto_22, qui ne rétrécit pas avec la carte. La somme des avances, comme
+    lv_text_get_size sans crénage."""
+    avances, em = _avances()
+    return round(sum(avances[ord(c)] for c in texte) * taille / em)
+
+
+def onglets(noms, carte: str = "tab5") -> list[tuple[int, int]]:
+    """(x dans la fenêtre, largeur) de chaque nom de page : le calcul de pages_onglets()
+    (Tab5/ecran/tab5_pages.cpp) avec ses propres constantes ; vide sous deux pages. La piste
+    commence `kPisteMarge` avant le premier et finit autant après le dernier.
+    tests/test_pages_popup.py vérifie que le C++ fait toujours ce calcul-là."""
+    c = constantes_cpp(lire(source("tab5_pages.cpp")), carte)
+    n = min(len(noms), c["kOngletsMax"])
+    if n < 2:
+        return []
+    voulues = [largeur_texte(nom) + 2 * c["kOngletAir"] for nom in noms[:n]]
+    place, plafond = c["kCorpsW"] - 2 * c["kPisteMarge"] - (n - 1) * c["kOngletEcart"], max(voulues)
+    while sum(min(v, plafond) for v in voulues) > place:
+        plafond -= 1
+    largeurs = [min(v, plafond) for v in voulues]
+    total = sum(largeurs) + 2 * c["kPisteMarge"] + (n - 1) * c["kOngletEcart"]
+    x, places = (c["kCarteL"] - total) // 2 + c["kPisteMarge"], []
+    for l in largeurs:
+        places.append((x, l))
+        x += l + c["kOngletEcart"]
+    return places
+
+
 # Drapeau de compilation de tab5_geometrie.h → substitution de la carte qui le donne
 # (build_flags de tab5-ha-hmi.yaml et de tab5-rendu-host.yaml, ADR-0061) ; police_pct est un
 # jeton de tab5-ui-tokens.yaml calculé de carte_police_echelle (lot 3 du portage).
@@ -202,11 +423,17 @@ def _constexpr_evaluer(texte: str, valeurs: dict[str, int]) -> dict[str, int]:
         return f
     fonctions = {"largeur_carte": _ramene("kCorpsW", "kCorpsWTab5"), "hauteur_carte": _ramene("kCorpsH", "kCorpsHTab5")}
     fonctions["taille_carte"] = lambda v: min(fonctions["largeur_carte"](v), fonctions["hauteur_carte"](v))
+    # hauteur_page() : la même pour une fenêtre à onglets (« plein écran », 31/12/2026), dont le
+    # corps s'arrête au-dessus d'eux (kPageH).
+    fonctions["hauteur_page"] = _ramene("kPageH", "kCorpsHTab5")
+    # acc_x(), acc_y() : une longueur du Tab5 ramenée à l'écran, arrondie au plus proche.
+    fonctions["acc_x"] = lambda v: (v * valeurs["kEcranL"] + 640) // 1280
+    fonctions["acc_y"] = lambda v: (v * valeurs["kEcranH"] + 360) // 720
     # police_px() : une longueur qui suit les polices ramenées (kPolicePct, arrondie au plus proche).
     fonctions["police_px"] = lambda v: ((v * valeurs["kPolicePct"] + 50) // 100 if v >= 0
                                         else -((-v * valeurs["kPolicePct"] + 50) // 100))
     declarations = []
-    for nom, expr in re.findall(r"constexpr\s+int(?:32_t)?\s+(\w+)\s*=\s*([^;]+);", texte):
+    for nom, expr in re.findall(r"constexpr\s+(?:int(?:32_t)?|bool)\s+(\w+)\s*=\s*([^;]+);", texte):
         # Plusieurs constantes sur une ligne (`kNomX = 12, kNomL = largeur_carte(230)`).
         morceaux = re.split(r",\s*(\w+)\s*=(?!=)\s*", expr)
         declarations.append((nom, morceaux[0]))
@@ -217,7 +444,7 @@ def _constexpr_evaluer(texte: str, valeurs: dict[str, int]) -> dict[str, int]:
         if ternaire:
             expr = "({1}) if ({0}) else ({2})".format(*ternaire.groups())
         # Division entière, comme en C++ (valeurs positives : tronquer = arrondir en dessous).
-        expr = expr.replace("/", "//")
+        expr = expr.replace("/", "//").replace("&&", " and ")
         try:
             valeurs[nom] = int(eval(expr, {"__builtins__": {}}, {**valeurs, **fonctions}))   # expressions du fichier
         except Exception:   # noqa: BLE001 — une constante d'un .cpp qui ne se calcule pas ici

@@ -61,6 +61,10 @@ def _k(nom):
 def test_constantes_du_rendu_egales_au_cpp():
     geometrie = geometrie_cpp()   # écran partagé (lot L5, 07/10/2026) ; le rendu garde celui du Tab5 (ADR-0061)
     assert (geometrie["kEcranL"], geometrie["kEcranH"]) == ecrans.ROUE_ECRAN
+    # Près d'un bord, l'ancre s'écarte : la jauge reste entière.
+    assert _k("kJauge") == ecrans.ROUE_JAUGE
+    ouvrir = _fonction(_roue(), "roue_ouvrir")
+    assert "kJauge / 2, kEcranL - kJauge / 2);" in ouvrir and "kJauge / 2, kEcranH - kJauge / 2);" in ouvrir
     for cpp, rendu in (("kRayon", ecrans.ROUE_RAYON), ("kDiametre", ecrans.ROUE_DIAMETRE),
                        ("kRayon2", ecrans.ROUE_RAYON2), ("kDiametre2", ecrans.ROUE_DIAMETRE2),
                        ("kMarge", ecrans.ROUE_MARGE), ("kPasAngle", ecrans.ROUE_PAS_ANGLE),
