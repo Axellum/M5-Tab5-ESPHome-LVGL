@@ -245,7 +245,7 @@ void frise_calculer(FriseJours& f, float* y, float* opacite, int largeur) {
         t = a.t + (b.t - a.t) * part;
         return ecart > kPointilleMax ? Trait::RIEN : (plein ? Trait::PLEIN : Trait::POINTILLE);
     };
-    f.points = f.n > 0 ? std::min(FriseJours::kPoints, static_cast<int>((f.n - 1) * f.pas + f.journee) / FriseJours::kPasX + 1) : 0;
+    f.points = f.n > 0 ? std::min<int>(FriseJours::kPoints, static_cast<int>((f.n - 1) * f.pas + f.journee) / FriseJours::kPasX + 1) : 0;
     float t = NAN;
     for (int i = 0; i < f.points; i++) {
         f.trait[i] = lire(static_cast<float>(lroundf(f.x0) + i * FriseJours::kPasX), t);
