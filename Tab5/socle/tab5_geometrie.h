@@ -93,11 +93,13 @@ static_assert(appui_deplace(appui_px(70), 0) && appui_deplace(0, -appui_px(70)) 
                   appui_deplace(-appui_px(50), appui_px(50)),
               "à 7 mm de l'endroit touché, c'est un glissement");
 
-// Carte modale (tab5-ui-tokens.yaml : modal_card_w, modal_card_h, modal_body_y) : 15 px
-// des bords de l'écran, corps sous la barre de titre de modal_header.yaml.
-constexpr int32_t kCarteL = kEcranL - 30;
-constexpr int32_t kCarteH = kEcranH - 30;
-constexpr int32_t kCorpsY = 72;
+// Fenêtre « plein écran » (31/12/2026 ; tab5-ui-tokens.yaml : page_marge, modal_card_w,
+// modal_card_h, modal_body_y) : sans cadre, toute la hauteur de l'écran ; son x 24 est à la
+// marge de la page (39 px sur le Tab5, 31 sur la 7B). Titre et croix au-dessus de kCorpsY.
+constexpr int32_t kPageMarge = (39 * kEcranL + 640) / 1280;
+constexpr int32_t kCarteL = kEcranL - 2 * kPageMarge + 48;
+constexpr int32_t kCarteH = kEcranH;
+constexpr int32_t kCorpsY = 40 + kEcranH / 15;
 
 // Carte du popup Musique (tab5-ui-tokens.yaml : lecteur_card_w, lecteur_card_h ;
 // ADR-0050) : centrée, plus petite que la carte modale, le tableau de bord voilé autour.
@@ -105,14 +107,14 @@ constexpr int32_t kLecteurCarteL = 940;
 constexpr int32_t kLecteurCarteH = 536;
 
 // Corps des popups (tab5-ui-tokens.yaml : corps_w, corps_h, graphique_l, demi_w, demi_x) :
-// x 24..1226 et y 72..670 sur le Tab5 (20 px d'air sous le corps), cartes séparées de 16 px ;
+// x 24..1226 et y 88..686 sur le Tab5 (34 px d'air sous le corps), cartes séparées de 16 px ;
 // zone de graphique d'une carte pleine largeur (1166 px, 18 px de marge de chaque côté) et
 // largeur d'un libellé de son axe, texte centré ; deux demi-cartes côte à côte (589 px à
 // x 24 et 637, 24 px entre elles : Réglages, Réveil, console). Tout suit la carte modale
 // (lot 2 du portage 1024×600, ADR-0061).
 constexpr int32_t kCorpsX = 24;
 constexpr int32_t kCorpsW = kCarteL - 2 * kCorpsX;
-constexpr int32_t kCorpsH = kCarteH - kCorpsY - 20;
+constexpr int32_t kCorpsH = kCarteH - kCorpsY - (34 * kEcranH + 360) / 720;
 constexpr int32_t kCartesEcart = 16;
 constexpr int32_t kGraphiqueL = kCorpsW - 2 * 18;
 constexpr int32_t kAxeLibelleL = 120;
@@ -132,25 +134,19 @@ constexpr int32_t largeur_carte(int32_t v) { return v < 0 ? -largeur_carte(-v) :
 constexpr int32_t hauteur_carte(int32_t v) { return v < 0 ? -hauteur_carte(-v) : v * kCorpsH / kCorpsHTab5; }
 constexpr int32_t taille_carte(int32_t v) { return largeur_carte(v) < hauteur_carte(v) ? largeur_carte(v) : hauteur_carte(v); }
 
-// Onglets d'en-tête (noms des pages, pages_onglet.yaml et reglages_onglet.yaml, ADR-0046) :
-// sur la ligne du titre, jusqu'à 8 px avant la croix (modal_header.yaml : 80 px à 10 px du
-// bord). Leur mise en page est celle du Tab5 (x 318 à 1148 ; le Réveil commence à 196) ;
-// sur une carte plus étroite, places et largeurs sont réduites du rapport des deux zones
-// (de 196 à la croix), à partir de la croix : onglet_x(), onglet_echelle(). Le YAML fait le
-// même calcul (onglets_fin, onglets_zone de tab5-ui-tokens.yaml). Sur le Tab5 : inchangés.
-constexpr int32_t kOngletsFin = kCarteL - 102;
-constexpr int32_t kOngletsFinTab5 = 1148;
-constexpr int32_t kOngletsDebutTab5 = 196;
-constexpr int32_t kOngletsZoneTab5 = kOngletsFinTab5 - kOngletsDebutTab5;
-
-// Une longueur de la mise en page des onglets du Tab5, ramenée à la carte (arrondie).
-constexpr int32_t onglet_echelle(int32_t v) {
-    return kOngletsFin - kOngletsDebutTab5 >= kOngletsZoneTab5
-               ? v
-               : (v * (kOngletsFin - kOngletsDebutTab5) + kOngletsZoneTab5 / 2) / kOngletsZoneTab5;
-}
-// Le x d'un onglet posé à `x_tab5` sur le Tab5, sur la carte : sa distance à la croix réduite.
-constexpr int32_t onglet_x(int32_t x_tab5) { return kOngletsFin - onglet_echelle(kOngletsFinTab5 - x_tab5); }
+// Onglets (noms des pages : pages_onglet.yaml, ADR-0046), toujours en bas de la fenêtre, centrés
+// dans leur piste (jetons onglets_y, onglets_h ; pages_onglets(), tab5_pages.cpp). Une fenêtre
+// à onglets a donc un corps moins haut : kPageH (jeton page_h, reçu comme `corps_h` à son
+// inclusion, tab5-lvgl.yaml), 536 sur le Tab5, 441 sur la 7B ; son C++ se sert de kPageH,
+// hauteur_page() et taille_page() là où les autres prennent kCorpsH, hauteur_carte(),
+// taille_carte().
+constexpr int32_t kOngletsH = kEcranH / 12;
+constexpr int32_t kOngletsY = kEcranH - kEcranH / 36 - kOngletsH;
+constexpr int32_t kPageAirBas = kEcranH / 45;  // entre une page et ses onglets
+constexpr int32_t kPageH = kOngletsY - kPageAirBas - kCorpsY;
+constexpr int32_t kPageHTab5 = 536;
+constexpr int32_t hauteur_page(int32_t v) { return v < 0 ? -hauteur_page(-v) : v * kPageH / kCorpsHTab5; }
+constexpr int32_t taille_page(int32_t v) { return largeur_carte(v) < hauteur_page(v) ? largeur_carte(v) : hauteur_page(v); }
 
 // Colonnes de la grille du calendrier (cal_grid_build, tab5_calendar.cpp ; en-têtes « Lun »…
 // « Dim » de calendar_popup.yaml, jetons cal_col_*) : sept colonnes au pas de 172 px, cases de
@@ -159,20 +155,16 @@ constexpr int32_t kCalColPas = (kCarteL - 46) / 7;
 constexpr int32_t kCalColW = kCalColPas - 4;
 constexpr int32_t kCalColX0 = (kCarteL - 7 * kCalColPas + 4) / 2;
 
-// Lignes d'une pièce des popups Lumières et Volets (piece_ligne.yaml, ADR-0046 ; jetons
-// piece_ligne_*) : cinq au plus, à y 50 de leur carte, au pas de 92 (lignes de 84) sur le
-// Tab5 ; au-dessous, les boutons de la pièce (88 px du bas de la carte). Plus courtes si la
-// carte est moins haute.
-constexpr int32_t kPieceLignePasTab5 = 92;
-constexpr int32_t kPieceLignePasMax = (kCorpsH - 88 - 50 + 8) / 5;
-constexpr int32_t kPieceLignePas = kPieceLignePasMax < kPieceLignePasTab5 ? kPieceLignePasMax : kPieceLignePasTab5;
-constexpr int32_t kPieceLigneH = kPieceLignePas - 8;
-// Largeur d'une ligne (jeton piece_ligne_l, lot 4) : la carte de gauche de ces popups (386
-// sur le Tab5) ramenée au corps, moins 22 px de marge de chaque côté ; 342 sur le Tab5.
-constexpr int32_t kPieceLigneL = largeur_carte(386) - 44;
-// Début du nom et de l'état dans une ligne (jeton piece_ligne_texte_x) : 86 sur le Tab5 ; 10 px
-// après la pastille quand la ligne est plus basse (75 sur la 7B, « Volet du salon » y tient).
-constexpr int32_t kPieceLigneTexteX = kPieceLigneH >= 84 ? 86 : 14 + kPieceLigneH;
+// Lignes d'une pièce de la fenêtre Lumières (piece_ligne.yaml, ADR-0046 ; jetons piece_ligne_*) :
+// cinq au plus, au pas de 89 (lignes de 77) sur le Tab5, 73 et 61 sur la 7B ; au-dessous,
+// « Tout éteindre » (16 % de la page) et l'air qui le sépare d'elles.
+constexpr int32_t kPieceLignePas = (kPageH - 16 * kPageH / 100 - 4) / 5;
+constexpr int32_t kPieceLigneH = kPieceLignePas - 12;
+// Largeur d'une ligne (jeton piece_ligne_l) : 30 % du corps, 360 sur le Tab5, 292 sur la 7B.
+constexpr int32_t kPieceLigneL = 30 * kCorpsW / 100;
+// Début du nom et de l'état dans une ligne (jeton piece_ligne_texte_x) : 87 sur le Tab5, 71 sur
+// la 7B, 10 px après la pastille.
+constexpr int32_t kPieceLigneTexteX = kPieceLigneH + 10;
 
 // ─── Accueil (lot 3 du portage 1024×600, ADR-0061 ; jetons acc_* de tab5-ui-tokens.yaml) ───
 // La mise en page du Tab5 ramenée à l'écran de la carte : un x ou une largeur v du Tab5

@@ -16,11 +16,11 @@
 - The volume column (right): **+**, mute, **−**.
 - The bottom row opens an app on the TV: **Netflix**, **Prime**, **YouTube**, **CANAL+**; **PC** switches to the computer's input.
 
-Every key is a plain tap: there is no long press and no key repeat. The window closes with its **×**, top right, or with a tap on the dark area around it.
+Every key is a plain tap: there is no long press and no key repeat. The window closes with its **×**, top right.
 
 ## Several remotes
 
-Up to four: the TV's, then the ones picked in « Autres télécommandes » in the blueprint (an Apple TV, a Freebox Player…). Each one has its page: their names at the top — tap one, or swipe left or right. The page changes at once. With one remote, or none pushed yet, there are no names and no swipe.
+Up to four: the TV's, then the ones picked in « Autres télécommandes » in the blueprint (an Apple TV, a Freebox Player…). Each one has its page: their names at the bottom — tap one, or swipe left or right. The page changes at once. With one remote, or none pushed yet, there are no names and no swipe.
 
 A name is the device's own name in Home Assistant, without its area and without a final parenthesis (« Salon · Freebox Player (Apple TV 3) » reads « Freebox Player »).
 
@@ -64,11 +64,11 @@ The app buttons do nothing: Home Assistant shows a notification « Tab5 : TV à 
 - La colonne du volume (à droite) : **+**, muet, **−**.
 - La rangée du bas ouvre une application sur la TV : **Netflix**, **Prime**, **YouTube**, **CANAL+** ; **PC** passe sur l'entrée de l'ordinateur.
 
-Chaque touche est un simple tap : pas d'appui long, pas de répétition. La fenêtre se ferme par sa **×**, en haut à droite, ou par un tap sur la zone sombre autour.
+Chaque touche est un simple tap : pas d'appui long, pas de répétition. La fenêtre se ferme par sa **×**, en haut à droite.
 
 ## Plusieurs télécommandes
 
-Jusqu'à quatre : celle de la TV, puis celles choisies dans « Autres télécommandes » du blueprint (un Apple TV, un Freebox Player…). Chacune a sa page : leurs noms en haut — touchez-en un, ou glissez à gauche ou à droite. La page change tout de suite. Avec une seule télécommande, ou aucune poussée encore, il n'y a ni noms ni glissement.
+Jusqu'à quatre : celle de la TV, puis celles choisies dans « Autres télécommandes » du blueprint (un Apple TV, un Freebox Player…). Chacune a sa page : leurs noms en bas — touchez-en un, ou glissez à gauche ou à droite. La page change tout de suite. Avec une seule télécommande, ou aucune poussée encore, il n'y a ni noms ni glissement.
 
 Un nom est celui de l'appareil dans Home Assistant, sans sa pièce et sans parenthèse finale (« Salon · Freebox Player (Apple TV 3) » devient « Freebox Player »).
 

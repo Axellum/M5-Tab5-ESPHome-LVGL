@@ -2,7 +2,7 @@
 """Popup du réveil en cinq pages (09/10/2026, demande d'Axel) : ce que le compilateur ne
 voit pas.
 
-- Les pages et leurs noms en haut suivent ReveilPage (alarm_render.h), un nom par page,
+- Les pages et leurs onglets en bas suivent ReveilPage (alarm_render.h), un nom par page,
   dans l'ordre, chacun posé dans g_reveil_ui par tab5_alarm_open ; le geste de page est
   branché par le mécanisme partagé avec les Réglages (tab5_pages.cpp) ; l'ouverture
   montre la page Heure.
@@ -10,8 +10,8 @@ voit pas.
   place de g_reveil_ui.rouleau, a son cas dans le script tab5_alarm_rouleau, et ses
   bornes et son pas (kRouleaux, alarm_render.cpp) sont ceux de son entité : un rouleau
   qui proposerait une valeur que l'entité refuse ne réglerait rien.
-- Tout tient dans sa carte, au pixel près (positions absolues, gabarits compris), et les
-  noms des pages tiennent entre le titre et la croix.
+- Tout tient dans sa carte, au pixel près (positions absolues, gabarits compris) ; les noms
+  des pages dans leurs onglets : tests/test_pages_popup.py.
 - Le prochain rendez-vous passe par texte_ha_copier() (texte de HA) sur un label à
   hauteur fixe, « … » au-delà.
 """
@@ -19,12 +19,7 @@ import re
 
 import pytest
 import yaml
-from tests.commun import CARTES, BaseChargeur, _jetons, geometrie_cpp, lire, resoudre
-
-CARTE_L, CARTE_H = 1250, 690          # ${modal_card_w} × ${modal_card_h}
-CROIX_X = CARTE_L - 10 - 80            # modal_header.yaml : croix de 80 px à 10 px du bord
-TITRE_FIN_MAX = 180                    # « Réveil », « Wecker », « Sveglia » : ~170 px au plus
-CORPS_Y = 72                           # ${modal_body_y}
+from tests.commun import CARTES, BaseChargeur, boites, jetons_fenetre, lire
 
 
 class _Chargeur(BaseChargeur):
@@ -83,22 +78,14 @@ def _includes(fichier):
 def test_un_nom_par_page_dans_l_ordre():
     pages = _enum("ReveilPage")
     assert len(pages) == 5
-    onglets = _includes("reglages_onglet.yaml")
+    onglets = _includes("pages_onglet.yaml")
     assert [o["page"] for o in onglets] == list(range(len(pages))), "un nom par page, dans l'ordre"
     ouvrir = _script("tab5_alarm_open")
     for o, nom in zip(onglets, pages):
-        assert o["prefixe"] == "reveil", o["id"]  # reveil_afficher_page
+        assert o["choisir"] == "reveil_afficher_page", o["id"]
         assert ouvrir.count(f"u.onglet[{nom}] = id({o['id']});") == 1, o["id"]
         page = "alarm_page_" + nom.removeprefix("REVEIL_PAGE_").lower()
         assert ouvrir.count(f"u.page[{nom}] = id({page});") == 1, page
-
-
-def test_noms_des_pages_entre_le_titre_et_la_croix():
-    onglets = _includes("reglages_onglet.yaml")
-    bords = [(o["x"], o["x"] + o.get("w", 200)) for o in onglets]
-    assert bords[0][0] >= TITRE_FIN_MAX, "le premier nom passerait sur le titre"
-    assert bords[-1][1] <= CROIX_X - 8, "le dernier nom passerait sur la croix"
-    assert all(a[1] < b[0] for a, b in zip(bords, bords[1:])), "noms qui se chevauchent"
 
 
 def test_geste_et_page_a_l_ouverture():
@@ -162,70 +149,24 @@ def test_bornes_des_rouleaux_egales_aux_entites():
 
 # --- Au pixel près ----------------------------------------------------------------------
 
-# Gabarit : (x, y, largeur, hauteur) de sa boîte, depuis ses vars, comme il les pose. Ceux
-# du Réveil ramènent au corps de la carte les nombres du Tab5 (lot 4 du portage) ; y compté
-# depuis le titre de rangée, 40 px au-dessus (choix_btn.yaml, alarm_day_chip.yaml).
-GABARITS = {
-    "rouleau.yaml": lambda v, L, H: (v["x"], v["y"], v["w"], v["h"]),
-    "choix_btn.yaml": lambda v, L, H: (L(v["x"]), H(v["y"] - 40) + 40, L(v["w"]), H(v.get("h", 60))),
-    "alarm_day_chip.yaml": lambda v, L, H: (L(v["x"]), H(v["y"] - 40) + 40, L(160), H(70)),
-    "reglages_rangee.yaml": lambda v, L, H: (L(v.get("x", 17)), H(v["y"]), L(v["w"]), 40),
-}
-
-
-def _n(valeur, carte="tab5"):
-    """Un nombre du YAML, littéral ou expression (`${corps_h}`, `${ 60 * (corps_h | int) // 598 }`…),
-    calculé pour la carte."""
-    return int(resoudre(valeur, _jetons(carte)))
-
-
-def _boite(widget, carte):
-    """(x, y, l, h) d'un enfant posé en TOP_LEFT, gabarits compris ; None sinon."""
-    g = geometrie_cpp(carte)
-    L = lambda v: v * g["kCorpsW"] // 1202  # noqa: E731 — largeur_carte(), tab5_geometrie.h
-    H = lambda v: v * g["kCorpsH"] // 598   # noqa: E731 — hauteur_carte()
-    inc = widget.get("!include") if isinstance(widget, dict) else None
-    if inc:
-        regle = GABARITS.get(inc.get("file"))
-        if regle is None:
-            return None
-        v = {k: _n(x, carte) for k, x in (inc.get("vars") or {}).items() if k in ("x", "y", "w", "h")}
-        return regle(v, L, H)
-    (_, props), = widget.items()
-    if not isinstance(props, dict) or props.get("align") != "TOP_LEFT":
-        return None
-    try:
-        return tuple(_n(props[k], carte) for k in ("x", "y", "width", "height"))
-    except (KeyError, TypeError, ValueError):
-        return None
-
-
 @pytest.mark.parametrize("carte", CARTES)
 def test_tout_tient_dans_sa_carte(carte):
-    """Sur chaque carte : marges de 16 px (côtés) et 14 px (haut, bas) dans sa carte, ramenées
-    au corps sur une carte plus petite que le Tab5."""
-    g = geometrie_cpp(carte)
-    carte_l, carte_h = _n("${modal_card_w}", carte), _n("${modal_card_h}", carte)
-    mx, my = 16 * g["kCorpsW"] // 1202, 14 * g["kCorpsH"] // 598
-    cartes = 0
-    for page in _popup()["obj"]["widgets"][1]["obj"]["widgets"]:
-        props = page.get("obj") if isinstance(page, dict) else None
-        if not props or not str(props.get("id", "")).startswith("alarm_page_"):
-            continue
-        hauteur_page = _n(props["height"], carte)
-        assert props["y"] == "${modal_body_y}" and CORPS_Y + hauteur_page <= carte_h - 20, props["id"]
-        for c in (w["obj"] for w in props["widgets"]):
-            largeur_c, hauteur_c = _n(c["width"], carte), _n(c["height"], carte)
-            assert _n(c["x"], carte) + largeur_c <= carte_l - 24 and hauteur_c == hauteur_page, props["id"]
-            cartes += 1
-            for enfant in c["widgets"]:
-                boite = _boite(enfant, carte)
-                if boite is None:
-                    continue
-                x, y, largeur, hauteur = boite
-                assert x >= mx and y >= my, (carte, props["id"], enfant, boite)
-                assert x + largeur <= largeur_c - mx and y + hauteur <= hauteur_c - my, (carte, props["id"], enfant, boite)
-    assert cartes == 8, "Heure, Sonnerie, Annonces : deux cartes ; Jours, Ouverture : une"
+    """Sur chaque carte : marges de 16 px (côtés) et 14 px (haut, bas) dans sa carte, ramenées à
+    la hauteur d'une page au-dessus des onglets sur un écran plus petit que le Tab5. Le reste
+    (rien hors de l'écran, rien qui se chevauche) : tests/test_geometrie_partagee.py."""
+    toutes = boites("alarm_popup.yaml", carte)
+    jetons = jetons_fenetre("alarm_popup.yaml", carte)
+    page_h = int(jetons["page_h"])
+    mx, my = 16 * int(jetons["corps_w"]) // 1202, 14 * page_h // 536
+    pages = [b for b in toutes if str(b.props.get("id", "")).startswith("alarm_page_")]
+    cartes = [b for b in toutes if b.parent in pages]
+    assert len(pages) == 5
+    assert len(cartes) == 8, "Heure, Sonnerie, Annonces : deux cartes ; Jours, Ouverture : une"
+    for c in cartes:
+        assert (c.y, c.h) == (c.parent.y, page_h), (carte, c.parent.props["id"])
+        for e in (b for b in toutes if b.parent is c):
+            assert e.x - c.x >= mx and c.droite - e.droite >= mx, (carte, c.parent.props["id"], e.props.get("id"))
+            assert e.y - c.y >= my and c.bas - e.bas >= my, (carte, c.parent.props["id"], e.props.get("id"))
 
 
 # --- Prochain rendez-vous ---------------------------------------------------------------

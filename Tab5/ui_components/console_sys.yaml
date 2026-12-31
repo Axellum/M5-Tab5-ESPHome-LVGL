@@ -3,21 +3,12 @@
 # @file console_sys.yaml
 # @role Page « Système » du popup Réglages (reglages_popup.yaml) depuis le 08/10/2026 ;
 #       avant, popup « Console système » à part (son propre voile et sa barre de titre).
-#       Inclus dans la carte du popup, sous la barre de titre : conteneur
-#       reglages_page_systeme à y = ${modal_body_y}, 4 cartes de verre 589x290 (x 24 et
-#       637 comme les autres pages, y 0 et 308 : les 598 px utiles) :
-#       MÉMOIRE (SRAM/PSRAM/bloc max/flash), RÉSEAU (Wi-Fi/IP/signal/état HA),
-#       SYSTÈME (uptime/temp CPU/charge CPU/temps de boucle/batterie + volume, six
-#       lignes au pas de 39 px depuis le 06/10/2026), GESTION (MAJ écran,
-#       recharge automations ; redémarrage HA, reboot tablette : 2 rangées de
-#       2 boutons 266x107, pas de 117 px ; le thème est passé dans le popup
-#       Réglages le 06/10/2026).
-#       Sur une autre carte (lot 4 du portage 1024×600, ADR-0061) : les titres (22 px) et
-#       les lignes de 32 px (ramenées comme les grandes polices) ne tiennent pas par simple
-#       proportion. Les cartes du bas (SYSTÈME, GESTION), les plus remplies, perdent un
-#       tiers de la hauteur qui manque (250 px sur la 7B), celles du haut le reste (210) ;
-#       dans chaque carte, ce qui suit le titre (y 42) est ramené au corps, le volume reste
-#       posé depuis le bas de sa carte. Sur le Tab5 : 290 et 290, comme avant.
+#       « Plein écran » depuis le 31/12/2026 (choix d'Axel) : en haut, ce qui se lit, deux
+#       colonnes de six lignes sans fond (console_ligne.yaml) : réseau (Wi-Fi, IP, signal,
+#       Home Assistant), temps actif, batterie ; mémoire (SRAM, PSRAM, bloc max, flash),
+#       processeur, temps de boucle. Dessous, ce qui se touche : le volume, puis MAJ écran,
+#       recharge des automatisations, redémarrage de HA et de la tablette (console_btn.yaml).
+#       Mise en page : jetons sys_* de tab5-ui-tokens.yaml, ramenés à la page (ADR-0061).
 # @data_contract Les ids `lbl_sys_*` / `bar_sys_*` sont remplis par
 #       tab5-sensors-diagnostics.yaml (interval 2s + capteurs 60s, garde #T222 :
 #       reglages_page_visible(REGLAGES_PAGE_SYSTEME), rien tant que la page n'est pas
@@ -55,149 +46,95 @@ obj:
   x: 0
   y: ${modal_body_y}
   width: 100%
-  height: ${corps_h}
+  height: ${page_h}
   hidden: true
   scrollable: false
   styles: style_invisible
   widgets:
-    # ═══ CARTE MÉMOIRE (haut gauche) ═══
+    # ═══ CE QUI SE LIT ═══
+    - !include { file: console_ligne.yaml, vars: { id: lbl_sys_ssid_val, col: 0, ligne: 0, label_text: "Wi-Fi" } }
+    - !include { file: console_ligne.yaml, vars: { id: lbl_sys_ip_val, col: 0, ligne: 1, label_text: "Adresse IP" } }
+    - !include { file: console_ligne.yaml, vars: { id: lbl_sys_rssi_val, col: 0, ligne: 2, label_text: "Signal" } }
+    # État de la connexion à HA : interval 2 s de tab5-sensors-diagnostics.yaml et ouverture de
+    # la page (tab5_reglages_page).
+    - !include { file: console_ligne.yaml, vars: { id: lbl_sys_ha_val, col: 0, ligne: 3, label_text: "Home Assistant" } }
+    - !include { file: console_ligne.yaml, vars: { id: lbl_sys_uptime_val, col: 0, ligne: 4, label_text: "Temps actif" } }
+    # Batterie de la tablette (discussion #278, 06/10/2026) : niveau et tension, ou « Sur USB » /
+    # « Non montée » (update_console_batterie_ui, tab5_zones.cpp). L'icône est celle du bandeau ;
+    # le C++ la pose à gauche de la valeur.
+    - !include { file: console_ligne.yaml, vars: { id: lbl_sys_batterie_val, col: 0, ligne: 5, label_text: "Batterie" } }
+    - label: { id: lbl_sys_batterie_icone, text: "\U000F0091", align: TOP_RIGHT, x: 0, y: "${ 5 * (sys_ligne_h | int) + (sys_ligne_h | int) // 2 - 16 }", text_font: mdi_font_32, styles: style_text_console_label, hidden: true }
+    - !include { file: console_ligne.yaml, vars: { id: lbl_sys_sram_val, col: 1, ligne: 0, label_text: "SRAM" } }
+    - bar:
+        id: bar_sys_sram
+        align: TOP_LEFT
+        x: ${ 44 + (reglage_l | int + 16) + 92 }
+        y: ${ 0 * (sys_ligne_h | int) + (sys_ligne_h | int) // 2 - 5 }
+        width: ${ reglage_l | int - 40 - 92 - 170 }
+        height: 10
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: style_bg_arc_track
+        bg_opa: 100%
+        radius: 5
+        indicator:
+          styles: style_bg_success
+          radius: 5
+    - !include { file: console_ligne.yaml, vars: { id: lbl_sys_psram_val, col: 1, ligne: 1, label_text: "PSRAM" } }
+    - bar:
+        id: bar_sys_psram
+        align: TOP_LEFT
+        x: ${ 44 + (reglage_l | int + 16) + 92 }
+        y: ${ 1 * (sys_ligne_h | int) + (sys_ligne_h | int) // 2 - 5 }
+        width: ${ reglage_l | int - 40 - 92 - 170 }
+        height: 10
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: style_bg_arc_track
+        bg_opa: 100%
+        radius: 5
+        indicator:
+          styles: style_bg_success
+          radius: 5
+    - !include { file: console_ligne.yaml, vars: { id: lbl_sys_frag_val, col: 1, ligne: 2, moitie: 0, label_text: "Bloc max" } }
+    - !include { file: console_ligne.yaml, vars: { id: lbl_sys_flash_val, col: 1, ligne: 2, moitie: 1, label_text: "Flash" } }
+    # Charge de chaque cœur, « cœur 0 · cœur 1 » (discussion #278, 06/10/2026) :
+    # update_console_cpu_ui (tab5_console.cpp), interval 2 s console ouverte.
+    - !include { file: console_ligne.yaml, vars: { id: lbl_sys_cpu_val, col: 1, ligne: 3, label_text: "Charge CPU" } }
+    - !include { file: console_ligne.yaml, vars: { id: lbl_sys_temp_val, col: 1, ligne: 4, label_text: "Temp. CPU" } }
+    - !include { file: console_ligne.yaml, vars: { id: lbl_sys_loop_val, col: 1, ligne: 5, label_text: "Temps de boucle" } }
+
+    # ═══ CE QUI SE TOUCHE ═══
+    # Volume (la valeur est mise à jour par le curseur lui-même).
     - obj:
         align: TOP_LEFT
         x: 24
-        y: 0
-        width: ${demi_w}
-        height: ${ corps_h | int - 18 - (290 - (598 - corps_h | int) // 3) }
-        styles: style_glass_card
+        y: ${sys_volume_y}
+        width: ${corps_w}
+        height: ${ (reglage_h | int - 16) // 2 }
+        pad_all: 0
+        styles: style_clim_btn
+        clickable: false
         scrollable: false
         widgets:
-          - label: { text: "MÉMOIRE", align: TOP_LEFT, x: 22, y: 14, styles: style_text_accent }
-
-          - label: { text: "SRAM", align: TOP_LEFT, x: 22, y: "${ 42 + 4 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_label }
-          - label: { id: lbl_sys_sram_val, text: "--", align: TOP_RIGHT, x: -22, y: "${ 42 + 12 * (corps_h | int) // 598 }", styles: style_text_console_value }
-          - bar:
-              id: bar_sys_sram
-              align: TOP_LEFT
-              x: 22
-              y: ${ 42 + 48 * (corps_h | int) // 598 }
-              width: ${ demi_w | int - 44 }
-              height: 16
-              min_value: 0
-              max_value: 100
-              value: 0
-              styles: style_bg_arc_track
-              radius: 8
-              indicator:
-                styles: style_bg_success
-                radius: 8
-
-          - label: { text: "PSRAM", align: TOP_LEFT, x: 22, y: "${ 42 + 78 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_label }
-          - label: { id: lbl_sys_psram_val, text: "--", align: TOP_RIGHT, x: -22, y: "${ 42 + 86 * (corps_h | int) // 598 }", styles: style_text_console_value }
-          - bar:
-              id: bar_sys_psram
-              align: TOP_LEFT
-              x: 22
-              y: ${ 42 + 122 * (corps_h | int) // 598 }
-              width: ${ demi_w | int - 44 }
-              height: 16
-              min_value: 0
-              max_value: 100
-              value: 0
-              styles: style_bg_arc_track
-              radius: 8
-              indicator:
-                styles: style_bg_success
-                radius: 8
-
-          - label: { text: "Bloc max", align: TOP_LEFT, x: 22, y: "${ 42 + 174 * (corps_h | int) // 598 }", styles: style_text_console_label }
-          # x 145 : « Max. Block » (allemand, 108 px depuis x 22) collait la valeur à x 130.
-          - label: { id: lbl_sys_frag_val, text: "--", align: TOP_LEFT, x: 145, y: "${ 42 + 174 * (corps_h | int) // 598 }", styles: style_text_console_value }
-          - label: { text: "Flash", align: TOP_LEFT, x: "${ 369 * (corps_w | int) // 1202 }", y: "${ 42 + 174 * (corps_h | int) // 598 }", styles: style_text_console_label }
-          # La valeur 70 px après « Flash » (roboto_22 ne rétrécit pas : ramenée au corps,
-          # elle le touchait sur la 7B) ; x 439 sur le Tab5.
-          - label: { id: lbl_sys_flash_val, text: "--", align: TOP_LEFT, x: "${ 369 * (corps_w | int) // 1202 + 70 }", y: "${ 42 + 174 * (corps_h | int) // 598 }", styles: style_text_console_value }
-
-    # ═══ CARTE RÉSEAU (haut droite) ═══
-    - obj:
-        align: TOP_LEFT
-        x: ${demi_x}
-        y: 0
-        width: ${demi_w}
-        height: ${ corps_h | int - 18 - (290 - (598 - corps_h | int) // 3) }
-        styles: style_glass_card
-        scrollable: false
-        widgets:
-          - label: { text: "RÉSEAU", align: TOP_LEFT, x: 22, y: 14, styles: style_text_accent }
-
-          - label: { text: "Wi-Fi", align: TOP_LEFT, x: 22, y: "${ 42 + 8 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_label }
-          - label: { id: lbl_sys_ssid_val, text: "--", align: TOP_RIGHT, x: -22, y: "${ 42 + 8 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_value }
-
-          - label: { text: "Adresse IP", align: TOP_LEFT, x: 22, y: "${ 42 + 60 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_label }
-          - label: { id: lbl_sys_ip_val, text: "--", align: TOP_RIGHT, x: -22, y: "${ 42 + 60 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_value }
-
-          - label: { text: "Signal", align: TOP_LEFT, x: 22, y: "${ 42 + 112 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_label }
-          - label: { id: lbl_sys_rssi_val, text: "--", align: TOP_RIGHT, x: -22, y: "${ 42 + 112 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_value }
-
-          # État connexion HA — mis à jour par l'interval 2 s de tab5-sensors-diagnostics.yaml
-          # et à l'ouverture de la console (btn_control_console, tab5-lvgl.yaml)
-          - label: { text: "Home Assistant", align: TOP_LEFT, x: 22, y: "${ 42 + 164 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_label }
-          - label: { id: lbl_sys_ha_val, text: "--", align: TOP_RIGHT, x: -22, y: "${ 42 + 164 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_dim }
-
-    # ═══ CARTE SYSTÈME (bas gauche) ═══
-    - obj:
-        align: TOP_LEFT
-        x: 24
-        y: ${ corps_h | int - (290 - (598 - corps_h | int) // 3) }
-        width: ${demi_w}
-        height: ${ 290 - (598 - corps_h | int) // 3 }
-        styles: style_glass_card
-        scrollable: false
-        widgets:
-          - label: { text: "SYSTÈME", align: TOP_LEFT, x: 22, y: 14, styles: style_text_accent }
-
-          # Six lignes au pas de 39 px depuis y 42 (avant le 06/10/2026 : quatre
-          # lignes au pas de 52 depuis y 50) : la charge du processeur et la batterie
-          # y sont entrées sans toucher aux autres cartes. Le bouton du curseur de
-          # volume dépasse de 10 px sous la barre : il finit 14 px au-dessus du bas
-          # de la carte, autant que le titre sous le haut (mesuré sur le rendu).
-          - label: { text: "Temps actif", align: TOP_LEFT, x: 22, y: 42, text_font: roboto_32_b, styles: style_text_console_label }
-          - label: { id: lbl_sys_uptime_val, text: "--", align: TOP_RIGHT, x: -22, y: 42, text_font: roboto_32_b, styles: style_text_console_value }
-
-          - label: { text: "Temp. CPU", align: TOP_LEFT, x: 22, y: "${ 42 + 39 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_label }
-          - label: { id: lbl_sys_temp_val, text: "--", align: TOP_RIGHT, x: -22, y: "${ 42 + 39 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_value }
-
-          # Charge de chaque cœur, « cœur 0 · cœur 1 » (discussion #278, 06/10/2026) :
-          # update_console_cpu_ui (tab5_console.cpp), interval 2 s console ouverte.
-          - label: { text: "Charge CPU", align: TOP_LEFT, x: 22, y: "${ 42 + 78 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_label }
-          - label: { id: lbl_sys_cpu_val, text: "--", align: TOP_RIGHT, x: -22, y: "${ 42 + 78 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_value }
-
-          - label: { text: "Temps de boucle", align: TOP_LEFT, x: 22, y: "${ 42 + 117 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_label }
-          - label: { id: lbl_sys_loop_val, text: "--", align: TOP_RIGHT, x: -22, y: "${ 42 + 117 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_value }
-
-          # Batterie de la tablette (discussion #278, 06/10/2026) : niveau et tension, ou
-          # « Sur USB » / « Non montée » (update_console_batterie_ui, tab5_zones.cpp).
-          # L'icône est celle du bandeau ; le C++ la pose à gauche de la valeur.
-          - label: { text: "Batterie", align: TOP_LEFT, x: 22, y: "${ 42 + 156 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_label }
-          - label: { id: lbl_sys_batterie_icone, text: "\U000F0091", align: TOP_RIGHT, x: -160, y: "${ 42 + 159 * (corps_h | int) // 598 }", text_font: mdi_font_32, styles: style_text_console_label, hidden: true }
-          - label: { id: lbl_sys_batterie_val, text: "--", align: TOP_RIGHT, x: -22, y: "${ 42 + 156 * (corps_h | int) // 598 }", text_font: roboto_32_b, styles: style_text_console_value }
-
-          # Volume (le label % est mis à jour par le slider lui-même)
-          - label: { text: "\U000F0581", align: TOP_LEFT, x: 22, y: "${ 290 - (598 - corps_h | int) // 3 - 54 }", text_font: mdi_font_32, styles: style_text_console_label }
-          - label: { id: lbl_sys_vol_val, text: "100%", align: TOP_RIGHT, x: -22, y: "${ 290 - (598 - corps_h | int) // 3 - 50 }", styles: style_text_console_value }
+          - label: { text: "\U000F057E", align: LEFT_MID, x: 18, text_font: mdi_font_32, styles: style_text_accent }
+          - label: { text: "Volume", align: LEFT_MID, x: 62 }
           - slider:
               id: slider_volume
-              align: TOP_LEFT
-              x: 70
-              y: ${ 290 - (598 - corps_h | int) // 3 - 48 }
-              width: ${ demi_w | int - 220 }
-              height: 24
+              align: LEFT_MID
+              x: 190
+              width: ${ corps_w | int - 190 - 110 }
+              height: 20
               min_value: 0
               max_value: 100
               value: 100
               styles: style_bg_arc_track
-              radius: 12
+              radius: 10
               indicator:
                 styles: style_bg_accent
-                radius: 12
+                radius: 10
               knob:
                 styles: style_bg_soft
               on_value:
@@ -208,192 +145,105 @@ obj:
                     id: tab5_volume_apply
                     vol: !lambda 'return x / 100.0f;'
                     push_device: true
-          - label: { text: "\U000F057E", align: TOP_LEFT, x: "${ demi_w | int - 134 }", y: "${ 290 - (598 - corps_h | int) // 3 - 54 }", text_font: mdi_font_32, styles: style_text_console_label }
+          - label: { id: lbl_sys_vol_val, text: "100%", align: RIGHT_MID, x: -18 }
 
-    # ═══ CARTE GESTION (bas droite) ═══
-    - obj:
-        align: TOP_LEFT
-        x: ${demi_x}
-        y: ${ corps_h | int - (290 - (598 - corps_h | int) // 3) }
-        width: ${demi_w}
-        height: ${ 290 - (598 - corps_h | int) // 3 }
-        styles: style_glass_card
-        scrollable: false
-        widgets:
-          - label: { text: "GESTION", align: TOP_LEFT, x: 22, y: 14, styles: style_text_accent }
+    # MAJ Écran — remet le flag de push à on (cause récurrente d'écran figé, cf. bug
+    # is_primary_active du 04/07) puis force un push complet. Les deux actions sont faites par HA
+    # sur l'événement tab5_maj_ecran (packages/tab5_evenements.yaml), qui trouve l'automatisation
+    # de poussée par son id (tab5_ha_hmi_updater), pas par son nom.
+    - !include
+      file: console_btn.yaml
+      vars:
+        id: btn_sync_screen
+        place: 0
+        icon: "\U000F0379"
+        icon_style: style_text_accent
+        text: "MAJ Écran"
+        appui:
+          - homeassistant.event:
+              event: esphome.tab5_maj_ecran
+    # Recharge les automatisations de HA (après édition YAML).
+    - !include
+      file: console_btn.yaml
+      vars:
+        id: btn_reload_autos
+        place: 1
+        icon: "\U000F0450"
+        icon_style: style_text_accent
+        text: "Recharger autos"
+        appui:
+          - homeassistant.event:
+              event: esphome.tab5_recharger_automatisations
+    # Redémarre Home Assistant, redémarre la tablette : une question d'abord.
+    - !include
+      file: console_btn.yaml
+      vars:
+        id: btn_restart_ha
+        place: 2
+        icon: "\U000F07D0"
+        icon_style: style_text_error
+        text: "Redémarrer HA"
+        appui:
+          - lambda: |-
+              lv_obj_set_hidden(id(overlay_confirm_reboot), true);
+              lv_obj_set_hidden(id(overlay_confirm_ha), false);
+              lv_obj_move_to_index(id(overlay_confirm_ha), -1);
+    - !include
+      file: console_btn.yaml
+      vars:
+        id: btn_reboot_sys
+        place: 3
+        icon: "\U000F0425"
+        icon_style: style_text_error
+        text: "Reboot tablette"
+        appui:
+          - lambda: |-
+              lv_obj_set_hidden(id(overlay_confirm_ha), true);
+              lv_obj_set_hidden(id(overlay_confirm_reboot), false);
+              lv_obj_move_to_index(id(overlay_confirm_reboot), -1);
 
-          # MAJ Écran — remet le flag de push à on (cause récurrente d'écran
-          # figé, cf. bug is_primary_active du 04/07) puis force un push complet.
-          # Les deux actions sont faites par HA sur l'événement tab5_maj_ecran
-          # (packages/tab5_evenements.yaml), qui trouve l'automatisation de
-          # poussée par son id (tab5_ha_hmi_updater), pas par son nom.
-          - button:
-              id: btn_sync_screen
-              align: TOP_LEFT
-              x: 22
-              y: 46
-              width: ${ (demi_w | int - 56) // 2 }
-              height: ${ 107 * (corps_h | int) // 598 }
-              styles: style_clim_btn
-              on_short_click:
-                - homeassistant.event:
-                    event: esphome.tab5_maj_ecran
-              widgets:
-                - label: { text: "\U000F0379", align: CENTER, y: "${ 0 - 14 * (corps_h | int) // 598 }", text_font: mdi_font_32, styles: style_text_info }
-                - label: { text: "MAJ Écran", align: CENTER, y: "${ 16 * (corps_h | int) // 598 }" }
-
-          # Recharge les automations HA (après édition YAML côté Freebox)
-          - button:
-              id: btn_reload_autos
-              align: TOP_LEFT
-              x: ${ 22 + (demi_w | int - 56) // 2 + 12 }
-              y: 46
-              width: ${ (demi_w | int - 56) // 2 }
-              height: ${ 107 * (corps_h | int) // 598 }
-              styles: style_clim_btn
-              on_short_click:
-                - homeassistant.event:
-                    event: esphome.tab5_recharger_automatisations
-              widgets:
-                - label: { text: "\U000F0450", align: CENTER, y: "${ 0 - 14 * (corps_h | int) // 598 }", text_font: mdi_font_32, styles: style_text_info }
-                - label: { text: "Recharger autos", align: CENTER, y: "${ 16 * (corps_h | int) // 598 }" }
-
-          # Redémarre le serveur HA — confirmation via overlay dédié
-          - button:
-              id: btn_restart_ha
-              align: TOP_LEFT
-              x: 22
-              y: ${ 46 + 117 * (corps_h | int) // 598 }
-              width: ${ (demi_w | int - 56) // 2 }
-              height: ${ 107 * (corps_h | int) // 598 }
-              styles: [style_clim_btn, style_border_error]
-              border_opa: 45%
-              on_short_click:
-                - lambda: |-
-                    lv_obj_set_hidden(id(overlay_confirm_reboot), true);
-                    lv_obj_set_hidden(id(overlay_confirm_ha), false);
-                    lv_obj_move_to_index(id(overlay_confirm_ha), -1);
-              widgets:
-                - label: { text: "\U000F07D0", align: CENTER, y: "${ 0 - 14 * (corps_h | int) // 598 }", text_font: mdi_font_32, styles: style_text_error }
-                - label: { text: "Redémarrer HA", align: CENTER, y: "${ 16 * (corps_h | int) // 598 }" }
-
-          # Reboot de la tablette — confirmation via overlay dédié
-          - button:
-              id: btn_reboot_sys
-              align: TOP_LEFT
-              x: ${ 22 + (demi_w | int - 56) // 2 + 12 }
-              y: ${ 46 + 117 * (corps_h | int) // 598 }
-              width: ${ (demi_w | int - 56) // 2 }
-              height: ${ 107 * (corps_h | int) // 598 }
-              styles: [style_clim_btn, style_border_error]
-              border_opa: 45%
-              on_short_click:
+    # ── Confirmation : redémarrage de Home Assistant ──
+    - !include
+      file: confirmation.yaml
+      vars:
+        id: overlay_confirm_ha
+        titre: "Redémarrer Home Assistant ?"
+        texte: "Le serveur sera indisponible ~1 minute."
+        bord: style_border_error
+        mot: style_text_error
+        annuler:
+          - lambda: 'lv_obj_set_hidden(id(overlay_confirm_ha), true);'
+        # Un tap au bout d'un glissement ne confirme rien (appui_parti) ; « Annuler », si.
+        confirmer:
+          - if:
+              condition: { lambda: 'return !appui_parti();' }
+              then:
                 - lambda: |-
                     lv_obj_set_hidden(id(overlay_confirm_ha), true);
-                    lv_obj_set_hidden(id(overlay_confirm_reboot), false);
-                    lv_obj_move_to_index(id(overlay_confirm_reboot), -1);
-              widgets:
-                - label: { text: "\U000F0425", align: CENTER, y: "${ 0 - 14 * (corps_h | int) // 598 }", text_font: mdi_font_32, styles: style_text_error }
-                - label: { text: "Reboot tablette", align: CENTER, y: "${ 16 * (corps_h | int) // 598 }" }
+                    // Sans Home Assistant, l'événement ci-dessous est perdu : l'état reste.
+                    if (id(lbl_sys_ha_val) != nullptr && !ha_injoignable()) {
+                      lv_label_set_text(id(lbl_sys_ha_val), tr("Redémarrage..."));
+                      lv_obj_set_style_text_color(id(lbl_sys_ha_val), lv_color_hex(UIColor.WARNING), LV_PART_MAIN);
+                    }
+                # Seul chemin vers homeassistant.restart : HA ne redémarre que sur cet
+                # événement, émis après « Confirmer » (ADR-0025).
+                - homeassistant.event:
+                    event: esphome.tab5_redemarrage_ha_confirme
 
-          # ── Overlay confirmation : redémarrage Home Assistant ──
-          - obj:
-              id: overlay_confirm_ha
-              align: TOP_LEFT
-              x: 0
-              y: 0
-              width: ${demi_w}
-              height: ${ 290 - (598 - corps_h | int) // 3 }
-              hidden: true
-              scrollable: false
-              styles: [style_bg_console_bg, style_border_error]
-              bg_opa: 100%
-              radius: 20
-              border_width: 2
-              border_opa: 45%
-              widgets:
-                - label: { text: "Redémarrer Home Assistant ?", align: CENTER, y: -64, text_font: roboto_32_b }
-                - label: { text: "Le serveur sera indisponible ~1 minute.", align: CENTER, y: -24, styles: style_text_dim }
-                - button:
-                    align: CENTER
-                    x: ${ 0 - 118 * (corps_w | int) // 1202 }
-                    y: ${ 52 * (corps_h | int) // 598 }
-                    width: ${ 212 * (corps_w | int) // 1202 }
-                    height: ${ 72 * (corps_h | int) // 598 }
-                    styles: style_clim_btn
-                    on_short_click:
-                      - lambda: 'lv_obj_set_hidden(id(overlay_confirm_ha), true);'
-                    widgets:
-                      - label: { text: "Annuler", align: CENTER, text_font: roboto_32_b }
-                - button:
-                    align: CENTER
-                    x: ${ 118 * (corps_w | int) // 1202 }
-                    y: ${ 52 * (corps_h | int) // 598 }
-                    width: ${ 212 * (corps_w | int) // 1202 }
-                    height: ${ 72 * (corps_h | int) // 598 }
-                    styles: [style_clim_btn, style_border_error]
-                    border_opa: 60%
-                    # Un tap au bout d'un glissement ne confirme rien (appui_parti) ; « Annuler », si.
-                    on_short_click:
-                      - if:
-                          condition: { lambda: 'return !appui_parti();' }
-                          then:
-                            - lambda: |-
-                                lv_obj_set_hidden(id(overlay_confirm_ha), true);
-                                // Sans Home Assistant, l'événement ci-dessous est perdu : l'état reste.
-                                if (id(lbl_sys_ha_val) != nullptr && !ha_injoignable()) {
-                                  lv_label_set_text(id(lbl_sys_ha_val), tr("Redémarrage..."));
-                                  lv_obj_set_style_text_color(id(lbl_sys_ha_val), lv_color_hex(UIColor.WARNING), LV_PART_MAIN);
-                                }
-                            # Seul chemin vers homeassistant.restart : HA ne redémarre
-                            # que sur cet événement, émis après « Confirmer » (ADR-0025).
-                            - homeassistant.event:
-                                event: esphome.tab5_redemarrage_ha_confirme
-                    widgets:
-                      - label: { text: "Confirmer", align: CENTER, text_font: roboto_32_b, styles: style_text_error }
-
-          # ── Overlay confirmation : reboot de la tablette ──
-          - obj:
-              id: overlay_confirm_reboot
-              align: TOP_LEFT
-              x: 0
-              y: 0
-              width: ${demi_w}
-              height: ${ 290 - (598 - corps_h | int) // 3 }
-              hidden: true
-              scrollable: false
-              styles: [style_bg_console_bg, style_border_error]
-              bg_opa: 100%
-              radius: 20
-              border_width: 2
-              border_opa: 45%
-              widgets:
-                - label: { text: "Redémarrer la tablette ?", align: CENTER, y: -64, text_font: roboto_32_b }
-                - label: { text: "L'écran redémarre immédiatement.", align: CENTER, y: -24, styles: style_text_dim }
-                - button:
-                    align: CENTER
-                    x: ${ 0 - 118 * (corps_w | int) // 1202 }
-                    y: ${ 52 * (corps_h | int) // 598 }
-                    width: ${ 212 * (corps_w | int) // 1202 }
-                    height: ${ 72 * (corps_h | int) // 598 }
-                    styles: style_clim_btn
-                    on_short_click:
-                      - lambda: 'lv_obj_set_hidden(id(overlay_confirm_reboot), true);'
-                    widgets:
-                      - label: { text: "Annuler", align: CENTER, text_font: roboto_32_b }
-                - button:
-                    align: CENTER
-                    x: ${ 118 * (corps_w | int) // 1202 }
-                    y: ${ 52 * (corps_h | int) // 598 }
-                    width: ${ 212 * (corps_w | int) // 1202 }
-                    height: ${ 72 * (corps_h | int) // 598 }
-                    styles: [style_clim_btn, style_border_error]
-                    border_opa: 60%
-                    on_short_click:
-                      - if:
-                          condition: { lambda: 'return !appui_parti();' }
-                          then:
-                            - lambda: 'lv_obj_set_hidden(id(overlay_confirm_reboot), true);'
-                            - button.press: btn_restart
-                    widgets:
-                      - label: { text: "Confirmer", align: CENTER, text_font: roboto_32_b, styles: style_text_error }
+    # ── Confirmation : redémarrage de la tablette ──
+    - !include
+      file: confirmation.yaml
+      vars:
+        id: overlay_confirm_reboot
+        titre: "Redémarrer la tablette ?"
+        texte: "L'écran redémarre immédiatement."
+        bord: style_border_error
+        mot: style_text_error
+        annuler:
+          - lambda: 'lv_obj_set_hidden(id(overlay_confirm_reboot), true);'
+        confirmer:
+          - if:
+              condition: { lambda: 'return !appui_parti();' }
+              then:
+                - lambda: 'lv_obj_set_hidden(id(overlay_confirm_reboot), true);'
+                - button.press: btn_restart

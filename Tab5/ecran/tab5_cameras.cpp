@@ -103,7 +103,7 @@ namespace {
 // ─── Géométrie (cameras_popup.yaml) ─────────────────────────────────────────────────
 // Carte de kCarteL : sans colonne, le cadre 964 × 544 est centré (143 px de chaque côté) ;
 // avec la colonne des pièces (deux pièces ou plus), il passe à droite, à kMarge du bord,
-// et la colonne prend le reste à gauche (238 px : un nom de pièce entier en roboto_22).
+// et la colonne prend le reste à gauche, 16 px entre les deux (222 px : un nom de pièce entier en roboto_22).
 // Image (lot 4 du portage, ADR-0061) : 1920 × 1080 en huitièmes, la plus grande qui tient
 // dans le corps avec 58 px dessous (nom, heure, pastilles) — 4/8 sur le Tab5 (960 × 540),
 // 3/8 sur la 7B (720 × 405) ; cameras_huitiemes de tab5-ui-tokens.yaml, même calcul
@@ -114,7 +114,7 @@ constexpr int kImageHuitiemes = kImageHuitiemesL < kImageHuitiemesH ? kImageHuit
 constexpr int kImageL = 240 * kImageHuitiemes;   // demandée à HA (width / height du proxy)
 constexpr int kImageH = 135 * kImageHuitiemes;
 constexpr int32_t kCadreL = kImageL + 4;   // bordure de 2 px du verre
-constexpr int32_t kMarge = 16;
+constexpr int32_t kMarge = 24;             // celle de la page (corps à x = 24)
 constexpr int32_t kCadreXCentre = (kCarteL - kCadreL) / 2;           // 143
 constexpr int32_t kCadreXColonne = kCarteL - kMarge - kCadreL;        // 270
 constexpr int kImageRayon = 18;            // coins de l'image (cadre style_glass_card)
@@ -621,6 +621,9 @@ void peindre_puces() {
         ui_text(lv_obj_get_child(b, 1), compte);
     }
     choix_peindre(u.puce, s_np + 1, s_piece + 1);
+    for (int i = 0; i <= s_np && i < kCamerasPuces; i++)
+        if (u.puce[i] != nullptr)
+            ui_text_color(lv_obj_get_child(u.puce[i], 1), i == s_piece + 1 ? UIColor.TEXT_ON_ACCENT : UIColor.TEXT_DIM);
 }
 
 // Ce que dit une caméra sans image à montrer (ou hors ligne, sur son image) ; vide si son

@@ -41,7 +41,7 @@
  *       (lv_draw_sw_line.c) : les niveaux de pluie, horizontaux, en ont ; la courbe non.
  * @ai_instruction Un texte affiché passe par tr() (Tab5/lang/*.yaml, gen_i18n.py). Une
  *       page de plus : sa valeur dans MeteoPage (avant METEO_NB_PAGES), son conteneur et son
- *       nom (reglages_onglet.yaml, `prefixe: meteo`) dans meteo_popup.yaml,
+ *       nom (pages_onglet.yaml) dans meteo_popup.yaml,
  *       leurs lignes dans tab5_meteo_ouvrir (tab5-meteo.yaml) et son cas dans peindre().
  *       Une page qui n'existe que si HA a poussé sa donnée (la Normale) : la dernière, et
  *       nombre_pages() / meteo_afficher_page() la sautent sans elle.
@@ -253,28 +253,28 @@ constexpr int32_t kIconeY = 30;                 // icônes, boîtes de 72 × 56
 constexpr int32_t kIconeL = 72;
 constexpr int32_t kIconeH = 56;
 constexpr int32_t kCourbeHaut = 132;            // y des points : du plus chaud…
-constexpr int32_t kZoneHeuresH = kCorpsH - hauteur_carte(150) - 16 - hauteur_carte(14) - 14;
+constexpr int32_t kZoneHeuresH = kPageH - hauteur_page(150) - 16 - hauteur_page(14) - 14;
 constexpr int32_t kPluieBase = kZoneHeuresH - 54;   // pied des barres de pluie (350)
-constexpr int32_t kPluieH = hauteur_carte(70);      // barre de la plus forte pluie
+constexpr int32_t kPluieH = hauteur_page(70);      // barre de la plus forte pluie
 constexpr int32_t kPluieTexteY = kZoneHeuresH - 48; // 356
-constexpr int32_t kCourbeBas = kPluieBase - kPluieH - hauteur_carte(44);  // … au plus froid (236)
+constexpr int32_t kCourbeBas = kPluieBase - kPluieH - hauteur_page(44);  // … au plus froid (236)
 constexpr int32_t kValeurDy = 36;               // valeur au-dessus de son point
 constexpr int32_t kPoint = 12;
 constexpr float kPluieEchelleMin = 2.0f;        // mm : une bruine reste une petite barre
 // Style « Nuages » (ADR-0088) : trois bandes sous les icônes, le vent sous la pluie. La
 // place vient de la courbe ; sur la 7B (zone de 316 px), bandes serrées et pas de rafale.
-constexpr bool kNuagesRafale = kZoneHeuresH >= 380;
+constexpr bool kNuagesRafale = kZoneHeuresH >= 350;
 constexpr int32_t kNuagesBandeY = 91;
 constexpr int32_t kNuagesBandeH = kNuagesRafale ? 8 : 5;
 constexpr int32_t kNuagesBandePas = kNuagesRafale ? 13 : 8;
 constexpr int32_t kNuagesCourbeHaut = kNuagesBandeY + 3 * kNuagesBandePas + kValeurDy;
 constexpr int32_t kNuagesLigne = 24;            // une ligne de vent (roboto_22)
-constexpr int32_t kNuagesPluieH = hauteur_carte(50);
+constexpr int32_t kNuagesPluieH = hauteur_page(kNuagesRafale ? 50 : 42);
 // Bas de la zone de pluie, puis de la courbe, en « Nuages ».
 constexpr int32_t nuages_base(bool vents) {
     return kPluieBase - (vents ? (kNuagesRafale ? 2 : 1) * kNuagesLigne - 14 : 0);
 }
-constexpr int32_t nuages_bas(bool vents) { return nuages_base(vents) - kNuagesPluieH - hauteur_carte(24); }
+constexpr int32_t nuages_bas(bool vents) { return nuages_base(vents) - kNuagesPluieH - hauteur_page(20); }
 static_assert(nuages_bas(true) - kNuagesCourbeHaut >= 30, "Nuages : la courbe n'a plus de place");
 
 struct Heures {
@@ -493,7 +493,7 @@ void peindre_heures(int n) {
         s_trace.bande_pas = kNuagesBandePas;
         s_trace.base = base;
         s_trace.pluie_h = kNuagesPluieH;
-        s_trace.lumiere_h = hauteur_carte(70);
+        s_trace.lumiere_h = hauteur_page(70);
         s_trace.fleche_y = texte_y + kNuagesLigne + 13;
         trace_remplir(s_trace, 0);
     }
@@ -585,13 +585,13 @@ void peindre_maintenant(int n) {
 
 // ─── Page « 10 jours » (meteo_zone_jours, kGraphiqueL × kZoneJoursH) ─────────────────────
 // Sur le Tab5 : dix lignes de 58 px (580). Sur une autre carte (lot 4 du portage), des
-// lignes ramenées (hauteur_carte(58)), mais la boîte de l'icône garde 58 px (police fixe de
+// lignes ramenées (hauteur_page(58)), mais la boîte de l'icône garde 58 px (police fixe de
 // 48 px, décalée de 5 px pour la pluie) : elle déborde de sa ligne de moitié de l'écart
 // en haut et en bas, la zone a cet écart de plus et les lignes commencent à kLignesY0.
 // Colonnes ramenées au corps (largeur_carte), la température maximale contre le bord.
 
 constexpr int kJours = 10;
-constexpr int32_t kLigneH = hauteur_carte(58);
+constexpr int32_t kLigneH = hauteur_page(58);
 constexpr int32_t kJourIconeH = 58;
 constexpr int32_t kLignesY0 = (kJourIconeH - kLigneH) / 2;
 constexpr int32_t kZoneJoursH = (kJours - 1) * kLigneH + kJourIconeH;
@@ -601,7 +601,7 @@ constexpr int32_t kMinX = largeur_carte(340), kTempL = largeur_carte(100);
 constexpr int32_t kMaxX = kGraphiqueL - 6 - kTempL;   // 1060 sur le Tab5
 constexpr int32_t kPisteX = largeur_carte(460), kPisteL = kMaxX - 20 - kPisteX, kPisteH = 10;
 constexpr int32_t kPointJour = 18;
-constexpr int32_t kTexteDy = hauteur_carte(10);  // texte de 38 px dans une ligne de 58
+constexpr int32_t kTexteDy = hauteur_page(10);  // texte de 38 px dans une ligne de 58
 
 struct Jours {
     lv_obj_t* vide = nullptr;
@@ -757,7 +757,7 @@ constexpr int kBarres = 9;
 // adaptateurs des autres fournisseurs suivent le même découpage).
 constexpr int kBornes[kBarres + 1] = {0, 5, 10, 15, 20, 25, 30, 40, 50, 60};
 constexpr int32_t kNiveauxL = 140;              // libellés des niveaux, à gauche
-constexpr int32_t kZonePluieH = hauteur_carte(372) - hauteur_carte(70) - 12;
+constexpr int32_t kZonePluieH = hauteur_page(372) - hauteur_page(70) - 12;
 constexpr int32_t kTempsX0 = 160, kTempsX1 = kGraphiqueL - 16;   // 1150 sur le Tab5
 constexpr int32_t kPiedY = kZonePluieH - 64;                     // 226
 constexpr int32_t kNiveauH = (kPiedY - 34) / 4;  // niveau 4 en haut, à y 34 (48)
@@ -967,9 +967,8 @@ void peindre() {
 }
 
 // Pages du popup pour la brique commune (pages_brancher, tab5_pages.cpp, ADR-0046) :
-// gauche = page suivante, droite = précédente, en boucle. Les noms des pages restent aux
-// places fixes du YAML (reglages_onglet.yaml), comme ceux des Réglages. La Normale, la
-// dernière, n'existe qu'avec des normales reçues (ADR-0087).
+// gauche = page suivante, droite = précédente, en boucle. Leurs noms sont en bas
+// (pages_onglets). La Normale, la dernière, n'existe qu'avec des normales reçues (ADR-0087).
 int nombre_pages() { return normale_recue() ? METEO_NB_PAGES : METEO_PAGE_NORMALE; }
 int page_courante() { return s_page; }
 PagesPopup s_pages{nullptr, nombre_pages, page_courante, meteo_afficher_page};
@@ -993,16 +992,18 @@ void meteo_afficher_page(int page) {
     if (page < 0 || page >= nombre_pages()) page = METEO_PAGE_JOUR;
     s_page = page;
     for (int i = 0; i < METEO_NB_PAGES; i++) ui_hidden(u.page[i], i != page);
-    ui_hidden(u.onglet[METEO_PAGE_NORMALE], !normale_recue());
-    choix_peindre(u.onglet, METEO_NB_PAGES, page);
+    pages_onglets(u.onglet, METEO_NB_PAGES, nullptr, nombre_pages(), page);
     peindre();
 }
 
 void meteo_normale_changee() {
     const MeteoUI& u = g_meteo_ui;
     if (u.popup == nullptr) return;
-    ui_hidden(u.onglet[METEO_PAGE_NORMALE], !normale_recue());
-    if (!visible() || s_page != METEO_PAGE_NORMALE) return;
+    if (!visible()) return;   // l'ouverture pose les onglets
+    if (s_page != METEO_PAGE_NORMALE) {
+        pages_onglets(u.onglet, METEO_NB_PAGES, nullptr, nombre_pages(), s_page);
+        return;
+    }
     // Les normales ont disparu sous les yeux (lieu changé, intégration retirée) : retour à la
     // première page plutôt qu'une page vide.
     if (normale_recue()) normale_peindre();
@@ -1045,6 +1046,6 @@ void meteo_rejouer_theme() {
     for (Icone& i : s_j.icone) i.cond[0] = '\0';
     s_icone_maintenant[0] = '\0';
     if (!visible()) return;
-    choix_peindre(g_meteo_ui.onglet, METEO_NB_PAGES, s_page);
+    pages_onglets(g_meteo_ui.onglet, METEO_NB_PAGES, nullptr, nombre_pages(), s_page);
     peindre();
 }

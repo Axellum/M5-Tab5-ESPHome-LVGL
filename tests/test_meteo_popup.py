@@ -11,7 +11,7 @@ import re
 
 import pytest
 
-from tests.commun import CARTES, _jetons as jetons_resolus, constantes_cpp, lire, resoudre, source
+from tests.commun import CARTES, constantes_cpp, jetons_fenetre, lire, resoudre, source
 
 POPUP = lire("Tab5", "ui_components", "meteo_popup.yaml")
 CARTE = lire("Tab5", "ui_components", "meteo_carte.yaml")
@@ -34,7 +34,7 @@ def _cartes(jetons: dict) -> list[tuple[int, int]]:
 
 @pytest.mark.parametrize("carte", CARTES)
 def test_zones_des_traces_egales_au_cpp(carte):
-    jetons = jetons_resolus(carte)
+    jetons = jetons_fenetre("meteo_popup.yaml", carte)
     k = constantes_cpp(CPP, carte)
     corps_h = int(jetons["corps_h"])
     (m_y, m_h), (h_y, h_h), (j_y, j_h), (p_y, p_h), _normale = _cartes(jetons)
@@ -59,18 +59,18 @@ def test_zones_des_traces_egales_au_cpp(carte):
     assert k["kPiedY"] - 4 * k["kNiveauH"] >= 34 - 4 and k["kAxeY"] + 26 <= k["kZonePluieH"]
     assert k["kTempsX1"] <= k["kGraphiqueL"]
     if carte == "tab5":
-        assert (m_h, h_y, h_h, zh) == (150, 166, 432, 290)
-        assert (k["kZoneHeuresH"], k["kPluieBase"], k["kPluieTexteY"], k["kCourbeBas"]) == (404, 350, 356, 236)
-        assert (k["kLigneH"], k["kLignesY0"], k["kZoneJoursH"]) == (58, 0, 580)
+        assert (m_h, h_y, h_h, zh) == (134, 150, 386, 259)
+        assert (k["kZoneHeuresH"], k["kPluieBase"], k["kPluieTexteY"], k["kCourbeBas"]) == (360, 306, 312, 205)
+        assert (k["kLigneH"], k["kLignesY0"], k["kZoneJoursH"]) == (51, 3, 517)
         assert (k["kMaxX"], k["kPisteL"], k["kTempsX1"], k["kPiedY"], k["kNiveauH"], k["kAxeY"]) == (
-            1060, 580, 1150, 226, 48, 244)
+            1060, 580, 1150, 195, 40, 213)
 
 
 @pytest.mark.parametrize("carte", CARTES)
 def test_page_normale_dans_sa_zone(carte):
     """Page « Normale » (ADR-0087) : une carte du corps entier, la zone de tab5_meteo_normale.cpp
     dedans ; le thermomètre tient dans la largeur, la barre du jour dans la piste."""
-    jetons = jetons_resolus(carte)
+    jetons = jetons_fenetre("meteo_popup.yaml", carte)
     k = constantes_cpp(CPP_NORMALE, carte)
     corps_h = int(jetons["corps_h"])
     assert _cartes(jetons)[4] == (0, corps_h)
@@ -79,12 +79,12 @@ def test_page_normale_dans_sa_zone(carte):
     assert k["kPisteX"] > 0 and k["kPisteX"] + k["kPisteL"] < k["kL"]
     assert 0 < k["kJourH"] < k["kPisteH"] and k["kRepereY"] > 0
     if carte == "tab5":
-        assert (zy, zh, k["kPisteX"], k["kPisteY"], k["kPisteH"]) == (10, 578, 56, 246, 30)
+        assert (zy, zh, k["kPisteX"], k["kPisteY"], k["kPisteH"]) == (8, 520, 56, 220, 26)
 
 
 @pytest.mark.parametrize("carte", CARTES)
 def test_cartes_des_details_dans_le_corps(carte):
-    jetons = jetons_resolus(carte)
+    jetons = jetons_fenetre("meteo_popup.yaml", carte)
     corps_w, corps_h = int(jetons["corps_w"]), int(jetons["corps_h"])
     xs = [int(x) for x in re.findall(r'file: meteo_carte\.yaml, vars: \{ n: "\d", x: "(\d+)"', POPUP)]
     assert xs == [24, 329, 633, 938]
@@ -97,4 +97,4 @@ def test_cartes_des_details_dans_le_corps(carte):
         assert a + w < b, "cartes séparées"
     assert places[-1] + w <= 24 + corps_w
     if carte == "tab5":
-        assert (places, y, w, h) == ([24, 329, 633, 938], 388, 288, 210)
+        assert (places, y, w, h) == ([24, 329, 633, 938], 349, 288, 187)

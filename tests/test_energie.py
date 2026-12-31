@@ -32,7 +32,7 @@ import yaml
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 from tests.test_tuiles_blueprint import Etat, Passage, _chercher, _defs, _evenement
-from tests.commun import envoi_tablettes, CARTES, BaseChargeur, _jetons as jetons_resolus, constantes_cpp, geometrie_cpp, lire as _lire, resoudre
+from tests.commun import envoi_tablettes, CARTES, BaseChargeur, boite, constantes_cpp, geometrie_cpp, jetons_fenetre, lire as _lire, resoudre
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 PACKAGE = os.path.join(REPO, "HomeAssistant_Config", "packages", "tab5_energie.yaml")
@@ -2100,11 +2100,11 @@ def _nombres_carte(motif: str, texte: str, jetons: dict) -> list[tuple[int, ...]
 @pytest.mark.parametrize("carte", CARTES)
 def test_mise_en_page_ramenee_au_corps(carte):
     """Le YAML (energie_popup.yaml, energie_carte.yaml) et tab5_energie.cpp ramènent la mise
-    en page du Tab5 au corps de la carte par le même calcul ; tout tient dans le corps, et le
-    Tab5 garde ses valeurs au pixel."""
+    en page dessinée pour 598 px de haut à la page de la carte, au-dessus des onglets (536 sur
+    le Tab5), par le même calcul ; tout y tient, et le Tab5 a ses valeurs au pixel."""
     popup = _lire(os.path.join(REPO, "Tab5", "ui_components", "energie_popup.yaml"))
     carte_yaml = _lire(os.path.join(REPO, "Tab5", "ui_components", "energie_carte.yaml"))
-    jetons = jetons_resolus(carte)
+    jetons = jetons_fenetre("energie_popup.yaml", carte)
     corps_w, corps_h = int(jetons["corps_w"]), int(jetons["corps_h"])
     k = constantes_cpp(_lire(ENERGIE_CPP), carte)
     # Production et Bilan : cartes en haut, graphique jusqu'au bas du corps, zone des barres.
@@ -2119,7 +2119,7 @@ def test_mise_en_page_ramenee_au_corps(carte):
     # Bilan (ADR-0062, page refaite par main le 14/10/2026) : carte « Batterie réseau » de
     # 420 px sur toute la hauteur, graphique à droite jusqu'au bord du corps. Depuis le
     # 18/10/2026, son C++ suit la carte : zone égale au YAML, hauteurs de la carte de gauche
-    # ramenées, bas du graphique posé depuis le bas de sa zone ; le Tab5 au pixel d'avant.
+    # ramenées, bas du graphique posé depuis le bas de sa zone.
     (bx, bl, bh), = _nombres_carte(r"x: (458)\s+y: 0\s+width: (.+)\s+height: (.+)", popup, jetons)
     (bzy, bzl, bzh), = _nombres_carte(r"id: energie_bilan_zone\s+align: TOP_LEFT\s+x: 0\s+y: (.+)\s+width: (.+)\s+height: (.+)", popup, jetons)
     assert bx + bl == 24 + corps_w and bh == corps_h and bzl == bl - 4 and bzy + bzh + 4 == corps_h
@@ -2138,14 +2138,14 @@ def test_mise_en_page_ramenee_au_corps(carte):
     assert k["kBilY1"] < k["kBilAxeY"] and k["kBilAxeY"] + 26 < k["kBilLegendeY"]
     assert k["kBilLegendeY"] + (lignes_legende - 1) * k["kBilLegendeRangee"] + 26 < k["kBilNoteY"]
     assert k["kBilNoteY"] + 26 <= k["kBilZoneH"] and k["kBilNoteL"] <= k["kBilZoneL"] - 2 * k["kBilLegendeX"]
-    assert k["kBilY1"] - k["kBilY0"] >= 200, "graphique du Bilan trop bas"
+    assert k["kBilY1"] - k["kBilY0"] >= 180, "graphique du Bilan trop bas"
     if carte == "tab5":
-        assert (bl, bzy, bzl, bzh) == (768, 64, k["kBilZoneL"], 530)
+        assert (bl, bzy, bzl, bzh) == (768, 57, k["kBilZoneL"], 475)
         assert (k["kBilX1"], k["kBilY1"], k["kBilAxeY"], k["kBilLegendeY"], k["kBilNoteY"], k["kBilNoteL"],
-                k["kBilTitreL"], k["kBilVueL"], k["kBilLegendesLigne"]) == (696, 400, 408, 452, 488, 600, 248, 150, 3)
+                k["kBilTitreL"], k["kBilVueL"], k["kBilLegendesLigne"]) == (696, 345, 353, 397, 433, 600, 248, 150, 3)
         assert (k["kHerosTitreY"], k["kHerosGrandY"], k["kHerosUniteDy"], k["kHerosSousY"], k["kJaugeY"], k["kJaugeH"],
                 k["kEchelleY"], k["kFinY"], k["kSep1Y"], k["kLigneY"], k["kLignePas"], k["kAnneauBilanD"]) == (
-                    22, 50, 21, 124, 168, 80, 254, 288, 336, 346, 38, 92)
+                    14, 38, 21, 103, 141, 66, 212, 244, 287, 295, 38, 92)
     assert k["kBarresHaut"] < k["kBarresBas"] < k["kAxeY"] and k["kAxeY"] + 27 <= k["kZoneH"]
     # Aujourd'hui : deux cartes côte à côte, zones égales au C++.
     (sz_l, sz_h), = _nombres_carte(r"id: energie_soleil_zone\s+align: TOP_LEFT\s+x: 18\s+y: 14\s+width: (.+)\s+height: (.+)", popup, jetons)
@@ -2164,7 +2164,8 @@ def test_mise_en_page_ramenee_au_corps(carte):
     if carte == "tab5":
         assert k["kSolBord"] == 12
     assert 3 * k["kInfosLigne"] <= k["kCadreY"] and k["kCadreY"] + k["kCadreH"] < k["kSourceY"]
-    assert k["kSourceY"] + 27 <= k["kSolZoneH"] and 52 + 38 <= k["kCadreH"] + 1
+    assert k["kSourceY"] + 27 <= k["kSolZoneH"]
+    assert k["kCadreTexteY"] >= 4 and k["kCadreTexteY"] + 28 + police_px_carte(38, carte) <= k["kCadreH"] - 4, "titre et créneau dans le cadre"
     # Flux : centres ramenés à la page (centre_carte) ; les cercles gardent leur taille, ne se
     # touchent pas (anneau de la maison compris) et restent dans la page.
     cpp = _lire(ENERGIE_CPP)
@@ -2178,25 +2179,22 @@ def test_mise_en_page_ramenee_au_corps(carte):
         milieu = (k["kCorpsWTab5"] + 2 * k["kCorpsX"]) // 2
         dx = x - milieu
         lx = (abs(dx) * k["kCorpsW"] // k["kCorpsWTab5"]) * (1 if dx >= 0 else -1)
-        plage = k["kCorpsH"] - k["kFluxBasMarge"] - k["kFluxHautY"]
-        return k["kCarteL"] // 2 + lx, k["kFluxHautY"] + (y - k["kFluxHautY"]) * plage // (k["kCorpsHTab5"] - k["kFluxBasMarge"] - k["kFluxHautY"])
+        plage = k["kPageH"] - k["kFluxBasMarge"] - k["kFluxHautY"]
+        return k["kCarteL"] // 2 + lx, k["kFluxHautY"] + (y - k["kFluxHautY"]) * plage // (k["kFluxBasY"] - k["kFluxHautY"])
 
     rayons = [k["kFluxR"], k["kFluxR"] + k["kAnneauEcart"] + k["kAnneauL"], k["kFluxR"], k["kFluxR"]]  # maison : anneau
     for nom, montres in (("Batterie", 4), ("Sans", 3)):
-        tab5 = centres(nom)
-        c = [ramener(*p) for p in tab5]
-        if carte == "tab5":
-            assert c == tab5
+        c = [ramener(*p) for p in centres(nom)]
         for i in range(montres):
             x, y = c[i]
             assert rayons[i] <= x <= k["kCarteL"] - rayons[i] and rayons[i] <= y <= corps_h - rayons[i], (nom, i, c[i])
             for j in range(i + 1, montres):
                 assert math.dist(c[i], c[j]) > rayons[i] + rayons[j], (nom, i, j)
     if carte == "tab5":
-        assert (h_carte, k["kCartesSeulesY"], graphes[0], k["kZoneH"], k["kBarresBas"], k["kAxeY"]) == (210, 194, (226, 372), 286, 252, 258)
-        assert (k["kSolZoneL"], k["kInfosL"], droite_x, k["kLegendePas"], k["kInfosLigne"], k["kCadreY"]) == (810, 304, 886, 200, 96, 300)
+        assert (h_carte, k["kCartesSeulesY"], graphes[0], k["kZoneH"], k["kBarresBas"], k["kAxeY"]) == (188, 174, (204, 332), 254, 220, 226)
+        assert (k["kSolZoneL"], k["kInfosL"], droite_x, k["kLegendePas"], k["kInfosLigne"], k["kCadreY"]) == (810, 304, 886, 200, 86, 268)
         assert (k["kArcHaut"], k["kHorizonY"], k["kLeverY"], k["kSolMaxY"], k["kSolHaut"], k["kSolBas"], k["kSolAxeY"],
-                k["kLegendeY"], k["kSourceY"]) == (48, 190, 198, 232, 262, 496, 502, 540, 540)
+                k["kLegendeY"], k["kSourceY"]) == (43, 170, 178, 212, 242, 434, 440, 478, 478)
 
 
 # ─── Flux : les voitures (ADR-0076, lot B1) ──────────────────────────────────
@@ -2279,8 +2277,8 @@ def test_flux_dispositions_voitures(carte):
     cpp = _lire(ENERGIE_CPP)
     k = constantes_cpp(cpp, carte)
     dispositions, paires, table = _dispositions_flux(cpp)
-    corps_h = int(jetons_resolus(carte)["corps_h"])
-    voitures_dessinees = k["kCorpsH"] >= k["kCorpsHTab5"]
+    corps_h = int(jetons_fenetre("energie_popup.yaml", carte)["corps_h"])
+    voitures_dessinees = k["kPageH"] >= k["kPageHTab5"]
     assert voitures_dessinees == (carte == "tab5")
     assert [nom for nom, _, _ in dispositions] == ["Sans", "Batterie", "SansV1", "SansV2", "BatterieV1", "BatterieV2"]
     # Sans voiture : une disposition par avec / sans batterie ; une voiture : la sienne ; deux : celle
@@ -2291,9 +2289,9 @@ def test_flux_dispositions_voitures(carte):
             continue
         montres = _noeuds_montres(None, nom, centres_tab5)
         milieu = (k["kCorpsWTab5"] + 2 * k["kCorpsX"]) // 2
-        plage = k["kCorpsH"] - k["kFluxBasMarge"] - k["kFluxHautY"]
+        plage = k["kPageH"] - k["kFluxBasMarge"] - k["kFluxHautY"]
         centres = [(k["kCarteL"] // 2 + (abs(x - milieu) * k["kCorpsW"] // k["kCorpsWTab5"]) * (1 if x >= milieu else -1),
-                    k["kFluxHautY"] + (y - k["kFluxHautY"]) * plage // (k["kCorpsHTab5"] - k["kFluxBasMarge"] - k["kFluxHautY"]))
+                    k["kFluxHautY"] + (y - k["kFluxHautY"]) * plage // (k["kFluxBasY"] - k["kFluxHautY"]))
                    for x, y in centres_tab5]
         for i in montres:
             r = _rayon_flux(k, i)
@@ -2917,18 +2915,28 @@ def test_bilan_voitures_la_demo_suit_le_format_du_contrat():
         scenarios.build_voiture_bilan(jour, (("10", "50", "100", "", ""),))
 
 
-def test_bilan_voitures_le_quatrieme_bouton_et_la_place_des_boutons():
-    """Le popup porte un quatrième bouton de vue (« Voitures ») que le firmware range avec les trois autres, et
-    quatre boutons de 110 px tiennent là où les trois de 150 px tenaient : même bord gauche, donc le titre (coupé
-    à kBilTitreL) garde la place qu'il avait et la page sans voiture ne change pas d'un pixel."""
-    popup = _lire(os.path.join(REPO, "Tab5", "ui_components", "energie_popup.yaml"))
-    assert re.search(r'vue_btn\.yaml, vars: \{ prefixe: energie_bilan, n: "3", l: "110", x_pos: "-18", '
-                     r'label_text: "Voitures" \}', popup)
+@pytest.mark.parametrize("carte", CARTES)
+def test_bilan_voitures_le_quatrieme_bouton_et_la_place_des_boutons(carte):
+    """Le popup porte un quatrième bouton de vue (« Voitures ») que le firmware range avec les trois autres :
+    à trois (places du YAML) comme à quatre (bilan_boutons, 110 px), les boutons se suivent à 6 px, à 22 px du
+    bord droit, et leur piste (4 px de plus de chaque côté) laisse le titre du mois entier."""
     assert "u.bilan_vue_btn[3] = id(energie_bilan_vue_3);" in _lire(
         os.path.join(REPO, "Tab5", "paquets", "tab5-energie.yaml"))
-    k = constantes_cpp(_lire(ENERGIE_CPP), "tab5")
-    assert (k["kBvBtnL"], k["kBvBtnEcart"], k["kBvBtnBord"]) == (110, 10, 18)
-    trois = k["kBilCarteL"] - 18 - (3 * k["kBilVueL"] + 2 * 10)
-    quatre = k["kBilCarteL"] - k["kBvBtnBord"] - (4 * k["kBvBtnL"] + 3 * k["kBvBtnEcart"])
-    assert quatre == trois, "les quatre boutons commencent là où commençaient les trois"
-    assert quatre >= 22 + k["kBilTitreL"], "le titre du mois ne passe pas sous les boutons"
+    k = constantes_cpp(_lire(ENERGIE_CPP), carte)
+    btn = [boite("energie_popup.yaml", f"energie_bilan_vue_{n}", carte) for n in range(4)]
+    cadre = btn[0].parent
+    assert all(b.parent is cadre for b in btn) and cadre.l == k["kBilCarteL"]
+    bord, ecart = k["kBvBtnBord"], k["kBvBtnEcart"]
+    # Une vue de plus ou de moins ne change que les largeurs : mêmes bord et écart, YAML et C++.
+    assert {b.l for b in btn[:3]} == {k["kBilVueL"]} and btn[3].l == k["kBvBtnL"]
+    assert cadre.droite - btn[2].droite == cadre.droite - btn[3].droite == bord
+    assert [b.x - a.droite for a, b in zip(btn, btn[1:3])] == [ecart, ecart]
+    assert "ui_x(b, -(kBvBtnBord + (n - 1 - v) * (l + kBvBtnEcart)));" in _lire(ENERGIE_CPP)
+    marge = int(re.search(r"constexpr int32_t kVueMarge = (\d+);", _lire(
+        os.path.join(REPO, "Tab5", "ecran", "tab5_pages.cpp"))).group(1))
+    titre = 22 + k["kBilTitreL"]
+    for n, l in ((3, k["kBilVueL"]), (4, k["kBvBtnL"])):
+        if n == 4 and not k["kBilanVoitures"]:
+            continue
+        gauche = cadre.l - bord - n * l - (n - 1) * ecart - marge
+        assert gauche >= titre, (carte, n, "le titre du mois passe sous la piste des boutons")

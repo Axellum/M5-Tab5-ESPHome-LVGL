@@ -64,8 +64,7 @@ void peindre() {
     ui_hidden(u.volume_icone, tv);
     ui_hidden(u.applis, !tv);
     ui_hidden(u.lecture, tv);
-    // Le titre perd « TV » quand les onglets sont là : plusieurs appareils, et la place
-    // des noms (quatre onglets commencent à x = 318).
+    // Le titre perd « TV » quand les onglets sont là : plusieurs appareils.
     ui_text(u.titre, s_n >= 2 ? tr("Télécommande") : tr("Télécommande TV"));
     static char defauts[kTelecommandesMax][kNomMax];
     const char* noms[kTelecommandesMax] = {};

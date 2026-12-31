@@ -1,8 +1,7 @@
 # ═══════════════════════════════════════════════════════
 # [AI-CONTEXT]
 # @file calendar_popup.yaml
-# @role Popup plein écran calendrier mensuel (carte 1250×690, 15 px des bords écran
-#       1280×720). Grille 7×6 lundi-en-tête (42 cellules construites en C++), navigation
+# @role Popup plein écran calendrier mensuel (ADR-0092). Grille 7×6 lundi-en-tête (42 cellules construites en C++), navigation
 #       ◀ / mois affiché / ▶ + bouton "Aujourd'hui", légende en bas, et sous-popup
 #       détail du jour (cal_day_popup, 780×540) ouvert au tap sur une cellule.
 #       Ouvert par l'appui long sur la date de l'horloge (btn_horloge_date,
@@ -34,67 +33,64 @@ obj:
   scrollable: false
   styles: style_invisible
   widgets:
-    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100", close_lambda: "animate_popup_close(id(cal_day_popup)); animate_popup_close(id(calendar_popup));" } }
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100" } }
 
-    # Carte modale — 15 px des bords écran (1280×720)
+    # La fenêtre : plein écran, sans cadre
     - obj:
         align: CENTER
         width: ${modal_card_w}
         height: ${modal_card_h}
-        styles: style_modal_card
+        styles: style_fenetre
         scrollable: false
         widgets:
 
-          # ═══ BARRE DE TITRE (cadre v4 : icône + titre + croix, corps à y=72) ═══
-          - !include { file: modal_header.yaml, vars: { icon: "\U000F0E17", icon_style: "style_text_accent", title: "Calendrier", title_id: "popup_cal_title", close_btn_id: "btn_cal_close", close_lambda: "animate_popup_close(id(cal_day_popup)); animate_popup_close(id(calendar_popup));" } }
+          # ═══ EN-TÊTE : le titre et la croix ═══
+          - !include { file: modal_header.yaml, vars: { title: "Calendrier", title_id: "popup_cal_title", close_btn_id: "btn_cal_close", close_lambda: "animate_popup_close(id(cal_day_popup)); animate_popup_close(id(calendar_popup));" } }
 
-          # Options d'en-tête : frères de la barre, alignés sur sa ligne (y=4, hauteur 44)
+          # Options d'en-tête : frères de la barre, alignés sur sa ligne (tab5-ui-tokens.yaml, modal_option_*)
           # Navigation mois : ◀  mois  ▶, à ${cal_nav_x} du milieu de la carte (278 sur le
           # Tab5) : sur une carte plus étroite, ▶ reste à gauche de « Aujourd'hui »
           # (tab5-ui-tokens.yaml, tests/test_geometrie_partagee.py).
-          - button:
+          - !include
+            file: fleche_btn.yaml
+            vars:
               id: btn_cal_prev
               align: TOP_MID
               x: ${ 0 - (cal_nav_x | int) }
-              y: 4
-              width: 80
-              height: 44
-              styles: style_clim_btn
-              on_short_click:
+              y: ${modal_option_y}
+              c: ${modal_croix}
+              icon: "\U000F0141"
+              appui:
                 - script.execute: tab5_cal_prev
-              widgets:
-                - label: { text: "\U000F0141", align: CENTER, text_font: mdi_font_32 }
           - label:
               id: lbl_cal_month
               text: ""
               align: TOP_MID
               x: 0
-              y: 4
+              y: ${ (modal_body_y | int - ligne_roboto_32_b | int) // 2 }
               width: ${cal_mois_l}
-              height: 44
               text_align: CENTER
               text_font: roboto_32_b
-          - button:
+          - !include
+            file: fleche_btn.yaml
+            vars:
               id: btn_cal_next
               align: TOP_MID
               x: ${cal_nav_x}
-              y: 4
-              width: 80
-              height: 44
-              styles: style_clim_btn
-              on_short_click:
+              y: ${modal_option_y}
+              c: ${modal_croix}
+              icon: "\U000F0142"
+              appui:
                 - script.execute: tab5_cal_next
-              widgets:
-                - label: { text: "\U000F0142", align: CENTER, text_font: mdi_font_32 }
 
-          # Bouton Aujourd'hui — 10 px à gauche de la croix (80 + 10 + 10)
+          # Bouton Aujourd'hui, à gauche de la croix
           - button:
               id: btn_cal_today
               align: TOP_RIGHT
-              x: -100
-              y: 4
+              x: ${modal_option_x}
+              y: ${modal_option_y}
               width: 150
-              height: 44
+              height: ${modal_croix}
               styles: style_clim_btn
               on_short_click:
                 - script.execute: tab5_cal_today
@@ -174,7 +170,7 @@ obj:
               styles: style_modal_card_verre
               scrollable: false
               widgets:
-                - !include { file: modal_header.yaml, vars: { icon: "\U000F0E17", icon_style: "style_text_accent", title: "", title_id: "lbl_cal_day_title", close_btn_id: "btn_cal_day_close", popup_id: cal_day_popup } }
+                - !include { file: modal_header.yaml, vars: { hdr_h: 72, croix: 48, titre_style: style_police_titre, title: "", title_id: "lbl_cal_day_title", close_btn_id: "btn_cal_day_close", popup_id: cal_day_popup } }
 
                 # Statut central (Chargement… / Rien de prévu / HA hors ligne)
                 - label: { id: lbl_cal_day_status, text: "", align: CENTER, y: 0, text_font: roboto_32_b, styles: style_text_dim }

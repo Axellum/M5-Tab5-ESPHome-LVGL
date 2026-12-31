@@ -63,7 +63,7 @@ static_assert(kServeurIaBoutons == kServeurIaActions, "un bouton par code d'acti
 
 // Corps de la carte modale : x kCorpsX..kCorpsX + kCorpsW, y kCorpsY..kCorpsBas (comme
 // Froid). Bandeau en haut, puis la carte des tokens/s à gauche et la grille 2 × 2 à droite.
-constexpr int32_t kCorpsBas = kCarteH - 20;
+constexpr int32_t kCorpsBas = kCorpsY + kCorpsH;
 constexpr int32_t kBandeauH = 76;
 constexpr int32_t kBasY = kCorpsY + kBandeauH + kCartesEcart;
 constexpr int32_t kBasH = kCorpsBas - kBasY;

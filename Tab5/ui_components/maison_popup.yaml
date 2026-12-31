@@ -8,13 +8,12 @@
 #       Maison » ou, en mode HA, par un tap sur le titre de la pièce (carte centrale).
 # @architecture_constraint Chrome modal partagé (ADR-0009 : modal_scrim + modal_header,
 #       corps à y = ${modal_body_y}), registre unique (ADR-0013 : « Maison » dans
-#       tab5_modal_registry_init). Corps : x 12..1238, y 72..672 — colonnes de
-#       (1226 − 12 × (n − 1)) / n px, en-têtes de 40 px, lignes de 104 px tous les 112,
+#       tab5_modal_registry_init). Corps : x 12..1238, y 88..624 — colonnes de
+#       (1226 − 12 × (n − 1)) / n px, en-têtes de 40 px, lignes au pas de la place,
 #       cinq par colonne et par page (ADR-0066 : une pièce de plus de cinq éléments donne
-#       des pages, glissement et noms « 1–5 », « 6–10 »… sur la ligne du titre).
+#       des pages, glissement et noms « 1–5 », « 6–10 »… en bas).
 #       Position, largeur, textes et couleurs : tab5_maison.cpp (disposer) ; aucune
-#       valeur posée ici que celles d'avant la première ouverture. L'icône de la barre de
-#       titre (home) vient de la palette des tuiles de mdi_font_32. Le bouton est à 70 px de
+#       valeur posée ici que celles d'avant la première ouverture. Le bouton est à 70 px de
 #       la croix (10 avant le 27/12/2026) : un doigt qui la manque n'éteint plus la maison.
 # @ai_instruction Un widget de plus = son champ dans MaisonUI (tab5_custom.h) et sa ligne
 #       dans le script tab5_maison_ouvrir (tab5-maison.yaml).
@@ -28,28 +27,28 @@ obj:
   scrollable: false
   styles: style_invisible
   widgets:
-    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100", popup_id: maison_popup } }
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100" } }
 
-    # Carte modale — 15 px des bords écran (1280×720)
+    # La fenêtre : plein écran, sans cadre
     - obj:
         align: CENTER
         width: ${modal_card_w}
         height: ${modal_card_h}
-        styles: style_modal_card
+        styles: style_fenetre
         scrollable: false
         widgets:
 
-          # ═══ BARRE DE TITRE (cadre v4 : icône + titre + croix, corps à y=72) ═══
-          - !include { file: modal_header.yaml, vars: { icon: "\U000F02DC", icon_style: "style_text_accent", title: "Maison", title_id: "maison_popup_titre", close_btn_id: "btn_maison_close", popup_id: maison_popup } }
+          # ═══ EN-TÊTE : le titre et la croix ═══
+          - !include { file: modal_header.yaml, vars: { title: "Maison", title_id: "maison_popup_titre", close_btn_id: "btn_maison_close", popup_id: maison_popup } }
 
           # « Éteindre les lumières » : masqué sans aucune lumière (tab5_maison.cpp).
           - button:
               id: btn_maison_eteindre
               align: TOP_RIGHT
-              x: -160
-              y: 4
+              x: ${ modal_option_x | int - 54 }
+              y: ${modal_option_y}
               width: 260
-              height: 44
+              height: ${modal_croix}
               hidden: true
               styles: style_clim_btn
               on_short_click:
@@ -59,8 +58,9 @@ obj:
 
           # Onglets des pages (ADR-0066) : un par groupe de colonnes (« Pièces 1 à 5 », plus
           # de cinq pièces) ou, avec un seul groupe, un par tranche de cinq lignes (« 1–5 »,
-          # « 6–10 »…, plus de cinq éléments dans une pièce) ; sur la ligne du titre, posés et
+          # « 6–10 »…, plus de cinq éléments dans une pièce) ; en bas, posés et
           # montrés par tab5_maison.cpp (peindre_onglets), aucun sous deux pages.
+          - !include { file: pages_piste.yaml }
           - !include { file: pages_onglet.yaml, vars: { id: maison_onglet_0, page: 0, choisir: maison_page } }
           - !include { file: pages_onglet.yaml, vars: { id: maison_onglet_1, page: 1, choisir: maison_page } }
           - !include { file: pages_onglet.yaml, vars: { id: maison_onglet_2, page: 2, choisir: maison_page } }

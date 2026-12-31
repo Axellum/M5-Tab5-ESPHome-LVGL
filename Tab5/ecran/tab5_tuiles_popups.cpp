@@ -22,7 +22,7 @@
  * @ai_instruction Un texte affiché passe par tr() ; un nom venu de HA s'affiche tel quel
  *       (ui_texte_coupe). Glyphes posés d'ici (règle 7) : glyphe_commande, et ceux des
  *       lignes par tuile_peindre_ligne (palette des tuiles, heritage_glyphe_carte) :
- *       MDI_CODE_TARGETS de check_tab5_code_rules.py (icon_light_sel_*, volet_ligne_*_icone).
+ *       MDI_CODE_TARGETS de check_tab5_code_rules.py (icon_light_sel_*).
  */
 #include "tab5_tuiles_priv.h"
 #include "tab5_geometrie.h"
@@ -93,7 +93,7 @@ void popup_tuile_revalider(const P&, bool valide, void (*peindre)()) {
 //
 // Demande d'Axel du 09/10/2026 : les popups Lumières et Volets montrent toutes les
 // lumières (tous les volets) de la maison, une page par pièce qui en a ; on passe de l'une
-// à l'autre d'un glissement ou d'un tap sur son nom, en haut (la brique des popups à
+// à l'autre d'un glissement ou d'un tap sur son nom, en bas (la brique des popups à
 // pages, tab5_pages.cpp). Depuis l'ADR-0066 (vingt éléments par pièce), une pièce qui a plus
 // de lignes qu'une page n'en tient (kPlacesTuiles) prend plusieurs pages, de cinq lignes en
 // cinq : rien n'est coupé, tout élément s'atteint. PopupPieces<C> garde les pages, les
@@ -106,16 +106,19 @@ void popup_tuile_revalider(const P&, bool valide, void (*peindre)()) {
 constexpr int kPagesParPiece = (kTuilesMax + kPlacesTuiles - 1) / kPlacesTuiles;
 constexpr int kPagesMax = kPiecesMax * kPagesParPiece;
 
-template <lv_obj_t* TuilesUI::* C>
+// N : éléments d'une page. Lumières : les cinq lignes que la page montre ; Volets : tous ceux
+// de la pièce, un seul à la fois à l'écran (‹ ›).
+template <lv_obj_t* TuilesUI::* C, int N>
 struct PopupPieces : PopupTuile<C> {
+    static constexpr int kParPage = N;
     int nb = 0;                       // pages : les pièces qui ont au moins une ligne, de cinq en cinq
     int pieces[kPagesMax] = {};       // pièce de chaque page, dans l'ordre du blueprint
     int debuts[kPagesMax] = {};       // rang, parmi les lignes de sa pièce, de la première de la page
     int page = 0;                     // page affichée : piece = pieces[page]
     int n = 0;                        // lignes de la page affichée
-    int tuiles[kPlacesTuiles] = {};   // tuile de chaque ligne, dans l'ordre des tuiles
+    int tuiles[N] = {};               // tuile de chaque ligne, dans l'ordre des tuiles
     int choix = 0;                    // ligne choisie : tuile = tuiles[choix]
-    int nb_onglets = 0;               // noms en haut (onglets_peindre)
+    int nb_onglets = 0;               // noms en bas (onglets_peindre)
     int page_onglet[kPiecesMax] = {};  // page qu'ouvre le tap sur chaque nom
 };
 
@@ -133,7 +136,7 @@ bool pieces_calculer(P& p, bool (*garde)(int, int), int r, int t) {
         int k = 0;  // lignes de la pièce i
         for (int j = 0; j < kTuilesMax; j++) {
             if (!garde(i, j)) continue;
-            if (k % kPlacesTuiles == 0 && p.nb < kPagesMax) {
+            if (k % P::kParPage == 0 && p.nb < kPagesMax) {
                 p.pieces[p.nb] = i;
                 p.debuts[p.nb] = k;
                 p.nb++;
@@ -146,7 +149,7 @@ bool pieces_calculer(P& p, bool (*garde)(int, int), int r, int t) {
     if (p.nb == 0) return false;
     p.page = page_t >= 0 ? page_t : (page_r >= 0 ? page_r : 0);
     p.piece = p.pieces[p.page];
-    for (int j = 0, k = 0; j < kTuilesMax && p.n < kPlacesTuiles; j++) {
+    for (int j = 0, k = 0; j < kTuilesMax && p.n < P::kParPage; j++) {
         if (!garde(p.piece, j) || k++ < p.debuts[p.page]) continue;
         if (j == t) p.choix = p.n;
         p.tuiles[p.n++] = j;
@@ -157,9 +160,9 @@ bool pieces_calculer(P& p, bool (*garde)(int, int), int r, int t) {
 
 // Une ligne (piece_ligne.yaml) : la tuile tRT avec les mots, l'icône et les couleurs de sa
 // carte du mode HA, la ligne choisie entourée d'accent. Enfants lus ici : 0 la pastille
-// (son enfant 0 : l'icône), 1 le nom, 2 l'état. Texte : la ligne (kPieceLigneL, 342 sur le
-// Tab5) − kPieceLigneTexteX (86 : pastille) − 12 de marge (8 sur une ligne plus basse).
-constexpr int32_t kLigneMarge = kPieceLigneH >= 84 ? 12 : 8;
+// (son enfant 0 : l'icône), 1 le nom, 2 l'état. Texte : la ligne (kPieceLigneL, 360 sur le
+// Tab5) − kPieceLigneTexteX (87 : pastille) − 12 de marge.
+constexpr int32_t kLigneMarge = 12;
 constexpr int32_t kLigneTexte = kPieceLigneL - kPieceLigneTexteX - kLigneMarge;
 void ligne_peindre(lv_obj_t* b, int r, int t, bool choisie) {
     if (b == nullptr) return;
@@ -187,11 +190,11 @@ void ligne_de_la_tuile(const P& p, lv_obj_t* const* lignes, int t) {
         if (p.tuiles[i] == t) ligne_peindre(lignes[i], p.piece, t, i == p.choix);
 }
 
-// Les noms en haut (pages_onglets : aucun sous deux), celui de la page affichée en accent.
+// Les noms en bas (pages_onglets : aucun sous deux), celui de la page affichée en accent.
 // Un nom par pièce (celui de la carte centrale en mode HA, tuiles_piece_titre) ; une pièce
 // de plusieurs pages ajoute « n/m » au sien quand elle est affichée, et le tap sur un nom
 // ouvre la première page de sa pièce. Une seule pièce, de plusieurs pages : un nom par page
-// (« Salon 1/2 », « Salon 2/2 »), sinon il n'y aurait rien en haut.
+// (« Salon 1/2 », « Salon 2/2 »), sinon rien ne dirait qu'il y en a deux.
 template <class P>
 void onglets_peindre(P& p, lv_obj_t* const* onglets) {
     char noms[kPiecesMax][48];   // un nom de HA (kNom) ou « Pièce n » traduit
@@ -248,7 +251,7 @@ int premiere_tuile(const P& p, bool (*garde)(int, int), int page) {
 
 // ─── Popup Lumières : les lumières de la maison, pièce par pièce ───────────────────
 
-struct PopupLumiere : PopupPieces<&TuilesUI::lum_popup> {};
+struct PopupLumiere : PopupPieces<&TuilesUI::lum_popup, kPlacesTuiles> {};
 PopupLumiere s_pl;
 
 // Une lumière pilotable de la pièce : tuile lum sans option r ; en mode héritage,
@@ -367,7 +370,7 @@ PagesPopup s_pages_lumieres{nullptr, lumieres_nombre, lumieres_page, lumieres_af
 
 // ─── Popup Volets (05/10/2026, discussion #278 ; à pages par pièce, ADR-0046) ───────
 //
-// Les volets de la maison, pièce par pièce ; à droite, le volet choisi : un volet dessiné
+// Les volets de la maison, pièce par pièce, un seul à la fois (‹ ›) : un volet dessiné
 // (06/10/2026, même discussion : « like ha animation, not a basic slider ») qu'on fait
 // glisser du doigt (position connue seulement, envoyée au relâcher : action « position »),
 // son nom, la position en grand, l'état en mots et Ouvrir / Stop / Fermer (les commandes
@@ -376,31 +379,30 @@ PagesPopup s_pages_lumieres{nullptr, lumieres_nombre, lumieres_page, lumieres_af
 // tablier directement, sans interpolation ni fondu (préférence d'Axel : transitions
 // instantanées) — le volet dessiné descend quand le vrai descend, au rythme des poussées.
 
-struct PopupVolet : PopupPieces<&TuilesUI::vol_popup> {
+struct PopupVolet : PopupPieces<&TuilesUI::vol_popup, kTuilesMax> {
     bool saisi = false;   // un doigt tient le volet (position connue à l'appui)
     bool glisse = false;  // il a glissé au-delà du seuil : son relâcher envoie la position
     bool cible = false;   // position envoyée : dessinée jusqu'au prochain état de HA
     bool estompe = false; // position dessinée = un repère (position inconnue)
-    int32_t y_appui = 0;  // ordonnée du doigt à l'appui (écran)
+    int32_t x_appui = 0;  // doigt à l'appui (écran)
+    int32_t y_appui = 0;
     int pos_appui = 0;    // position dessinée à l'appui
     int pos = 0;          // position dessinée : 0 fermé, 100 ouvert
 };
 PopupVolet s_pv;
 
-// Géométrie (volet_popup.yaml) : à droite du volet dessiné, centrés sur les boutons (jeton
-// volet_droite_dx), le nom en haut (y 56), la position (y 104, chiffres de 130 px), l'état
-// dessous, ou seul entre le nom et les commandes (y 404) quand la position n'est pas connue. Valeurs du
-// Tab5, ramenées au corps de la carte (lot 4 du portage, tab5_geometrie.h).
-constexpr int32_t kVoletEtatSous = 56 + hauteur_carte(224);
-constexpr int32_t kVoletEtatSeul = 56 + hauteur_carte(144);
-constexpr int32_t kVoletNomLargeur = largeur_carte(380);
-// Volet dessiné : hauteur de la fenêtre et du tablier (volet_fenetre, volet_tablier de
-// volet_popup.yaml, tests/test_tuiles_firmware.py compare) : 12 lames entières dans le
-// corps moins 142 px (y 56, coffre et bas du cadre, 32 px d'air) ; 38 px sur le Tab5.
+// Géométrie (volet_popup.yaml, jetons volet_* de tab5-ui-tokens.yaml : mêmes calculs,
+// tests/test_tuiles_firmware.py compare) : 12 lames entières et 12 px de cadre dans la hauteur
+// de la page ; à droite, de haut en bas, le nom entre ses flèches (kOngletsH), la lecture, les
+// trois commandes, les deux « Tout… ».
 constexpr int kVoletLames = 12;
-constexpr int32_t kVoletLameH = (kCorpsH - 142) / kVoletLames;
+constexpr int32_t kVoletLameH = (kPageH - 24) / kVoletLames;
 constexpr int32_t kVoletFenetreH = kVoletLames * kVoletLameH;
-static_assert(kVoletLames * kVoletLameH == kVoletFenetreH, "les lames couvrent la fenêtre");
+constexpr int32_t kVoletH = kVoletFenetreH + 24;
+constexpr int32_t kVoletFenetreL = 52 * kCorpsW / 100 - 24;
+constexpr int32_t kVoletToutH = 16 * kPageH / 100;
+constexpr int32_t kVoletCmdH = 29 * kPageH / 100;
+constexpr int32_t kVoletNomLargeur = kCorpsW - 52 * kCorpsW / 100 - 32 - 2 * kOngletsH - 16;
 // Un doigt qui bouge de moins que ça n'a pas glissé : un toucher n'envoie rien (pas
 // d'ordre de plus à un volet en route).
 constexpr int32_t kVoletSeuilGlisse = 12;
@@ -413,8 +415,8 @@ constexpr int kVoletMilieu = 50;
 // (thème, volet estompé) : un seul lv_obj_report_style_change, pas un par lame.
 lv_style_t s_lame;
 bool s_lame_pret = false;
-uint32_t s_lame_fond = 0;
-uint32_t s_lame_joint = 0;
+uint32_t s_lame_haut = 0;
+uint32_t s_lame_bas = 0;
 lv_opa_t s_lame_opa = LV_OPA_COVER;
 
 // Un volet du popup : tuile vol sans l'option r (lecture seule) ni k (ses commandes
@@ -483,22 +485,73 @@ void popup_volet_nombre(int pos) {
     ui_text(g_tuiles_ui.vol_nombre, buf);
 }
 
-// Builder des lames (règle 5) : 12 lames de 38 px empilées dans le tablier, chacune un
-// aplat d'accent et un joint de 4 px en bas, toutes sur le style partagé s_lame. La
-// dernière (en bas) fait le bord du tablier. Non cliquables : le toucher va au cadre.
+// Builder de la vue (règle 5), derrière le tablier : le ciel, le soleil et deux collines, les
+// mêmes dans tous les thèmes et de jour comme de nuit (palette sombre d'origine, comme les
+// jeux : PALETTE_SOMBRE). Non cliquables : le toucher va au cadre.
+void vue_construire(lv_obj_t* fenetre) {
+    const auto melange = [](uint32_t a, uint32_t b, lv_opa_t part) {
+        return lv_color_mix(lv_color_hex(a), lv_color_hex(b), part);
+    };
+    const uint32_t bleu = PALETTE_SOMBRE.CLIM_COOL_ACTIVE, blanc = PALETTE_SOMBRE.TEXT_PRIMARY;
+    lv_obj_set_style_bg_color(fenetre, melange(bleu, blanc, LV_OPA_80), LV_PART_MAIN);
+    lv_obj_set_style_bg_grad_color(fenetre, melange(bleu, blanc, LV_OPA_30), LV_PART_MAIN);
+    lv_obj_set_style_bg_grad_dir(fenetre, LV_GRAD_DIR_VER, LV_PART_MAIN);
+    const lv_color_t pre = lv_color_mix(melange(PALETTE_SOMBRE.SUCCESS, PALETTE_SOMBRE.METEO_CELESTIAL, LV_OPA_70),
+                                        lv_color_hex(PALETTE_SOMBRE.PAST), LV_OPA_60);
+    constexpr int32_t l = kVoletFenetreL, h = kVoletFenetreH;
+    // Des ronds : milieu (x, y), diamètre, couleur. Les collines dépassent, la fenêtre les rogne.
+    const struct {
+        int32_t x, y, d;
+        lv_color_t couleur;
+    } ronds[] = {
+        {l * 74 / 100, h * 64 / 100, h * 12 / 100, lv_color_hex(PALETTE_SOMBRE.GOLD)},
+        {l * 28 / 100, h * 76 / 100 + l, 2 * l, pre},
+        {l * 86 / 100, h * 85 / 100 + l * 9 / 10, l * 18 / 10, lv_color_mix(pre, lv_color_hex(PALETTE_SOMBRE.BG), LV_OPA_80)},
+    };
+    int rang = 0;
+    for (const auto& r : ronds) {
+        lv_obj_t* o = lv_obj_create(fenetre);
+        lv_obj_remove_style_all(o);
+        lv_obj_set_clickable(o, false);
+        lv_obj_set_scrollable(o, false);
+        lv_obj_set_pos(o, r.x - r.d / 2, r.y - r.d / 2);
+        lv_obj_set_size(o, r.d, r.d);
+        lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, LV_PART_MAIN);
+        lv_obj_set_style_bg_color(o, r.couleur, LV_PART_MAIN);
+        lv_obj_set_style_bg_opa(o, LV_OPA_COVER, LV_PART_MAIN);
+        lv_obj_move_to_index(o, rang++);
+    }
+}
+
+// Couleurs des lames : le verre du thème, éclairci sur un thème sombre, un peu ombré en bas sur
+// un thème clair ; un filet de ciel entre deux.
+// Sans effet si elles n'ont pas changé.
+void lames_couleurs(lv_opa_t opa) {
+    const bool clair = palette_claire(UIColor);
+    const auto teinte = [](uint32_t verre, lv_opa_t part) {
+        return lv_color_to_u32(lv_color_mix(lv_color_hex(UIColor.TEXT_SOFT), lv_color_hex(verre), part)) & 0xFFFFFF;
+    };
+    const uint32_t haut = teinte(UIColor.GLASS_HI_PAGE, clair ? LV_OPA_TRANSP : 56);
+    const uint32_t bas = teinte(UIColor.GLASS_LO_PAGE, clair ? 24 : 40);
+    if (s_lame_pret && haut == s_lame_haut && bas == s_lame_bas && opa == s_lame_opa) return;
+    s_lame_haut = haut;
+    s_lame_bas = bas;
+    s_lame_opa = opa;
+    lv_style_set_bg_color(&s_lame, lv_color_hex(s_lame_haut));
+    lv_style_set_bg_grad_color(&s_lame, lv_color_hex(s_lame_bas));
+    lv_style_set_bg_opa(&s_lame, opa);
+    if (s_lame_pret) lv_obj_report_style_change(&s_lame);
+}
+
+// Builder des lames (règle 5) : 12 lames empilées dans le tablier, 3 px de jour sous chacune
+// sauf la dernière, qui fait le bord du tablier ; toutes sur le style partagé s_lame. Non
+// cliquables : le toucher va au cadre.
 void lames_construire(lv_obj_t* tablier) {
     lv_style_init(&s_lame);
     lv_style_set_radius(&s_lame, 0);
     lv_style_set_pad_all(&s_lame, 0);
-    lv_style_set_bg_opa(&s_lame, LV_OPA_COVER);
-    lv_style_set_border_side(&s_lame, LV_BORDER_SIDE_BOTTOM);
-    lv_style_set_border_width(&s_lame, 4);
-    lv_style_set_border_opa(&s_lame, LV_OPA_60);
-    s_lame_fond = UIColor.ACCENT;
-    s_lame_joint = UIColor.GLASS_LO;
-    s_lame_opa = LV_OPA_COVER;
-    lv_style_set_bg_color(&s_lame, lv_color_hex(s_lame_fond));
-    lv_style_set_border_color(&s_lame, lv_color_hex(s_lame_joint));
+    lv_style_set_bg_grad_dir(&s_lame, LV_GRAD_DIR_VER);
+    lames_couleurs(LV_OPA_COVER);
     s_lame_pret = true;
     for (int i = 0; i < kVoletLames; i++) {
         lv_obj_t* lame = lv_obj_create(tablier);
@@ -507,7 +560,7 @@ void lames_construire(lv_obj_t* tablier) {
         lv_obj_set_clickable(lame, false);
         lv_obj_set_scrollable(lame, false);
         lv_obj_set_pos(lame, 0, i * kVoletLameH);
-        lv_obj_set_size(lame, lv_pct(100), kVoletLameH);
+        lv_obj_set_size(lame, lv_pct(100), kVoletLameH - (i + 1 < kVoletLames ? 3 : 0));
     }
 }
 
@@ -517,17 +570,7 @@ void lames_construire(lv_obj_t* tablier) {
 void popup_volet_dessiner(int pos, bool estompe) {
     ui_y(g_tuiles_ui.vol_tablier, -(std::clamp(pos, 0, 100) * kVoletFenetreH) / 100);
     if (!s_lame_pret) return;
-    const uint32_t fond = UIColor.ACCENT;
-    const uint32_t joint = UIColor.GLASS_LO;
-    const lv_opa_t opa = estompe ? LV_OPA_40 : LV_OPA_COVER;
-    if (fond == s_lame_fond && joint == s_lame_joint && opa == s_lame_opa) return;
-    s_lame_fond = fond;
-    s_lame_joint = joint;
-    s_lame_opa = opa;
-    lv_style_set_bg_color(&s_lame, lv_color_hex(fond));
-    lv_style_set_border_color(&s_lame, lv_color_hex(joint));
-    lv_style_set_bg_opa(&s_lame, opa);
-    lv_obj_report_style_change(&s_lame);
+    lames_couleurs(estompe ? LV_OPA_40 : LV_OPA_COVER);
 }
 
 // Le volet choisi : nom, volet dessiné, position (rangée « 45 % », ou rien), état en mots.
@@ -550,7 +593,6 @@ void popup_volet_peindre() {
     uint32_t couleur = UIColor.INACTIVE;
     ui_text(u.vol_etat, vol_etat_mots(e, couleur));
     ui_text_color(u.vol_etat, couleur);
-    ui_y(u.vol_etat, connue ? kVoletEtatSous : kVoletEtatSeul);
 }
 
 // Un autre volet choisi : le doigt et la position envoyée du précédent oubliés (le
@@ -562,12 +604,19 @@ void volet_doigt_oublier() {
     s_pv.cible = false;
 }
 
-// Tout le popup : noms des pièces, lignes de la page affichée, volet choisi.
+// Tout le popup : noms des pièces, volet choisi, ses commandes et celles de la pièce.
 void popup_volet_page_peindre() {
     const TuilesUI& u = g_tuiles_ui;
     if (u.vol_popup == nullptr) return;
     onglets_peindre(s_pv, u.vol_onglet);
-    lignes_peindre(s_pv, u.vol_ligne);
+    // Un seul volet dans la pièce : ni ‹ ›, ni « Tout… » ; les commandes descendent à leur
+    // place et la lecture prend la hauteur rendue.
+    const bool plusieurs = s_pv.n > 1;
+    for (lv_obj_t* b : u.vol_fleche) ui_hidden(b, !plusieurs);
+    for (lv_obj_t* b : u.vol_tout) ui_hidden(b, !plusieurs);
+    const int32_t bas = kCorpsY + kVoletH - (plusieurs ? kVoletToutH + 16 : 0);
+    for (lv_obj_t* b : u.vol_cmd) ui_y(b, bas - kVoletCmdH);
+    if (u.vol_lecture != nullptr) lv_obj_set_height(u.vol_lecture, bas - kVoletCmdH - kCorpsY - kOngletsH);
     popup_volet_peindre();
 }
 
@@ -601,11 +650,8 @@ void popup_volet_revalider() {
     popup_volet_page_peindre();
 }
 
-// Un état a changé : la ligne de cette tuile si la page la montre, et le volet dessiné
-// si c'est le volet choisi.
+// Un état a changé : le volet dessiné si c'est le volet choisi.
 void popup_volet_etat(int r, int t) {
-    if (!s_pv.ouvert() || r != s_pv.piece) return;
-    ligne_de_la_tuile(s_pv, g_tuiles_ui.vol_ligne, t);
     if (s_pv.montre(r, t)) popup_volet_peindre();
 }
 
@@ -658,6 +704,7 @@ void volet_cadre_rappel(lv_event_t* ev) {
         case LV_EVENT_PRESSED:
             s_pv.glisse = false;
             s_pv.saisi = popup_volet_valide() && vol_position_connue(s_etats[s_pv.piece][s_pv.tuile]);
+            s_pv.x_appui = p.x;
             s_pv.y_appui = p.y;
             s_pv.pos_appui = s_pv.pos;
             if (s_pv.saisi) s_pv.estompe = false;
@@ -665,8 +712,18 @@ void volet_cadre_rappel(lv_event_t* ev) {
         case LV_EVENT_PRESSING: {
             if (!s_pv.saisi) break;
             const int32_t dy = p.y - s_pv.y_appui;
-            if (!s_pv.glisse && std::abs(dy) < kVoletSeuilGlisse) break;
-            s_pv.glisse = true;
+            if (!s_pv.glisse) {
+                // De côté d'abord : c'est la pièce qui change (geste de la page), le volet ne bouge pas.
+                const int32_t dx = std::abs(p.x - s_pv.x_appui);
+                if (dx >= kVoletSeuilGlisse && dx > std::abs(dy)) {
+                    s_pv.saisi = false;
+                    break;
+                }
+                if (std::abs(dy) < kVoletSeuilGlisse) break;
+                s_pv.glisse = true;
+                // Le tablier suit le doigt : un écart de côté ne change plus de pièce jusqu'au relâcher.
+                lv_obj_set_gesture_bubble(lv_event_get_current_target_obj(ev), false);
+            }
             const int pos = std::clamp(s_pv.pos_appui - static_cast<int>(dy * 100 / kVoletFenetreH), 0, 100);
             if (pos == s_pv.pos) break;
             s_pv.pos = pos;
@@ -679,6 +736,7 @@ void volet_cadre_rappel(lv_event_t* ev) {
             const bool envoyer = s_pv.saisi && s_pv.glisse;
             s_pv.saisi = false;
             s_pv.glisse = false;
+            lv_obj_set_gesture_bubble(lv_event_get_current_target_obj(ev), true);
             if (envoyer && popup_volet_envoyer_position()) break;
             popup_volet_peindre();
             break;
@@ -850,26 +908,16 @@ void popup_lumiere_ligne_appui(int idx, bool long_appui) {
     tuile_appui_maison(s_pl.piece, s_pl.tuiles[idx], long_appui, ligne != nullptr ? lv_obj_get_child(ligne, 0) : nullptr);
 }
 
-void popup_volet_choisir(int idx) {
+void popup_volet_voisin(int sens) {
     charger();
-    if (idx < 0 || idx >= s_pv.n || !s_pv.ouvert() || idx == s_pv.choix) return;
-    s_pv.choix = idx;
-    s_pv.tuile = s_pv.tuiles[idx];
+    if (!s_pv.ouvert() || s_pv.n < 2) return;
+    s_pv.choix = (s_pv.choix + (sens < 0 ? s_pv.n - 1 : 1)) % s_pv.n;
+    s_pv.tuile = s_pv.tuiles[s_pv.choix];
     volet_doigt_oublier();
-    lignes_peindre(s_pv, g_tuiles_ui.vol_ligne);
     popup_volet_peindre();
 }
 
 void popup_volet_page(int onglet) { volets_afficher(page_de_onglet(s_pv, onglet)); }
-
-// Toucher de la pastille : le toucher de la tuile (le sens du volet : ouvrir, fermer, ou
-// arrêter un volet en route) ; appui long : sa roue, sinon le chemin de sa tuile.
-void popup_volet_ligne_appui(int idx, bool long_appui) {
-    charger();
-    if (idx < 0 || idx >= s_pv.n || !s_pv.ouvert()) return;
-    lv_obj_t* ligne = g_tuiles_ui.vol_ligne[idx];
-    tuile_appui_maison(s_pv.piece, s_pv.tuiles[idx], long_appui, ligne != nullptr ? lv_obj_get_child(ligne, 0) : nullptr);
-}
 
 void popup_volet_commande(const char* action) {
     charger();
@@ -898,10 +946,11 @@ void tuiles_brancher_popup_volet() {
     lv_obj_t* cadre = g_tuiles_ui.vol_cadre;
     if (fait || cadre == nullptr || g_tuiles_ui.vol_tablier == nullptr) return;
     fait = true;
+    vue_construire(lv_obj_get_parent(g_tuiles_ui.vol_tablier));
     lames_construire(g_tuiles_ui.vol_tablier);
-    // Un glissement sur le volet ne remonte pas en geste jusqu'à la page (le swipe des
-    // prévisions, sous le popup).
-    lv_obj_set_gesture_bubble(cadre, false);
+    // Un glissement de côté remonte au popup (pièce suivante) ; volet_cadre_rappel l'arrête au
+    // cadre tant que le tablier suit le doigt.
+    lv_obj_set_gesture_bubble(cadre, true);
     for (lv_event_code_t code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
         lv_obj_add_event_cb(cadre, volet_cadre_rappel, code, nullptr);
     // De pièce en pièce d'un glissement (ADR-0046), les deux popups à pages par pièce.

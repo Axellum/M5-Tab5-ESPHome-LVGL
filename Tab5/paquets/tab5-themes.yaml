@@ -456,12 +456,15 @@ script:
           lv_style_set_bg_color(id(style_bg_console_bg), lv_color_hex(UIColor.CONSOLE_BG));
           lv_style_set_bg_color(id(style_bg_dim), lv_color_hex(UIColor.TEXT_DIM));
           lv_style_set_bg_color(id(style_bg_gold), lv_color_hex(UIColor.GOLD));
+          lv_style_set_bg_color(id(style_bg_page), lv_color_hex(UIColor.PAGE));
+          lv_style_set_bg_color(id(style_bg_piste), lv_color_hex(UIColor.PISTE));
           lv_style_set_bg_color(id(style_bg_modal_scrim), lv_color_hex(UIColor.MODAL_SCRIM));
           lv_style_set_bg_color(id(style_bg_soft), lv_color_hex(UIColor.TEXT_SOFT));
           lv_style_set_bg_color(id(style_bg_success), lv_color_hex(UIColor.SUCCESS));
           lv_style_set_bg_color(id(style_bg_warm_pink), lv_color_hex(UIColor.WARM_PINK));
           lv_style_set_border_color(id(style_border_accent), lv_color_hex(UIColor.ACCENT));
           lv_style_set_border_color(id(style_border_error), lv_color_hex(UIColor.ERROR));
+          lv_style_set_border_color(id(style_border_piste), lv_color_hex(UIColor.PISTE));
           lv_style_set_border_color(id(style_border_glass_rim), lv_color_hex(UIColor.GLASS_RIM));
           lv_style_set_border_color(id(style_border_soft), lv_color_hex(UIColor.TEXT_SOFT));
           lv_style_set_arc_color(id(style_arc_arc_track), lv_color_hex(UIColor.ARC_TRACK));

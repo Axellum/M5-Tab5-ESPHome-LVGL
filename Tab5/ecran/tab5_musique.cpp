@@ -73,7 +73,7 @@ constexpr const char* kTag = "tab5.musique";
 
 // ─── Géométrie (coordonnées dans la carte du lecteur, 940 × 536 sur les deux cartes) ───
 // Noms des pages sur la ligne du titre, collés à la croix (modal_header.yaml : 80 px à 10 px
-// du bord ; ils finissent 12 px avant elle, comme kOngletsFin des popups à pages), chacun à
+// du bord ; ils finissent 12 px avant elle), chacun à
 // la largeur de son nom ; la pastille de l'application passe à leur gauche.
 constexpr int32_t kOngletsFinX = kLecteurCarteL - 102;
 constexpr int32_t kOngletEcart = 10;

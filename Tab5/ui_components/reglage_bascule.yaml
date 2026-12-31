@@ -1,0 +1,50 @@
+# ═══════════════════════════════════════════════════════
+# [AI-CONTEXT] Un réglage Oui / Non de la fenêtre Réglages (« plein écran », 31/12/2026), réutilisé
+# 5 fois : l'icône, le nom et un interrupteur, dans une demi-carte (deux par case de
+# reglage_carte.yaml). Toute la ligne se touche. Un appui demande l'inverse de ce qui est affiché
+# (reglages_inverse) au script tab5_reglages_choisir ; bascule_peindre() (tab5_reglages.cpp) pose
+# la couleur de l'interrupteur et la place de son bouton, d'après l'entité.
+# vars : id, col, rang, demi (0 en haut, 1 en bas), reglage (ReglageId, en nombre NON quoté),
+#        icon (glyphe de mdi_font_32, règle 9), label_text (traduit au démarrage).
+# @architecture_constraint Ordre des enfants lu par bascule_peindre : icône, nom, interrupteur
+#        (dont le seul enfant est son bouton rond).
+# ═══════════════════════════════════════════════════════
+button:
+  id: ${id}
+  align: TOP_LEFT
+  x: ${ 24 + (col | int) * (reglage_l | int + 16) }
+  y: ${ (rang | int) * (reglage_h | int + 16) + (demi | int) * ((reglage_h | int - 16) // 2 + 16) }
+  width: ${reglage_l}
+  height: ${ (reglage_h | int - 16) // 2 }
+  pad_all: 0   # positions exactes : le thème ajoutait ~21 px
+  scrollable: false
+  styles: style_clim_btn
+  on_short_click:
+    - script.execute:
+        id: tab5_reglages_choisir
+        reglage: ${reglage}
+        valeur: !lambda 'return reglages_inverse(${reglage});'
+  widgets:
+    - label: { text: "${icon}", align: LEFT_MID, x: 18, text_font: mdi_font_32, styles: style_text_accent }
+    - label: { text: "${label_text}", align: LEFT_MID, x: 62 }
+    - obj:
+        align: RIGHT_MID
+        x: -18
+        width: 68
+        height: 36
+        radius: 18
+        pad_all: 0
+        border_width: 0
+        clickable: false
+        scrollable: false
+        widgets:
+          - obj:
+              align: TOP_LEFT
+              x: 4
+              y: 4
+              width: 28
+              height: 28
+              radius: 14
+              border_width: 0
+              clickable: false
+              scrollable: false

@@ -3,7 +3,7 @@
 # @file meteo_popup.yaml
 # @role Popup « Météo » (ADR-0043, 09/10/2026, demande d'Axel) : la météo en graphiques,
 #       trois ou quatre pages changées au doigt (glisser à gauche ou à droite, en boucle) ou par
-#       leur nom en haut, à côté du titre (celle affichée en couleur d'accent) :
+#       leur nom en bas (celle affichée remplie d'accent) :
 #         - « Aujourd'hui » : carte « Maintenant » (icône, température, condition,
 #           minimum et maximum du jour, pluie prévue), puis les heures qui viennent :
 #           icônes, courbe des températures, barres de pluie ;
@@ -16,15 +16,16 @@
 #       Ouvert par « Aller à l'écran → Météo », un geste de l'accueil (code « meteo »)
 #       ou un appui long sur une tuile de prévision sans appareil.
 # @architecture_constraint Chrome modal partagé (ADR-0009 : modal_scrim + modal_header,
-#       corps à y = ${modal_body_y} ; les noms des pages sont des options d'en-tête,
-#       reglages_onglet.yaml avec `prefixe: meteo`), registre unique
+#       corps à y = ${modal_body_y}, noms des pages en bas : pages_piste.yaml et
+#       pages_onglet.yaml), registre unique
 #       (ADR-0013 : « Météo » dans tab5_modal_registry_init). Ce fichier ne pose que les
 #       cadres et les textes fixes : tab5_meteo.cpp écrit les valeurs et construit les
 #       tracés dans les zones (meteo_zone_heures, _jours, _pluie ; meteo_zone_normale :
 #       tab5_meteo_normale.cpp) à la première
 #       ouverture. Changement de page instantané (conteneurs masqués / montrés).
-# @geometry Une page = un conteneur sans fond à y ${modal_body_y}, 598 px de haut (20 px
-#       du bas), cartes à x 24 (1202 de large). Aujourd'hui : « Maintenant » 150 px, puis
+# @geometry Une page = un conteneur sans fond à y ${modal_body_y}, ${page_h} de haut (536), au-dessus
+#       des onglets ; les nombres ci-dessous sont ceux du corps de 598 px, ramenés à cette
+#       hauteur. Cartes à x 24 (1202 de large). Aujourd'hui : « Maintenant » 150 px, puis
 #       les heures 432 px (y 166, zone 1166 × 404 à x 18, y 14). 10 jours : une carte de
 #       598 px (zone 1166 × 580 à x 18, y 9 : dix lignes de 58). Détails : pluie dans
 #       l'heure 372 px (zone 1166 × 290 à x 18, y 70), puis quatre cartes de 288 × 210 à
@@ -48,25 +49,26 @@ obj:
   scrollable: false
   styles: style_invisible
   widgets:
-    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100", popup_id: meteo_popup } }
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100" } }
 
     - obj:
         align: CENTER
         width: ${modal_card_w}
         height: ${modal_card_h}
-        styles: style_modal_card
+        styles: style_fenetre
         scrollable: false
         scrollbar_mode: "OFF"
         widgets:
 
-          # ═══ BARRE DE TITRE (cadre v4 : icône + titre + croix, corps à y=72) ═══
-          - !include { file: modal_header.yaml, vars: { icon: "\U000F0595", icon_style: "style_text_info", title: "Météo", title_id: "meteo_titre", close_btn_id: "btn_meteo_close", popup_id: meteo_popup } }
+          # ═══ EN-TÊTE : le titre et la croix ═══
+          - !include { file: modal_header.yaml, vars: { title: "Météo", title_id: "meteo_titre", close_btn_id: "btn_meteo_close", popup_id: meteo_popup } }
 
-          # Noms des pages (options d'en-tête, reglages_onglet.yaml) : `page` = MeteoPage.
-          - !include { file: reglages_onglet.yaml, vars: { prefixe: meteo, id: meteo_onglet_jour, x: 318, page: 0, label_text: "Aujourd'hui" } }
-          - !include { file: reglages_onglet.yaml, vars: { prefixe: meteo, id: meteo_onglet_jours, x: 528, page: 1, label_text: "10 jours" } }
-          - !include { file: reglages_onglet.yaml, vars: { prefixe: meteo, id: meteo_onglet_details, x: 738, page: 2, label_text: "Détails" } }
-          - !include { file: reglages_onglet.yaml, vars: { prefixe: meteo, id: meteo_onglet_normale, x: 948, page: 3, label_text: "Normale" } }
+          # Noms des pages, en bas : `page` = MeteoPage.
+          - !include { file: pages_piste.yaml }
+          - !include { file: pages_onglet.yaml, vars: { id: meteo_onglet_jour, page: 0, choisir: meteo_afficher_page, label_text: "Aujourd'hui" } }
+          - !include { file: pages_onglet.yaml, vars: { id: meteo_onglet_jours, page: 1, choisir: meteo_afficher_page, label_text: "10 jours" } }
+          - !include { file: pages_onglet.yaml, vars: { id: meteo_onglet_details, page: 2, choisir: meteo_afficher_page, label_text: "Détails" } }
+          - !include { file: pages_onglet.yaml, vars: { id: meteo_onglet_normale, page: 3, choisir: meteo_afficher_page, label_text: "Normale" } }
 
           # ═══════════════════════════════════════════════════════════════════
           # PAGE AUJOURD'HUI

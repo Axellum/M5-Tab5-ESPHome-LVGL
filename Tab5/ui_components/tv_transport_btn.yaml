@@ -3,7 +3,7 @@
 # une touche de la rangée de lecture d'un boîtier (Apple TV, Freebox Player ; ADR-0056),
 # en bas du popup à la place des applications de la TV : icône colorée au-dessus du mot.
 # Elle envoie sa touche par script.tab5_tv_key (tab5-scripts.yaml).
-# vars : x (position dans la rangée de 1170 px), touche (code du vocabulaire commun :
+# vars : rang (0 à 4, place dans la rangée), touche (code du vocabulaire commun :
 #        KEY_PREV, KEY_REWIND, KEY_PLAYPAUSE, KEY_FF, KEY_NEXT, que le blueprint traduit en
 #        previous, skip_backward, play_pause, skip_forward, next), icon (glyphe MDI en
 #        mdi_font_45 : il doit figurer dans la liste `glyphs` de mdi_font_45), icon_style
@@ -15,8 +15,8 @@
 # (tv_touche.yaml).
 # ═══════════════════════════════════════════════════════
 button:
-  x: ${ (x | int) * (corps_w | int) // 1202 }
-  width: ${ (1170 * (corps_w | int) // 1202 - 4 * (16 * (corps_w | int) // 1202)) // 5 }
+  x: ${ (rang | int) * (corps_w | int + 16 * (corps_w | int) // 1202) // 5 }
+  width: ${ (corps_w | int - 4 * (16 * (corps_w | int) // 1202)) // 5 }
   height: 102
   radius: 18
   styles: style_clim_btn

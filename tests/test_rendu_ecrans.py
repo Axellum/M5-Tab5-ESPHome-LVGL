@@ -8,13 +8,13 @@ CI, sous la forme d'une capture identique à une autre. De même pour les pièce
 décalerait tous les suivants, et un geste parti d'un bouton le déclencherait."""
 import os
 import re
-from tests.commun import _jetons, avec_jetons, geometrie_cpp, resoudre, lire as _lire
+from tests.commun import avec_jetons, boite, boites, geometrie_cpp, jeton, onglets, lire as _lire
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 import ecrans  # noqa: E402
 from ecrans import BOUTON_HA, ECRANS, Aller, Choisir, Glisser, Service, Toucher  # noqa: E402
-from scenarios import PAGE_DE_LA_PIECE, PIECES  # noqa: E402  (tools/demo, chemin ajouté par ecrans)
+from scenarios import NOM_OCTETS_GARDES, PAGE_DE_LA_PIECE, PIECES  # noqa: E402  (tools/demo, chemin ajouté par ecrans)
 
 
 def _etapes(ecran):
@@ -305,42 +305,81 @@ def test_boutons_du_haut():
         assert bx < x < bx + largeur and by < y < by + hauteur, (ident, x, y)
 
 
-def test_pages_des_reglages():
-    """Les appuis sur les noms des pages des Réglages tombent au milieu de leur bouton
-    (reglages_onglet.yaml : 200 × 44 à y 4 de la carte modale, posée à 15 px des bords),
-    dans l'ordre des pages, et les gestes du popup y sont marqués comme tels."""
-    popup = _lire("Tab5", "ui_components", "reglages_popup.yaml")
-    xs = [int(x) for x in re.findall(r"file: reglages_onglet\.yaml, vars: \{ prefixe: reglages, id: \w+, x: (\d+), page: \d+,", popup)]
-    noms = ("ecran", "apparence", "batterie", "systeme")
-    assert [ecrans.REGLAGES_PAGES[n] for n in noms] == [(15 + x + 100, 15 + 4 + 22) for x in xs]
+def _noms_des_pages(fichier):
+    """Les noms des pages d'une fenêtre, dans l'ordre (label_text de ses pages_onglet.yaml)."""
+    return re.findall(r'file: pages_onglet\.yaml, vars: \{ [^}]*label_text: "([^"]+)" \}',
+                      _lire("Tab5", "ui_components", fichier))
+
+
+def _centres(noms):
+    """Centre à l'écran de chaque onglet : le calcul de pages_onglets() (tests/commun.py), en
+    français, la langue des captures."""
+    marge = (g_ecran := geometrie_cpp("tab5"))["kEcranL"] - g_ecran["kCarteL"]
+    y = jeton("onglets_y") + jeton("onglets_h") // 2
+    return [(marge // 2 + x + l // 2, y) for x, l in onglets(noms)]
+
+
+def test_les_appuis_sur_les_noms_des_pages():
+    """Chaque appui d'ecrans.py sur le nom d'une page tombe au milieu de l'onglet (à 3 px près : LVGL
+    ajoute le crénage), page par page dans l'ordre ; à défaut, la capture montre une autre page."""
+    # Les pièces qui ont une lampe pilotable (option r : lecture seule), comme est_lumiere().
+    pieces = [PIECES[r].nom for r in sorted(PIECES)
+              if any(t.type == "lum" and "r" not in t.options for t in PIECES[r].tuiles.values())]
+    for points, noms in ((list(ecrans.REGLAGES_PAGES.values()), _noms_des_pages("reglages_popup.yaml")),
+                         (list(ecrans.REVEIL_PAGES.values()), _noms_des_pages("alarm_popup.yaml")),
+                         (list(ecrans.METEO_PAGES.values()), _noms_des_pages("meteo_popup.yaml"))):
+        centres = _centres(noms)
+        assert len(points) == len(centres) >= 4
+        for (x, y), (xc, yc) in zip(points, centres):
+            assert abs(x - xc) <= 3 and y == yc, (noms, x, xc)
+    assert list(ecrans.REGLAGES_PAGES) == ["ecran", "apparence", "batterie", "systeme"]
+    assert list(ecrans.REVEIL_PAGES) == ["heure", "jours", "ouverture", "sonnerie", "annonces"]
+    # Un nom de pièce : 24 octets au plus dans le firmware (kNom). L'appui dans le troisième onglet,
+    # à 10 px de ses bords au moins.
+    noms = [nom.encode()[:NOM_OCTETS_GARDES].decode(errors="ignore") for nom in pieces]
+    (x, y), (centre, _y), (_x0, l) = ecrans.LUMIERES_ONGLET_3, _centres(noms)[2], onglets(noms)[2]
+    assert len(noms) == 3 and abs(x - centre) <= l // 2 - 10 and y == ecrans.ONGLETS_CENTRE_Y, (noms, x, centre, l)
+
+
+def _dedans(point, b, marge=4):
+    return b.x + marge <= point[0] <= b.droite - marge and b.y + marge <= point[1] <= b.bas - marge
+
+
+def test_les_gestes_des_reglages():
+    """Les gestes des Réglages partent de ce que leur nom dit : un choix, le curseur ; ils restent à
+    l'horizontale, marqués comme ceux d'un popup."""
     for geste in (ecrans.REGLAGES_GLISSER_DEPUIS_UN_BOUTON, ecrans.REGLAGES_GLISSER_CURSEUR,
                   ecrans.REGLAGES_CURSEUR_A_100):
         assert geste.dans_popup and geste.y1 == geste.y2, geste
+    geste = ecrans.REGLAGES_GLISSER_DEPUIS_UN_BOUTON
+    # Sur la page Écran, montrée à l'ouverture : un interrupteur, ou un choix d'un réglage.
+    ecran = [boite("reglages_popup.yaml", i) for i in ("reglages_okay_nabu", "reglages_tape", "reglages_accueil_0",
+                                                       "reglages_accueil_1", "reglages_interface_0", "reglages_interface_2")]
+    assert any(_dedans((geste.x1, geste.y1), b) for b in ecran), geste
+    curseur = boite("reglages_popup.yaml", "reglages_lum_slider")
+    for geste in (ecrans.REGLAGES_GLISSER_CURSEUR, ecrans.REGLAGES_CURSEUR_A_100):
+        assert curseur.y <= geste.y1 < curseur.bas, geste
+        assert curseur.x <= geste.x1 < curseur.droite, geste
+    assert ecrans.REGLAGES_CURSEUR_A_100.x2 >= curseur.droite - 10, "jusqu'à 100 %"
 
 
-def test_pages_du_reveil():
-    """Les appuis sur les noms des pages du Réveil tombent au milieu de leur bouton (même
-    gabarit que les Réglages, largeur passée en `w`), dans l'ordre des pages ; « Tester » et
-    le préréglage d'où part le geste, au milieu des leurs (pages à y 72 de la carte
-    modale, cartes de la page à x 24 et 637)."""
-    popup = _lire("Tab5", "ui_components", "alarm_popup.yaml")
-    onglets = re.findall(r"file: reglages_onglet\.yaml, vars: \{ prefixe: reveil, id: \w+, x: (\d+), w: (\d+), page: \d+,", popup)
-    noms = ("heure", "jours", "ouverture", "sonnerie", "annonces")
-    assert len(onglets) == len(noms)
-    assert [ecrans.REVEIL_PAGES[n] for n in noms] == [(15 + int(x) + int(w) // 2, 15 + 4 + 22) for x, w in onglets]
-    # « Tester » : bouton de la carte de droite (x 637) de la page Heure.
-    # Taille ramenée au corps de la carte (lot 4 du portage) : les valeurs du Tab5.
-    m = re.search(r"id: btn_alarm_test\s+align: TOP_LEFT\s+x: (.+)\s+y: (.+)\s+width: (.+)\s+height: (.+)", popup)
-    assert m, "btn_alarm_test"
-    x, y, w, h = (int(resoudre(v.strip(), _jetons("tab5"))) for v in m.groups())
-    assert ecrans.REVEIL_TESTER == (15 + 637 + x + w // 2, 15 + 72 + y + h // 2)
-    # Le geste part du préréglage « Week-end » (carte de la page Jours à x 24).
-    m = re.search(r"id: btn_alarm_jours_3, x: (\d+), y: (\d+), w: (\d+),", popup)
-    assert m, "btn_alarm_jours_3"
-    x, y, w = (int(v) for v in m.groups())
+def test_les_gestes_du_reveil():
+    """« Tester » au milieu de son bouton ; le geste de la page Jours part du préréglage « Week-end »,
+    vers la gauche."""
+    tester = boite("alarm_popup.yaml", "btn_alarm_test")
+    assert ecrans.REVEIL_TESTER == (tester.x + tester.l // 2, tester.y + tester.h // 2)
     geste = ecrans.REVEIL_GLISSER_DEPUIS_UN_BOUTON
     assert geste.dans_popup and geste.y1 == geste.y2 and geste.x2 < geste.x1, geste
-    assert 15 + 24 + x < geste.x1 < 15 + 24 + x + w and 15 + 72 + y < geste.y1 < 15 + 72 + y + 60, geste
+    assert _dedans((geste.x1, geste.y1), boite("alarm_popup.yaml", "btn_alarm_jours_3")), geste
+
+
+def test_les_autres_appuis_dans_une_fenetre():
+    """La croix, et les deux boutons de la page Système qui ouvrent une question."""
+    assert _dedans(ecrans.FERMER_POPUP, boite("reglages_popup.yaml", "btn_reglages_close"))
+    systeme = boite("reglages_popup.yaml", "reglages_page_systeme")
+    boutons = sorted((b for b in boites("reglages_popup.yaml") if b.parent is systeme and b.type == "button"),
+                     key=lambda b: (b.y, b.x))[-4:]
+    assert _dedans(ecrans.CONSOLE_REDEMARRER_HA, boutons[2]) and _dedans(ecrans.CONSOLE_REBOOT, boutons[3])
 
 
 def test_captures_remises_a_l_endroit_selon_la_carte():

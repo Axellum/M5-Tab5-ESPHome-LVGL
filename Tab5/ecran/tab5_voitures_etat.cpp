@@ -119,7 +119,7 @@ constexpr int32_t kHautCarte = 18;                             // marge du haut 
 constexpr int32_t kEcartTitre = 12;                            // du titre au dessin
 constexpr int32_t kEcartLibelle = 14;                          // d'un pneu à sa pression ; icône à libellé
 constexpr int32_t kEcartPuce = 10;                             // de l'icône du verdict à son texte
-constexpr int32_t kPasLigne = hauteur_carte(44);               // une ligne de la carte du bas
+constexpr int32_t kPasLigne = hauteur_page(44);               // une ligne de la carte du bas
 constexpr int32_t kCarteSeuleL = kCorpsW;                      // une seule voiture : pleine largeur
 constexpr int32_t kCarteDeuxL = (kCorpsW - kCartesEcart) / 2;  // deux voitures : côte à côte
 constexpr int32_t kColonneMax = kCarteDeuxL - 2 * kPad;        // le contenu ne dépasse pas une demi-carte
@@ -477,8 +477,8 @@ void voitures_etat_peindre() {
     // Carte du bas : le nombre de lignes à la hauteur de la ligne ; carte du haut : le reste de la hauteur.
     int32_t pas = kPasLigne;
     for (int l = 0; l < kLignes; l++) pas = std::max<int32_t>(pas, haut(s_c[0].valeur[l]) + 4);
-    const int32_t h_bas = std::min<int32_t>(pas * kLignes + 2 * kHautCarte, kCorpsH / 2);
-    const int32_t h_haut = kCorpsH - kCartesEcart - h_bas;
+    const int32_t h_bas = std::min<int32_t>(pas * kLignes + 2 * kHautCarte, kPageH / 2);
+    const int32_t h_haut = kPageH - kCartesEcart - h_bas;
     for (int c = 0; c < kVoituresMax; c++) {
         Carte& k = s_c[c];
         if (c >= n) {

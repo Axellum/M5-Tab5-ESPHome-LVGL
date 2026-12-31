@@ -414,8 +414,8 @@ MDI_CODE_TARGETS: dict[tuple[str, str], tuple[str, ...]] = {
     ("tab5_zones.cpp", "tap_glyphe"): ("icon_ha", "icon_engrenage", "icon_manette"),
     # Palette des tuiles de pièce (ADR-0023) : table au niveau du fichier, d'où la fonction vide.
     # Ses glyphes s'affichent sur les cartes du mode HA (icon_sw*, mdi_font_70), dans les
-    # épaules des tuiles (icon_card_*, mdi_font_32) et dans les lignes des popups Lumières
-    # et Volets (icon_light_sel_*, volet_ligne_*_icone, mdi_font_45, ADR-0046) : tools/gen_tuiles_icones.py les écrit dans ces trois
+    # épaules des tuiles (icon_card_*, mdi_font_32) et dans les lignes du popup Lumières
+    # (icon_light_sel_*, mdi_font_45, ADR-0046) : tools/gen_tuiles_icones.py les écrit dans ces trois
     # polices (POLICES), à garder d'accord avec cette ligne. La rangée sous l'horloge
     # (ADR-0031, rangee_icone_*, déclarés en mdi_font_32) passe ses icônes en 45 ou 70 px
     # selon la ligne (tab5_rangee.cpp) : les mêmes trois polices. Le popup d'un appareil
@@ -429,7 +429,6 @@ MDI_CODE_TARGETS: dict[tuple[str, str], tuple[str, ...]] = {
         "icon_sw?",
         "icon_card_*",
         "icon_light_sel_*",
-        "volet_ligne_*_icone",
         "rangee_icone_*",
         "appareil_icone",
         "reglable_icone",
@@ -556,6 +555,28 @@ def widget_font_map(sources: list[Path]) -> dict[str, str]:
     return out
 
 
+def _include_en_bloc(lines: list[str], i: int) -> Path | None:
+    """Gabarit d'un `!include` écrit en bloc (`- !include` / `file:` / `vars:`) dont la ligne `i`
+    est une des `vars`, sinon None (reglages_popup.yaml, console_sys.yaml, 31/12/2026)."""
+    def retrait(ligne: str) -> int:
+        return len(ligne) - len(ligne.lstrip())
+
+    niveau, dans_vars = retrait(lines[i]), False
+    for prev in reversed(lines[:i]):
+        if not prev.strip() or retrait(prev) >= niveau:
+            continue
+        cle = prev.strip()
+        if not dans_vars:
+            if cle != "vars:":
+                return None
+            dans_vars, niveau = True, retrait(prev) + 1
+        elif cle.startswith("file:"):
+            return Path(cle.split(":", 1)[1].strip())
+        else:
+            return None
+    return None
+
+
 RE_TEXT_FONT_VAR = re.compile(r"\btext_font:\s*[\"']?\$\{(\w+)\}")
 
 
@@ -659,6 +680,10 @@ def mdi_glyph_coverage(tab5: Path = TAB5, entry: Path = ENTRY) -> list[str]:
                 w = set_text.group(1)
                 for cp in cps:
                     use(where, cp, widgets.get(w), f"widget {w}")
+            elif (gabarit := _include_en_bloc(lines, i)) is not None:
+                for cp in cps:
+                    use(where, cp, _template_font(path.parent / gabarit, line.split(":", 1)[0].strip()),
+                        f"gabarit {gabarit}")
             elif _key_at(line) and _key_at(line)[2] == "text":
                 sib = _mapping_siblings(lines, i)
                 f = RE_TEXT_FONT.search(f"text_font: {sib.get('text_font', '')}")
@@ -702,6 +727,10 @@ def palette_colors(tab5: Path = TAB5, entry: Path = ENTRY) -> list[str]:
         if not game:
             code = strip_cpp_comments(strip_yaml_comments(text) if path.suffix == ".yaml" else text)
             # tab5_themes_data.h (généré) : THEMES[0].sombre reprend PALETTE_SOMBRE.
+            # Le paysage derrière le volet dessiné est le même dans tous les thèmes (planche
+            # « Le plein écran » choisie par Axel, 31/12/2026) : cette fonction-là, rien d'autre.
+            if path.name == "tab5_tuiles_popups.cpp":
+                code = re.sub(r"^void vue_construire\(.*?^}", "", code, count=1, flags=re.M | re.S)
             if path.name not in ("tab5_tokens.h", "tab5_themes_data.h") and "PALETTE_SOMBRE" in code:
                 problems.append(
                     f"{path.name} : `PALETTE_SOMBRE` hors jeux — l'interface lit la palette active "

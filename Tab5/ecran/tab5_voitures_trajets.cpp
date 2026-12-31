@@ -39,23 +39,23 @@ constexpr int kJ = kTrajetsJours;        // sept jours
 TrajetsLu s_t[kVoit];   // ce que HA a poussé, par voiture (rang - 1)
 
 // --- Géométrie ----------------------------------------------------------------------------
-// Les nombres sont ceux du Tab5 (corps de 1202 × 598), ramenés à la carte par hauteur_carte() (la 7B :
+// Les nombres sont ceux du Tab5 (corps de 1202 × 598), ramenés à la carte par hauteur_page() (la 7B :
 // 946 × 478) ; les polices, elles, ne changent pas.
 constexpr int32_t kPad = 26;                                    // marge intérieure de la carte
 constexpr int32_t kHautMin = 14;                                // marge du haut au plus serrée
 constexpr int32_t kCarteSeuleL = kCorpsW;                       // une seule voiture : pleine largeur
 constexpr int32_t kCarteDeuxL = (kCorpsW - kCartesEcart) / 2;   // deux voitures : côte à côte
 constexpr int32_t kColonneMax = kCarteDeuxL - 2 * kPad;         // la colonne de contenu d'une voiture seule
-constexpr int32_t kEcartNom = hauteur_carte(12);                // sous le nom
-constexpr int32_t kEcartBloc = hauteur_carte(20);               // entre les blocs (nombres, km, kWh)
-constexpr int32_t kEcartTitre = hauteur_carte(4);               // sous le titre d'une rangée de barres
-constexpr int32_t kEcartJour = hauteur_carte(6);                // sous les barres, avant les jours
-constexpr int32_t kBarresKmH = hauteur_carte(120);              // hauteur de la plus haute barre de km
-constexpr int32_t kBarresKwhH = hauteur_carte(70);              // … de la plus haute barre de kWh
+constexpr int32_t kEcartNom = hauteur_page(12);                // sous le nom
+constexpr int32_t kEcartBloc = hauteur_page(20);               // entre les blocs (nombres, km, kWh)
+constexpr int32_t kEcartTitre = hauteur_page(4);               // sous le titre d'une rangée de barres
+constexpr int32_t kEcartJour = hauteur_page(6);                // sous les barres, avant les jours
+constexpr int32_t kBarresKmH = hauteur_page(120);              // hauteur de la plus haute barre de km
+constexpr int32_t kBarresKwhH = hauteur_page(70);              // … de la plus haute barre de kWh
 constexpr int32_t kTrait = 4;                                   // un zéro connu : un trait, pas une barre
 constexpr int32_t kEcartInconnu = 16;                           // entre le nom et le compteur
 // La rangée des kWh reçus : une carte aussi haute que celle du Tab5 seulement.
-constexpr bool kAvecKwh = kCorpsH >= kCorpsHTab5;
+constexpr bool kAvecKwh = kPageH >= kPageHTab5;
 
 // Les widgets d'une carte (une par voiture montrée). Créés une fois, repeints à chaque peindre().
 struct Colonne {
@@ -238,7 +238,7 @@ void peindre_barres(lv_obj_t* const* barres, lv_obj_t* const* valeurs, const flo
 void peindre_colonne(int c, int k, int32_t x0, int32_t w) {
     Colonne& o = s_c[c];
     const TrajetsLu& t = s_t[k];
-    ui_poser(o.fond, kCorpsX + x0, kCorpsY, w, kCorpsH);
+    ui_poser(o.fond, kCorpsX + x0, kCorpsY, w, kPageH);
 
     const int32_t col = std::min(w - 2 * kPad, kColonneMax);
     const int32_t x = (w - col) / 2;
@@ -278,7 +278,7 @@ void peindre_colonne(int c, int k, int32_t x0, int32_t w) {
     } else {
         total += kEcartBloc + haut(o.vide);
     }
-    int32_t y = std::max(kHautMin, (kCorpsH - total) / 2);
+    int32_t y = std::max(kHautMin, (kPageH - total) / 2);
 
     const uint32_t c_rang = k == 0 ? UIColor.ACCENT : UIColor.ACCENT_ALT;
     // Nom à gauche, compteur à droite sur la même ligne ; le nom est coupé avant de toucher le compteur.

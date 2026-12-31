@@ -127,8 +127,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Mouvement": "In moto"
 "Volet arrêté.": "Tapparella fermata."
 # Shutter popup (long press of a shutter tile, 2026-10-05)
-"POSITION": "POSIZIONE"
-"VOLETS": "TAPPARELLE"
 "Tout ouvrir": "Apri tutto"
 "Tout fermer": "Chiudi tutto"
 "Stop": "Stop"
@@ -175,13 +173,10 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 
 # --- Lights popup ---------------------------------------------------------------
 # Lights and Shutters popups, one page per room (ADR-0046, 2026-10-09).
-"AMPOULES": "LUCI"
 "Tout éteindre": "Spegni tutto"
 # Popup Maison (ADR-0037) : titre, et le bouton de sa barre de titre.
 "Maison": "Casa"
 "Éteindre les lumières": "Spegni le luci"
-"LUMINOSITÉ": "LUMINOSITÀ"
-"COULEURS": "COLORI"
 "Chaud": "Caldo"
 "Crème": "Crema"
 # « Froid » sert aussi au mode Freddo de la clim (climate_popup.yaml) : « Freddo »
@@ -257,19 +252,16 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Image indisponible": "Nessuna immagine"
 
 # --- System console -------------------------------------------------------------
-"MÉMOIRE": "MEMORIA"
 "Bloc max": "Blocco max"
 "RÉSEAU": "RETE"
 "Adresse IP": "Indirizzo IP"
 "Signal": "Segnale"
-"SYSTÈME": "SISTEMA"
 "Temps actif": "Tempo attivo"
 "Temp. CPU": "Temp. CPU"
 "Temps de boucle": "Tempo di ciclo"
 "Charge CPU": "Carico CPU"
 "Non montée": "Non montata"
 "Sur USB": "Via USB"
-"GESTION": "GESTIONE"
 "MAJ Écran": "Aggiorna schermo"
 "Recharger autos": "Ricarica autom."
 "Redémarrer HA": "Riavvia HA"
@@ -1317,8 +1309,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Auto": "Auto"
 
 # Réglages de la tablette (popup de l'engrenage, 06/10/2026)
-"ÉCRAN": "SCHERMO"
-"APPARENCE": "ASPETTO"
 "Luminosité": "Luminosità"
 "Extinction auto": "Spegnimento automatico"
 "Jamais": "Mai"
@@ -1327,8 +1317,8 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "5 min": "5 min"
 "10 min": "10 min"
 "30 min": "30 min"
-"Rallumer l'écran à « Okay Nabu »": "Riaccendi lo schermo con «Okay Nabu»"
-"Rallumer l'écran d'une tape": "Riaccendi lo schermo con un tocco"
+"Allumer par « Okay Nabu »": "Accendi con «Okay Nabu»"
+"Allumer d'une tape": "Accendi con un tocco"
 "Oui": "Sì"
 "Non": "No"
 "Thème": "Tema"

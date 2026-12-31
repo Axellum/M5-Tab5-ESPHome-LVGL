@@ -31,7 +31,7 @@
 // (0 à 4) ; disposer() (tab5_maison.cpp) dit quelle tuile tRT chacune montre. Une page =
 // un groupe de cinq colonnes au plus (lot A : plus de cinq pièces) × une tranche de cinq
 // lignes (lot B : plus de cinq éléments dans une pièce), au glissement (ADR-0046) et par
-// les onglets à côté du titre.
+// les onglets du bas.
 constexpr int kMaisonColonnes = 5;
 constexpr int kMaisonLignes = 5;
 constexpr int kMaisonGroupesMax = 2;   // dix pièces, cinq colonnes par page

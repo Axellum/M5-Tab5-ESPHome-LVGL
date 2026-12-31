@@ -149,10 +149,15 @@ def test_bouton_actif_visible_autrement_que_par_son_icone():
         assert f"bouton_peindre(u.{icone}," in recolor, icone
         assert f"ui_text_color(u.{icone}," not in recolor, icone
     corps = _corps_fonction(cpp, "bouton_peindre")
-    # Contour rentré dans le bouton : ni le texte ni l'icône ne bougent (une bordure plus
-    # large les décalerait), et le style du thème revient quand le bouton s'éteint.
-    assert "UIColor.ACCENT" in corps and "LV_STYLE_OUTLINE_PAD, -kContourActif" in corps
-    assert "lv_obj_remove_local_style_prop" in corps
+    # Rempli d'accent comme tous les choix de l'écran (« Le plein écran », 31/12/2026) : ni le
+    # texte ni l'icône ne bougent, tous deux en encre sur l'accent ; le style du thème revient
+    # quand le bouton s'éteint.
+    assert "choix_fond(bouton, actif);" in corps
+    assert "ui_text_color(icone, actif ? UIColor.TEXT_ON_ACCENT : couleur_inactive);" in corps
+    assert "if (actif) ui_text_color(mot, UIColor.TEXT_ON_ACCENT);" in corps
+    assert "else lv_obj_remove_local_style_prop(mot, LV_STYLE_TEXT_COLOR, LV_PART_MAIN);" in corps
+    fond = _corps_fonction(_lire("Tab5", "ecran", "tab5_pages.cpp"), "choix_fond")
+    assert "UIColor.ACCENT" in fond and "lv_obj_remove_local_style_prop" in fond
     # Le mot est pris par son rang (second enfant) : l'icône d'abord, le mot juste après.
     boutons = 0
     for nom in ("climate_popup.yaml", "climate_hvac_mode_btn.yaml", "climate_preset_toggle_btn.yaml"):
@@ -666,9 +671,9 @@ def test_ouverture_et_fermeture_du_popup():
     cartes = _lire("Tab5", "ecran", "tab5_clim.cpp")
     assert "tuiles_repeindre(r, t);" in _corps_fonction(cartes, "clim_tuile_recu")
     assert "if (!clim_tuile_connue(r, t)) return false;" in _corps_fonction(cartes, "clim_afficher_tuile")
-    # Retour à la clim du blueprint : croix et voile, carte de l'accueil, « Aller à l'écran ».
+    # Retour à la clim du blueprint : la croix (le voile, au fond de la page, ne ferme plus rien), carte de l'accueil, « Aller à l'écran ».
     popup = _lire("Tab5", "ui_components", "climate_popup.yaml")
-    assert popup.count('close_lambda: "animate_popup_close(id(clim_options_popup)); clim_afficher_blueprint();"') == 2
+    assert popup.count('close_lambda: "animate_popup_close(id(clim_options_popup)); clim_afficher_blueprint();"') == 1
     carte = _lire("Tab5", "ui_components", "climate_card.yaml")
     assert "clim_afficher_blueprint();\n                    animate_popup_open(id(clim_options_popup));" in carte
     assert re.search(r'"Air conditioning",\s+ModalRegistry::POPUP,\s+\[\] \{ clim_afficher_blueprint\(\);',

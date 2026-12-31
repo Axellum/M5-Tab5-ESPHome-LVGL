@@ -29,7 +29,7 @@ One card per pot, always in the same order: **Pot 1** to **Pot 5**, as in the «
 
 ## Gestures
 
-- **×**, top right, or a tap on the dark area around the window: closes it. Apart from that, the window has no button: it only shows.
+- **×**, top right: closes the window. Apart from that, the window has no button: it only shows.
 - Nothing to swipe: every pot is on the same page.
 
 ## What you set in Home Assistant
@@ -83,7 +83,7 @@ Une carte par pot, toujours dans le même ordre : **Pot 1** à **Pot 5**, comme 
 
 ## Gestes
 
-- **×**, en haut à droite, ou un tap sur la zone sombre autour de la fenêtre : la ferme. À part cela, la fenêtre n'a pas de bouton : elle montre seulement.
+- **×**, en haut à droite : ferme la fenêtre. À part cela, la fenêtre n'a pas de bouton : elle montre seulement.
 - Rien à faire glisser : tous les pots sont sur la même page.
 
 ## Ce qui se règle dans Home Assistant

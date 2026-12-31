@@ -11,8 +11,8 @@
  *           (ADR-0040), l'appui long de gauche (ou de droite, sur son humidité) montre la
  *           sienne : clé pR (R = 0 à 4).
  *         - Une page par température connue (ADR-0047) : salon, les pièces à température
- *           déclarée, serre. Leurs noms sont des onglets à côté du titre (celui affiché
- *           en couleur d'accent), un glissement à gauche ou à droite passe à la suivante
+ *           déclarée, serre. Leurs noms sont des onglets en bas (celui affiché
+ *           rempli d'accent), un glissement à gauche ou à droite passe à la suivante
  *           ou à la précédente, en boucle. Changement instantané ; la vue (24 h, 7 jours,
  *           30 jours) reste la même.
  *         - Trois vues : 24 h (créneaux d'une heure), 7 jours (trois heures), 30 jours
@@ -53,9 +53,7 @@
  * @ai_instruction Le format de tab5_maj_historique est un contrat avec
  *       packages/tab5_historique.yaml, la démo (tools/demo/) et le rendu (tools/rendu/) :
  *       tests/test_historique.py les lit tous. Un texte affiché passe par tr(). Le geste et
- *       la couleur de l'onglet affiché viennent de la brique des popups à pages
- *       (pages_brancher, choix_peindre) ; la place des onglets reste ici (après le titre,
- *       jusqu'à sept, 60 px au moins), pages_onglets les pose à partir de x = 318.
+ *       les onglets viennent de la brique des popups à pages (pages_brancher, pages_onglets).
  */
 #include "tab5_internal.h"
 #include "tab5_geometrie.h"
@@ -100,9 +98,8 @@ constexpr int kBandesPrevMax = 10;
 constexpr int kGrilleMax = 6;               // 5 intervalles au plus
 constexpr int kAxeMax = 12;
 
-// Géométrie (historique_popup.yaml) : corps du popup x 24..1226, y 72..670 (kCorpsX,
-// kCorpsW, kCartesEcart : tab5_geometrie.h) ; cartes de 150 px en haut (y 72), carte du
-// graphique de 432 px en dessous (y 238).
+// Géométrie (historique_popup.yaml) : corps du popup x 24..1226, y 88..624 (kCorpsX,
+// kCorpsW, kCartesEcart : tab5_geometrie.h) ; cartes en haut, carte du graphique dessous.
 constexpr int32_t kMargeTexte = 44;         // 22 px de chaque côté
 // Carte du graphique : titre à gauche jusqu'aux boutons de vue (3 × 150 + 2 × 10, à 18 px
 // du bord droit).
@@ -112,7 +109,7 @@ constexpr int32_t kTitreW = kCorpsW - 22 - 488 - 24;
 // autre carte (lot 4 du portage), les cartes chiffrées et le haut de la carte du graphique
 // sont ramenés au corps (hauteur_carte) : la zone prend le reste, comme son YAML
 // (tests/test_historique.py), et le bas du tracé, l'axe et la légende la suivent.
-constexpr int32_t kZoneH = kCorpsH - hauteur_carte(150) - 16 - hauteur_carte(72) - 16;
+constexpr int32_t kZoneH = kPageH - hauteur_page(150) - 16 - hauteur_page(72) - 16;
 constexpr int32_t kGradW = 52;              // libellés des degrés, alignés à droite
 constexpr int32_t kTraceX0 = 64;
 constexpr int32_t kTraceX1 = kGraphiqueL - 20;
@@ -126,17 +123,10 @@ constexpr int32_t kHumGradW = 74;
 constexpr int32_t kTraceX1Humidite = kGraphiqueL - kHumGradW - 10;
 constexpr int32_t kPointHumidite = 12;
 
-// Onglets (historique_onglet.yaml) : sur la ligne du titre, de la fin du titre à la croix
-// (80 px à 10 px du bord, modal_header.yaml), 200 px au plus et 10 px d'écart, calés à
-// droite : quatre onglets tombent aux places de ceux des Réglages (x 318 à 1148 sur le
-// Tab5). La fin, kOngletsFin, est celle de toutes les cartes (tab5_geometrie.h).
 // Sept onglets au plus (historique_onglet_0 … 6) : avec plus de pages (dix pièces,
 // ADR-0066), une fenêtre de sept noms autour de la page affichée ; le glissement les
 // parcourt toutes.
 constexpr int kOngletsMax = 7;
-constexpr int32_t kOngletL = 200;
-constexpr int32_t kOngletEcart = 10;
-constexpr int32_t kTitrePopupX = 52;        // x du titre (modal_header.yaml)
 
 using Serie = HistoriqueSerie;
 using Point = HistoriquePoint;
@@ -793,7 +783,7 @@ void peindre_legende(const Serie& s, bool prevue, bool humidite) {
 
 void peindre_graphique() {
     HistoriqueUI& u = g_historique_ui;
-    for (int v = 0; v < NB_VUES; v++) highlight_button_border(u.vue_btn[v], v == s_vue, UIColor.ACCENT);
+    vues_peindre(u.vue_btn, NB_VUES, s_vue);
     if (s_courbe == nullptr || s_mem == nullptr || s_cle < 0) return;
     const Serie& s = serie();
     peindre_titre(s);
@@ -880,19 +870,6 @@ void nom_onglet(int c, char* out, size_t n) {
     nom_par_defaut(c, exterieur, out, n);
 }
 
-// Fin du titre « Température » : sa police (celle des titres du thème) et son texte.
-int32_t fin_du_titre() {
-    lv_obj_t* const t = g_historique_ui.titre_popup;
-    if (t == nullptr) return kTitrePopupX;
-    const lv_font_t* police = lv_obj_get_style_text_font(t, LV_PART_MAIN);
-    const char* texte = lv_label_get_text(t);
-    if (police == nullptr || texte == nullptr) return kTitrePopupX;
-    lv_point_t taille;
-    lv_text_get_size(&taille, texte, police, lv_obj_get_style_text_letter_space(t, LV_PART_MAIN), 0, LV_COORD_MAX,
-                     LV_TEXT_FLAG_NONE);
-    return kTitrePopupX + taille.x;
-}
-
 // Rang de la température montrée parmi les onglets (0 si elle n'y est pas).
 int rang_courant() {
     int rang = 0;
@@ -901,33 +878,19 @@ int rang_courant() {
     return rang;
 }
 
-// Une seule page : pas d'onglet (rien à choisir). L'onglet affiché en accent comme une
-// page des Réglages (choix_peindre, tab5_pages.cpp).
+// Une seule page : pas d'onglet (rien à choisir). Plus de pages que d'onglets : la fenêtre
+// autour de la page affichée.
 void peindre_onglets() {
     const HistoriqueUI& u = g_historique_ui;
-    const int n = s_nb_onglets >= 2 ? std::min(s_nb_onglets, kOngletsMax) : 0;
-    // Plus de pages que d'onglets : la fenêtre autour de la page affichée.
-    const int haut = s_nb_onglets - n;
-    s_premier_onglet = std::max(0, std::min(rang_courant() - n / 2, haut));
-    int32_t debut = fin_du_titre() + 24;
-    int32_t w = n > 0 ? (kOngletsFin - debut - (n - 1) * kOngletEcart) / n : 0;
-    if (w > kOngletL) w = kOngletL;
-    if (w < 60) w = 60;
-    debut = kOngletsFin - n * w - (n - 1) * kOngletEcart;
-    char nom[48];
-    for (int i = 0; i < kOngletsMax; i++) {
-        lv_obj_t* const b = u.onglet[i];
-        if (b == nullptr) continue;
-        ui_hidden(b, i >= n);
-        if (i >= n) continue;
-        if (lv_obj_get_style_width(b, LV_PART_MAIN) != w) lv_obj_set_width(b, w);
-        ui_x(b, debut + i * (w + kOngletEcart));
-        lv_obj_t* const l = lv_obj_get_child(b, 0);
-        if (l != nullptr && lv_obj_get_style_width(l, LV_PART_MAIN) != w - 10) lv_obj_set_width(l, w - 10);
-        nom_onglet(s_onglets[s_premier_onglet + i], nom, sizeof(nom));
-        ui_text(l, nom);
+    const int n = std::min(s_nb_onglets, kOngletsMax);
+    s_premier_onglet = std::max(0, std::min(rang_courant() - n / 2, s_nb_onglets - n));
+    char noms[kOngletsMax][48];
+    const char* ptr[kOngletsMax] = {};
+    for (int i = 0; i < n; i++) {
+        nom_onglet(s_onglets[s_premier_onglet + i], noms[i], sizeof(noms[i]));
+        ptr[i] = noms[i];
     }
-    if (n > 0) choix_peindre(u.onglet, n, rang_courant() - s_premier_onglet);
+    pages_onglets(u.onglet, kOngletsMax, ptr, n, rang_courant() - s_premier_onglet);
 }
 
 void demander() {

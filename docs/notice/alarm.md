@@ -8,7 +8,7 @@
 
 ![Home Assistant wall screen (ESP32-P4): the alarm clock window, Time page: the time on two wheels, the switch, the next alarm, Test](../images/notice/reveil-en.webp)
 
-The window has **five pages**, named at the top next to the title: **Time**, **Days**, **Shift start**, **Ringtone**, **Announcements**. Tap a name, or slide the window left or right (it loops from the last page back to the first). It always opens on **Time**. Values are set on **wheels**: slide the numbers up or down, the one in the middle is kept.
+The window has **five pages**, named at the bottom: **Time**, **Days**, **Shift start**, **Ringtone**, **Announcements**. Tap a name, or slide the window left or right (it loops from the last page back to the first). It always opens on **Time**. Values are set on **wheels**: slide the numbers up or down, the one in the middle is kept.
 
 **Time**
 
@@ -64,7 +64,7 @@ The same settings are entities of the tablet in Home Assistant ([tablet settings
 
 ![Écran mural Home Assistant (ESP32-P4) : la fenêtre du réveil, page Heure : l'heure sur deux rouleaux, l'interrupteur, la prochaine sonnerie, Tester](../images/notice/reveil-fr.webp)
 
-La fenêtre a **cinq pages**, nommées en haut à côté du titre : **Heure**, **Jours**, **Ouverture**, **Sonnerie**, **Annonces**. Un tap sur un nom, ou un glissé de la fenêtre vers la gauche ou la droite (de la dernière page, on revient à la première). Elle s'ouvre toujours sur **Heure**. Les valeurs se règlent sur des **rouleaux** : faire glisser les chiffres vers le haut ou vers le bas, celui du milieu est retenu.
+La fenêtre a **cinq pages**, nommées en bas : **Heure**, **Jours**, **Ouverture**, **Sonnerie**, **Annonces**. Un tap sur un nom, ou un glissé de la fenêtre vers la gauche ou la droite (de la dernière page, on revient à la première). Elle s'ouvre toujours sur **Heure**. Les valeurs se règlent sur des **rouleaux** : faire glisser les chiffres vers le haut ou vers le bas, celui du milieu est retenu.
 
 **Heure**
 

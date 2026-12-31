@@ -419,6 +419,23 @@ def test_chaque_mode_reste_lisible():
     assert not trop_faibles, "\n".join(trop_faibles)
 
 
+# Fenêtres plein écran (31/12/2026) : leurs textes sont posés sur la page (rôle PAGE), sans carte, et
+# les onglets et les choix sur une piste (rôle PISTE), deux rôles calculés par tools/gen_themes.py.
+FENETRE_MINIMUMS = (("TEXT_SOFT", "PAGE", 4.5), ("TEXT_SOFT", "PISTE", 4.5), ("TEXT_DIM", "PAGE", 3.0),
+                    ("TEXT_PRIMARY", "PAGE", 4.5), ("PISTE", "PAGE", 1.15))
+
+
+def test_page_et_piste_des_fenetres_lisibles_dans_chaque_mode():
+    """Sur chaque thème, dans les deux modes : titres et textes se lisent sur la page, les noms des
+    onglets sur la piste, et la piste se voit sur la page."""
+    themes = gen_themes.charger()
+    assert len(themes) >= 32 and all(set(t.modes) == {"sombre", "clair"} for t in themes)
+    trop_faibles = [f"{t.nom} ({mode}) : {dessus} sur {fond} = {_contraste(p[dessus], p[fond]):.2f} < {minimum}"
+                    for t in themes for mode, p in t.modes.items()
+                    for dessus, fond, minimum in FENETRE_MINIMUMS if _contraste(p[dessus], p[fond]) < minimum]
+    assert not trop_faibles, "\n".join(trop_faibles)
+
+
 def _lab(c: int) -> tuple[float, float, float]:
     """Couleur 0xRRGGBB en CIE L*a*b* (sRGB, D65)."""
     def lin(v: int) -> float:

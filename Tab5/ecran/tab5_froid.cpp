@@ -49,7 +49,7 @@ constexpr int kLisse = 6;  // points de courbe entre deux points poussés
 constexpr int kCourbeMax = (kFroidPointsMax - 1) * kLisse + 1;
 constexpr uint32_t kClignoteMs = 500;
 // Popup : grille dans le corps de la carte modale (x kCorpsX, y kCorpsY..kCorpsBas).
-constexpr int32_t kCorpsBas = kCarteH - 20;
+constexpr int32_t kCorpsBas = kCorpsY + kCorpsH;
 // Une carte : marges, rangée du haut (icône, nom, température), statut, extrêmes, courbe,
 // dernier incident en bas.
 constexpr int32_t kMarge = 22;

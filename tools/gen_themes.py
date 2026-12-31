@@ -37,7 +37,8 @@ tools/police_theme.py). Écrit :
 
 Palettes. Un mode peut omettre le verre pré-mélangé (GLASS_HI_PAGE / GLASS_LO_PAGE :
 GLASS_HI / GLASS_LO à 58 % sur BG ; GLASS_HI_MODAL / GLASS_LO_MODAL : à 88 % sur
-MODAL_SCRIM) : il est calculé comme lv_color_mix(). `herite: <fichier>` reprend les
+MODAL_SCRIM) : il est calculé comme lv_color_mix(). PAGE (fond des fenêtres) et PISTE (bande
+des onglets et des choix) sont calculés aussi (CALCULES), sauf si le mode les donne. `herite: <fichier>` reprend les
 deux palettes d'un autre thème avant d'appliquer celles du fichier (les palettes
 seulement : ni formes, ni polices, ni zones).
 
@@ -96,6 +97,55 @@ DERIVES = {
     "GLASS_LO_MODAL": ("GLASS_LO", "MODAL_SCRIM", 224),
 }
 MODES = ("sombre", "clair")
+
+
+def contraste(a: int, b: int) -> float:
+    """Contraste WCAG de deux couleurs 0xRRGGBB (1 à 21)."""
+    def luminance(c: int) -> float:
+        canaux = [((c >> d) & 0xFF) / 255 for d in (16, 8, 0)]
+        r, v, bl = (x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in canaux)
+        return 0.2126 * r + 0.7152 * v + 0.0722 * bl
+    haut, bas = sorted((luminance(a), luminance(b)), reverse=True)
+    return (haut + 0.05) / (bas + 0.05)
+
+
+# Contraste voulu : un texte sur la page des fenêtres ; la piste creuse contre cette page.
+PAGE_TEXTE, PAGE_TEXTE_DIM, PISTE_MIN, PISTE_MAX = 4.5, 3.0, 1.18, 2.2
+
+
+def page_des_fenetres(v: dict[str, int]) -> int:
+    """Rôle PAGE : le fond d'une fenêtre plein écran (31/12/2026). Celui de l'accueil (BG), sauf
+    si ses textes ne s'y lisent pas : quatre thèmes de fête posent des cartes claires sur une
+    page foncée en mode clair. C'est alors le bas de leurs cartes, à peine teinté par la piste."""
+    if contraste(v["TEXT_SOFT"], v["BG"]) >= PAGE_TEXTE and contraste(v["TEXT_DIM"], v["BG"]) >= PAGE_TEXTE_DIM:
+        return v["BG"]
+    return melange(v["ARC_TRACK"], v["GLASS_LO_PAGE"], 77)
+
+
+def piste_des_choix(v: dict[str, int]) -> int:
+    """Rôle PISTE : la bande creuse des onglets et des choix, sur PAGE. En creux : plus foncée
+    que la page (45 % de noir). Sur une page presque noire, rien n'est plus foncé, et en mode
+    clair la piste des arcs l'est déjà : ARC_TRACK, ramenée vers la page si elle s'en détache
+    trop, ou assombrie si elle ne s'en détache pas."""
+    page = v["PAGE"]
+    creux = melange(0, page, 115)
+    if contraste(page, 0) < 5 and contraste(creux, page) >= PISTE_MIN:
+        return creux
+    piste = v["ARC_TRACK"]
+    for part in range(255, 0, -15):
+        c = melange(piste, page, part)
+        if contraste(c, page) <= PISTE_MAX:
+            piste = c
+            break
+    for part in range(0, 120, 6):
+        c = melange(0, piste, part)
+        if contraste(c, page) >= PISTE_MIN:
+            return c
+    return piste
+
+
+# Rôles calculés une fois la palette complète, dans cet ordre (PISTE lit PAGE).
+CALCULES = {"PAGE": page_des_fenetres, "PISTE": piste_des_choix}
 # Propriétés couleur de LVGL qu'un style peut porter (lv_style_set_<prop>).
 PROPS_COULEUR = ("bg_color", "bg_grad_color", "border_color", "outline_color", "shadow_color",
                  "text_color", "arc_color", "line_color", "image_recolor")
@@ -332,9 +382,12 @@ def charger(dossier: Path = THEMES_DIR, tokens: Path = TOKENS) -> list[Theme]:
                         raise ErreurTheme(f"{stem}.yaml, {mode}.{role} : `{valeur}` doit être une couleur "
                                           f"(un seul renvoi), lu {cible!r}")
                     valeurs[role] = cible
-            manquants = [r for r in liste_roles if r not in valeurs]
+            manquants = [r for r in liste_roles if r not in valeurs and r not in CALCULES]
             if manquants:
                 raise ErreurTheme(f"{stem}.yaml, {mode} : rôle(s) manquant(s) {manquants}")
+            for role, calcul in CALCULES.items():
+                if role in liste_roles:
+                    valeurs.setdefault(role, calcul(valeurs))
             modes[mode] = {r: valeurs[r] for r in liste_roles}
         zones = brut.get("zones_sombres") or []
         if not isinstance(zones, list) or any(z not in ZONES for z in zones) or len(set(zones)) != len(zones):

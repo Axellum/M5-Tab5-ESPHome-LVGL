@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """Les huit garde-fous de contenu, joués par pytest (donc par la CI) :
 
-- cadre modal v4 (ADR-0009) sur chaque popup de Tab5/ui_components/ ;
+- habillage « plein écran » (ADR-0009, 31/12/2026) sur chaque popup de Tab5/ui_components/ ;
 - registre unique des consoles et des fenêtres modales (ADR-0013) : aucune
-  liste recopiée dans un YAML, aucun jeu ni popup oublié ;
+  liste recopiée dans un YAML, aucun jeu ni popup oublié (les fenêtres plein écran, sans
+  carte `style_modal_card`, sont cherchées ici) ;
 - règles de code (ADR-0006) : snprintf partout, aucun lv_* dans le contrat API
   ni dans le fichier matériel, aucun global orphelin, … et la règle 7 (icônes
   MDI), falsifiée sur une copie mutée du firmware (glyphe manquant, glyphe
@@ -23,7 +24,7 @@ map cassée fait échouer la suite avant tout flash."""
 import shutil
 
 import pytest
-from tests.commun import sources
+from tests.commun import FENETRES, fenetre, sources
 
 
 from tools import (  # noqa: E402
@@ -42,56 +43,116 @@ def test_modal_chrome_adr_0009():
     assert check_tab5_modal_chrome.scan() == []
 
 
-# Le cadre d'un popup, tel que l'écrit Tab5/ui_components/ ; chaque cas témoin n'en change
-# qu'une ligne.
+# L'habillage d'une fenêtre, tel que l'écrit Tab5/ui_components/ ; chaque cas témoin n'en
+# change qu'une ligne.
 _POPUP = """obj:
   id: essai_popup
   widgets:
-    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "70", popup_id: essai_popup } }
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100" } }
     - obj:
-        id: essai_carte
+        id: essai_fenetre
         width: ${modal_card_w}
         height: ${modal_card_h}
-        styles: style_modal_card
+        styles: style_fenetre
         widgets:
           - !include { file: modal_header.yaml, vars: { title: "Essai", popup_id: essai_popup } }
-          - label: { text: "", width: 1230 }
+          - button: { id: essai_option, align: TOP_RIGHT, y: "${modal_option_y}", width: 150, height: "${modal_croix}" }
+          - label: { text: "", y: "${modal_body_y}", width: 1230 }
+"""
+# Une petite fenêtre encadrée, sur un voile qui la ferme (Musique).
+_PETITE = """obj:
+  id: lecteur_popup
+  widgets:
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "70", popup_id: lecteur_popup } }
+    - obj:
+        id: essai_carte
+        width: ${lecteur_card_w}
+        height: ${lecteur_card_h}
+        styles: style_modal_card
+        widgets:
+          - !include { file: modal_header.yaml, vars: { title: "Essai", popup_id: lecteur_popup } }
+          - label: { text: "", y: 4, width: 900 }
 """
 _LARGEUR, _HAUTEUR = "        width: ${modal_card_w}\n", "        height: ${modal_card_h}\n"
-_STYLE, _LISTE = "styles: style_modal_card\n", "styles: [style_modal_card, style_autre]\n"
+_PETITE_LARGEUR, _PETITE_HAUTEUR = "        width: ${lecteur_card_w}\n", "        height: ${lecteur_card_h}\n"
 _ENTETE = '          - !include { file: modal_header.yaml, vars: { title: "Essai", popup_id: essai_popup } }\n'
+_ENTETE_PETITE = _ENTETE.replace("essai_popup", "lecteur_popup")
+
+
+def _chaque_ecart(tmp_path, fichier, conforme, ancien, nouveau, attendu):
+    popup = tmp_path / fichier
+    popup.write_text(conforme, encoding="utf-8")
+    assert check_tab5_modal_chrome.scan(tmp_path, fenetres_min=1) == []
+    assert ancien in conforme
+    popup.write_text(conforme.replace(ancien, nouveau), encoding="utf-8")
+    problemes = check_tab5_modal_chrome.scan(tmp_path, fenetres_min=1)
+    assert len(problemes) == 1 and attendu in problemes[0], problemes
+
+
+def _formes(style):
+    """Un style seul, dans une liste, dans une liste à tirets (22/12/2026 : les listes passaient)."""
+    return [f"styles: {style}\n", f"styles: [{style}, style_autre]\n",
+            f"styles:\n          - style_autre\n          - {style}\n"]
 
 
 @pytest.mark.parametrize("ancien, nouveau, attendu", [
-    (_LARGEUR, "        width: 900\n", "width de la carte modale (essai_carte) en dur (900)"),
-    (_LARGEUR, "        width: 1230\n", "width de la carte modale (essai_carte) en dur (1230)"),
-    (_LARGEUR, '        width: "${ 1100 }"\n', "width de la carte modale (essai_carte) en dur (${ 1100 })"),
-    (_LARGEUR, "", "width de la carte modale (essai_carte) en dur (None)"),
-    (_HAUTEUR, "        height: 600\n", "height de la carte modale (essai_carte) en dur (600)"),
-    (_ENTETE, "", "carte modale (essai_carte) sans include modal_header.yaml"),
+    (_LARGEUR, "        width: 900\n", "width de la fenêtre (essai_fenetre) = 900"),
+    (_LARGEUR, "        width: 1250\n", "width de la fenêtre (essai_fenetre) = 1250"),
+    (_LARGEUR, "        width: ${lecteur_card_w}\n", "width de la fenêtre (essai_fenetre) = ${lecteur_card_w}"),
+    (_LARGEUR, "", "width de la fenêtre (essai_fenetre) = None"),
+    (_HAUTEUR, "        height: 690\n", "height de la fenêtre (essai_fenetre) = 690"),
+    (_ENTETE, "", "fenêtre (essai_fenetre) sans include modal_header.yaml"),
+    ('{ scrim_opa: "100" }', "{ }", "include modal_scrim.yaml sans var scrim_opa"),
+    ('scrim_opa: "100"', 'scrim_opa: "70"', "le fond d'une fenêtre plein écran est opaque et ne ferme rien"),
+    ('scrim_opa: "100"', 'scrim_opa: "100", popup_id: essai_popup', "le fond d'une fenêtre plein écran"),
+    ('scrim_opa: "100"', 'scrim_opa: "100", close_lambda: "x();"', "le fond d'une fenêtre plein écran"),
+    ('y: "${modal_option_y}"', "y: 4", "option d'en-tête (essai_option) hors de la ligne de la croix"),
+    ('height: "${modal_croix}"', "height: 44", "option d'en-tête (essai_option) hors de la ligne de la croix"),
+    ('title: "Essai"', 'title: "\\U000F0156"', "croix de fermeture inline"),
+])
+@pytest.mark.parametrize("styles", _formes("style_fenetre"))
+def test_plein_ecran_voit_chaque_ecart(tmp_path, styles, ancien, nouveau, attendu):
+    """Chaque règle de la fenêtre plein écran, falsifiée une à une. Un enfant de la fenêtre, lui,
+    a la largeur qu'il veut."""
+    conforme = _POPUP.replace("styles: style_fenetre\n", styles)
+    _chaque_ecart(tmp_path, "essai_popup.yaml", conforme, ancien, nouveau, attendu)
+
+
+@pytest.mark.parametrize("ancien, nouveau, attendu", [
+    (_PETITE_LARGEUR, "        width: 900\n", "width de la carte modale (essai_carte) en dur (900)"),
+    (_PETITE_LARGEUR, '        width: "${ 1100 }"\n', "width de la carte modale (essai_carte) en dur (${ 1100 })"),
+    (_PETITE_LARGEUR, "", "width de la carte modale (essai_carte) en dur (None)"),
+    (_PETITE_HAUTEUR, "        height: 600\n", "height de la carte modale (essai_carte) en dur (600)"),
+    (_ENTETE_PETITE, "", "fenêtre (essai_carte) sans include modal_header.yaml"),
     ('scrim_opa: "70", ', "", "include modal_scrim.yaml sans var scrim_opa"),
     ('title: "Essai"', 'title: "\\U000F0156"', "croix de fermeture inline"),
 ])
-@pytest.mark.parametrize("styles", [_STYLE, _LISTE, "styles:\n          - style_autre\n          - style_modal_card\n",
-                                    "styles: style_modal_card_verre\n"])
-def test_modal_chrome_voit_chaque_ecart(tmp_path, styles, ancien, nouveau, attendu):
-    """22/12/2026 : une largeur en dur autre que 1230 / 1250 / 1180 et tout popup dont les
-    styles sont une liste passaient. Un enfant de la carte, lui, a la largeur qu'il veut."""
-    popup = tmp_path / "essai_popup.yaml"
-    conforme = _POPUP.replace(_STYLE, styles)
-    popup.write_text(conforme, encoding="utf-8")
-    assert check_tab5_modal_chrome.scan(tmp_path, cartes_min=1) == []
-    assert ancien in conforme
-    popup.write_text(conforme.replace(ancien, nouveau), encoding="utf-8")
-    problemes = check_tab5_modal_chrome.scan(tmp_path, cartes_min=1)
-    assert len(problemes) == 1 and attendu in problemes[0], problemes
+@pytest.mark.parametrize("styles", _formes("style_modal_card") + _formes("style_modal_card_verre"))
+def test_petite_fenetre_voit_chaque_ecart(tmp_path, styles, ancien, nouveau, attendu):
+    """Les petites fenêtres encadrées (Musique, le détail d'un jour) gardent les règles d'avant."""
+    conforme = _PETITE.replace("styles: style_modal_card\n", styles)
+    _chaque_ecart(tmp_path, "lecteur_popup.yaml", conforme, ancien, nouveau, attendu)
+
+
+def test_plus_de_carte_encadree_ailleurs(tmp_path):
+    (tmp_path / "essai_popup.yaml").write_text(_PETITE, encoding="utf-8")
+    problemes = check_tab5_modal_chrome.scan(tmp_path, fenetres_min=1)
+    assert len(problemes) == 1 and "carte encadrée (essai_carte)" in problemes[0], problemes
 
 
 def test_modal_chrome_sans_popup_n_est_pas_conforme(tmp_path):
     """Dossier vide, ou popups que la garde ne reconnaît plus (style renommé)."""
-    assert ["0 carte(s)" in p for p in check_tab5_modal_chrome.scan(tmp_path)] == [True]
-    (tmp_path / "essai_popup.yaml").write_text(_POPUP.replace("style_modal_card", "style_renomme"), encoding="utf-8")
-    assert ["0 carte(s)" in p for p in check_tab5_modal_chrome.scan(tmp_path)] == [True]
+    assert ["0 fenêtre(s)" in p for p in check_tab5_modal_chrome.scan(tmp_path)] == [True]
+    (tmp_path / "essai_popup.yaml").write_text(_POPUP.replace("style_fenetre", "style_renomme"), encoding="utf-8")
+    assert ["0 fenêtre(s)" in p for p in check_tab5_modal_chrome.scan(tmp_path)] == [True]
+
+
+def test_chaque_fenetre_est_inscrite_au_registre():
+    """tools/check_tab5_registry.py cherche les fenêtres par leur style (`style_fenetre`, `style_modal_card`) :
+    ici, chaque *_popup.yaml de l'écran, quel que soit son style."""
+    inscrites = check_tab5_registry.registered_modals()
+    oubliees = [f for f in FENETRES if fenetre(f)["obj"]["id"] not in inscrites]
+    assert len(FENETRES) >= 20 and not oubliees, oubliees
 
 
 def test_registry_adr_0013():

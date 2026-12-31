@@ -4,17 +4,18 @@
 
 Le comportement est essayé au doigt virtuel (tools/comportement/, scénario doigt_imprecis). Ici,
 la géométrie : une zone n'atteint jamais le dessin ni la zone du voisin, sur chaque carte et dans
-les trois accueils (ADR-0090)."""
+les trois accueils (ADR-0090). Depuis « Le plein écran » (31/12/2026), les onglets sont en bas et la
+croix au milieu de la bande du titre."""
 import re
 
 import pytest
 
-from tests.commun import CARTES, TAB5, geometrie_cpp, jeton, lire
+from tests.commun import CARTES, FENETRES, TAB5, boites, constantes_cpp, contrat, jeton, lire
 from tests.test_interface import _cotes, _places
 from tests.test_nabu import _formes_du_cadre
 
 UI = TAB5 / "ui_components"
-ONGLETS = ("pages_onglet.yaml", "reglages_onglet.yaml", "historique_onglet.yaml")
+ONGLETS = ("pages_onglet.yaml",)
 ANIM = lire(TAB5 / "ecran" / "tab5_anim.cpp")
 
 
@@ -36,7 +37,7 @@ def _curseur(fichier: str, ident: str) -> tuple[int, int]:
 
 
 def test_seuls_la_croix_et_les_onglets_sont_marques():
-    """zones_entete_poser() donne une zone de barre de titre à tout bouton marqué d'une fenêtre
+    """zones_entete_poser() donne une zone de croix ou d'onglet à tout bouton marqué d'une fenêtre
     (LVGL marque aussi ses images : elles ne comptent pas)."""
     marques = {f.name for f in TAB5.rglob("*.yaml") if re.search(r"^\s*adv_hittest: true", lire(f), re.M)}
     assert marques == {"modal_header.yaml", *ONGLETS}
@@ -45,30 +46,47 @@ def test_seuls_la_croix_et_les_onglets_sont_marques():
     assert "zones_entete_poser(obj);" in lire(TAB5 / "ecran" / "tab5_registry.cpp")
 
 
-def test_barre_de_titre():
-    for nom in ("kZoneOnglet", "kZoneCroix"):
-        _, haut, _, bas = _zone(nom)
-        assert 4 + 44 + bas < int(jeton("modal_body_y")), "le corps de la fenêtre garde ses touchers"
-        assert haut >= 4 + 15, "jusqu'au bord de l'écran, au-dessus de la carte"
-    # Rien sur les côtés : 10 px séparent deux onglets, 8 le dernier et la croix, et
-    # « Éteindre les lumières » (Maison) est à gauche de la croix.
-    assert _zone("kZoneOnglet")[0::2] == (0, 0) and _zone("kZoneCroix")[0] == 0
-    for f in ONGLETS:
-        bouton = lire(UI / f)
-        assert (_nombre(bouton, "  y"), _nombre(bouton, "  height")) == (4, 44)
+@pytest.mark.parametrize("carte", CARTES)
+def test_zones_de_la_croix_et_des_onglets(carte):
+    """Dans chaque fenêtre : la zone de la croix reste dans sa bande, où LVGL la cherche (rien au-delà
+    du premier parent), et loin des autres boutons du titre ; celle d'un onglet ne prend rien à la
+    page au-dessus ni à son voisin, et va jusqu'au bord de l'écran."""
+    g_o, h_o, d_o, b_o = _zone("kZoneOnglet")
+    g_c, h_c, d_c, b_c = _zone("kZoneCroix")
+    assert (g_o, d_o) == (0, 0) and g_c == 0, "rien sur les côtés, sauf à droite de la croix"
+    assert (g_o, h_o, d_o, b_o) != (0, 0, 0, 0) and min(h_c, b_c, d_c) >= 16 and min(h_o, b_o) >= 14
+    a_onglets = 0
+    for fichier in FENETRES:
+        toutes = boites(fichier, carte)
+        for croix in (b for b in toutes if b.type == "button" and b.props.get("adv_hittest") and "_onglet_" not in str(b.props.get("id"))):
+            bande = croix.parent
+            haut, bas = croix.y - h_c, croix.bas + b_c
+            assert haut <= bande.y and bas >= bande.bas, (fichier, carte, "toute la hauteur de la bande")
+            assert croix.droite + d_c >= bande.droite, (fichier, carte, "jusqu'au bord")
+            corps = [b for b in toutes if b.parent is bande.parent and b.y >= croix.bas and b.type in ("button", "obj")]
+            assert all(min(bas, bande.bas) <= b.y for b in corps), (fichier, carte, "le corps garde ses touchers")
+        onglets = [b for b in toutes if "_onglet_" in str(b.props.get("id")) and fichier != "lecteur_popup.yaml"]
+        if not onglets:
+            continue
+        a_onglets += 1
+        page_bas = jeton("modal_body_y", carte) + jeton("page_h", carte)
+        assert {(b.y, b.h) for b in onglets} == {(onglets[0].y, onglets[0].h)}
+        assert onglets[0].y - h_o >= page_bas, (fichier, carte, "la page garde ses touchers")
+        assert onglets[0].bas + b_o >= jeton("modal_card_h", carte) - 5, (fichier, carte, "jusqu'au bord de l'écran")
+    assert a_onglets >= 9
 
 
 def test_le_voile_demande_d_abord_aux_onglets():
     assert "if (!voile_onglet_touche()) {" in lire(UI / "modal_scrim.yaml")
 
 
-def test_la_croix_demande_ou_le_doigt_s_est_pose():
-    """8 px séparent la croix du dernier onglet : posé là, un doigt qui roule vers elle ne ferme rien."""
-    corps = ANIM.split("static void barre_rappel(", 1)[1].split("\n}\n", 1)[0]
-    pose, leve = corps.split("if (code == LV_EVENT_PRESSED) {", 1)[1].split("        return;\n", 1)
-    assert "s_barre_croix = dans_zone(croix, kZoneCroix, p);" in pose
-    assert "if (s_barre_croix && !appui_parti())" in leve
-    assert "{LV_EVENT_HIT_TEST, LV_EVENT_PRESSED, LV_EVENT_SHORT_CLICKED}" in ANIM
+def test_la_croix_repond_seule():
+    """La bande du titre a toute la hauteur de la zone (test plus haut) : plus besoin qu'elle réponde
+    à la place de la croix (barre_rappel, jusqu'au 31/12/2026). Un doigt qui se pose sur elle la
+    presse comme n'importe quel bouton : LVGL ne ferme que si l'appui est parti d'elle."""
+    poser = ANIM.split("static void zones_marques_poser(", 1)[1].split("\n}\n", 1)[0]
+    assert "barre_rappel" not in ANIM and "zone_tactile(o, croix ? kZoneCroix : kZoneOnglet);" in poser
+    assert "if (!croix) s_onglets.push_back(o);" in poser
 
 
 def _lignes(f) -> list[str]:
@@ -98,7 +116,7 @@ def test_un_onglet_n_est_jamais_dans_un_premier_enfant():
     de la carte, après la barre de titre, et le voile passe avant la carte."""
     a_onglets = {f.name for f in TAB5.rglob("*.yaml") if _retraits(_lignes(f), *ONGLETS)}
     # Musique : ses onglets sont dans un calque, inclus dans la carte après la barre de titre.
-    assert "musique_calques.yaml" in a_onglets and len(a_onglets) >= 10
+    assert "musique_calques.yaml" in a_onglets and len(a_onglets) >= 11
     for nom in sorted(a_onglets):
         fenetre, modeles = (nom, ONGLETS) if nom != "musique_calques.yaml" else ("lecteur_popup.yaml", (nom,))
         lignes = _lignes(UI / fenetre)
@@ -176,14 +194,12 @@ def test_un_glissement_ne_regle_rien():
 def test_plus_de_maison_sous_le_nom(carte):
     """« ⋯ » reste dans sa ligne, sous le nom : le reste de la ligne commande l'appareil."""
     maison = lire(TAB5 / "ecran" / "tab5_maison.cpp")
+    c = constantes_cpp(contrat() + maison, carte)
     tab5, etroite = re.search(r"kPlusZone = kMiseEnPageTab5 \? ZoneTactile{(.+?)} : ZoneTactile{(.+?)};", maison).groups()
     gauche, haut, _, bas = (8 if v == "kPlusX" else int(v) for v in (tab5 if carte == "tab5" else etroite).split(", "))
-    hauteur = min(104, (geometrie_cpp(carte)["kCarteH"] - 12 - 120 - 4 * 8) // 5)
-    pastille = min(44, hauteur - 26 - 19)
-    air = (hauteur - 26 - pastille) // 3
-    y = 2 * air + 26 + (pastille - 36) // 2
+    hauteur, air, y = c["kLigneH"], c["kLigneAir"], c["kEtageY"] + (c["kPastille"] - 36) // 2
     assert air + 26 <= y - haut and y + 36 + bas <= hauteur
-    colonne = (geometrie_cpp(carte)["kCarteL"] - 24 - 48) // 5
+    colonne = (c["kCarteL"] - 2 * c["kMarge"] - 4 * c["kEcart"]) // 5
     assert gauche + 36 + 8 <= 0.35 * colonne
 
 

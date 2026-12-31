@@ -18,7 +18,7 @@ import re
 from pathlib import Path
 
 import pytest
-from tests.commun import CARTES, _jetons as jetons_resolus, constantes_cpp, lire as _lire, resoudre, source
+from tests.commun import CARTES, boite, constantes_cpp, jetons_fenetre, lire as _lire, source
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
@@ -392,8 +392,8 @@ def test_les_trois_popups_d_une_tuile_partagent_popup_tuile():
     pages par pièce des popups Lumières et Volets une fois aussi (PopupPieces, ADR-0046)."""
     cpp = _cpp()
     assert "struct PopupPieces : PopupTuile<C>" in cpp
-    for struct, base in (("PopupLumiere", "PopupPieces<&TuilesUI::lum_popup>"),
-                         ("PopupVolet", "PopupPieces<&TuilesUI::vol_popup>"),
+    for struct, base in (("PopupLumiere", "PopupPieces<&TuilesUI::lum_popup, kPlacesTuiles>"),
+                         ("PopupVolet", "PopupPieces<&TuilesUI::vol_popup, kTuilesMax>"),
                          ("PopupAppareil", "PopupTuile<&TuilesUI::app_popup>")):
         assert f"struct {struct} : {base}" in cpp, struct
     # Plus de « ouvert ? » ni de bornes écrits à la main, popup par popup.
@@ -406,10 +406,8 @@ def test_les_trois_popups_d_une_tuile_partagent_popup_tuile():
             in cpp)
     ouvrir = _fonction(cpp, "popup_tuile_ouvrir")
     assert ouvrir.index("p = P{};") < ouvrir.index("peindre();") < ouvrir.index("animate_popup_open(P::conteneur());")
-    # Un état : la ligne de la tuile (si la page la montre), puis la partie droite.
-    etat = _fonction(cpp, "popup_volet_etat")
-    assert "ligne_de_la_tuile(s_pv, g_tuiles_ui.vol_ligne, t);" in etat
-    assert "if (s_pv.montre(r, t)) popup_volet_peindre();" in etat
+    # Un état : le volet montré ; pour une lampe, sa ligne d'abord (si la page la montre).
+    assert "if (s_pv.montre(r, t)) popup_volet_peindre();" in _fonction(cpp, "popup_volet_etat")
     assert "ligne_de_la_tuile(s_pl, g_tuiles_ui.lum_ligne, t);" in _fonction(cpp, "popup_lumiere_etat")
     assert "if (s_pa.montre(r, t)) popup_appareil_peindre();" in _fonction(cpp, "popup_appareil_etat")
 
@@ -576,8 +574,13 @@ def test_widgets_poses_sans_toucher_a_l_on_boot():
         assert f"u.heure_bouton[{t}] = id(btn_h{4 - t}_action);" in tuiles
         assert f"u.carte_nom[{t}] = id(lbl_sw{t}_title);" in tuiles
         assert f"u.lum_ligne[{t}] = id(btn_light_sel_{t});" in tuiles
-        assert f"u.vol_ligne[{t}] = id(volet_ligne_{t});" in tuiles
         assert f"u.lum_onglet[{t}] = id(lum_onglet_{t});" in tuiles and f"u.vol_onglet[{t}] = id(vol_onglet_{t});" in tuiles
+    # Volets (31/12/2026) : ‹ › d'un volet à l'autre, et ce qui se replace quand la pièce n'en a qu'un.
+    for champ, noms in (("vol_fleche", ("precedent", "suivant")), ("vol_cmd", ("cmd_ouvrir", "cmd_stop", "cmd_fermer")),
+                        ("vol_tout", ("tout_ouvrir", "tout_fermer"))):
+        for i, nom in enumerate(noms):
+            assert f"u.{champ}[{i}] = id(volet_{nom});" in tuiles
+    assert "u.vol_lecture = id(volet_lecture);" in tuiles
     zones = _lire("Tab5", "paquets", "tab5-zones.yaml").split("- id: tab5_zones_apply", 1)[1]
     assert zones.index("script.execute: tab5_tuiles_ui") < zones.index("zones_apply_ui();")
     on_boot = _lire("tab5-ha-hmi.yaml").split("  on_boot:", 1)[1].split("\npackages:", 1)[0]
@@ -666,7 +669,7 @@ def test_un_glissement_ne_commande_rien():
     # « Confirmer » un redémarrage aussi ; « Annuler » agit même en glissant.
     console = _lire("Tab5", "ui_components", "console_sys.yaml")
     for suite in ("event: esphome.tab5_redemarrage_ha_confirme", "button.press: btn_restart"):
-        toucher = console.split(suite, 1)[0].rsplit("on_short_click:", 1)[1].strip()
+        toucher = console.split(suite, 1)[0].rsplit("confirmer:", 1)[1].strip()
         assert toucher.startswith("- if:\n") and "condition: { lambda: 'return !appui_parti();' }" in toucher, suite
     assert "- lambda: 'if (!appui_parti()) id(tab5_reglages_langue_confirmer).execute();'" in \
         _lire("Tab5", "ui_components", "reglages_popup.yaml")
@@ -791,7 +794,8 @@ def test_le_volet_dessine_n_envoie_qu_au_relacher():
     assert "s_pv.saisi = popup_volet_valide() && vol_position_connue(s_etats[s_pv.piece][s_pv.tuile]);" in appui
     assert glisse.index("if (!s_pv.saisi) break;") < glisse.index("s_pv.glisse = true;")
     # Un toucher n'arme pas : il faut dépasser le seuil.
-    assert "if (!s_pv.glisse && std::abs(dy) < kVoletSeuilGlisse) break;" in glisse
+    armer = glisse[glisse.index("if (!s_pv.glisse) {"):glisse.index("const int pos = ")]
+    assert armer.index("if (std::abs(dy) < kVoletSeuilGlisse) break;") < armer.index("s_pv.glisse = true;")
     assert int(_constexpr("kVoletSeuilGlisse")) >= 8
     # Le dessin et le nombre suivent le doigt, bornés à 0-100 ; vers le bas, ça ferme.
     assert "std::clamp(s_pv.pos_appui - static_cast<int>(dy * 100 / kVoletFenetreH), 0, 100)" in glisse
@@ -801,12 +805,34 @@ def test_le_volet_dessine_n_envoie_qu_au_relacher():
     assert relache.index("s_pv.saisi = false;") < relache.index("popup_volet_envoyer_position()")
     assert "if (envoyer && popup_volet_envoyer_position()) break;" in relache
     assert "popup_volet_peindre();" in relache
-    # Les quatre événements, sur le cadre ; un geste sur le volet ne remonte pas à la page.
+    # Les quatre événements, sur le cadre.
     branche = _fonction(_cpp(), "tuiles_brancher_popup_volet")
     assert "{LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST}" in branche
     assert "lv_obj_add_event_cb(cadre, volet_cadre_rappel, code, nullptr);" in branche
-    assert "lv_obj_set_gesture_bubble(cadre, false);" in branche
     assert "lames_construire(g_tuiles_ui.vol_tablier);" in branche
+
+
+def test_un_balayage_de_cote_sur_le_volet_change_de_piece_sans_rien_envoyer():
+    """31/12/2026 : le volet dessiné prend la moitié de la page ; un balayage parti de lui doit tourner
+    la page comme ailleurs. Parti de côté, le doigt lâche le tablier (plus rien ne le suit, rien ne
+    part au relâcher) et le geste remonte au popup ; une fois le tablier pris, le geste s'arrête au
+    cadre : un écart de côté pendant le réglage ne change pas de pièce."""
+    rappel = _fonction(_cpp(), "volet_cadre_rappel")
+    assert "s_pv.x_appui = p.x;" in rappel.split("case LV_EVENT_PRESSED:", 1)[1].split("break;", 1)[0]
+    glisse = rappel.split("case LV_EVENT_PRESSING:", 1)[1].split("case LV_EVENT_RELEASED:", 1)[0]
+    relache = rappel.split("case LV_EVENT_PRESS_LOST:", 1)[1].split("default:", 1)[0]
+    # De côté : jugé avant le seuil vertical, et seulement tant que le tablier n'est pas pris.
+    cote = re.search(r"if \(dx >= kVoletSeuilGlisse && dx > std::abs\(dy\)\) \{\s+s_pv\.saisi = false;\s+break;\s+\}", glisse)
+    assert cote, "un départ de côté lâche le tablier"
+    prise = glisse.index("s_pv.glisse = true;")
+    assert glisse.index("if (!s_pv.glisse) {") < cote.start() < prise < glisse.index("popup_volet_dessiner(pos, false);")
+    # Lâché : rien n'est envoyé (« saisi » et « glisse » tous deux exigés au relâcher).
+    assert "const bool envoyer = s_pv.saisi && s_pv.glisse;" in relache
+    # Le geste : il remonte, sauf pendant que le tablier suit le doigt ; rendu au relâcher.
+    branche = _fonction(_cpp(), "tuiles_brancher_popup_volet")
+    assert "lv_obj_set_gesture_bubble(cadre, true);" in branche
+    assert glisse.index("set_gesture_bubble(lv_event_get_current_target_obj(ev), false);") > prise
+    assert "lv_obj_set_gesture_bubble(lv_event_get_current_target_obj(ev), true);" in relache
 
 
 def test_le_volet_dessine_suit_la_position_de_ha():
@@ -840,35 +866,40 @@ def test_le_volet_dessine_suit_la_position_de_ha():
     assert "!std::isnan(e.valeur) && e.valeur >= 0.0f && e.valeur <= 100.0f" in connue
 
 
-def test_geometrie_du_volet_dessine():
-    """La fenêtre et le tablier du YAML ont la hauteur du C++ ; les lames la couvrent ;
-    le toucher arrive au cadre (fenêtre et tablier non cliquables)."""
-    popup = _lire("Tab5", "ui_components", "volet_popup.yaml")
-    # Mise en page ramenée au corps de chaque carte (lot 4 du portage) : le C++ et le YAML
-    # calculés pour la carte ; sur le Tab5, les valeurs au pixel d'avant (456, 38).
-    for carte in CARTES:
-        c = constantes_cpp(_cpp(), carte)
-        h, lame = c["kVoletFenetreH"], c["kVoletLameH"]
-        assert h % lame == 0 and h // lame == 12, carte
-        if carte == "tab5":
-            assert (h, lame) == (456, 38)
-        for ident in ("volet_fenetre", "volet_tablier"):
-            bloc = popup.split(f"id: {ident}\n", 1)[1].split("widgets:", 1)[0]
-            haut = re.search(r"\n\s+height: (.+)\n", bloc).group(1).strip()
-            assert resoudre(haut, jetons_resolus(carte)) == h, (carte, ident)
-    for ident in ("volet_fenetre", "volet_tablier"):
-        bloc = popup.split(f"id: {ident}\n", 1)[1].split("widgets:", 1)[0]
-        assert "clickable: false" in bloc, ident
-        assert "scrollable: false" in bloc, ident
-    cadre = popup.split("id: volet_cadre\n", 1)[1].split("widgets:", 1)[0]
-    assert "clickable: false" not in cadre
-    # Le tablier remplit la fenêtre (même largeur), qui le rogne.
-    largeurs = [re.search(r"\n\s+width: (.+)\n", popup.split(f"id: {i}\n", 1)[1]).group(1).strip()
-                for i in ("volet_fenetre", "volet_tablier")]
-    assert largeurs[0] == largeurs[1]
-    # Pastille des boutons : pas cliquable, sinon elle prend l'appui du bouton.
-    bouton = _lire("Tab5", "ui_components", "volet_btn.yaml")
-    assert bouton.split("- obj:", 1)[1].count("clickable: false") == 1
+@pytest.mark.parametrize("carte", CARTES)
+def test_geometrie_du_volet_dessine(carte):
+    """La fenêtre et le tablier du YAML ont la taille du C++, sur chaque carte ; les lames la
+    couvrent, le tablier remplit la fenêtre, qui le rogne ; le toucher arrive au cadre (fenêtre et
+    tablier non cliquables). La colonne de droite : le nom entre ‹ et ›, la lecture, les commandes
+    et « Tout… » se suivent sans se toucher, avec comme sans « Tout… » (un seul volet)."""
+    c = constantes_cpp(_cpp(), carte)
+    v = {i: boite("volet_popup.yaml", f"volet_{i}", carte) for i in (
+        "cadre", "fenetre", "tablier", "precedent", "suivant", "lecture", "cmd_ouvrir", "cmd_stop", "cmd_fermer",
+        "tout_ouvrir", "tout_fermer")}
+    h, lame = c["kVoletFenetreH"], c["kVoletLameH"]
+    assert h % lame == 0 and h // lame == 12
+    page_h = int(jetons_fenetre("volet_popup.yaml", carte)["page_h"])
+    assert v["cadre"].h == c["kVoletH"] <= page_h
+    for ident in ("fenetre", "tablier"):
+        assert (v[ident].l, v[ident].h) == (c["kVoletFenetreL"], h), (carte, ident)
+        assert v[ident].props["clickable"] is False and v[ident].props["scrollable"] is False, ident
+    assert (v["fenetre"].x, v["fenetre"].y, v["fenetre"].droite, v["fenetre"].bas) == v["cadre"].interieur
+    assert v["cadre"].props.get("clickable") is not False
+    if carte == "tab5":
+        assert (h, lame) == (504, 42)
+    # Le nom, coupé par le C++ à la place que lui laissent ‹ et ›.
+    assert 0 < c["kVoletNomLargeur"] <= v["suivant"].x - v["precedent"].droite - 16
+    haut = v["cadre"].y
+    assert v["precedent"].bas <= v["lecture"].y and v["cadre"].droite < v["precedent"].x
+    assert v["lecture"].bas <= v["cmd_ouvrir"].y and v["cmd_ouvrir"].bas < v["tout_ouvrir"].y
+    assert v["cmd_ouvrir"].h == c["kVoletCmdH"] and v["tout_ouvrir"].h == c["kVoletToutH"]
+    assert v["tout_ouvrir"].bas == v["cadre"].bas, "la colonne finit avec le dessin"
+    # popup_volet_page_peindre() : les mêmes places que le YAML avec « Tout… », le bas du dessin sans.
+    assert v["cmd_ouvrir"].bas - haut == c["kVoletH"] - c["kVoletToutH"] - 16
+    # La position en gros (roboto_130_b) et l'état dessous tiennent dans la lecture.
+    jetons = jetons_fenetre("volet_popup.yaml", carte)
+    lignes = int(jetons["ligne_roboto_130_b"]) + int(jetons["ligne_roboto_32_b"])
+    assert lignes <= v["lecture"].h, (carte, lignes, v["lecture"].h)
 
 
 def test_popup_du_volet_inscrit_et_branche():
@@ -876,7 +907,8 @@ def test_popup_du_volet_inscrit_et_branche():
     # Ouvert aussi sans tuile touchée (« Aller à l'écran », roue de navigation, ADR-0042).
     assert re.search(r'ModalRegistry::add\(id\(volet_popup\),\s+"Shutter",\s+ModalRegistry::POPUP,'
                      r'\s+\[\] \{ tuiles_ecran_ouvrir\(Ecran::VOLET\); \}\);', scripts)
-    assert "- !include ../ui_components/volet_popup.yaml" in _lire("Tab5", "paquets", "tab5-lvgl.yaml")
+    assert re.search(r"- !include \{ file: \.\./ui_components/volet_popup\.yaml, vars: \{ corps_h: \"\$\{page_h\}\" \} \}",
+                     _lire("Tab5", "paquets", "tab5-lvgl.yaml"))
     tuiles = _lire("Tab5", "paquets", "tab5-tuiles.yaml")
     for champ, widget in (("vol_popup", "volet_popup"), ("vol_nom", "volet_nom"),
                           ("vol_position", "volet_position"), ("vol_nombre", "volet_nombre"),

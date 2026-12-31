@@ -182,7 +182,7 @@ The microphone icon of the home screen is the voice assistant: its colour shows 
 
 ## System page of the settings (former console)
 
-The fourth page of the settings, opened directly by a long press on the gear button. Four cards: **memory**; **network** (Wi-Fi name, IP address, signal, and whether Home Assistant is connected); **system** (uptime, processor temperature and load, the tablet's battery, and the volume slider); and **management** — buttons to push the screen again from Home Assistant (« MAJ Écran »), reload the automations, restart Home Assistant and reboot the tablet, the last two behind a confirmation. It is not a log viewer.
+The fourth page of the settings, opened directly by a long press on the gear button. **Memory**; **network** (Wi-Fi name, IP address, signal, and whether Home Assistant is connected); **system** (uptime, processor temperature and load, the tablet's battery, and the volume slider); and **management** — buttons to push the screen again from Home Assistant (« MAJ Écran »), reload the automations, restart Home Assistant and reboot the tablet, the last two behind a confirmation. It is not a log viewer.
 
 ![System page (render: the memory and CPU load stay empty off the tablet)](images/notice/console-systeme-en.webp)
 
@@ -192,7 +192,7 @@ The fourth page of the settings, opened directly by a long press on the gear but
 
 ## Settings popup
 
-A tap on the gear button opens the settings, on four pages named at the top (slide left or right, or tap a name): **Screen** (brightness, auto screen-off, waking the screen with « Okay Nabu » or a tap), **Appearance** (theme, dark / light / auto, animations, language — the tablet restarts to apply a new language), **Battery** (charge limit, charging mode, power saving, Wi-Fi eco, battery fitted or not, and the battery's state) and **System** (the system console, above). Each setting is also an entity in Home Assistant: a change made there shows on the tablet at once. The same settings in Home Assistant: [Tablet settings](installation/settings.md).
+A tap on the gear button opens the settings, on four pages named at the bottom (slide left or right, or tap a name): **Screen** (brightness, auto screen-off, waking the screen with « Okay Nabu » or a tap), **Appearance** (theme, dark / light / auto, animations, language — the tablet restarts to apply a new language), **Battery** (charge limit, charging mode, power saving, Wi-Fi eco, battery fitted or not, and the battery's state) and **System** (the system console, above). Each setting is also an entity in Home Assistant: a change made there shows on the tablet at once. The same settings in Home Assistant: [Tablet settings](installation/settings.md).
 
 ![Home Assistant wall screen (ESP32-P4): the Settings window on its Screen page: brightness, auto screen off and the two ways to wake the screen](images/notice/reglages-en.webp)
 
@@ -202,7 +202,7 @@ A tap on the gear button opens the settings, on four pages named at the top (sli
 
 ## Lights popup — one page per room
 
-A long press on a light, then **Details** in its quick-action wheel, opens the lights window on that light's room. It shows every light of the house, one page per room: the room names are at the top, tap one or swipe left / right to change room. On the left, the room's lights (five at most; tap the round icon to switch one, long press for its wheel, **Tout éteindre** for the whole room); in the centre, a brightness arc with the percentage and four shortcuts (10, 35, 65, 100 %); on the right, three whites (warm, cream, cold) and twelve colour swatches.
+A long press on a light, then **Details** in its quick-action wheel, opens the lights window on that light's room. It shows every light of the house, one page per room: the room names are at the bottom, tap one or swipe left / right to change room. On the left, the room's lights (five at most; tap the round icon to switch one, long press for its wheel, **Tout éteindre** for the whole room); in the centre, a brightness arc with the percentage and four shortcuts (10, 35, 65, 100 %); on the right, three whites (warm, cream, cold) and twelve colour swatches.
 
 ![Home Assistant lights on the ESP32-P4 screen: the room's lamps, a brightness arc, whites and colours (render, demo data)](images/notice/lumieres-chambre-en.webp)
 
@@ -252,7 +252,7 @@ Every room at once, like a Home Assistant dashboard: one column per room of the 
 
 ## Weather popup — the forecast in graphs
 
-The weather in graphs, on pages named at the top (tap a name or swipe): **Today** (now: icon, temperature, condition, low and high, and the rain expected; then the next hours with a temperature curve and rain bars), **10 days** (one row per day with a bar from the low to the high on a common scale), **Details** (the rain in the next hour, humidity, UV index, frost and snow probabilities) and, in France with Vigie, **Normal** (today against the normals and records of the month). It opens with a long press on a weather card that holds no device, from the navigation wheel, or from Home Assistant.
+The weather in graphs, on pages named at the bottom (tap a name or swipe): **Today** (now: icon, temperature, condition, low and high, and the rain expected; then the next hours with a temperature curve and rain bars), **10 days** (one row per day with a bar from the low to the high on a common scale), **Details** (the rain in the next hour, humidity, UV index, frost and snow probabilities) and, in France with Vigie, **Normal** (today against the normals and records of the month). It opens with a long press on a weather card that holds no device, from the navigation wheel, or from Home Assistant.
 
 ![Home Assistant wall screen (ESP32-P4): the weather window, Today page: temperature and rain hour by hour](images/notice/meteo-aujourdhui-en.webp)
 
@@ -300,7 +300,7 @@ The dashboard of a local LLM server (Ollama, llama.cpp, LM Studio, vLLM…): a b
 
 ## Cars popup — your electric cars at a glance
 
-One large card per electric car (two at most), side by side; with a single car, one card across the whole width. Each card shows the car's name, a silhouette tinted by its state (green while charging, blue when plugged in, dim otherwise), the **battery in a ring** with its percentage, the **range**, a line with the state (« Charging · 7.20 kW », « Plugged in », « Unplugged », or « Offline » for a car that sleeps: its last known values stay on screen) and, under it, the energy added and the time left while charging, or the charge limit. With no car chosen, a short message says where to choose them. Three more pages, named at the top (or swipe), each shown only when its data exists: **Charging** (Tab5 only: the battery, the limit and the arrival time of each car, a strip of the 24 hours with the hours it charged and the sun forecast, and a **suggested slot** to charge on the sun: a suggestion from the forecast, never a fact), **Trips** (with an odometer: the km of the month, an **estimated** kWh / 100 km, seven days of km and of kWh received) and **State** (the pressure of the four tyres, the cabin and outside temperatures, the doors, the Sentry mode and the software; what Home Assistant does not give reads « -- »). Opened by a short tap on a car circle of the Flux page of the Energy popup, or by « Go to screen → Cars ». **Internals:** [details](screens_internals.md#cars-popup--your-electric-cars-at-a-glance)
+One large card per electric car (two at most), side by side; with a single car, one card across the whole width. Each card shows the car's name, a silhouette tinted by its state (green while charging, blue when plugged in, dim otherwise), the **battery in a ring** with its percentage, the **range**, a line with the state (« Charging · 7.20 kW », « Plugged in », « Unplugged », or « Offline » for a car that sleeps: its last known values stay on screen) and, under it, the energy added and the time left while charging, or the charge limit. With no car chosen, a short message says where to choose them. Three more pages, named at the bottom (or swipe), each shown only when its data exists: **Charging** (Tab5 only: the battery, the limit and the arrival time of each car, a strip of the 24 hours with the hours it charged and the sun forecast, and a **suggested slot** to charge on the sun: a suggestion from the forecast, never a fact), **Trips** (with an odometer: the km of the month, an **estimated** kWh / 100 km, seven days of km and of kWh received) and **State** (the pressure of the four tyres, the cabin and outside temperatures, the doors, the Sentry mode and the software; what Home Assistant does not give reads « -- »). Opened by a short tap on a car circle of the Flux page of the Energy popup, or by « Go to screen → Cars ». **Internals:** [details](screens_internals.md#cars-popup--your-electric-cars-at-a-glance)
 
 ---
 
@@ -328,7 +328,7 @@ The theme (« Theme »), the mode (« Light or dark »: Dark, Light, Auto) and t
 
 ## Roller shutter control
 
-Every shutter or valve of a room is a card of its own: a tap stops it while it moves, else closes it if it is open, opens it otherwise. A long press then **Details** opens the shutters window on that room (one page per room, like the lights): on the left the room's shutters with **Tout ouvrir** / **Tout fermer**; on the right a **drawn shutter** you drag with a finger — the position leaves when you let go — with its position in large digits and the **Ouvrir**, **Stop** and **Fermer** buttons. A shutter that does not report its position cannot be dragged: the drawing shows its state.
+Every shutter or valve of a room is a card of its own: a tap stops it while it moves, else closes it if it is open, opens it otherwise. A long press then **Details** opens the shutters window on that room (one page per room, like the lights): one shutter at a time, **‹** and **›** for the others of the room; on the left a **drawn shutter** you drag with a finger — the position leaves when you let go —, on the right its position in large digits, **Ouvrir**, **Stop** and **Fermer**, then **Tout ouvrir** / **Tout fermer** for the whole room. A shutter that does not report its position cannot be dragged: the drawing shows its state.
 
 ![Home Assistant wall screen (ESP32-P4): the shutter window: the drawn shutter at 45 %, moving, Open, Stop and Close](images/notice/volet-en.webp)
 
@@ -564,7 +564,7 @@ L'icône du micro de l'accueil est l'assistant vocal : sa couleur montre l'état
 
 ## Page Système des réglages (ancienne console)
 
-La quatrième page des réglages, ouverte directement par un appui long sur le bouton engrenage. Quatre cartes : **mémoire** ; **réseau** (nom du Wi-Fi, adresse IP, signal, et si Home Assistant est connecté) ; **système** (durée de fonctionnement, température et charge du processeur, batterie de la tablette, et le curseur de volume) ; et **gestion** — des boutons pour repousser l'écran depuis Home Assistant (« MAJ Écran »), recharger les automatisations, redémarrer Home Assistant et redémarrer la tablette, les deux derniers derrière une confirmation. Ce n'est pas un lecteur de journaux.
+La quatrième page des réglages, ouverte directement par un appui long sur le bouton engrenage. **Mémoire** ; **réseau** (nom du Wi-Fi, adresse IP, signal, et si Home Assistant est connecté) ; **système** (durée de fonctionnement, température et charge du processeur, batterie de la tablette, et le curseur de volume) ; et **gestion** — des boutons pour repousser l'écran depuis Home Assistant (« MAJ Écran »), recharger les automatisations, redémarrer Home Assistant et redémarrer la tablette, les deux derniers derrière une confirmation. Ce n'est pas un lecteur de journaux.
 
 ![Page Système (rendu : la mémoire et la charge CPU restent vides hors de la tablette)](images/notice/console-systeme-fr.webp)
 
@@ -574,7 +574,7 @@ La quatrième page des réglages, ouverte directement par un appui long sur le b
 
 ## Popup Réglages
 
-Un appui sur le bouton engrenage ouvre les réglages, sur quatre pages nommées en haut (glissez à gauche ou à droite, ou touchez un nom) : **Écran** (luminosité, extinction automatique, réveil de l'écran par « Okay Nabu » ou par un toucher), **Apparence** (thème, sombre / clair / auto, animations, langue — la tablette redémarre pour appliquer une nouvelle langue), **Batterie** (limite de charge, mode de charge, économie d'énergie, Wi-Fi éco, batterie présente ou non, et son état) et **Système** (la console système, ci-dessus). Chaque réglage est aussi une entité dans Home Assistant : un changement fait là-bas se voit tout de suite sur la tablette. Les mêmes réglages dans Home Assistant : [Réglages de la tablette](installation/settings.md#version-française).
+Un appui sur le bouton engrenage ouvre les réglages, sur quatre pages nommées en bas (glissez à gauche ou à droite, ou touchez un nom) : **Écran** (luminosité, extinction automatique, réveil de l'écran par « Okay Nabu » ou par un toucher), **Apparence** (thème, sombre / clair / auto, animations, langue — la tablette redémarre pour appliquer une nouvelle langue), **Batterie** (limite de charge, mode de charge, économie d'énergie, Wi-Fi éco, batterie présente ou non, et son état) et **Système** (la console système, ci-dessus). Chaque réglage est aussi une entité dans Home Assistant : un changement fait là-bas se voit tout de suite sur la tablette. Les mêmes réglages dans Home Assistant : [Réglages de la tablette](installation/settings.md#version-française).
 
 ![Écran mural Home Assistant (ESP32-P4) : la fenêtre Réglages sur sa page Écran : luminosité, extinction auto et les deux façons de rallumer l'écran](images/notice/reglages-fr.webp)
 
@@ -584,7 +584,7 @@ Un appui sur le bouton engrenage ouvre les réglages, sur quatre pages nommées 
 
 ## Popup Lumières — une page par pièce
 
-Un appui long sur une lampe, puis **Détails** dans sa roue d'actions rapides, ouvre la fenêtre des lumières sur la pièce de cette lampe. Elle montre toutes les lumières de la maison, une page par pièce : les noms des pièces sont en haut, touchez-en un ou glissez à gauche / droite pour changer de pièce. À gauche, les lumières de la pièce (cinq au plus ; touchez la pastille ronde pour en commuter une, appui long pour sa roue, **Tout éteindre** pour toute la pièce) ; au centre, un arc de luminosité avec le pourcentage et quatre raccourcis (10, 35, 65, 100 %) ; à droite, trois blancs (chaud, crème, froid) et douze pastilles de couleur.
+Un appui long sur une lampe, puis **Détails** dans sa roue d'actions rapides, ouvre la fenêtre des lumières sur la pièce de cette lampe. Elle montre toutes les lumières de la maison, une page par pièce : les noms des pièces sont en bas, touchez-en un ou glissez à gauche / droite pour changer de pièce. À gauche, les lumières de la pièce (cinq au plus ; touchez la pastille ronde pour en commuter une, appui long pour sa roue, **Tout éteindre** pour toute la pièce) ; au centre, un arc de luminosité avec le pourcentage et quatre raccourcis (10, 35, 65, 100 %) ; à droite, trois blancs (chaud, crème, froid) et douze pastilles de couleur.
 
 ![Lumières Home Assistant sur l'écran ESP32-P4 : les lampes de la pièce, un arc de luminosité, blancs et couleurs (rendu, données de démonstration)](images/notice/lumieres-chambre-fr.webp)
 
@@ -634,7 +634,7 @@ Toutes les pièces d'un coup, comme un tableau de bord Home Assistant : une colo
 
 ## Popup Météo — les prévisions en graphiques
 
-La météo en graphiques, sur des pages nommées en haut (touchez un nom ou glissez) : **Aujourd'hui** (maintenant : icône, température, conditions, minimum et maximum, pluie attendue ; puis les prochaines heures avec une courbe de température et des barres de pluie), **10 jours** (une ligne par jour avec une barre du minimum au maximum sur une échelle commune), **Détails** (la pluie dans l'heure, l'humidité, l'indice UV, les probabilités de gel et de neige) et, en France avec Vigie, **Normale** (aujourd'hui face aux normales et aux records du mois). Elle s'ouvre par un appui long sur une carte météo sans appareil, depuis la roue de navigation, ou depuis Home Assistant.
+La météo en graphiques, sur des pages nommées en bas (touchez un nom ou glissez) : **Aujourd'hui** (maintenant : icône, température, conditions, minimum et maximum, pluie attendue ; puis les prochaines heures avec une courbe de température et des barres de pluie), **10 jours** (une ligne par jour avec une barre du minimum au maximum sur une échelle commune), **Détails** (la pluie dans l'heure, l'humidité, l'indice UV, les probabilités de gel et de neige) et, en France avec Vigie, **Normale** (aujourd'hui face aux normales et aux records du mois). Elle s'ouvre par un appui long sur une carte météo sans appareil, depuis la roue de navigation, ou depuis Home Assistant.
 
 ![Écran mural Home Assistant (ESP32-P4) : la fenêtre de la météo, page Aujourd'hui : température et pluie heure par heure](images/notice/meteo-aujourdhui-fr.webp)
 
@@ -710,7 +710,7 @@ Le thème (« Theme »), le mode (« Light or dark » : Dark, Light, Auto) et l'
 
 ## Contrôle du volet roulant
 
-Chaque volet ou vanne d'une pièce est une carte à part : un appui l'arrête pendant qu'il bouge, sinon le ferme s'il est ouvert, l'ouvre dans le cas contraire. Un appui long puis **Détails** ouvre la fenêtre des volets sur cette pièce (une page par pièce, comme les lumières) : à gauche les volets de la pièce avec **Tout ouvrir** / **Tout fermer** ; à droite un **volet dessiné** que vous faites glisser du doigt — la position part quand vous relâchez — avec sa position en grands chiffres et les boutons **Ouvrir**, **Stop** et **Fermer**. Un volet qui ne donne pas sa position ne se glisse pas : le dessin montre son état.
+Chaque volet ou vanne d'une pièce est une carte à part : un appui l'arrête pendant qu'il bouge, sinon le ferme s'il est ouvert, l'ouvre dans le cas contraire. Un appui long puis **Détails** ouvre la fenêtre des volets sur cette pièce (une page par pièce, comme les lumières) : un volet à la fois, **‹** et **›** pour les autres de la pièce ; à gauche un **volet dessiné** que vous faites glisser du doigt — la position part quand vous relâchez —, à droite sa position en grands chiffres, **Ouvrir**, **Stop** et **Fermer**, puis **Tout ouvrir** / **Tout fermer** pour toute la pièce. Un volet qui ne donne pas sa position ne se glisse pas : le dessin montre son état.
 
 ![Écran mural Home Assistant (ESP32-P4) : la fenêtre du volet : le volet dessiné à 45 %, en mouvement, Ouvrir, Stop et Fermer](images/notice/volet-fr.webp)
 

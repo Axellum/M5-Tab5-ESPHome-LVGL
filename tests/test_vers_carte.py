@@ -7,7 +7,7 @@ On vérifie :
   référence inchangées) ;
 - sur chaque autre carte, tout geste tombe dans l'écran, toute option de navigation existe,
   l'Arcade est ouverte par sa valeur de l'enum Ecran, et la conversion reprend la géométrie
-  de tab5_geometrie.h (carte modale, corps, onglets d'en-tête) ;
+  de tab5_geometrie.h (fenêtre plein écran, corps, onglets en bas) ;
 - les noms des pages des Réglages, touchés sur le Tab5, tombent sur les mêmes onglets de la
   carte (pages_onglets, tab5_pages.cpp) ;
 - un écran coupé ne laisse pas d'état derrière lui (thème remis), l'accueil (ramené à
@@ -19,7 +19,7 @@ import pytest
 
 import ecrans as E
 import vers_carte as V
-from tests.commun import CARTES, charger, geometrie, geometrie_cpp, lire
+from tests.commun import CARTES, boite, charger, geometrie, geometrie_cpp, jeton, lire, onglets
 from tests.test_gestes import _zones
 
 AUTRES = [c for c in CARTES if c != "tab5"]
@@ -53,13 +53,12 @@ def test_taille_de_la_carte(carte):
 def test_geometrie_reprise_de_tab5_geometrie():
     g = geometrie_cpp("tab5")
     assert (g["kEcranL"], g["kEcranH"]) == V.TAB5
-    assert V.MARGE_CARTE == (g["kEcranL"] - g["kCarteL"]) // 2
-    assert (V.CORPS_X, V.CORPS_Y) == (g["kCorpsX"], g["kCorpsY"])
-    assert (V.ONGLETS_DEBUT_TAB5, V.ONGLETS_FIN_TAB5) == (g["kOngletsDebutTab5"], g["kOngletsFinTab5"])
-    assert V.ONGLETS_AVANT_LE_BORD == g["kCarteL"] - g["kOngletsFin"]
     for carte in CARTES:
-        gc = geometrie_cpp(carte)
-        assert V.Carte(V.taille_carte(carte)).corps == (gc["kCorpsW"], gc["kCorpsH"]), carte
+        g, (l, h) = geometrie_cpp(carte), V.taille_carte(carte)
+        assert (V.marge(l), V.corps_y(h)) == (g["kPageMarge"], g["kCorpsY"]), carte
+        assert V.Carte((l, h)).corps == (g["kCorpsW"], g["kCorpsH"]), carte
+    assert V.Carte(V.TAB5).corps_tab5 == V.Carte(V.TAB5).corps and V.CROIX == jeton("modal_croix")
+    assert E.ONGLETS_CENTRE_Y == jeton("onglets_y") + jeton("onglets_h") // 2
 
 
 def test_arcade_par_sa_valeur_d_ecran():
@@ -203,19 +202,19 @@ def test_popup_musique_au_meme_endroit_de_sa_carte(carte):
 
 @pytest.mark.parametrize("carte", AUTRES)
 def test_onglets_des_reglages_sur_ceux_de_la_carte(carte):
+    """Les noms des pages, touchés sur le Tab5, tombent sur le même onglet de la carte ; la croix sur
+    la croix."""
     g = geometrie_cpp(carte)
     c = V.Carte(V.taille_carte(carte))
-    zone = min(g["kOngletsFin"] - g["kOngletsDebutTab5"], g["kOngletsZoneTab5"])
-
-    def echelle(v):
-        return v if zone >= g["kOngletsZoneTab5"] else (v * zone + g["kOngletsZoneTab5"] // 2) // g["kOngletsZoneTab5"]
-
-    for i, (_nom, (x, y)) in enumerate(E.REGLAGES_PAGES.items()):
-        x5 = 318 + i * 210                                   # x de l'onglet sur le Tab5
-        gauche = V.MARGE_CARTE + g["kOngletsFin"] - echelle(g["kOngletsFinTab5"] - x5)
+    noms = re.findall(r'file: pages_onglet\.yaml, vars: \{ [^}]*label_text: "([^"]+)" \}',
+                      lire("Tab5", "ui_components", "reglages_popup.yaml"))
+    places = onglets(noms, carte)
+    assert len(places) == len(E.REGLAGES_PAGES) == 4
+    dx = (g["kEcranL"] - g["kCarteL"]) // 2
+    for (nom, (x, y)), (x0, l) in zip(E.REGLAGES_PAGES.items(), places):
         xc, yc = c.popup(x, y)
-        assert gauche < xc < gauche + echelle(200), (carte, _nom, xc, gauche)
-        assert yc == y
-    # La croix reste à la même distance du bord droit de l'écran.
-    xc, _ = c.popup(*E.FERMER_POPUP)
-    assert c.l - xc == V.TAB5[0] - E.FERMER_POPUP[0]
+        assert dx + x0 + 5 < xc < dx + x0 + l - 5, (carte, nom, xc, x0, l)
+        assert g["kOngletsY"] + 5 <= yc <= g["kOngletsY"] + g["kOngletsH"] - 5, (carte, nom, yc)
+    croix = boite("reglages_popup.yaml", "btn_reglages_close", carte)
+    x, y = c.popup(*E.FERMER_POPUP)
+    assert croix.x + 4 <= x <= croix.droite - 4 and croix.y + 4 <= y <= croix.bas - 4, (carte, x, y)

@@ -98,18 +98,6 @@ BOUTONS = (("BOUTON_MAISON", "btn_control_ha", "icon_mini_ha"),
            ("BOUTON_ENGRENAGE", "btn_control_console", "icon_mini_sys"),
            ("BOUTON_MANETTE", "btn_control_tv", "icon_mini_tv"))
 # Popup dont l'en-tête donne le glyphe de la mini icône (modal_header.yaml, `icon`).
-EN_TETES = {
-    "ASSISTANT": "assistant_popup.yaml", "CALENDRIER": "calendar_popup.yaml", "REVEIL": "alarm_popup.yaml",
-    "CLIM": "climate_popup.yaml", "PLANTES": "pots_popup.yaml", "TV": "tv_remote_popup.yaml",
-    "ENERGIE": "energie_popup.yaml", "REGLAGES": "reglages_popup.yaml", "ALERTES": "alertes_popup.yaml",
-    "MAISON": "maison_popup.yaml",
-    "LUMIERES": "light_popup.yaml", "VOLET": "volet_popup.yaml", "TEMPERATURE": "historique_popup.yaml",
-    "METEO": "meteo_popup.yaml", "MUSIQUE": "lecteur_popup.yaml",
-    "CAMERAS": "cameras_popup.yaml",
-    "SUIVI": "suivi_popup.yaml",
-    "FROID": "froid_popup.yaml",
-    "SERVEUR_IA": "serveur_ia_popup.yaml",
-}
 
 
 def _fonction(texte, signature):
@@ -254,19 +242,16 @@ def test_select_par_la_routine_unique():
     assert console == [], console
 
 
-def test_mini_glyphes_des_en_tetes():
+def test_mini_glyphes():
+    """Un glyphe par écran, distinct de celui de son voisin, et présent dans la police du mini-bouton.
+    (Il était comparé à l'icône de l'en-tête, que « Le plein écran » a retirée, 31/12/2026.)"""
     corps = _fonction(_lire(ZONES_CPP), "const char* code_glyphe(")
     glyphes = dict(re.findall(r'case Ecran::(\w+): return "\\U(000F[0-9A-F]{4})"', corps))
     assert set(glyphes) == (set(CODES.values()) | set(ROUE_CODES.values()) | set(ECRANS_APRES.values())
                             | set(ECRANS_FIN.values())) - {"AUCUN"}
     corps += _fonction(_lire(ZONES_CPP), "const char* mini_glyphe(")
-    for ecran, fichier in EN_TETES.items():
-        en_tete = re.search(r'modal_header\.yaml, vars: \{ icon: "\\U(000F[0-9A-F]{4})"',
-                            _lire(os.path.join(TAB5, "ui_components", fichier))).group(1)
-        assert glyphes[ecran] == en_tete, f"{ecran} : pas le glyphe de l'en-tête de {fichier}"
-    # Exceptions écrites dans mini_glyphe : la console (page Système des Réglages depuis le
-    # 08/10/2026, sans en-tête à elle ; avant, le sien gardait le flocon de la clim) et
-    # l'Arcade (sans en-tête : la manette du bouton).
+    # La console (page Système des Réglages) gardait autrefois le flocon de la clim ; l'Arcade
+    # porte la manette du bouton.
     assert glyphes["CONSOLE"] != glyphes["CLIM"]
     assert f'"\\U{glyphes["ARCADE"]}", align: CENTER' in _bloc_bouton("btn_control_tv")
     police = re.search(r"id: mdi_font_26\n(.*?)\n  - ", _lire(STYLES), re.S).group(1)

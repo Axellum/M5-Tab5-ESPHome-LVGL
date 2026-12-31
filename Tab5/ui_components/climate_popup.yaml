@@ -57,19 +57,19 @@ obj:
   scrollable: false
   styles: style_invisible
   widgets:
-    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100", close_lambda: "animate_popup_close(id(clim_options_popup)); clim_afficher_blueprint();" } }
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100" } }
 
-    # Carte modale — 15 px des bords écran (1280×720)
+    # La fenêtre : plein écran, sans cadre
     - obj:
         align: CENTER
         width: ${modal_card_w}
         height: ${modal_card_h}
-        styles: style_modal_card
+        styles: style_fenetre
         scrollable: false
         widgets:
 
-          # ═══ BARRE DE TITRE (cadre v4 : icône + titre + croix, corps à y=72) ═══
-          - !include { file: modal_header.yaml, vars: { icon: "\U000F0717", icon_style: "style_text_info", title: "Climatisation Salon", title_id: "popup_clim_title", close_btn_id: "btn_clim_close", close_lambda: "animate_popup_close(id(clim_options_popup)); clim_afficher_blueprint();" } }
+          # ═══ EN-TÊTE : le titre et la croix ═══
+          - !include { file: modal_header.yaml, vars: { title: "Climatisation Salon", title_id: "popup_clim_title", close_btn_id: "btn_clim_close", close_lambda: "animate_popup_close(id(clim_options_popup)); clim_afficher_blueprint();" } }
 
           # ═══ CARTE MODE (gauche) : 5 modes HVAC empilés ═══
           - obj:
@@ -88,7 +88,8 @@ obj:
                     align: TOP_LEFT
                     x: 22
                     y: 50
-                    width: ${ 386 * (corps_w | int) // 1202 - 44 }
+                    width: ${ 386 * (corps_w | int) // 1202 - 44 + (ombre_bouton_max | int) }   # l'ombre des boutons n'est pas coupée
+                    pad_right: ${ombre_bouton_max}
                     height: ${ corps_h | int - 58 }
                     styles: style_transparent
                     scrollable: false
@@ -180,8 +181,8 @@ obj:
                     widgets:
                       - label: { text: "\U000F0374", align: CENTER, text_font: mdi_font_56 }
                 - button:
-                    align: TOP_LEFT
-                    x: ${ 22 + 194 * (corps_w | int) // 1202 }
+                    align: TOP_RIGHT
+                    x: -22
                     y: ${ 396 * (corps_h | int) // 598 }
                     width: ${ 160 * (corps_w | int) // 1202 }
                     height: ${ 84 * (corps_h | int) // 598 }
@@ -226,8 +227,10 @@ obj:
                     align: TOP_LEFT
                     x: 22
                     y: 76
-                    width: ${ 386 * (corps_w | int) // 1202 - 44 }
-                    height: ${ 92 * (corps_h | int) // 598 }
+                    width: ${ 386 * (corps_w | int) // 1202 - 44 + (ombre_bouton_max | int) }
+                    height: ${ 92 * (corps_h | int) // 598 + (ombre_bouton_max | int) }
+                    pad_right: ${ombre_bouton_max}
+                    pad_bottom: ${ombre_bouton_max}
                     styles: style_transparent
                     scrollable: false
                     layout:

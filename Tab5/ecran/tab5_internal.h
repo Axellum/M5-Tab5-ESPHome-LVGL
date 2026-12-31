@@ -502,7 +502,7 @@ void maison_definitions_changees();
 // --- Popup à pages (tab5_pages.cpp, ADR-0046) ---
 // La brique commune des popups à plusieurs pages (Réglages ; Lumières et Volets, une page
 // par pièce ; Réveil) : glisser à gauche / à droite = page suivante / précédente, en boucle,
-// arrêté au popup, sauf parti d'un curseur, d'un arc ou d'un rouleau ; noms des pages en haut. Le popup garde sa
+// arrêté au popup, sauf parti d'un curseur, d'un arc ou d'un rouleau ; noms des pages en bas. Le popup garde sa
 // page : `nombre` (pages aujourd'hui), `courante` (celle affichée, -1 aucune), `afficher`
 // (montre la page i, repeint ses onglets). L'objet doit vivre aussi longtemps que le popup
 // (une variable de fichier) : son adresse est la donnée du rappel LVGL.
@@ -514,19 +514,24 @@ struct PagesPopup {
 };
 // Branche le geste (une fois, même rappelé : l'ancien rappel est retiré d'abord).
 void pages_brancher(PagesPopup* p);
-// Onglets d'en-tête (pages_onglet.yaml) : les `n` premiers montrés quand il y a au moins
-// deux pages (aucun sinon), collés à la croix, `noms[i]` coupé avec « … », celui de
-// `courante` en accent ; les autres masqués. `max` : onglets posés par le YAML. Largeur d'un
-// onglet : 200 px au plus, 158 à cinq pages.
+// Onglets (pages_onglet.yaml) : les `n` premiers montrés quand il y a au moins deux pages
+// (aucun sinon), centrés dans leur piste (pages_piste.yaml) en bas de la fenêtre, à la largeur
+// de leur nom, coupé avec « … » si la place manque ; celui de `courante` rempli d'accent ; les
+// autres masqués. `max` : onglets posés par le YAML ; `noms` nul : ceux écrits par le YAML.
 // `suffixes[i]` (facultatif) reste entier après le nom coupé (« Salon 2/3 », ADR-0066).
-// `titre_court` : le titre du popup laisse de la place (Énergie) ; à cinq pages ou plus, sur une
-// carte plus étroite que celle du Tab5, la bande commence à x 196 au lieu de 318 (sinon les noms
-// y sont coupés, vu sur la 7B). Sur le Tab5 et jusqu'à quatre pages : sans effet.
 void pages_onglets(lv_obj_t* const* onglets, int max, const char* const* noms, int n, int courante,
-                   const char* const* suffixes = nullptr, bool titre_court = false);
-// Une rangée de boutons à choix : celui d'index `actif` en accent (bordure et texte, premier
+                   const char* const* suffixes = nullptr);
+// Une rangée de boutons à choix : celui d'index `actif` rempli d'accent (texte : premier
 // enfant), les autres au style du bouton. Onglets des pages, options des Réglages.
 void choix_peindre(lv_obj_t* const* boutons, int n, int actif);
+// Le fond seul d'un choix : rempli d'accent, ou rendu au style du bouton.
+void choix_fond(lv_obj_t* b, bool on);
+// Arrondi d'une piste creuse : celui des choix qu'elle tient (il change avec le thème), plus la
+// marge autour d'eux.
+void piste_arrondir(lv_obj_t* piste, lv_obj_t* choix);
+// Boutons de vue d'un graphique (vue_btn.yaml) : les `n` premiers dans leur piste (vue_piste.yaml,
+// posée juste avant le premier), celui d'index `actif` rempli.
+void vues_peindre(lv_obj_t* const* boutons, int n, int actif);
 
 // --- Alertes (tab5_central.cpp) ---
 // Libellé codé d'une alerte, composé dans la langue de l'écran : « @maj:<titre> » →

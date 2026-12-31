@@ -28,19 +28,19 @@ obj:
   styles: style_invisible
   widgets:
     # Voile modal (ferme au tap)
-    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100", close_lambda: "id(tab5_assist_close).execute();" } }
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100" } }
 
     # Carte modale
     - obj:
         align: CENTER
         width: ${modal_card_w}
         height: ${modal_card_h}
-        styles: style_modal_card
+        styles: style_fenetre
         scrollable: false
         widgets:
 
-          # ═══ BARRE DE TITRE (cadre v4 : icône + titre + croix, corps à y=72) ═══
-          - !include { file: modal_header.yaml, vars: { icon: "\U000F036C", icon_style: "style_text_info", title: "Assistant vocal", title_id: "popup_assist_title", close_btn_id: "btn_assist_close", close_lambda: "id(tab5_assist_close).execute();" } }
+          # ═══ EN-TÊTE : le titre et la croix ═══
+          - !include { file: modal_header.yaml, vars: { title: "Assistant vocal", title_id: "popup_assist_title", close_btn_id: "btn_assist_close", close_lambda: "id(tab5_assist_close).execute();" } }
 
           # ═══════════════════════════════════════════════════════════════════
           # COLONNE GAUCHE — RÉGLAGES
@@ -65,9 +65,7 @@ obj:
                 # ICONE SEULE (le texte "Domotique"/"Discussion" est retire — trop
                 # a l'etroit avec l'icone, cf. 1re passe qui avait deja du monter le
                 # bouton a 84 px pour separer icone/texte de 6 px). L'etat actif
-                # reste visible par la bordure coloree (highlight_button_border,
-                # tab5-assist.yaml (tab5_set_assist_mode…) — reference id(btn_assist_pipe_*),
-                # ne touche pas au contenu interne). Barre de son ANCREE EN BAS du
+                # est rempli d'accent (assist_mode_peindre(), tab5-assist.yaml). Barre de son ANCREE EN BAS du
                 # panneau (marge 24 px, symetrique de la marge haute) plutot que
                 # juste sous Ok Nabu : c'est ce qui etait demande.
                 # Titre et deux boutons masqués sans pipeline de discussion dans HA (zone
@@ -297,7 +295,7 @@ obj:
           # ═══ BARRE D'ACTION (bas) ═══
           - obj:
               align: BOTTOM_MID
-              y: ${modal_bottom_y}
+              y: ${ modal_body_y | int + (corps_h | int) - (modal_card_h | int) }
               width: ${corps_w}
               height: ${ 84 * (corps_h | int) // 598 }
               styles: style_transparent

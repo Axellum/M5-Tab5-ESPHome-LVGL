@@ -63,5 +63,5 @@ void historique_recu(const std::string& cle, const std::string& vue, const std::
 void historique_ouvrir(const std::string& cle);
 // Boutons 24 h / 7 jours / 30 jours : change la vue et la demande à HA.
 void historique_choisir_vue(int vue);
-// Onglet N (historique_onglet.yaml) : montre sa température, à la même vue.
+// Onglet N (pages_onglet.yaml) : montre sa température, à la même vue.
 void historique_onglet(int n);

@@ -137,8 +137,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Mouvement": "Moviendo"
 "Volet arrêté.": "Persiana detenida."
 # Shutter popup (long press of a shutter tile, 2026-10-05)
-"POSITION": "POSICIÓN"
-"VOLETS": "PERSIANAS"
 "Tout ouvrir": "Abrir todo"
 "Tout fermer": "Cerrar todo"
 "Stop": "Parar"
@@ -187,13 +185,10 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 # « Ampoule » = « Lámpara » : « bombilla » (Espagne), « foco » (Mexique),
 # « ampolleta » (Chili)… n'ont pas de forme commune ; « lámpara » se comprend partout.
 # Lights and Shutters popups, one page per room (ADR-0046, 2026-10-09).
-"AMPOULES": "LUCES"
 "Tout éteindre": "Apagar todo"
 # Popup Maison (ADR-0037) : titre, et le bouton de sa barre de titre.
 "Maison": "Casa"
 "Éteindre les lumières": "Apagar las luces"
-"LUMINOSITÉ": "BRILLO"
-"COULEURS": "COLORES"
 "Chaud": "Cálido"
 "Crème": "Crema"
 # « Froid » sert aussi au mode Froid de la clim (climate_popup.yaml) : « Frío »
@@ -267,21 +262,18 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Image indisponible": "Imagen no disponible"
 
 # --- System console -------------------------------------------------------------
-"MÉMOIRE": "MEMORIA"
 # « Bloc max » : 123 px avant la valeur (console_sys.yaml, x 22 → 145, roboto_22) ;
 # « Bloque máx. » (121 px) la touchait.
 "Bloc max": "Bloq. máx."
 "RÉSEAU": "RED"
 "Adresse IP": "Dirección IP"
 "Signal": "Señal"
-"SYSTÈME": "SISTEMA"
 "Temps actif": "Tiempo activo"
 "Temp. CPU": "Temp. CPU"
 "Temps de boucle": "Tiempo de bucle"
 "Charge CPU": "Carga CPU"
 "Non montée": "No instalada"
 "Sur USB": "Por USB"
-"GESTION": "GESTIÓN"
 "MAJ Écran": "Refrescar pantalla"
 "Recharger autos": "Recargar autom."
 "Redémarrer HA": "Reiniciar HA"
@@ -1346,8 +1338,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Auto": "Auto"
 
 # Réglages de la tablette (popup de l'engrenage, 06/10/2026)
-"ÉCRAN": "PANTALLA"
-"APPARENCE": "APARIENCIA"
 "Luminosité": "Brillo"
 "Extinction auto": "Apagado automático"
 "Jamais": "Nunca"
@@ -1356,8 +1346,8 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "5 min": "5 min"
 "10 min": "10 min"
 "30 min": "30 min"
-"Rallumer l'écran à « Okay Nabu »": "Encender la pantalla con «Okay Nabu»"
-"Rallumer l'écran d'une tape": "Encender la pantalla con un toque"
+"Allumer par « Okay Nabu »": "Encender con «Okay Nabu»"
+"Allumer d'une tape": "Encender con un toque"
 "Oui": "Sí"
 "Non": "No"
 "Thème": "Tema"

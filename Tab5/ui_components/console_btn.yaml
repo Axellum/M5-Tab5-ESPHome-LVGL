@@ -1,0 +1,27 @@
+# ═══════════════════════════════════════════════════════
+# [AI-CONTEXT] Un des quatre boutons de la page Système (console_sys.yaml), l'icône au-dessus du
+# mot, comme les commandes des Volets (volet_btn.yaml).
+# vars : id, place (0 à 3), icon (glyphe de mdi_font_32, règle 9), icon_style (style_text_info,
+#        style_text_error pour un redémarrage), text, appui (actions du toucher).
+# ═══════════════════════════════════════════════════════
+button:
+  id: ${id}
+  align: TOP_LEFT
+  x: ${ 24 + (place | int) * ((corps_w | int + 16) // 4) }
+  y: ${ page_h | int - lum_blanc_h | int }
+  width: ${ (corps_w | int + 16) // 4 - 16 }
+  height: ${lum_blanc_h}
+  pad_all: 0
+  scrollable: false
+  styles: style_clim_btn
+  on_short_click: ${appui}
+  layout:
+    type: FLEX
+    flex_flow: COLUMN
+    flex_align_main: CENTER
+    flex_align_cross: CENTER
+    flex_align_track: CENTER
+    pad_row: 6
+  widgets:
+    - label: { text: "${icon}", text_font: mdi_font_32, styles: "${icon_style}" }
+    - label: { text: "${text}" }

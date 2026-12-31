@@ -19,7 +19,8 @@ import re
 import pytest
 import yaml
 
-from tests.commun import CARTES, ChargeurBalisesBrutes, _jetons as jetons_resolus, constantes_cpp, lire, resoudre, source
+from tests.commun import (CARTES, ChargeurBalisesBrutes, boite, constantes_cpp, fenetre, jetons_fenetre, largeur_texte, lire,
+                          resoudre, source, textes, widgets)
 
 
 def _constante(nom: str) -> int:
@@ -58,47 +59,45 @@ def test_une_pastille_par_camera():
     assert int(m.group(1)) == _constante("kCamerasPastilles")
 
 
-def _widget(ident: str, jetons: dict) -> dict[str, int]:
-    """x, y, width, height d'un widget de cameras_popup.yaml (ceux qu'il a), résolus."""
-    m = re.search(rf"id: {ident}\n((?:\s+\w+: .+\n)+)", POPUP)
-    assert m, f"{ident} introuvable"
-    champs = dict(re.findall(r"^\s+(x|y|width|height): (.+)$", m.group(1), re.M))
-    return {c: int(resoudre(v.strip(), jetons)) for c, v in champs.items() if v.strip() != "SIZE_CONTENT"}
-
-
 @pytest.mark.parametrize("carte", CARTES)
 def test_image_et_cadre_egaux_au_cpp(carte):
-    jetons = jetons_resolus(carte)
+    jetons = jetons_fenetre("cameras_popup.yaml", carte)
     k = constantes_cpp(CPP, carte)
     corps_w, corps_h, carte_l = int(jetons["corps_w"]), int(jetons["corps_h"]), int(jetons["modal_card_w"])
     assert int(jetons["cameras_huitiemes"]) == k["kImageHuitiemes"]
     assert (k["kImageL"], k["kImageH"]) == (240 * k["kImageHuitiemes"], 135 * k["kImageHuitiemes"])
-    cadre = _widget("cameras_cadre", jetons)
-    assert (cadre["width"], cadre["height"]) == (k["kCadreL"], k["kImageH"] + 4)
-    assert cadre["x"] == k["kCadreXCentre"]
-    # Le cadre, le nom, l'heure et les pastilles dans le corps.
-    assert k["kImageH"] + 58 <= corps_h and cadre["width"] <= corps_w
-    nom, heure, pastilles = (_widget(i, jetons) for i in ("cameras_nom", "cameras_heure", "cameras_pastilles"))
-    assert nom["y"] == heure["y"] == int(jetons["modal_body_y"]) + cadre["height"] + 10
-    assert nom["x"] == cadre["x"] and heure["x"] == -cadre["x"]
-    assert nom["width"] + 24 + heure["width"] == cadre["width"], "le nom et l'heure côte à côte"
-    # « Touchez une image pour l'agrandir » (339 px en roboto_22, qui ne rétrécit pas) sur une ligne.
-    assert heure["width"] >= 339
-    assert pastilles["y"] + 4 <= int(jetons["modal_body_y"]) + corps_h
-    # La colonne des pièces à gauche du cadre placé à droite, kMarge de chaque côté.
-    pieces = _widget("cameras_pieces", jetons)
-    assert pieces["x"] + pieces["width"] + 16 == k["kCadreXColonne"]
-    assert k["kCadreXColonne"] + k["kCadreL"] + 16 == carte_l
-    assert pieces["height"] == cadre["height"]
+    cadre, pieces = (boite("cameras_popup.yaml", i, carte) for i in ("cameras_cadre", "cameras_pieces"))
+    body_y, ombre = int(jetons["modal_body_y"]), int(jetons["ombre_bouton_max"])
+    cadre_x = cadre.x - cadre.parent.x
+    assert (cadre.l, cadre.h) == (k["kCadreL"], k["kImageH"] + 4)
+    assert cadre_x == k["kCadreXCentre"]
+    # Le cadre, le nom, l'heure et les pastilles dans le corps (le nom et l'heure n'ont pas de
+    # hauteur écrite : lus dans l'arbre, pas dans les boîtes).
+    assert k["kImageH"] + 58 <= corps_h and cadre.l <= corps_w
+    libres = {w["id"]: w for _, w in widgets(fenetre("cameras_popup.yaml", carte)) if "id" in w}
+    nom, heure, pastilles = (libres[i] for i in ("cameras_nom", "cameras_heure", "cameras_pastilles"))
+    assert int(nom["y"]) == int(heure["y"]) == body_y + cadre.h + 10
+    assert int(nom["x"]) == cadre_x and int(heure["x"]) == -cadre_x
+    assert int(nom["width"]) + 24 + int(heure["width"]) == cadre.l, "le nom et l'heure côte à côte"
+    # « Touchez une image pour l'agrandir » sur une ligne, dans les sept langues.
+    assert int(heure["width"]) >= max(map(largeur_texte, textes("Touchez une image pour l'agrandir").values()))
+    assert int(pastilles["y"]) + 4 <= body_y + corps_h
+    # La colonne des pièces à gauche du cadre placé à droite : la marge de la page de chaque côté,
+    # 16 px entre les puces et le cadre ; l'ombre des puces tient dans la colonne, qui défile.
+    colonne_x = pieces.x - pieces.parent.x
+    assert colonne_x == k["kMarge"] == carte_l - k["kCadreXColonne"] - k["kCadreL"]
+    assert int(pieces.props["pad_right"]) == ombre <= 16
+    assert colonne_x + pieces.l - ombre + 16 == k["kCadreXColonne"]
+    assert pieces.h == cadre.h
     if carte == "tab5":
-        assert (cadre["x"], cadre["width"], cadre["height"], pieces["width"]) == (143, 964, 544, 238)
-        assert (nom["y"], pastilles["y"], nom["width"], heure["width"]) == (626, 666, 580, 360)
-        assert (k["kCadreXColonne"], k["kImageL"], k["kImageH"]) == (270, 960, 540)
+        assert (cadre_x, cadre.l, cadre.h, pieces.l - ombre) == (143, 964, 544, 222)
+        assert (nom["y"], pastilles["y"], nom["width"], heure["width"]) == (642, 682, 580, 360)
+        assert (k["kCadreXColonne"], k["kImageL"], k["kImageH"]) == (262, 960, 540)
 
 
 @pytest.mark.parametrize("carte", CARTES)
 def test_cases_de_la_mosaique_egales_au_cpp(carte):
-    jetons = jetons_resolus(carte)
+    jetons = jetons_fenetre("cameras_popup.yaml", carte)
     k = constantes_cpp(CPP, carte)
     m = re.search(r"^  width: (.+)\n  height: (.+)\n", VIGNETTE, re.M)
     w, h = (int(resoudre(v.strip(), jetons)) for v in m.groups())
@@ -111,15 +110,17 @@ def test_cases_de_la_mosaique_egales_au_cpp(carte):
 
 @pytest.mark.parametrize("carte", CARTES)
 def test_puce_dans_sa_colonne(carte):
-    jetons = jetons_resolus(carte)
-    colonne = _widget("cameras_pieces", jetons)["width"]
+    jetons = jetons_fenetre("cameras_popup.yaml", carte)
+    pieces = boite("cameras_popup.yaml", "cameras_pieces", carte)
+    colonne = pieces.interieur[2] - pieces.interieur[0]
     m = re.search(r'align: LEFT_MID, x: 16, width: "(.+?)"', PUCE)
     nom_l = int(resoudre(m.group(1), jetons))
     # Le nom (x 16) puis le nombre (40 px, à 16 px du bord droit) : la même place que sur
     # le Tab5, où le nombre, aligné à droite, laisse son début vide.
-    assert nom_l == colonne - 70 and nom_l > 0
+    assert nom_l == colonne - 70
+    assert nom_l >= max(map(largeur_texte, textes("Toutes").values())), "la première puce en entier"
     if carte == "tab5":
-        assert nom_l == 168
+        assert nom_l == 152
 
 
 def _scripts() -> dict:

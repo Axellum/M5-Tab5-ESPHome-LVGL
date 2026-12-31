@@ -32,10 +32,10 @@ obj:
   styles: style_transparent
   widgets:
     # ═══ NOMS DES PAGES, contre la croix (tab5_musique.cpp, musique_onglets_peindre) ═══
-    - !include { file: pages_onglet.yaml, vars: { id: musique_onglet_0, page: 0, choisir: musique_onglet } }
-    - !include { file: pages_onglet.yaml, vars: { id: musique_onglet_1, page: 1, choisir: musique_onglet } }
-    - !include { file: pages_onglet.yaml, vars: { id: musique_onglet_2, page: 2, choisir: musique_onglet } }
-    - !include { file: pages_onglet.yaml, vars: { id: musique_onglet_3, page: 3, choisir: musique_onglet } }
+    - !include { file: pages_onglet.yaml, vars: { id: musique_onglet_0, page: 0, choisir: musique_onglet, y: 4, h: 44 } }
+    - !include { file: pages_onglet.yaml, vars: { id: musique_onglet_1, page: 1, choisir: musique_onglet, y: 4, h: 44 } }
+    - !include { file: pages_onglet.yaml, vars: { id: musique_onglet_2, page: 2, choisir: musique_onglet, y: 4, h: 44 } }
+    - !include { file: pages_onglet.yaml, vars: { id: musique_onglet_3, page: 3, choisir: musique_onglet, y: 4, h: 44 } }
 
     # « + n » : le lecteur montré mène un groupe de n autres pièces. x posé derrière le nom.
     - obj:

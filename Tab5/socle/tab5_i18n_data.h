@@ -8,19 +8,9 @@
 static const uint8_t kI18nLangCount = 7;
 static const char* const kI18nLangNames[] = {"Français", "English", "Deutsch", "Nederlands", "Español", "Italiano", "Türkçe"};
 static const char* const kI18nLangCodes[] = {"fr", "en", "de", "nl", "es", "it", "tr"};
-static const uint16_t kI18nKeyCount = 1432;
+static const uint16_t kI18nKeyCount = 1422;
 
 static const char* const kI18nCtx[] = {
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
     "",
     "",
     "",
@@ -1563,8 +1553,6 @@ static const char* const kI18nKeys[] = {
     "8 niveaux, 3 vies, power-ups",
     "8,0 cases/s",
     "ACTIF",
-    "AMPOULES",
-    "APPARENCE",
     "Abandon",
     "Abandon  —  comptage indicatif : %.1f contre %.1f",
     "Abandonner",
@@ -1596,6 +1584,8 @@ static const char* const kI18nKeys[] = {
     "Alertes",
     "Aller à",
     "Allumer",
+    "Allumer d'une tape",
+    "Allumer par « Okay Nabu »",
     "Allumer seulement",
     "Allumé",
     "Almanach",
@@ -1726,7 +1716,6 @@ static const char* const kI18nKeys[] = {
     "COMMANDE",
     "COMMENCER LA PARTIE",
     "CONFIRMER",
-    "COULEURS",
     "COUPS",
     "CREUSER",
     "Cabine",
@@ -1955,7 +1944,6 @@ static const char* const kI18nKeys[] = {
     "Férié",
     "Févr",
     "GAME OVER",
-    "GESTION",
     "Gala miroir",
     "Gantelet poli",
     "Gel",
@@ -2048,7 +2036,6 @@ static const char* const kI18nKeys[] = {
     "LANCER LE DÉ",
     "LES BLANCS GAGNENT",
     "LES NOIRS GAGNENT",
-    "LUMINOSITÉ",
     "La partie en cours est sauvegardée",
     "La partie est enregistrée telle quelle",
     "La partie est perdue et comptabilisée",
@@ -2172,7 +2159,6 @@ static const char* const kI18nKeys[] = {
     "Music Assistant ne répond pas.",
     "Musique",
     "Musique ici",
-    "MÉMOIRE",
     "Mélodie",
     "Météo",
     "Météo-France, normales 1991-2020",
@@ -2245,7 +2231,6 @@ static const char* const kI18nKeys[] = {
     "PARTIE TERMINÉE",
     "PAUSE",
     "PC Bureau",
-    "POSITION",
     "PROCHAIN RENDEZ-VOUS",
     "PROCHAINE SONNERIE",
     "PROMOTION",
@@ -2367,8 +2352,6 @@ static const char* const kI18nKeys[] = {
     "RECORD %s",
     "Radio",
     "Radios",
-    "Rallumer l'écran d'une tape",
-    "Rallumer l'écran à « Okay Nabu »",
     "Ramasse tout l'or, échappe aux gardes, grimpe en haut.",
     "Rang  Score      Niv  Contrôle\n",
     "Rapide",
@@ -2463,7 +2446,6 @@ static const char* const kI18nKeys[] = {
     "SOLAIRE",
     "SORTIE OUVERTE",
     "STATISTIQUES",
-    "SYSTÈME",
     "Saint-Nicolas",
     "Salle %d/%d  -  %s  %.*s%s",
     "Salles franchies : %d/6\nTemps : %u:%02u\nDifficulté : %s\nÂmes rapportées : %d",
@@ -2638,7 +2620,6 @@ static const char* const kI18nKeys[] = {
     "Un seul point de contact à la fois : en mode Boutons, on creuse à l'arrêt. Le mode Mixte libère le doigt pour creuser en marchant.",
     "VICTOIRE",
     "VICTOIRE !",
-    "VOLETS",
     "VOTRE DEMANDE",
     "Vac. scolaires",
     "Vagues-submersion",
@@ -2815,7 +2796,6 @@ static const char* const kI18nKeys[] = {
     "À vous",
     "À vérifier",
     "ÉCHEC !",
-    "ÉCRAN",
     "ÉQUIPES",
     "ÉTAT",
     "Écaille de bronze",
@@ -2999,8 +2979,6 @@ static const char* const kI18n_en[] = {
     "8 levels, 3 lives, power-ups",  // "8 niveaux, 3 vies, power-ups"
     "8.0 tiles/s",  // "8,0 cases/s"
     "ON",  // "ACTIF"
-    "LIGHTS",  // "AMPOULES"
-    "APPEARANCE",  // "APPARENCE"
     "Resign",  // "Abandon"
     "Resignation  —  estimated count: %.1f vs %.1f",  // "Abandon  —  comptage indicatif : %.1f contre %.1f"
     "Give up",  // "Abandonner"
@@ -3032,6 +3010,8 @@ static const char* const kI18n_en[] = {
     "Alerts",  // "Alertes"
     "Go to",  // "Aller à"
     "Turn on",  // "Allumer"
+    "On with a tap",  // "Allumer d'une tape"
+    "On with “Okay Nabu”",  // "Allumer par « Okay Nabu »"
     "Turn on only",  // "Allumer seulement"
     "On",  // "Allumé"
     "Almanac",  // "Almanach"
@@ -3162,7 +3142,6 @@ static const char* const kI18n_en[] = {
     "CONTROL",  // "COMMANDE"
     "START THE GAME",  // "COMMENCER LA PARTIE"
     "CONFIRM",  // "CONFIRMER"
-    "COLORS",  // "COULEURS"
     "MOVES",  // "COUPS"
     "DIG",  // "CREUSER"
     "Cabin",  // "Cabine"
@@ -3391,7 +3370,6 @@ static const char* const kI18n_en[] = {
     "Holiday",  // "Férié"
     "Feb",  // "Févr"
     "GAME OVER",  // "GAME OVER"
-    "MANAGEMENT",  // "GESTION"
     "Mirror gala",  // "Gala miroir"
     "Polished Gauntlet",  // "Gantelet poli"
     "Frost",  // "Gel"
@@ -3484,7 +3462,6 @@ static const char* const kI18n_en[] = {
     "ROLL THE DIE",  // "LANCER LE DÉ"
     "WHITE WINS",  // "LES BLANCS GAGNENT"
     "BLACK WINS",  // "LES NOIRS GAGNENT"
-    "BRIGHTNESS",  // "LUMINOSITÉ"
     "The current game is saved",  // "La partie en cours est sauvegardée"
     "The game is recorded as it stands",  // "La partie est enregistrée telle quelle"
     "The game is lost and counted",  // "La partie est perdue et comptabilisée"
@@ -3608,7 +3585,6 @@ static const char* const kI18n_en[] = {
     "Music Assistant is not responding.",  // "Music Assistant ne répond pas."
     "Music",  // "Musique"
     "Music here",  // "Musique ici"
-    "MEMORY",  // "MÉMOIRE"
     "Melody",  // "Mélodie"
     "Weather",  // "Météo"
     "Météo-France, 1991-2020 normals",  // "Météo-France, normales 1991-2020"
@@ -3681,7 +3657,6 @@ static const char* const kI18n_en[] = {
     "GAME OVER",  // "PARTIE TERMINÉE"
     "PAUSED",  // "PAUSE"
     "Office PC",  // "PC Bureau"
-    "POSITION",  // "POSITION"
     "NEXT APPOINTMENT",  // "PROCHAIN RENDEZ-VOUS"
     "NEXT ALARM",  // "PROCHAINE SONNERIE"
     "PROMOTION",  // "PROMOTION"
@@ -3803,8 +3778,6 @@ static const char* const kI18n_en[] = {
     "BEST %s",  // "RECORD %s"
     "Radio",  // "Radio"
     "Radios",  // "Radios"
-    "Wake the screen with a tap",  // "Rallumer l'écran d'une tape"
-    "Wake the screen on “Okay Nabu”",  // "Rallumer l'écran à « Okay Nabu »"
     "Grab all the gold, dodge the guards, climb to the top.",  // "Ramasse tout l'or, échappe aux gardes, grimpe en haut."
     "Rank  Score      Lvl  Control\n",  // "Rang  Score      Niv  Contrôle\n"
     "Fast",  // "Rapide"
@@ -3899,7 +3872,6 @@ static const char* const kI18n_en[] = {
     "SOLAR",  // "SOLAIRE"
     "EXIT OPEN",  // "SORTIE OUVERTE"
     "STATISTICS",  // "STATISTIQUES"
-    "SYSTEM",  // "SYSTÈME"
     "Saint Nicholas",  // "Saint-Nicolas"
     "Room %d/%d  -  %s  %.*s%s",  // "Salle %d/%d  -  %s  %.*s%s"
     "Rooms cleared: %d/6\nTime: %u:%02u\nDifficulty: %s\nSouls earned: %d",  // "Salles franchies : %d/6\nTemps : %u:%02u\nDifficulté : %s\nÂmes rapportées : %d"
@@ -4074,7 +4046,6 @@ static const char* const kI18n_en[] = {
     "One touch at a time: in Buttons mode, you dig while standing still. Mixed mode frees your finger to dig on the move.",  // "Un seul point de contact à la fois : en mode Boutons, on creuse à l'arrêt. Le mode Mixte libère le doigt pour creuser en marchant."
     "VICTORY",  // "VICTOIRE"
     "VICTORY!",  // "VICTOIRE !"
-    "SHUTTERS",  // "VOLETS"
     "YOUR REQUEST",  // "VOTRE DEMANDE"
     "School hol.",  // "Vac. scolaires"
     "Coastal waves",  // "Vagues-submersion"
@@ -4251,7 +4222,6 @@ static const char* const kI18n_en[] = {
     "Your move",  // "À vous"
     "To check",  // "À vérifier"
     "CHECK!",  // "ÉCHEC !"
-    "SCREEN",  // "ÉCRAN"
     "TEAMS",  // "ÉQUIPES"
     "STATE",  // "ÉTAT"
     "Bronze Scale",  // "Écaille de bronze"
@@ -4435,8 +4405,6 @@ static const char* const kI18n_de[] = {
     "8 Level, 3 Leben, Power-ups",  // "8 niveaux, 3 vies, power-ups"
     "8,0 Felder/s",  // "8,0 cases/s"
     "AN",  // "ACTIF"
-    "LAMPEN",  // "AMPOULES"
-    "AUSSEHEN",  // "APPARENCE"
     "Aufgeben",  // "Abandon"
     "Aufgabe  —  geschätzte Zählung: %.1f zu %.1f",  // "Abandon  —  comptage indicatif : %.1f contre %.1f"
     "Aufgeben",  // "Abandonner"
@@ -4468,6 +4436,8 @@ static const char* const kI18n_de[] = {
     "Warnungen",  // "Alertes"
     "Gehe zu",  // "Aller à"
     "Einschalten",  // "Allumer"
+    "An durch Antippen",  // "Allumer d'une tape"
+    "An mit „Okay Nabu“",  // "Allumer par « Okay Nabu »"
     "Nur einschalten",  // "Allumer seulement"
     "An",  // "Allumé"
     "Almanach",  // "Almanach"
@@ -4598,7 +4568,6 @@ static const char* const kI18n_de[] = {
     "STEUERUNG",  // "COMMANDE"
     "SPIEL STARTEN",  // "COMMENCER LA PARTIE"
     "BESTÄTIGEN",  // "CONFIRMER"
-    "FARBEN",  // "COULEURS"
     "ZÜGE",  // "COUPS"
     "GRABEN",  // "CREUSER"
     "Innenraum",  // "Cabine"
@@ -4827,7 +4796,6 @@ static const char* const kI18n_de[] = {
     "Feiertag",  // "Férié"
     "Feb",  // "Févr"
     "GAME OVER",  // "GAME OVER"
-    "VERWALTUNG",  // "GESTION"
     "Spiegelgala",  // "Gala miroir"
     "Polierter Handschuh",  // "Gantelet poli"
     "Frost",  // "Gel"
@@ -4920,7 +4888,6 @@ static const char* const kI18n_de[] = {
     "WÜRFELN",  // "LANCER LE DÉ"
     "WEISS GEWINNT",  // "LES BLANCS GAGNENT"
     "SCHWARZ GEWINNT",  // "LES NOIRS GAGNENT"
-    "HELLIGKEIT",  // "LUMINOSITÉ"
     "Die laufende Partie wird gespeichert",  // "La partie en cours est sauvegardée"
     "Das Spiel wird mit aktuellem Stand gewertet",  // "La partie est enregistrée telle quelle"
     "Die Partie gilt als verloren und zählt",  // "La partie est perdue et comptabilisée"
@@ -5044,7 +5011,6 @@ static const char* const kI18n_de[] = {
     "Music Assistant antwortet nicht.",  // "Music Assistant ne répond pas."
     "Musik",  // "Musique"
     "Musik hierher",  // "Musique ici"
-    "SPEICHER",  // "MÉMOIRE"
     "Melodie",  // "Mélodie"
     "Wetter",  // "Météo"
     "Météo-France, Normalwerte 1991-2020",  // "Météo-France, normales 1991-2020"
@@ -5117,7 +5083,6 @@ static const char* const kI18n_de[] = {
     "SPIEL VORBEI",  // "PARTIE TERMINÉE"
     "PAUSE",  // "PAUSE"
     "Büro-PC",  // "PC Bureau"
-    "POSITION",  // "POSITION"
     "NÄCHSTER TERMIN",  // "PROCHAIN RENDEZ-VOUS"
     "NÄCHSTER WECKRUF",  // "PROCHAINE SONNERIE"
     "UMWANDLUNG",  // "PROMOTION"
@@ -5239,8 +5204,6 @@ static const char* const kI18n_de[] = {
     "REKORD %s",  // "RECORD %s"
     "Radio",  // "Radio"
     "Radios",  // "Radios"
-    "Bildschirm durch Antippen einschalten",  // "Rallumer l'écran d'une tape"
-    "Bildschirm bei „Okay Nabu“ einschalten",  // "Rallumer l'écran à « Okay Nabu »"
     "Sammle alles Gold, entkomme den Wachen, klettere hoch.",  // "Ramasse tout l'or, échappe aux gardes, grimpe en haut."
     "Rang  Score      Lvl  Steuerung\n",  // "Rang  Score      Niv  Contrôle\n"
     "Schnell",  // "Rapide"
@@ -5335,7 +5298,6 @@ static const char* const kI18n_de[] = {
     "SOLAR",  // "SOLAIRE"
     "AUSGANG OFFEN",  // "SORTIE OUVERTE"
     "STATISTIK",  // "STATISTIQUES"
-    "SYSTEM",  // "SYSTÈME"
     "Nikolaus",  // "Saint-Nicolas"
     "Raum %d/%d  -  %s  %.*s%s",  // "Salle %d/%d  -  %s  %.*s%s"
     "Räume geschafft: %d/6\nZeit: %u:%02u\nSchwierigkeit: %s\nSeelen erbeutet: %d",  // "Salles franchies : %d/6\nTemps : %u:%02u\nDifficulté : %s\nÂmes rapportées : %d"
@@ -5510,7 +5472,6 @@ static const char* const kI18n_de[] = {
     "Nur ein Touchpunkt gleichzeitig: Im Modus Tasten wird im Stehen gegraben. Der Modus Kombi gibt den Finger frei, um im Laufen zu graben.",  // "Un seul point de contact à la fois : en mode Boutons, on creuse à l'arrêt. Le mode Mixte libère le doigt pour creuser en marchant."
     "SIEG",  // "VICTOIRE"
     "SIEG!",  // "VICTOIRE !"
-    "ROLLLÄDEN",  // "VOLETS"
     "DEINE FRAGE",  // "VOTRE DEMANDE"
     "Schulferien",  // "Vac. scolaires"
     "Hohe Wellen",  // "Vagues-submersion"
@@ -5687,7 +5648,6 @@ static const char* const kI18n_de[] = {
     "Dein Zug",  // "À vous"
     "Prüfen",  // "À vérifier"
     "SCHACH!",  // "ÉCHEC !"
-    "BILDSCHIRM",  // "ÉCRAN"
     "TEAMS",  // "ÉQUIPES"
     "ZUSTAND",  // "ÉTAT"
     "Bronzeschuppe",  // "Écaille de bronze"
@@ -5871,8 +5831,6 @@ static const char* const kI18n_nl[] = {
     "8 levels, 3 levens, power-ups",  // "8 niveaux, 3 vies, power-ups"
     "8,0 vakjes/s",  // "8,0 cases/s"
     "AAN",  // "ACTIF"
-    "LAMPEN",  // "AMPOULES"
-    "WEERGAVE",  // "APPARENCE"
     "Opgeven",  // "Abandon"
     "Opgegeven  —  indicatieve telling: %.1f tegen %.1f",  // "Abandon  —  comptage indicatif : %.1f contre %.1f"
     "Opgeven",  // "Abandonner"
@@ -5904,6 +5862,8 @@ static const char* const kI18n_nl[] = {
     "Meldingen",  // "Alertes"
     "Ga naar",  // "Aller à"
     "Aanzetten",  // "Allumer"
+    "Aan met een tik",  // "Allumer d'une tape"
+    "Aan met „Okay Nabu”",  // "Allumer par « Okay Nabu »"
     "Alleen aanzetten",  // "Allumer seulement"
     "Aan",  // "Allumé"
     "Almanak",  // "Almanach"
@@ -6034,7 +5994,6 @@ static const char* const kI18n_nl[] = {
     "BEDIENING",  // "COMMANDE"
     "SPEL STARTEN",  // "COMMENCER LA PARTIE"
     "BEVESTIGEN",  // "CONFIRMER"
-    "KLEUREN",  // "COULEURS"
     "ZETTEN",  // "COUPS"
     "GRAAF",  // "CREUSER"
     "Interieur",  // "Cabine"
@@ -6263,7 +6222,6 @@ static const char* const kI18n_nl[] = {
     "Feestdag",  // "Férié"
     "Feb",  // "Févr"
     "GAME OVER",  // "GAME OVER"
-    "BEHEER",  // "GESTION"
     "Spiegelgala",  // "Gala miroir"
     "Glanzende handschoen",  // "Gantelet poli"
     "Vorst",  // "Gel"
@@ -6356,7 +6314,6 @@ static const char* const kI18n_nl[] = {
     "DOBBELEN",  // "LANCER LE DÉ"
     "WIT WINT",  // "LES BLANCS GAGNENT"
     "ZWART WINT",  // "LES NOIRS GAGNENT"
-    "HELDERHEID",  // "LUMINOSITÉ"
     "De lopende partij is opgeslagen",  // "La partie en cours est sauvegardée"
     "Het spel wordt opgeslagen zoals het is",  // "La partie est enregistrée telle quelle"
     "De partij is verloren en telt mee",  // "La partie est perdue et comptabilisée"
@@ -6480,7 +6437,6 @@ static const char* const kI18n_nl[] = {
     "Music Assistant reageert niet.",  // "Music Assistant ne répond pas."
     "Muziek",  // "Musique"
     "Muziek hier",  // "Musique ici"
-    "GEHEUGEN",  // "MÉMOIRE"
     "Melodie",  // "Mélodie"
     "Weer",  // "Météo"
     "Météo-France, normalen 1991-2020",  // "Météo-France, normales 1991-2020"
@@ -6553,7 +6509,6 @@ static const char* const kI18n_nl[] = {
     "SPEL VOORBIJ",  // "PARTIE TERMINÉE"
     "PAUZE",  // "PAUSE"
     "Bureau-pc",  // "PC Bureau"
-    "POSITIE",  // "POSITION"
     "VOLGENDE AFSPRAAK",  // "PROCHAIN RENDEZ-VOUS"
     "VOLGEND ALARM",  // "PROCHAINE SONNERIE"
     "PROMOTIE",  // "PROMOTION"
@@ -6675,8 +6630,6 @@ static const char* const kI18n_nl[] = {
     "RECORD %s",  // "RECORD %s"
     "Radio",  // "Radio"
     "Radio's",  // "Radios"
-    "Scherm aan met een tik",  // "Rallumer l'écran d'une tape"
-    "Scherm aan bij „Okay Nabu”",  // "Rallumer l'écran à « Okay Nabu »"
     "Pak al het goud, ontwijk de bewakers, klim naar boven.",  // "Ramasse tout l'or, échappe aux gardes, grimpe en haut."
     "Rang  Score      Lvl  Besturing\n",  // "Rang  Score      Niv  Contrôle\n"
     "Snel",  // "Rapide"
@@ -6771,7 +6724,6 @@ static const char* const kI18n_nl[] = {
     "ZON",  // "SOLAIRE"
     "UITGANG OPEN",  // "SORTIE OUVERTE"
     "STATISTIEKEN",  // "STATISTIQUES"
-    "SYSTEEM",  // "SYSTÈME"
     "Sinterklaas",  // "Saint-Nicolas"
     "Kamer %d/%d  -  %s  %.*s%s",  // "Salle %d/%d  -  %s  %.*s%s"
     "Kamers gehaald: %d/6\nTijd: %u:%02u\nMoeilijkheid: %s\nVerdiende zielen: %d",  // "Salles franchies : %d/6\nTemps : %u:%02u\nDifficulté : %s\nÂmes rapportées : %d"
@@ -6946,7 +6898,6 @@ static const char* const kI18n_nl[] = {
     "Eén aanraking tegelijk: in Knoppen-modus graaf je terwijl je stilstaat. Mix-modus maakt je vinger vrij om al lopend te graven.",  // "Un seul point de contact à la fois : en mode Boutons, on creuse à l'arrêt. Le mode Mixte libère le doigt pour creuser en marchant."
     "GEWONNEN",  // "VICTOIRE"
     "GEWONNEN!",  // "VICTOIRE !"
-    "ROLLUIKEN",  // "VOLETS"
     "JOUW VRAAG",  // "VOTRE DEMANDE"
     "Schoolvakantie",  // "Vac. scolaires"
     "Hoge golven",  // "Vagues-submersion"
@@ -7123,7 +7074,6 @@ static const char* const kI18n_nl[] = {
     "Jouw zet",  // "À vous"
     "Controleren",  // "À vérifier"
     "SCHAAK!",  // "ÉCHEC !"
-    "SCHERM",  // "ÉCRAN"
     "TEAMS",  // "ÉQUIPES"
     "STATUS",  // "ÉTAT"
     "Bronzen schub",  // "Écaille de bronze"
@@ -7307,8 +7257,6 @@ static const char* const kI18n_es[] = {
     "8 niveles, 3 vidas, power-ups",  // "8 niveaux, 3 vies, power-ups"
     "8,0 casillas/s",  // "8,0 cases/s"
     "ACTIVO",  // "ACTIF"
-    "LUCES",  // "AMPOULES"
-    "APARIENCIA",  // "APPARENCE"
     "Rendirse",  // "Abandon"
     "Abandono  —  conteo orientativo: %.1f contra %.1f",  // "Abandon  —  comptage indicatif : %.1f contre %.1f"
     "Abandonar",  // "Abandonner"
@@ -7340,6 +7288,8 @@ static const char* const kI18n_es[] = {
     "Alertas",  // "Alertes"
     "Ir a",  // "Aller à"
     "Encender",  // "Allumer"
+    "Encender con un toque",  // "Allumer d'une tape"
+    "Encender con «Okay Nabu»",  // "Allumer par « Okay Nabu »"
     "Solo encender",  // "Allumer seulement"
     "ON",  // "Allumé"
     "Almanaque",  // "Almanach"
@@ -7470,7 +7420,6 @@ static const char* const kI18n_es[] = {
     "CONTROL",  // "COMMANDE"
     "EMPEZAR LA PARTIDA",  // "COMMENCER LA PARTIE"
     "CONFIRMAR",  // "CONFIRMER"
-    "COLORES",  // "COULEURS"
     "JUG.",  // "COUPS"
     "CAVAR",  // "CREUSER"
     "Cabina",  // "Cabine"
@@ -7699,7 +7648,6 @@ static const char* const kI18n_es[] = {
     "Festivo",  // "Férié"
     "Feb",  // "Févr"
     "GAME OVER",  // "GAME OVER"
-    "GESTIÓN",  // "GESTION"
     "Gala espejo",  // "Gala miroir"
     "Guantelete pulido",  // "Gantelet poli"
     "Helada",  // "Gel"
@@ -7792,7 +7740,6 @@ static const char* const kI18n_es[] = {
     "TIRAR EL DADO",  // "LANCER LE DÉ"
     "GANAN LAS BLANCAS",  // "LES BLANCS GAGNENT"
     "GANAN LAS NEGRAS",  // "LES NOIRS GAGNENT"
-    "BRILLO",  // "LUMINOSITÉ"
     "La partida en curso se guarda",  // "La partie en cours est sauvegardée"
     "La partida se guarda tal cual",  // "La partie est enregistrée telle quelle"
     "La partida se da por perdida y cuenta",  // "La partie est perdue et comptabilisée"
@@ -7916,7 +7863,6 @@ static const char* const kI18n_es[] = {
     "Music Assistant no responde.",  // "Music Assistant ne répond pas."
     "Música",  // "Musique"
     "Música aquí",  // "Musique ici"
-    "MEMORIA",  // "MÉMOIRE"
     "Melodía",  // "Mélodie"
     "Tiempo",  // "Météo"
     "Météo-France, normales 1991-2020",  // "Météo-France, normales 1991-2020"
@@ -7989,7 +7935,6 @@ static const char* const kI18n_es[] = {
     "FIN DE PARTIDA",  // "PARTIE TERMINÉE"
     "PAUSA",  // "PAUSE"
     "PC oficina",  // "PC Bureau"
-    "POSICIÓN",  // "POSITION"
     "PRÓXIMA CITA",  // "PROCHAIN RENDEZ-VOUS"
     "PRÓXIMA ALARMA",  // "PROCHAINE SONNERIE"
     "CORONACIÓN",  // "PROMOTION"
@@ -8111,8 +8056,6 @@ static const char* const kI18n_es[] = {
     "RÉCORD %s",  // "RECORD %s"
     "Radio",  // "Radio"
     "Radios",  // "Radios"
-    "Encender la pantalla con un toque",  // "Rallumer l'écran d'une tape"
-    "Encender la pantalla con «Okay Nabu»",  // "Rallumer l'écran à « Okay Nabu »"
     "Recoge todo el oro, esquiva a los guardias, trepa arriba.",  // "Ramasse tout l'or, échappe aux gardes, grimpe en haut."
     "Pos.  Puntos     Niv  Control\n",  // "Rang  Score      Niv  Contrôle\n"
     "Rápida",  // "Rapide"
@@ -8207,7 +8150,6 @@ static const char* const kI18n_es[] = {
     "SOLAR",  // "SOLAIRE"
     "SALIDA ABIERTA",  // "SORTIE OUVERTE"
     "ESTADÍSTICAS",  // "STATISTIQUES"
-    "SISTEMA",  // "SYSTÈME"
     "San Nicolás",  // "Saint-Nicolas"
     "Sala %d/%d  -  %s  %.*s%s",  // "Salle %d/%d  -  %s  %.*s%s"
     "Salas superadas: %d/6\nTiempo: %u:%02u\nDificultad: %s\nAlmas obtenidas: %d",  // "Salles franchies : %d/6\nTemps : %u:%02u\nDifficulté : %s\nÂmes rapportées : %d"
@@ -8382,7 +8324,6 @@ static const char* const kI18n_es[] = {
     "Un solo toque a la vez: en modo Botones se cava estando quieto. El modo Mixto libera el dedo para cavar en marcha.",  // "Un seul point de contact à la fois : en mode Boutons, on creuse à l'arrêt. Le mode Mixte libère le doigt pour creuser en marchant."
     "VICTORIA",  // "VICTOIRE"
     "¡VICTORIA!",  // "VICTOIRE !"
-    "PERSIANAS",  // "VOLETS"
     "TU PREGUNTA",  // "VOTRE DEMANDE"
     "Vac. escolares",  // "Vac. scolaires"
     "Oleaje costero",  // "Vagues-submersion"
@@ -8559,7 +8500,6 @@ static const char* const kI18n_es[] = {
     "Tu turno",  // "À vous"
     "Revisar",  // "À vérifier"
     "¡JAQUE!",  // "ÉCHEC !"
-    "PANTALLA",  // "ÉCRAN"
     "EQUIPOS",  // "ÉQUIPES"
     "ESTADO",  // "ÉTAT"
     "Escama de bronce",  // "Écaille de bronze"
@@ -8743,8 +8683,6 @@ static const char* const kI18n_it[] = {
     "8 livelli, 3 vite, power-up",  // "8 niveaux, 3 vies, power-ups"
     "8,0 caselle/s",  // "8,0 cases/s"
     "ATTIVA",  // "ACTIF"
-    "LUCI",  // "AMPOULES"
-    "ASPETTO",  // "APPARENCE"
     "Abbandona",  // "Abandon"
     "Abbandono  —  conteggio indicativo: %.1f a %.1f",  // "Abandon  —  comptage indicatif : %.1f contre %.1f"
     "Abbandona",  // "Abandonner"
@@ -8776,6 +8714,8 @@ static const char* const kI18n_it[] = {
     "Avvisi",  // "Alertes"
     "Vai a",  // "Aller à"
     "Accendi",  // "Allumer"
+    "Accendi con un tocco",  // "Allumer d'une tape"
+    "Accendi con «Okay Nabu»",  // "Allumer par « Okay Nabu »"
     "Solo accensione",  // "Allumer seulement"
     "Acceso",  // "Allumé"
     "Almanacco",  // "Almanach"
@@ -8906,7 +8846,6 @@ static const char* const kI18n_it[] = {
     "COMANDO",  // "COMMANDE"
     "INIZIA LA PARTITA",  // "COMMENCER LA PARTIE"
     "CONFERMA",  // "CONFIRMER"
-    "COLORI",  // "COULEURS"
     "MOSSE",  // "COUPS"
     "SCAVA",  // "CREUSER"
     "Abitacolo",  // "Cabine"
@@ -9135,7 +9074,6 @@ static const char* const kI18n_it[] = {
     "Festivo",  // "Férié"
     "Feb",  // "Févr"
     "GAME OVER",  // "GAME OVER"
-    "GESTIONE",  // "GESTION"
     "Gala specchio",  // "Gala miroir"
     "Guanto lucido",  // "Gantelet poli"
     "Gelo",  // "Gel"
@@ -9228,7 +9166,6 @@ static const char* const kI18n_it[] = {
     "TIRA IL DADO",  // "LANCER LE DÉ"
     "VINCE IL BIANCO",  // "LES BLANCS GAGNENT"
     "VINCE IL NERO",  // "LES NOIRS GAGNENT"
-    "LUMINOSITÀ",  // "LUMINOSITÉ"
     "La partita in corso viene salvata",  // "La partie en cours est sauvegardée"
     "La partita viene registrata così com'è",  // "La partie est enregistrée telle quelle"
     "La partita è persa e conteggiata",  // "La partie est perdue et comptabilisée"
@@ -9352,7 +9289,6 @@ static const char* const kI18n_it[] = {
     "Music Assistant non risponde.",  // "Music Assistant ne répond pas."
     "Musica",  // "Musique"
     "Musica qui",  // "Musique ici"
-    "MEMORIA",  // "MÉMOIRE"
     "Melodia",  // "Mélodie"
     "Meteo",  // "Météo"
     "Météo-France, normali 1991-2020",  // "Météo-France, normales 1991-2020"
@@ -9425,7 +9361,6 @@ static const char* const kI18n_it[] = {
     "PARTITA FINITA",  // "PARTIE TERMINÉE"
     "PAUSA",  // "PAUSE"
     "PC Studio",  // "PC Bureau"
-    "POSIZIONE",  // "POSITION"
     "PROSSIMO APPUNTAMENTO",  // "PROCHAIN RENDEZ-VOUS"
     "PROSSIMA SVEGLIA",  // "PROCHAINE SONNERIE"
     "PROMOZIONE",  // "PROMOTION"
@@ -9547,8 +9482,6 @@ static const char* const kI18n_it[] = {
     "RECORD %s",  // "RECORD %s"
     "Radio",  // "Radio"
     "Radio",  // "Radios"
-    "Riaccendi lo schermo con un tocco",  // "Rallumer l'écran d'une tape"
-    "Riaccendi lo schermo con «Okay Nabu»",  // "Rallumer l'écran à « Okay Nabu »"
     "Raccogli tutto l'oro, sfuggi alle guardie, sali in cima.",  // "Ramasse tout l'or, échappe aux gardes, grimpe en haut."
     "Pos.  Punti      Liv  Controllo\n",  // "Rang  Score      Niv  Contrôle\n"
     "Rapida",  // "Rapide"
@@ -9643,7 +9576,6 @@ static const char* const kI18n_it[] = {
     "SOLARE",  // "SOLAIRE"
     "USCITA APERTA",  // "SORTIE OUVERTE"
     "STATISTICHE",  // "STATISTIQUES"
-    "SISTEMA",  // "SYSTÈME"
     "San Nicola",  // "Saint-Nicolas"
     "Stanza %d/%d  -  %s  %.*s%s",  // "Salle %d/%d  -  %s  %.*s%s"
     "Stanze superate: %d/6\nTempo: %u:%02u\nDifficoltà: %s\nAnime guadagnate: %d",  // "Salles franchies : %d/6\nTemps : %u:%02u\nDifficulté : %s\nÂmes rapportées : %d"
@@ -9818,7 +9750,6 @@ static const char* const kI18n_it[] = {
     "Un solo tocco alla volta: in modalità Pulsanti si scava da fermi. La modalità Misto libera il dito per scavare camminando.",  // "Un seul point de contact à la fois : en mode Boutons, on creuse à l'arrêt. Le mode Mixte libère le doigt pour creuser en marchant."
     "VITTORIA",  // "VICTOIRE"
     "VITTORIA!",  // "VICTOIRE !"
-    "TAPPARELLE",  // "VOLETS"
     "RICHIESTA",  // "VOTRE DEMANDE"
     "Vacanze scol.",  // "Vac. scolaires"
     "Mareggiate",  // "Vagues-submersion"
@@ -9995,7 +9926,6 @@ static const char* const kI18n_it[] = {
     "Tocca a te",  // "À vous"
     "Da controllare",  // "À vérifier"
     "SCACCO!",  // "ÉCHEC !"
-    "SCHERMO",  // "ÉCRAN"
     "SQUADRE",  // "ÉQUIPES"
     "STATO",  // "ÉTAT"
     "Scaglia di bronzo",  // "Écaille de bronze"
@@ -10179,8 +10109,6 @@ static const char* const kI18n_tr[] = {
     "8 seviye, 3 can, güçlendirme",  // "8 niveaux, 3 vies, power-ups"
     "8,0 kare/sn",  // "8,0 cases/s"
     "AÇIK",  // "ACTIF"
-    "IŞIKLAR",  // "AMPOULES"
-    "GÖRÜNÜM",  // "APPARENCE"
     "Pes",  // "Abandon"
     "Pes  —  tahmini sayım: %.1f - %.1f",  // "Abandon  —  comptage indicatif : %.1f contre %.1f"
     "Bırak",  // "Abandonner"
@@ -10212,6 +10140,8 @@ static const char* const kI18n_tr[] = {
     "Uyarılar",  // "Alertes"
     "Git",  // "Aller à"
     "Aç",  // "Allumer"
+    "Dokununca aç",  // "Allumer d'une tape"
+    "«Okay Nabu» ile aç",  // "Allumer par « Okay Nabu »"
     "Yalnızca aç",  // "Allumer seulement"
     "Açık",  // "Allumé"
     "Almanak",  // "Almanach"
@@ -10342,7 +10272,6 @@ static const char* const kI18n_tr[] = {
     "KOMUT",  // "COMMANDE"
     "OYUNA BAŞLA",  // "COMMENCER LA PARTIE"
     "ONAYLA",  // "CONFIRMER"
-    "RENKLER",  // "COULEURS"
     "HAMLE",  // "COUPS"
     "KAZ",  // "CREUSER"
     "Kabin",  // "Cabine"
@@ -10571,7 +10500,6 @@ static const char* const kI18n_tr[] = {
     "Tatil",  // "Férié"
     "Şub",  // "Févr"
     "OYUN BİTTİ",  // "GAME OVER"
-    "YÖNETİM",  // "GESTION"
     "Ayna galası",  // "Gala miroir"
     "Parlak Eldiven",  // "Gantelet poli"
     "Don",  // "Gel"
@@ -10664,7 +10592,6 @@ static const char* const kI18n_tr[] = {
     "ZARI AT",  // "LANCER LE DÉ"
     "BEYAZ KAZANDI",  // "LES BLANCS GAGNENT"
     "SİYAH KAZANDI",  // "LES NOIRS GAGNENT"
-    "PARLAKLIK",  // "LUMINOSITÉ"
     "Devam eden oyun kaydedilir",  // "La partie en cours est sauvegardée"
     "Oyun olduğu gibi kaydedilir",  // "La partie est enregistrée telle quelle"
     "Oyun kaybedilir ve sayılır",  // "La partie est perdue et comptabilisée"
@@ -10788,7 +10715,6 @@ static const char* const kI18n_tr[] = {
     "Music Assistant yanıt vermiyor.",  // "Music Assistant ne répond pas."
     "Müzik",  // "Musique"
     "Müzik buraya",  // "Musique ici"
-    "BELLEK",  // "MÉMOIRE"
     "Melodi",  // "Mélodie"
     "Hava durumu",  // "Météo"
     "Météo-France, 1991-2020 normalleri",  // "Météo-France, normales 1991-2020"
@@ -10861,7 +10787,6 @@ static const char* const kI18n_tr[] = {
     "OYUN BİTTİ",  // "PARTIE TERMINÉE"
     "DURAKLATILDI",  // "PAUSE"
     "Ofis PC",  // "PC Bureau"
-    "KONUM",  // "POSITION"
     "SONRAKİ RANDEVU",  // "PROCHAIN RENDEZ-VOUS"
     "SONRAKİ ALARM",  // "PROCHAINE SONNERIE"
     "TERFİ",  // "PROMOTION"
@@ -10983,8 +10908,6 @@ static const char* const kI18n_tr[] = {
     "REKOR %s",  // "RECORD %s"
     "Radyo",  // "Radio"
     "Radyolar",  // "Radios"
-    "Dokununca ekranı aç",  // "Rallumer l'écran d'une tape"
-    "«Okay Nabu» ile ekranı aç",  // "Rallumer l'écran à « Okay Nabu »"
     "Tüm altını topla, muhafızlardan kaç, tepeye tırman.",  // "Ramasse tout l'or, échappe aux gardes, grimpe en haut."
     "Sıra  Skor      Sev  Kontrol\n",  // "Rang  Score      Niv  Contrôle\n"
     "Hızlı",  // "Rapide"
@@ -11079,7 +11002,6 @@ static const char* const kI18n_tr[] = {
     "GÜNEŞ",  // "SOLAIRE"
     "ÇIKIŞ AÇIK",  // "SORTIE OUVERTE"
     "İSTATİSTİKLER",  // "STATISTIQUES"
-    "SİSTEM",  // "SYSTÈME"
     "Noel Baba",  // "Saint-Nicolas"
     "Oda %d/%d  -  %s  %.*s%s",  // "Salle %d/%d  -  %s  %.*s%s"
     "Geçilen oda: %d/6\nSüre: %u:%02u\nZorluk: %s\nKazanılan ruh: %d",  // "Salles franchies : %d/6\nTemps : %u:%02u\nDifficulté : %s\nÂmes rapportées : %d"
@@ -11254,7 +11176,6 @@ static const char* const kI18n_tr[] = {
     "Aynı anda tek dokunuş: Düğmeler modunda dururken kazılır. Karma mod, yürürken kazmak için parmağı serbest bırakır.",  // "Un seul point de contact à la fois : en mode Boutons, on creuse à l'arrêt. Le mode Mixte libère le doigt pour creuser en marchant."
     "ZAFER",  // "VICTOIRE"
     "ZAFER!",  // "VICTOIRE !"
-    "PANJURLAR",  // "VOLETS"
     "İSTEĞİN",  // "VOTRE DEMANDE"
     "Okul tatili",  // "Vac. scolaires"
     "Kıyı dalgaları",  // "Vagues-submersion"
@@ -11431,7 +11352,6 @@ static const char* const kI18n_tr[] = {
     "Sıra sende",  // "À vous"
     "Kontrol et",  // "À vérifier"
     "ŞAH!",  // "ÉCHEC !"
-    "EKRAN",  // "ÉCRAN"
     "TAKIMLAR",  // "ÉQUIPES"
     "DURUM",  // "ÉTAT"
     "Tunç Pul",  // "Écaille de bronze"

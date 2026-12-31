@@ -71,7 +71,7 @@ def test_lignes_dans_la_carte(carte):
 
 def test_icone_de_la_lumiere():
     """« Lumière » porte l'icône de « Luminosité » des Réglages, pas celle du Wi-Fi (27/12/2026)."""
-    luminosite = re.search(r'icon: "([^"]+)", label_text: "Luminosité"',
+    luminosite = re.search(r'icon: "([^"]+)"(?:, |\n(?:\s+\w+: .+\n)*?\s+)label_text: "Luminosité"',
                            lire("Tab5", "ui_components", "reglages_popup.yaml")).group(1)
     icone = re.search(r'text: "([^"]+)", align: LEFT_MID.*\n.*text: "Lumière"', CARTE).group(1)
     assert icone == luminosite

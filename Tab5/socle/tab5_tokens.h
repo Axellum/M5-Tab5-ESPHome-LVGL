@@ -81,6 +81,7 @@ namespace UIIdle {
 struct Palette {
     // --- Fonds et verre ---
     uint32_t BG;               // fond de l'application (pages)
+    uint32_t PAGE;             // fond des fenêtres plein écran : BG, sauf où un texte ne s'y lirait pas (calculé)
     uint32_t GLASS_HI;         // verre opaque : haut du dégradé (reflet)
     uint32_t GLASS_LO;         // verre opaque : bas du dégradé (ombre interne)
     uint32_t GLASS_HI_PAGE;    // verre pré-mélangé sur BG (essai D7), haut
@@ -91,6 +92,7 @@ struct Palette {
     uint32_t MODAL_SCRIM;      // voile des popups
     uint32_t CONSOLE_BG;       // fond des zones de la console système
     uint32_t ARC_TRACK;        // piste des arcs et barres (clim, lumière, console)
+    uint32_t PISTE;            // bande creuse des onglets et des choix, sur PAGE (calculé)
     // --- Texte ---
     uint32_t TEXT_SOFT;        // texte courant (thème des labels)
     uint32_t TEXT_PRIMARY;     // blanc pur : prévisions, icônes météo
@@ -127,10 +129,8 @@ struct Palette {
     uint32_t CLIM_COOL_INACTIVE;
     uint32_t CLIM_HEAT_ACTIVE;
     uint32_t CLIM_HEAT_INACTIVE;
-    uint32_t CLIM_OFF_ACTIVE;
     uint32_t CLIM_OFF_INACTIVE;
     uint32_t CLIM_TRACK_INACTIVE;  // fan / swing / quiet inactifs
-    uint32_t CLIM_ECO;
     // --- Pluie, icônes météo, humidité ---
     uint32_t RAIN_LIGHT;
     uint32_t RAIN_MODERATE;
@@ -181,6 +181,7 @@ struct Theme {
 // >>> palette sombre (généré par tools/gen_themes.py depuis Tab5/themes/, ne pas éditer)
 inline constexpr Palette PALETTE_SOMBRE = {
     .BG                  = 0x0B1120,
+    .PAGE                = 0x0B1120,
     .GLASS_HI            = 0x2C3A52,
     .GLASS_LO            = 0x131C2C,
     .GLASS_HI_PAGE       = 0x1E293D,
@@ -191,6 +192,7 @@ inline constexpr Palette PALETTE_SOMBRE = {
     .MODAL_SCRIM         = 0x05080F,
     .CONSOLE_BG          = 0x0A0E16,
     .ARC_TRACK           = 0x2A2D35,
+    .PISTE               = 0x2A2D35,
     .TEXT_SOFT           = 0xF1F5F9,
     .TEXT_PRIMARY        = 0xFFFFFF,
     .TEXT_DIM            = 0x94A3B8,
@@ -223,10 +225,8 @@ inline constexpr Palette PALETTE_SOMBRE = {
     .CLIM_COOL_INACTIVE  = 0x60748F,
     .CLIM_HEAT_ACTIVE    = 0xFF4D4D,
     .CLIM_HEAT_INACTIVE  = 0x8F6060,
-    .CLIM_OFF_ACTIVE     = 0xFFA500,
     .CLIM_OFF_INACTIVE   = 0xB48154,
     .CLIM_TRACK_INACTIVE = 0x4A596E,
-    .CLIM_ECO            = 0x4CD964,
     .RAIN_LIGHT          = 0x81D4FA,
     .RAIN_MODERATE       = 0x29B6F6,
     .RAIN_HEAVY          = 0x0277BD,

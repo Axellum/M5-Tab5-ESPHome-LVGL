@@ -67,8 +67,8 @@ In the animation: **1** your display chip · **2** *Connect and install*, then t
 It is the language of a new tablet. Six others are ready, and you change it on the tablet itself, without Home Assistant:
 
 1. Once the home screen has been there for half a minute, tap the **gear** button, top right.
-2. Tap **« Apparence »** (appearance), at the top of the window.
-3. Tap your language: each one is written in its own language (*English*, *Deutsch*, *Nederlands*, *Español*, *Italiano*, *Türkçe*).
+2. Tap **« Apparence »** (appearance), at the bottom of the window.
+3. Under **« Langue »** (language), tap **‹** or **›** until your language shows, then tap its name: each one is written in its own language (*English*, *Deutsch*, *Nederlands*, *Español*, *Italiano*, *Türkçe*).
 4. Tap **« Confirmer »** (confirm): the tablet restarts in that language.
 
 You can also change it later in Home Assistant, on the tablet's device page: the entity is called « Langue » on a new tablet, « Language » once its entities have their English names ([tablet settings](settings.md)).
@@ -250,8 +250,8 @@ Dans l'animation : **1** votre puce d'écran · **2** *Connecter et installer*, 
 C'est la langue d'une tablette neuve. Six autres sont prêtes, et le changement se fait sur la tablette même, sans Home Assistant :
 
 1. Quand l'accueil est affiché depuis une demi-minute, touchez le bouton **engrenage**, en haut à droite.
-2. Touchez **« Apparence »**, en haut de la fenêtre.
-3. Touchez votre langue : chacune est écrite dans sa langue (*English*, *Deutsch*, *Nederlands*, *Español*, *Italiano*, *Türkçe*).
+2. Touchez **« Apparence »**, en bas de la fenêtre.
+3. Sous **« Langue »**, touchez **‹** ou **›** jusqu'à la vôtre, puis touchez son nom : chacune est écrite dans sa langue (*English*, *Deutsch*, *Nederlands*, *Español*, *Italiano*, *Türkçe*).
 4. Touchez **« Confirmer »** : la tablette redémarre dans cette langue.
 
 Elle se change aussi plus tard dans Home Assistant, sur la page de l'appareil de la tablette : l'entité s'appelle « Langue » sur une tablette neuve, « Language » une fois ses entités passées à leurs noms anglais ([réglages de la tablette](settings.md#version-française)).

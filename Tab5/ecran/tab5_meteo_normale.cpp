@@ -49,16 +49,16 @@ NormaleLue s_n;            // la dernière normale lue (presente = la page exist
 std::string s_recu;        // son payload : le même, revenu, ne repeint rien
 
 // Zone de la page (meteo_popup.yaml : meteo_zone_normale), sous la carte de verre.
-constexpr int32_t kZoneNormaleH = kCorpsH - 2 * hauteur_carte(10);
+constexpr int32_t kZoneNormaleH = kPageH - 2 * hauteur_page(10);
 constexpr int32_t kL = kGraphiqueL;
 // Thermomètre : piste de x kPisteX à kPisteX + kPisteL, à y kPisteY ; la journée en barre plus
 // fine dedans ; repères des records et du maxi au-dessus, graduations dessous.
 constexpr int32_t kPisteX = largeur_carte(56);
 constexpr int32_t kPisteL = kL - 2 * kPisteX;
-constexpr int32_t kPisteY = hauteur_carte(246);
-constexpr int32_t kPisteH = hauteur_carte(30);
-constexpr int32_t kJourH = kPisteH - 2 * hauteur_carte(8);
-constexpr int32_t kRepereH = hauteur_carte(14);
+constexpr int32_t kPisteY = hauteur_page(246);
+constexpr int32_t kPisteH = hauteur_page(30);
+constexpr int32_t kJourH = kPisteH - 2 * hauteur_page(8);
+constexpr int32_t kRepereH = hauteur_page(14);
 constexpr int32_t kRepereY = kPisteY - kRepereH - 2;
 constexpr int32_t kGradH = 8;
 constexpr int kGradMax = 16;             // 130° d'écart au plus, tous les 10° : 14
@@ -204,19 +204,19 @@ void normale_construire() {
     g.ligne22 = hauteur_police(g.pied, 26);
     g.ligne32 = hauteur_police(g.ecarts, 38);
     g.ligne45 = hauteur_police(g.titre, 53);
-    g.titre_y = hauteur_carte(14);
-    g.ecarts_y = g.titre_y + g.ligne45 + hauteur_carte(4);
+    g.titre_y = hauteur_page(14);
+    g.ecarts_y = g.titre_y + g.ligne45 + hauteur_page(4);
     // Au-dessus de la piste : la valeur, puis son libellé, le bas contre le repère.
     g.libelle_y = kRepereY - 4 - g.ligne22;
     g.valeur_y = g.libelle_y - g.ligne32;
     // Dessous : graduations, puis les normales (valeurs et libellé), la pluie, le pied.
     g.grad_y = kPisteY + kPisteH + kGradH + 4;
-    g.normales_y = g.grad_y + g.ligne22 + hauteur_carte(10);
+    g.normales_y = g.grad_y + g.ligne22 + hauteur_page(10);
     g.normales_txt_y = g.normales_y + g.ligne32;
-    g.pied_y = kZoneNormaleH - g.ligne22 - hauteur_carte(6);
-    g.pluie_record_y = g.pied_y - hauteur_carte(30) - g.ligne22;
+    g.pied_y = kZoneNormaleH - g.ligne22 - hauteur_page(6);
+    g.pluie_record_y = g.pied_y - hauteur_page(30) - g.ligne22;
     g.pluie_y = g.pluie_record_y - g.ligne32 - 2;
-    const int32_t sous_normales = g.normales_txt_y + g.ligne22 + hauteur_carte(12);
+    const int32_t sous_normales = g.normales_txt_y + g.ligne22 + hauteur_page(12);
     if (g.pluie_y < sous_normales) {
         // Corps trop bas (ne se produit ni sur le Tab5 ni sur la 7B) : la pluie suit les normales.
         g.pluie_y = sous_normales;

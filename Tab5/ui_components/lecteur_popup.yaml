@@ -55,7 +55,7 @@ obj:
         widgets:
 
           # ═══ BARRE DE TITRE : icône, nom du lecteur (tab5_lecteur.cpp), croix ═══
-          - !include { file: modal_header.yaml, vars: { icon: "\U000F075A", icon_style: "style_text_accent", title: "Musique", title_id: "lecteur_popup_titre", close_btn_id: "btn_lecteur_close", popup_id: lecteur_popup } }
+          - !include { file: modal_header.yaml, vars: { hdr_h: 72, croix: 48, titre_style: style_police_titre, title: "Musique", title_id: "lecteur_popup_titre", close_btn_id: "btn_lecteur_close", popup_id: lecteur_popup } }
 
           # Options d'en-tête : l'application du lecteur (Spotify, Netflix…), une pastille
           # sur la ligne de la barre, à gauche de la croix ; masquée sans application.
