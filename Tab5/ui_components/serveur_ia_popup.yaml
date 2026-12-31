@@ -12,7 +12,7 @@
 # @architecture_constraint Chrome modal partagé (ADR-0009 : modal_scrim + modal_header,
 #       corps à y = ${modal_body_y}), registre unique (ADR-0013 : « Serveur IA » dans
 #       tab5_modal_registry_init, ouvert par tab5_serveur_ia_ouvrir). Corps : x 24..1226,
-#       y 72..670 ; tab5_serveur_ia.cpp place les cartes (bandeau de 76 px, puis la carte
+#       y 88..686 ; tab5_serveur_ia.cpp place les cartes (bandeau de 76 px, puis la carte
 #       des tokens/s à gauche et une grille 2 × 2 à droite, 16 px d'écart) : les places
 #       posées ici ne sont que celles d'avant la première peinture.
 # @ai_instruction Un widget de plus = son champ dans ServeurIaUI (tab5_serveur_ia.h) et sa
@@ -29,19 +29,19 @@ obj:
   scrollable: false
   styles: style_invisible
   widgets:
-    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100", popup_id: serveur_ia_popup } }
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100" } }
 
-    # Carte modale — 15 px des bords écran (1280×720)
+    # La fenêtre : plein écran, sans cadre
     - obj:
         align: CENTER
         width: ${modal_card_w}
         height: ${modal_card_h}
-        styles: style_modal_card
+        styles: style_fenetre
         scrollable: false
         widgets:
 
-          # ═══ BARRE DE TITRE (cadre v4 : icône + titre + croix, corps à y=72) ═══
-          - !include { file: modal_header.yaml, vars: { icon: "\U000F048B", icon_style: "style_text_accent", title: "Serveur IA", title_id: "serveur_ia_popup_titre", close_btn_id: "btn_serveur_ia_close", popup_id: serveur_ia_popup } }
+          # ═══ EN-TÊTE : le titre et la croix ═══
+          - !include { file: modal_header.yaml, vars: { title: "Serveur IA", title_id: "serveur_ia_popup_titre", close_btn_id: "btn_serveur_ia_close", popup_id: serveur_ia_popup } }
 
           # ═══ BANDEAU : pastille (créée par tab5_serveur_ia.cpp), état, nom, modèle ═══
           - obj:

@@ -8,22 +8,15 @@
 
 ![Home Assistant wall screen (ESP32-P4): the shutter window: the drawn shutter at 45 %, moving, Open, Stop and Close](../images/notice/volet-en.webp)
 
-**One page per room**: every shutter of the house, room by room, like the [lights](lights.md). The names of the rooms are at the top, next to the ×: **swipe left or right** (except on the drawn shutter) or **tap a room's name**. One room only: no names, no swipe. Five shutters per page: a room with more takes several pages (« Living room 2/3 »).
+**One page per room**: every shutter of the house, room by room, like the [lights](lights.md). The names of the rooms are at the bottom: **swipe left or right** or **tap a room's name**. One room only: no names, no swipe.
 
-**Shutters** (left)
-
-- The shutters of the room, up to five, each with its icon, its name and its state, like its card. The selected one is framed: the right side shows it. A tap on another one: the window now shows it.
-- **Tap the round icon** of a shutter: what a tap on its card does (stop, close or open).
-- **Long press** a shutter: its [quick actions](tiles.md#quick-actions), around its icon.
-- **Open all**, **Close all**: every shutter of the room shown, on all its pages.
-
-**Position** (right), for the selected shutter
+**One shutter at a time**, large. **‹** and **›**, on each side of its name, go to the previous or the next shutter of the room; with one shutter in the room, there are no arrows.
 
 - A drawn shutter: its slats come down from the top as the shutter closes.
 - **Drag it** up or down with a finger, from anywhere on the window, and **lift your finger**: the shutter goes to that position. The drawing and the number follow your finger; nothing leaves while you drag, and a simple touch sends nothing.
-- To its right, its name, the position in large digits and the state in words: « Open », « Closed », « Partly open », « Moving », « Ready », « Offline ».
+- On the right, its name, the position in large digits and the state in words: « Open », « Closed », « Partly open », « Moving », « Ready », « Offline ».
 - The drawing follows the real shutter while it moves, never under your finger.
-- **Open**, **Stop**, **Close**, at the bottom right.
+- **Open**, **Stop**, **Close**, under it; then **Open all** and **Close all**, for every shutter of the room shown (not there with one shutter).
 
 ![The shutter dragged down with a finger, from 45 % to 13 %](../images/notice/volet-glisse-en.webp)
 
@@ -45,22 +38,15 @@ A shutter card set to *confirm* or *read-only* in the blueprint is not in this w
 
 ![Écran mural Home Assistant (ESP32-P4) : la fenêtre du volet : le volet dessiné à 45 %, en mouvement, Ouvrir, Stop et Fermer](../images/notice/volet-fr.webp)
 
-**Une page par pièce** : tous les volets de la maison, pièce par pièce, comme les [lumières](lights.md#version-française). Les noms des pièces sont en haut, à côté de la × : **glissez à gauche ou à droite** (sauf sur le volet dessiné) ou **touchez le nom d'une pièce**. Une seule pièce : ni noms ni glissement. Cinq volets par page : une pièce qui en a plus prend plusieurs pages (« Salon 2/3 »).
+**Une page par pièce** : tous les volets de la maison, pièce par pièce, comme les [lumières](lights.md#version-française). Les noms des pièces sont en bas : **glissez à gauche ou à droite** ou **touchez le nom d'une pièce**. Une seule pièce : ni noms ni glissement.
 
-**Volets** (à gauche)
-
-- Les volets de la pièce, cinq au plus, chacun avec son icône, son nom et son état, comme sa carte. Celui qui est choisi est encadré : la partie droite le montre. Un tap sur un autre : la fenêtre le montre désormais.
-- **Touchez l'icône ronde** d'un volet : ce que fait un tap sur sa carte (arrêter, fermer ou ouvrir).
-- **Appui long** sur un volet : ses [actions rapides](tiles.md#actions-rapides), autour de son icône.
-- **Tout ouvrir**, **Tout fermer** : tous les volets de la pièce affichée, sur toutes ses pages.
-
-**Position** (à droite), du volet choisi
+**Un volet à la fois**, en grand. **‹** et **›**, de chaque côté de son nom, passent au volet précédent ou suivant de la pièce ; avec un seul volet dans la pièce, pas de flèches.
 
 - Un volet dessiné : ses lames descendent depuis le haut quand le volet se ferme.
 - **Faites-le glisser** du doigt vers le haut ou le bas, depuis n'importe où sur la fenêtre, et **levez le doigt** : le volet va à cette position. Le dessin et le nombre suivent le doigt ; rien ne part pendant le glissement, et un simple toucher n'envoie rien.
-- À sa droite, son nom, la position en grands chiffres et l'état en mots : « Ouvert », « Fermé », « Partiel », « Mouvement », « Prêt », « Hors ligne ».
+- À droite, son nom, la position en grands chiffres et l'état en mots : « Ouvert », « Fermé », « Partiel », « Mouvement », « Prêt », « Hors ligne ».
 - Le dessin suit le vrai volet pendant qu'il bouge, jamais sous votre doigt.
-- **Ouvrir**, **Stop**, **Fermer**, en bas à droite.
+- **Ouvrir**, **Stop**, **Fermer**, dessous ; puis **Tout ouvrir** et **Tout fermer**, pour tous les volets de la pièce affichée (absents avec un seul volet).
 
 ![Le volet tiré du doigt vers le bas, de 45 % à 13 %](../images/notice/volet-glisse-fr.webp)
 

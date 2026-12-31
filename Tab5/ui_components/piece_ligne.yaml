@@ -1,13 +1,11 @@
 # ═══════════════════════════════════════════════════════
-# [AI-CONTEXT] Template paramétré (!include+vars), réutilisé 5× par light_popup.yaml et 5×
-# par volet_popup.yaml (ADR-0046, 09/10/2026) : une ligne de la liste de gauche d'un popup
-# à pages par pièce = une lumière (resp. un volet) de la pièce affichée, dessinée comme sa
-# carte du mode HA couchée (carte « tile » de HA) : pastille ronde de l'icône dans la
-# couleur de son état, nom, état (« 65 % », « Éteint », « Ouvert »…).
-#   - toucher de la ligne : la choisir (l'arc et les couleurs, ou le volet dessiné et ses
-#     commandes, la pilotent) ;
-#   - toucher de la pastille : le toucher de la tuile (allumer / éteindre une lampe, le
-#     sens d'un volet ; confirmation de l'option k comprise), comme une tuile de HA ;
+# [AI-CONTEXT] Template paramétré (!include+vars), réutilisé 5× par light_popup.yaml (ADR-0046,
+# 09/10/2026 ; aussi par les Volets jusqu'au 31/12/2026) : une ligne de la liste de gauche = une
+# lumière de la pièce affichée, dessinée comme sa carte du mode HA couchée (carte « tile » de HA) :
+# pastille ronde de l'icône dans la couleur de son état, nom, état (« 65 % », « Éteint »…).
+#   - toucher de la ligne : la choisir (l'arc et les couleurs la pilotent) ;
+#   - toucher de la pastille : le toucher de la tuile (allumer / éteindre une
+#     lampe ; confirmation de l'option k comprise), comme une tuile de HA ;
 #   - appui long (ligne ou pastille) : la roue d'actions rapides de la tuile (ADR-0036),
 #     ancrée sur la pastille ; rien pour une tuile qui n'en a pas.
 #   Un geste au bout d'un glissement (changement de pièce) ne fait rien (appui_parti).
@@ -15,12 +13,10 @@
 # vars : id (le bouton de la ligne), icone_id (l'icône : la règle 7 de
 #        check_tab5_code_rules.py y retrouve la palette des tuiles, mdi_font_45), choisir et
 #        appui (fonctions de tab5_tuiles.h, sans parenthèses : popup_lumiere_choisir /
-#        popup_lumiere_ligne_appui, popup_volet_choisir / popup_volet_ligne_appui), idx (0-4,
-#        rang de la ligne, nombre NON quoté : il donne aussi sa place dans la carte).
-# Taille (lot 2 du portage 1024×600, ADR-0061) : lignes de ${piece_ligne_h} au pas de
-#   ${piece_ligne_pas} depuis y 50 (84 et 92 sur le Tab5, tab5-ui-tokens.yaml ; 61 et 69 sur
-#   la Waveshare 7B), pastille et textes ramenés à la hauteur de la ligne ; sur le Tab5 :
-#   les valeurs d'avant (pastille 60, textes à -15 et +21).
+#        popup_lumiere_ligne_appui), idx (0-4, rang de la ligne, nombre NON quoté : il donne
+#        aussi sa place).
+# Taille : jetons piece_ligne_* (tab5-ui-tokens.yaml), pastille et textes ramenés à la hauteur de
+#   la ligne (ADR-0061).
 # @architecture_constraint L'ORDRE des enfants est lu par tab5_tuiles_popups.cpp
 #   (ligne_widgets) : 0 pastille (son enfant 0 : l'icône), 1 nom, 2 état. Position,
 #   textes, couleurs, surbrillance et affichage : posés par le C++.
@@ -30,9 +26,9 @@
 button:
   id: ${id}
   align: TOP_LEFT
-  x: 22
-  y: ${ 50 + idx * (piece_ligne_pas | int) }
-  width: ${piece_ligne_l}   # 342 sur le Tab5 : la carte de gauche moins 2 × 22 (lot 4)
+  x: 24
+  y: ${ (modal_body_y | int) + idx * (piece_ligne_pas | int) }
+  width: ${piece_ligne_l}
   height: ${piece_ligne_h}
   pad_all: 0   # positions exactes des enfants (le thème ajoutait sa marge)
   hidden: true
@@ -46,10 +42,10 @@ button:
     # 0 — pastille ronde : la couleur de l'état à 20 % (posée par le C++), l'icône pleine.
     - obj:
         align: LEFT_MID
-        x: 12
-        width: ${ [60, piece_ligne_h | int - 8] | min }
-        height: ${ [60, piece_ligne_h | int - 8] | min }
-        radius: ${ [60, piece_ligne_h | int - 8] | min // 2 }
+        x: 8
+        width: ${ piece_ligne_h | int - 16 }
+        height: ${ piece_ligne_h | int - 16 }
+        radius: ${ (piece_ligne_h | int - 16) // 2 }
         styles: style_bg_dim
         bg_opa: 20%
         border_width: 0

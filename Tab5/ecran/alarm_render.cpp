@@ -36,8 +36,8 @@ ReveilUI g_reveil_ui;
 namespace {
 
 // Page affichée (ReveilPage) : gardée ici, montrée par reveil_afficher_page. Le geste
-// gauche / droite vient de la brique commune (pages_brancher, tab5_pages.cpp) ; les noms
-// des pages gardent leur place du YAML (alarm_popup.yaml), pas celle de pages_onglets.
+// gauche / droite vient de la brique commune (pages_brancher, tab5_pages.cpp) , comme
+// la place des noms, en bas (pages_onglets).
 int s_page = REVEIL_PAGE_HEURE;
 int nombre_pages() { return REVEIL_NB_PAGES; }
 int page_courante() { return s_page; }
@@ -186,7 +186,7 @@ void reveil_afficher_page(int page) {
     if (page < 0 || page >= REVEIL_NB_PAGES) page = REVEIL_PAGE_HEURE;
     s_page = page;
     for (int i = 0; i < REVEIL_NB_PAGES; i++) ui_hidden(u.page[i], i != page);
-    choix_peindre(u.onglet, REVEIL_NB_PAGES, page);
+    pages_onglets(u.onglet, REVEIL_NB_PAGES, nullptr, REVEIL_NB_PAGES, page);
 }
 
 int reveil_rouleau_valeur(int quoi, int index) {
@@ -211,7 +211,7 @@ struct DernierReveil {
 // sans cet appel, les noms des pages gardaient les couleurs du thème d'avant.
 void reveil_rejouer_theme() {
     if (g_reveil_ui.popup == nullptr) return;
-    choix_peindre(g_reveil_ui.onglet, REVEIL_NB_PAGES, s_page);
+    pages_onglets(g_reveil_ui.onglet, REVEIL_NB_PAGES, nullptr, REVEIL_NB_PAGES, s_page);
     alarm_render_settings(s_dernier.now, s_dernier.crescendo, s_dernier.tts_on, s_dernier.rdv_on);
 }
 
@@ -251,19 +251,21 @@ void alarm_render_settings(time_t now, bool crescendo, bool tts_on, bool rdv_on)
     const bool jours_utiles = c.mode == AlarmMode::FIXE || c.rest_mode == AlarmRepos::FIXE;
     for (int i = 0; i < 7; i++) {
         const bool coche = (c.days_mask >> i) & 1;
+        if (jours_utiles || !coche) {
+            if (u.day_btn[i] != nullptr)
+                for (lv_style_prop_t prop : {LV_STYLE_BORDER_COLOR, LV_STYLE_BORDER_WIDTH, LV_STYLE_BORDER_SIDE})
+                    lv_obj_remove_local_style_prop(u.day_btn[i], prop, LV_PART_MAIN);
+        }
         if (jours_utiles) {
             choix_peindre(&u.day_btn[i], 1, coche ? 0 : -1);
             continue;
         }
-        // Jours inutiles : la bordure de choix_peindre, le texte estompé. Une seule écriture
-        // de couleur (choix_peindre puis TEXT_DIM repeindrait la pastille à chaque réglage).
+        // Jours inutiles : ceux qui sont cochés gardent une bordure, le texte est estompé.
         if (u.day_btn[i] != nullptr) {
-            if (coche) {
-                highlight_button_border(u.day_btn[i], true, UIColor.ACCENT, 3);
-            } else {
-                for (lv_style_prop_t prop : {LV_STYLE_BORDER_COLOR, LV_STYLE_BORDER_OPA, LV_STYLE_BORDER_WIDTH})
-                    lv_obj_remove_local_style_prop(u.day_btn[i], prop, LV_PART_MAIN);
-            }
+            for (lv_style_prop_t prop : {LV_STYLE_BG_COLOR, LV_STYLE_BG_GRAD_DIR, LV_STYLE_BG_OPA})
+                lv_obj_remove_local_style_prop(u.day_btn[i], prop, LV_PART_MAIN);
+            if (coche) highlight_button_border(u.day_btn[i], true, UIColor.ACCENT, 3);
+            else lv_obj_remove_local_style_prop(u.day_btn[i], LV_STYLE_BORDER_OPA, LV_PART_MAIN);
         }
         ui_text_color(u.day_lbl[i], UIColor.TEXT_DIM);
     }

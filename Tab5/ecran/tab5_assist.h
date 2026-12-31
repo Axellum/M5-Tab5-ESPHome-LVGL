@@ -127,3 +127,5 @@ esphome::font::Font* assist_font(int size_idx, esphome::font::Font* f_s);
 // affiché (relit lv_label_get_text). Met aussi à jour les 2 boutons A- / A+.
 void assist_apply_text_size(lv_obj_t* lbl_response, int size_idx,
     esphome::font::Font* f_s, lv_obj_t* btn_s, lv_obj_t* btn_l);
+// Domotique ou discussion : le bouton du mode en cours rempli d'accent, comme tous les choix.
+void assist_mode_peindre(lv_obj_t* domo, lv_obj_t* discussion, bool discute);

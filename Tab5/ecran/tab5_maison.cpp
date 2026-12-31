@@ -14,7 +14,7 @@
  *           colonne sur chaque page) × une tranche de cinq lignes (lot B, plus de cinq
  *           éléments dans une pièce : chaque page montre les cinq lignes suivantes de
  *           chaque colonne du groupe). Le glissement gauche / droite (pages_brancher,
- *           ADR-0046) les parcourt toutes. Onglets à côté du titre : un par groupe
+ *           ADR-0046) les parcourt toutes. Onglets en bas : un par groupe
  *           (« Pièces 1 à 4 », « n/m » ajouté à celui du groupe affiché quand il a
  *           plusieurs tranches, comme une pièce de plusieurs pages des popups Lumières et
  *           Volets), ou, avec un seul groupe, un par tranche (« 1–5 », « 6–10 »…). Rien
@@ -62,17 +62,17 @@ namespace {
 // Géométrie (maison_popup.yaml, tab5-ui-tokens.yaml) : carte modale de kCarteL px, corps à
 // y = kCorpsY sous la barre de titre (ADR-0009 ; kPiecesMax, kTuilesMax, kPlacesTuiles,
 // kCarteL, kCarteH, kCorpsY : tab5_geometrie.h), marges et écarts de 12 px entre colonnes.
-constexpr int32_t kMarge = 12;
+constexpr int32_t kMarge = kCorpsX;
 constexpr int32_t kEcart = 12;
-// En-tête de colonne (40 px), puis les lignes (104 px, 8 px d'écart). Sur une carte moins
-// haute que celle du Tab5 (ADR-0061, lot 2 du portage), les cinq lignes se partagent la
-// hauteur qui reste (81 px sur la Waveshare 7B) : posée par disposer(), le YAML dit 104.
-constexpr int32_t kEnteteH = 40;
+// En-tête de colonne (40 px), puis les lignes, qui se partagent la hauteur de la page au-dessus
+// des onglets (« plein écran », 31/12/2026) : 91 px sur le Tab5, 75 sur la Waveshare 7B, où
+// l'en-tête et les écarts se serrent aussi. Posées par disposer(), le YAML dit 104.
+constexpr int32_t kEnteteH = kMiseEnPageTab5 ? 40 : 32;
 constexpr int32_t kEnteteX = 6;       // le nom, un peu en retrait du bord de la colonne
 constexpr int32_t kLigneHTab5 = 104;
-constexpr int32_t kLigneEcart = 8;
+constexpr int32_t kLigneEcart = kMiseEnPageTab5 ? 8 : 6;
 constexpr int32_t kLignesY = kCorpsY + kEnteteH + kLigneEcart;
-constexpr int32_t kLigneHMax = (kCarteH - kMarge - kLignesY - (kMaisonLignes - 1) * kLigneEcart) / kMaisonLignes;
+constexpr int32_t kLigneHMax = (kCorpsY + kPageH - kLignesY - (kMaisonLignes - 1) * kLigneEcart) / kMaisonLignes;
 constexpr int32_t kLigneH = kLigneHMax < kLigneHTab5 ? kLigneHMax : kLigneHTab5;
 // Dans une ligne (maison_ligne.yaml) : le nom en haut, à kNomX des deux bords ; dessous, la
 // pastille (44 px, moins sur une ligne moins haute), l'état après elle, « ⋯ » de 36 px à
@@ -81,7 +81,9 @@ constexpr int32_t kLigneH = kLigneHMax < kLigneHTab5 ? kLigneHMax : kLigneHTab5;
 // qui change avec le thème (2 à 5 px), est retirée (placer_etages), LVGL plaçant après elle.
 constexpr int32_t kTexteH = 26;  // une ligne de roboto_22, qui ne rétrécit pas
 constexpr int32_t kPlusCote = 36;
-constexpr int32_t kPastille = kLigneH - kTexteH - 19 < 44 ? kLigneH - kTexteH - 19 : 44;
+constexpr int32_t kAirMin = kMiseEnPageTab5 ? 6 : 4;
+constexpr int32_t kPastilleMax = kLigneH - kTexteH - 3 * kAirMin;
+constexpr int32_t kPastille = kPastilleMax < 44 ? kPastilleMax : 44;
 constexpr int32_t kLigneAir = (kLigneH - kTexteH - kPastille) / 3;
 constexpr int32_t kEtageY = 2 * kLigneAir + kTexteH;  // haut de la pastille
 constexpr int32_t kNomX = 14;
@@ -93,26 +95,13 @@ constexpr int32_t kPlusPlace = kPlusCote + kPlusX + 4;
 // Zone sensible de « ⋯ » : jusqu'aux bords droit et bas de sa ligne, sous le nom en haut
 // (6,2 × 5,4 mm sur le Tab5, 7,5 × 7 sur la 7B, contre 3,1 et 5,4 de côté). Le reste de la ligne
 // garde son toucher. Transparent, « ⋯ » ne garde que sa place ([AI-WARNING] de dessiner_ligne).
-constexpr ZoneTactile kPlusZone = kMiseEnPageTab5 ? ZoneTactile{28, 11, kPlusX, 16} : ZoneTactile{6, 4, kPlusX, 7};
+constexpr ZoneTactile kPlusZone = kMiseEnPageTab5 ? ZoneTactile{28, 11, kPlusX, 11} : ZoneTactile{6, 4, kPlusX, 5};
 // Hauteur de la carte (kCarteH) : la dernière ligne y tient, sur toutes les cartes ; une
 // ligne garde la place de ses deux étages.
-static_assert(kLignesY + kMaisonLignes * kLigneH + (kMaisonLignes - 1) * kLigneEcart <= kCarteH - kMarge,
+static_assert(kLignesY + kMaisonLignes * kLigneH + (kMaisonLignes - 1) * kLigneEcart <= kCorpsY + kPageH,
               "les cinq lignes d'une page tiennent dans la carte");
-static_assert(kPastille >= kPlusCote && kLigneAir >= 6, "une ligne de la Maison garde ses deux étages");
-static_assert(!kMiseEnPageTab5 || kLigneH == kLigneHTab5, "Tab5 : lignes de 104 px");
+static_assert(kPastille >= kPlusCote && kLigneAir >= kAirMin, "une ligne de la Maison garde ses deux étages");
 
-// Onglets des pages (pages_onglet.yaml, ADR-0046) : sur la ligne du titre, à la place des
-// onglets des Réglages (x 318 sur le Tab5, ramenée à la carte par onglet_x), jusqu'au
-// bouton « Éteindre les lumières » (260 px à 160 px du bord droit, maison_popup.yaml) moins
-// 10 px ; 200 px au plus, 10 px entre deux, le nom à 8 px des bords. Le bouton garde sa
-// largeur sur une carte plus étroite : quand la place manque (Waveshare 7B, rendu du
-// 18/10/2026 : « Pièces 1 à… »), les onglets commencent plus tôt, jusqu'au début de la zone
-// des onglets (kOngletsDebutTab5, après le titre), au lieu de rétrécir.
-constexpr int32_t kOngletsX = onglet_x(318);
-constexpr int32_t kOngletsXMin = kOngletsDebutTab5;
-constexpr int32_t kOngletsFinMaison = kCarteL - 160 - 260 - 10;
-constexpr int32_t kOngletEcart = 10;
-constexpr int32_t kOngletMarge = 8;
 static_assert(kMaisonColonnes == 5 && kMaisonLignes == kPlacesTuiles,
               "les places : cinq colonnes, cinq lignes comme les places de l'accueil");
 static_assert(kMaisonGroupesMax * kMaisonColonnes >= kPiecesMax, "toutes les pièces ont un groupe");
@@ -231,45 +220,37 @@ int premiere_page(int g) {
     return 0;
 }
 
-// Onglets à côté du titre, aucun sous deux pages ; celui de la page affichée en accent
-// (choix_peindre, tab5_pages.cpp). Un seul groupe : un par tranche, « 1–5 », « 6–10 »… ;
-// plusieurs groupes : un par groupe, « Pièces 1 à 4 », et « n/m » gardé entier après celui
-// du groupe affiché quand il a plusieurs tranches (texte_ha_coupe avec un suffixe).
+// Onglets, aucun sous deux pages (pages_onglets, tab5_pages.cpp). Un seul groupe : un par
+// tranche, « 1–5 », « 6–10 »… ; plusieurs groupes : un par groupe, « Pièces 1 à 4 », et « n/m »
+// gardé entier après celui du groupe affiché quand il a plusieurs tranches.
 void peindre_onglets() {
     const MaisonUI& u = g_maison_ui;
     const bool par_tranche = s_rep.pages <= 1;
     const int voulus = s_nb_pages >= 2 ? (par_tranche ? s_nb_pages : s_rep.pages) : 0;
     const int n = std::min(voulus, kMaisonOngletsMax);
     s_nb_onglets = n;
-    const int32_t w =
-        n > 0 ? std::min<int32_t>(200, (kOngletsFinMaison - kOngletsXMin - (n - 1) * kOngletEcart) / n) : 0;
-    const int32_t x0 = std::min<int32_t>(kOngletsX, kOngletsFinMaison - n * w - (n - 1) * kOngletEcart);
     const int g_affiche = s_nb_pages > 0 ? s_groupe[s_page] : 0;
-    char nom[48];
+    char noms[kMaisonOngletsMax][48];
     char suffixe[25];  // « n/m » (25 : deux int au pire)
-    for (int o = 0; o < kMaisonOngletsMax; o++) {
-        lv_obj_t* const b = u.onglet[o];
-        ui_hidden(b, o >= n);
-        if (o >= n || b == nullptr) continue;
-        ui_x(b, x0 + o * (w + kOngletEcart));
-        lv_obj_set_width(b, w);  // LVGL 9.5.0 compare lui-même (lv_obj_pos.c)
-        const char* sfx = nullptr;
+    const char* ptr[kMaisonOngletsMax] = {};
+    const char* sfx[kMaisonOngletsMax] = {};
+    for (int o = 0; o < n; o++) {
+        ptr[o] = noms[o];
         if (par_tranche) {
-            snprintf(nom, sizeof(nom), "%d\xE2\x80\x93%d", o * kMaisonLignes + 1, (o + 1) * kMaisonLignes);
+            snprintf(noms[o], sizeof(noms[o]), "%d\xE2\x80\x93%d", o * kMaisonLignes + 1, (o + 1) * kMaisonLignes);
             s_page_onglet[o] = o;
-        } else {
-            int premiere = 0, derniere = 0;
-            groupe_bornes(o, premiere, derniere);
-            snprintf(nom, sizeof(nom), tr("Pièces %d à %d"), premiere, derniere);
-            s_page_onglet[o] = premiere_page(o);
-            if (o == g_affiche && o < kMaisonGroupesMax && s_tranches[o] > 1) {
-                snprintf(suffixe, sizeof(suffixe), " %d/%d", s_tranche[s_page] + 1, s_tranches[o]);
-                sfx = suffixe;
-            }
+            continue;
         }
-        texte_ha_coupe(lv_obj_get_child(b, 0), nom, w - 2 * kOngletMarge, sfx);
+        int premiere = 0, derniere = 0;
+        groupe_bornes(o, premiere, derniere);
+        snprintf(noms[o], sizeof(noms[o]), tr("Pièces %d à %d"), premiere, derniere);
+        s_page_onglet[o] = premiere_page(o);
+        if (o == g_affiche && o < kMaisonGroupesMax && s_tranches[o] > 1) {
+            snprintf(suffixe, sizeof(suffixe), " %d/%d", s_tranche[s_page] + 1, s_tranches[o]);
+            sfx[o] = suffixe;
+        }
     }
-    if (n > 0) choix_peindre(u.onglet, n, par_tranche ? s_page : g_affiche);
+    pages_onglets(u.onglet, kMaisonOngletsMax, ptr, n, par_tranche ? s_page : g_affiche, sfx);
 }
 
 // Pièces occupées, groupes, tranches et pages d'après les définitions (la page affichée

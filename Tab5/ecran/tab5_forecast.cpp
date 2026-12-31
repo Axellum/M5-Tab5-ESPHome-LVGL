@@ -271,7 +271,7 @@ static bool parse_and_update_heures_bulk(const std::string& payload) {
     // l'envoie pas (ou plus) : inconnu, pas celui d'avant.
     if (!previsions_soleil_lire(payload.c_str(), cal_soleil) && previsions_premier_creneau(payload.c_str()) == 0)
         cal_soleil = SoleilJour{};
-    ciel_page_actualiser();
+    ciel_page_actualiser(CielVue::HEURES);
     meteo_donnees_changees();  // popup Météo affiché : repeint (ADR-0043)
     zone_gauche_donnees_changees();  // graphique à gauche de l'horloge (ADR-0051)
     return lisible;
@@ -305,6 +305,7 @@ void parse_and_update_jours_bulk(const std::string& payload) {
         payload_refuse("tab5.forecast", "jours : jour(s) illisible(s) ignoré(s)", payload.size());
     else
         garder_jours(payload);
+    ciel_page_actualiser(CielVue::JOURS);
     meteo_donnees_changees();
 }
 
@@ -391,7 +392,8 @@ void previsions_relire(WeatherDaySlot jours[], WeatherHourSlot heures[],
         g_previsions_recues = static_cast<time_t>(r.t);
     ESP_LOGI("tab5.forecast", "Prévisions relues de la NVS : jours %s, %d bloc(s) d'heures",
              jours_lus ? "oui" : "non", n_heures);
-    ciel_page_actualiser();
+    ciel_page_actualiser(CielVue::HEURES);
+    ciel_page_actualiser(CielVue::JOURS);
     meteo_donnees_changees();
     zone_gauche_donnees_changees();
     alarm_invalidate();
@@ -604,15 +606,13 @@ void forecast_rejouer_style(esphome::font::Font* f_card, esphome::font::Font* f_
 // Thèmes (ADR-0029) : caches d'icônes vidés (la prochaine peinture de chaque tuile les
 // repeint, sans rouleau), puis les tuiles du calque affiché si elles ont déjà été peintes.
 void forecast_rejouer_theme(esphome::font::Font* f_card, esphome::font::Font* f_card_s) {
-    // Un jour dessiné (« Nuages ») n'a pas d'icône en cache.
-    const bool jours = s_jours_peints;
-    bool heures = false;
+    // Peintes ou non, et pas « une icône en cache » : un jour dessiné (« Nuages ») et une heure
+    // au temps inconnu n'en ont pas.
     for (int i = 0; i < 5; i++) {
-        heures |= s_hour_icon_cond[i][0] != '\0';
         s_day_icon_cond[i][0] = '\0';
         s_hour_icon_cond[i][0] = '\0';
     }
     const int fp = g_central_ctx.forecast_page;
-    if (fp >= 2 && jours) refresh_daily_forecast(g_day_slots, fp - 2, f_card, f_card_s);
-    else if (fp < 2 && heures) refresh_hourly_forecast(g_hour_slots, 1 - fp, f_card, f_card_s);
+    if (fp >= 2 && s_jours_peints) refresh_daily_forecast(g_day_slots, fp - 2, f_card, f_card_s);
+    else if (fp < 2 && s_heures_peintes) refresh_hourly_forecast(g_hour_slots, 1 - fp, f_card, f_card_s);
 }

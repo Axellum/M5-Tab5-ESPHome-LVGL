@@ -120,6 +120,34 @@ int32_t courbe_y(const lv_point_precise_t* p, int n, int32_t x, int& i) {
     return static_cast<int32_t>(lroundf(x1 > x0 ? y0 + (y1 - y0) * (x - x0) / (x1 - x0) : y1));
 }
 
+}  // namespace
+
+void voile_pluie(lv_layer_t* layer, const lv_point_precise_t* pts, int n, int& i, int32_t x0, int32_t x1, int32_t base,
+                 int32_t ox, int32_t oy) {
+    if (n < 2) return;
+    lv_draw_rect_dsc_t voile;
+    lv_draw_rect_dsc_init(&voile);
+    voile.bg_color = lv_color_hex(UIColor.METEO_PRECIP);
+    voile.bg_opa = fondu(layer, LV_OPA_50);
+    lv_draw_rect_dsc_t crete = voile;
+    crete.bg_opa = fondu(layer, LV_OPA_COVER);
+    // Tranches voisines de même hauteur : un seul rectangle (pluie régulière, plateau).
+    int32_t debut = x0, y = courbe_y(pts, n, x0 + kPluiePas / 2, i);
+    for (int32_t x = x0 + kPluiePas; debut < x1; x += kPluiePas) {
+        const int32_t suivant = x < x1 ? courbe_y(pts, n, x + kPluiePas / 2, i) : y;
+        if (x < x1 && suivant == y) continue;
+        const int32_t w = std::min(x, x1) - debut;
+        if (y < base) {
+            rectangle(layer, voile, ox + debut, oy + y, w, base - y);
+            rectangle(layer, crete, ox + debut, oy + y, w, 2);
+        }
+        debut = std::min(x, x1);
+        y = suivant;
+    }
+}
+
+namespace {
+
 // Bords d'une heure : jamais au-delà du début de la suivante (le voile, translucide, y
 // ferait un trait plus foncé).
 int32_t gauche_heure(const TraceHeures& t, int k) { return t.cx[k] - t.largeur / 2; }
@@ -152,30 +180,9 @@ void dessiner_bandes(const TraceHeures& t, lv_layer_t* layer, int32_t ox, int32_
 }
 
 void dessiner_pluie(const TraceHeures& t, lv_layer_t* layer, int32_t ox, int32_t oy) {
-    if (t.n_pluie < 2) return;
-    lv_draw_rect_dsc_t voile;
-    lv_draw_rect_dsc_init(&voile);
-    voile.bg_color = lv_color_hex(UIColor.METEO_PRECIP);
-    voile.bg_opa = fondu(layer, LV_OPA_50);
-    lv_draw_rect_dsc_t crete = voile;
-    crete.bg_opa = fondu(layer, LV_OPA_COVER);
     int i = 0;
-    for (int k = 0; k < t.n; k++) {
-        const int32_t x0 = gauche_heure(t, k), x1 = droite_heure(t, k);
-        // Tranches voisines de même hauteur : un seul rectangle (pluie régulière, plateau).
-        int32_t debut = x0, y = courbe_y(t.pluie, t.n_pluie, x0 + kPluiePas / 2, i);
-        for (int32_t x = x0 + kPluiePas; debut < x1; x += kPluiePas) {
-            const int32_t suivant = x < x1 ? courbe_y(t.pluie, t.n_pluie, x + kPluiePas / 2, i) : y;
-            if (x < x1 && suivant == y) continue;
-            const int32_t w = std::min(x, x1) - debut;
-            if (y < t.base) {
-                rectangle(layer, voile, ox + debut, oy + y, w, t.base - y);
-                rectangle(layer, crete, ox + debut, oy + y, w, 2);
-            }
-            debut = std::min(x, x1);
-            y = suivant;
-        }
-    }
+    for (int k = 0; k < t.n; k++)
+        voile_pluie(layer, t.pluie, t.n_pluie, i, gauche_heure(t, k), droite_heure(t, k), t.base, ox, oy);
 }
 
 void dessiner_lumiere(const TraceHeures& t, lv_layer_t* layer, int32_t ox, int32_t oy) {
@@ -514,7 +521,8 @@ void style_meteo_appliquer(int index) {
                                                                            : StyleMeteo::CLASSIQUE;
     if (voulu == s_style) return;
     s_style = voulu;
-    ciel_page_actualiser();
+    ciel_page_actualiser(CielVue::HEURES);
+    ciel_page_actualiser(CielVue::JOURS);
     // Au démarrage (préférence relue), rien n'est encore peint : les deux ne font rien.
     forecast_rejouer_style(g_style_meteo_ui.carte, g_style_meteo_ui.carte_petite);
     meteo_donnees_changees();

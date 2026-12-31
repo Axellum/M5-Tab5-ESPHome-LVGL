@@ -39,7 +39,6 @@ struct HistoriqueUI {
     lv_obj_t* titre = nullptr;            // historique_titre : « Chambre · 24 dernières heures »
     lv_obj_t* vue_btn[3] = {};            // historique_vue_N
     lv_obj_t* zone = nullptr;             // historique_zone : tracé, construit en C++
-    lv_obj_t* titre_popup = nullptr;      // historique_popup_titre : les onglets commencent après
     lv_obj_t* onglet[7] = {};             // historique_onglet_N : une page par température
     const esphome::font::Font* police = nullptr;   // roboto_22 : graduations, axe, légende
     // Événement esphome.tab5_historique (script tab5_historique_demande, lambda sans capture).
@@ -63,5 +62,5 @@ void historique_recu(const std::string& cle, const std::string& vue, const std::
 void historique_ouvrir(const std::string& cle);
 // Boutons 24 h / 7 jours / 30 jours : change la vue et la demande à HA.
 void historique_choisir_vue(int vue);
-// Onglet N (historique_onglet.yaml) : montre sa température, à la même vue.
+// Onglet N (pages_onglet.yaml) : montre sa température, à la même vue.
 void historique_onglet(int n);

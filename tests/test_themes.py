@@ -115,11 +115,14 @@ def test_toute_couleur_des_styles_lit_la_palette():
 
 
 def test_styles_de_role_une_seule_couleur_et_le_bon_champ():
+    rayon_bouton = next(s["radius"] for s in _lvgl()["style_definitions"] if s["id"] == "style_clim_btn")
     roles = {s["id"]: s for s in _lvgl()["style_definitions"] if RE_ROLE.match(s["id"])}
     assert len(roles) >= 30, "le motif ne trouve plus les styles de rôle"
     for sid, style in roles.items():
         prop, role = RE_ROLE.match(sid).groups()
         props = {k: v for k, v in style.items() if k != "id"}
+        if sid == "style_bg_piste":
+            assert props.pop("radius") == rayon_bouton + 5, "la piste suit ses boutons (theme_piste)"
         assert list(props) == [f"{prop}_color"], f"{sid} : une seule propriété, {prop}_color"
         m = RE_LAMBDA.match(str(props[f"{prop}_color"]).strip())
         assert m and m.group(1) == _champ_du_role(role), f"{sid} doit lire UIColor.{_champ_du_role(role)}"
@@ -419,6 +422,53 @@ def test_chaque_mode_reste_lisible():
     assert not trop_faibles, "\n".join(trop_faibles)
 
 
+# Fenêtres plein écran (31/12/2026) : leurs textes sont posés sur la page (rôle PAGE), sans carte, et
+# les onglets et les choix sur une piste (rôle PISTE), deux rôles calculés par tools/gen_themes.py.
+FENETRE_MINIMUMS = (("TEXT_SOFT", "PAGE", 4.5), ("TEXT_SOFT", "PISTE", 4.5), ("TEXT_DIM", "PAGE", 3.0),
+                    ("TEXT_PRIMARY", "PAGE", 4.5), ("PISTE", "PAGE", 1.15))
+
+
+def test_page_et_piste_des_fenetres_lisibles_dans_chaque_mode():
+    """Sur chaque thème, dans les deux modes : titres et textes se lisent sur la page, les noms des
+    onglets sur la piste, et la piste se voit sur la page."""
+    themes = gen_themes.charger()
+    assert len(themes) >= 32 and all(set(t.modes) == {"sombre", "clair"} for t in themes)
+    trop_faibles = [f"{t.nom} ({mode}) : {dessus} sur {fond} = {_contraste(p[dessus], p[fond]):.2f} < {minimum}"
+                    for t in themes for mode, p in t.modes.items()
+                    for dessus, fond, minimum in FENETRE_MINIMUMS if _contraste(p[dessus], p[fond]) < minimum]
+    assert not trop_faibles, "\n".join(trop_faibles)
+
+
+def _melange(a: int, b: int, opa: int) -> int:
+    """lv_color_mix(a, b, opa)."""
+    return sum((((a >> s & 255) * opa + (b >> s & 255) * (255 - opa)) // 255) << s for s in (16, 8, 0))
+
+
+def test_cases_du_calendrier_lisibles_dans_chaque_mode():
+    """Relecture du 31/12/2026 : les cases étaient mêlées au fond de l'accueil (BG), foncé dans quatre
+    thèmes clairs dont la page (PAGE) est claire : chiffres foncés sur cases foncées, 1,1:1."""
+    code = (TAB5 / "ecran" / "tab5_calendar.cpp").read_text(encoding="utf-8")
+    assert "lv_color_mix(lv_color_hex(teinte), lv_color_hex(UIColor.PAGE), opa)" in code
+    cases = (("GLASS_RIM", 51, "TEXT_SOFT", 4.5), ("GLASS_RIM", 51, "TEXT_DIM", 3.0),    # jour, week-end
+             ("GLASS_RIM", 25, "TEXT_DIM", 3.0),                                         # jour passé
+             ("ACCENT_ALT", 76, "TEXT_SOFT", 4.5), ("ACCENT_ALT", 76, "TEXT_DIM", 2.8))  # vacances
+    trop_faibles = [f"{t.nom} ({mode}) : {texte} sur {teinte} à {opa} = {c:.2f} < {minimum}"
+                    for t in gen_themes.charger() for mode, p in t.modes.items() for teinte, opa, texte, minimum in cases
+                    if (c := _contraste(p[texte], _melange(p[teinte], p["PAGE"], opa))) < minimum]
+    assert not trop_faibles, "\n".join(trop_faibles)
+
+
+def test_une_fenetre_ne_prend_pas_le_fond_de_l_accueil():
+    """Le fond d'une fenêtre est PAGE ; BG, celui de l'accueil, est foncé sous la page claire de quatre
+    thèmes. Seuls le lisent l'accueil, le démarrage, les fêtes, les tuiles, le choix des couleurs et
+    les vitres de la voiture dessinée."""
+    lisent = {p.name for p in (TAB5 / "ecran").glob("*.cpp")
+              if re.search(r"UIColor\.BG\b", re.sub(r"//.*", "", p.read_text(encoding="utf-8")))}
+    assert lisent == {"tab5_barre_demarrage.cpp", "tab5_fetes.cpp", "tab5_interface.cpp", "tab5_interface_journee.cpp",
+                      "tab5_style_jours.cpp", "tab5_style_meteo.cpp", "tab5_theme.cpp", "tab5_tuiles.cpp",
+                      "tab5_voitures_etat.cpp"}
+
+
 def _lab(c: int) -> tuple[float, float, float]:
     """Couleur 0xRRGGBB en CIE L*a*b* (sRGB, D65)."""
     def lin(v: int) -> float:
@@ -490,16 +540,15 @@ def test_reseau_violet_et_distinct_dans_chaque_mode():
 def test_console_lisible_dans_chaque_mode():
     """Retour d'Axel (05/10/2026) : en clair, la console système gardait les valeurs
     blanches et les libellés gris de la console sombre sur le verre clair du popup, et ses
-    encadrés de confirmation restaient noirs sous un texte foncé. Libellés 4,5:1 et valeurs
-    7:1 sur le verre des popups en clair ; dans les deux modes, le texte des encadrés
-    (TEXT_SOFT, TEXT_DIM) se lit sur CONSOLE_BG."""
+    encadrés de confirmation restaient noirs sous un texte foncé. Libellés 4,5:1
+    sur le verre des popups en clair ; dans les deux modes, celui des
+    confirmations (TEXT_SOFT, TEXT_DIM) se lit sur le fond de la page."""
     trop_faibles = []
     for theme in gen_themes.charger():
         for mode, p in theme.modes.items():
-            exigences = [("TEXT_SOFT", "CONSOLE_BG", 7.0), ("TEXT_DIM", "CONSOLE_BG", 4.5)]
+            exigences = [("TEXT_SOFT", "PAGE", 7.0), ("TEXT_DIM", "PAGE", 4.5)]
             if mode == "clair":
-                exigences += [(r, s, m) for s in ("GLASS_HI_MODAL", "GLASS_LO_MODAL")
-                              for r, m in (("CONSOLE_LABEL", 4.5), ("CONSOLE_VALUE", 7.0))]
+                exigences += [("CONSOLE_LABEL", s, 4.5) for s in ("GLASS_HI_MODAL", "GLASS_LO_MODAL")]
             for role, surface, minimum in exigences:
                 r = _contraste(p[role], p[surface])
                 if r < minimum:
@@ -508,12 +557,11 @@ def test_console_lisible_dans_chaque_mode():
 
 
 def test_renvoi_de_role_pris_dans_le_theme_qui_herite():
-    """`CONSOLE_VALUE: TEXT_PRIMARY` (ardoise.yaml, clair) : chaque thème clair y met son
-    propre TEXT_PRIMARY, pas celui d'Ardoise."""
+    """`CONSOLE_LABEL: TEXT_DIM` (ardoise.yaml, clair) : chaque thème clair y met son
+    propre TEXT_DIM, pas celui d'Ardoise."""
     for theme in gen_themes.charger():
         p = theme.modes["clair"]
-        assert p["CONSOLE_VALUE"] == p["TEXT_PRIMARY"] and p["CONSOLE_LABEL"] == p["TEXT_DIM"], theme.nom
-        assert p["CONSOLE_BG"] == p["GLASS_HI_MODAL"], theme.nom
+        assert p["CONSOLE_LABEL"] == p["TEXT_DIM"], theme.nom
 
 
 def test_texte_sur_l_accent_lisible_en_clair():

@@ -1,29 +1,33 @@
 # ═══════════════════════════════════════════════════════
 # [AI-CONTEXT] Template paramétré (!include+vars), réutilisé 3× par light_popup.yaml :
-# un « blanc » nommé de la carte COULEURS (ampoule teintée + libellé), qui envoie un
-# color_name à la lumière sélectionnée. Géométrie propre (106×92, icône + mot) : ce
-# n'est PAS une pastille ronde de light_color_preset_btn.yaml.
-# vars : x, color_name (payload HA color_name:), name (libellé). Teinte de l'ampoule :
-#        lampe_teinte() (tab5_tuiles_roue.cpp, la même liste que la roue, UI-8).
+# un « blanc » nommé (ampoule teintée au-dessus du mot), qui envoie un color_name à la lumière
+# choisie. Même dessin que les commandes des Volets (volet_btn.yaml).
+# vars : place (0 à 2), color_name (payload HA color_name:), name (libellé). Teinte de
+#        l'ampoule : lampe_teinte() (tab5_tuiles_roue.cpp, la même liste que la roue, UI-8).
 # Un tap au bout d'un glissement ne fait rien (appui_parti).
 # Cible id(current_light_slot) (global partagé, pas une entité en dur).
-# Sorti de light_popup.yaml le 26/09/2026 (audit, lot 7.3), rendu inchangé.
-# Sur une carte plus petite (lot 4 du portage), le bouton est ramené au corps mais l'icône
-# et le mot gardent leur taille : chacun se rapproche du bord de la moitié de la hauteur
-# perdue (le rembourrage du thème ne change pas), pour garder l'écart du Tab5 entre eux.
 # ═══════════════════════════════════════════════════════
 button:
   align: TOP_LEFT
-  x: ${x}
-  y: 50
-  width: ${ 106 * (corps_w | int) // 1202 }
-  height: ${ 92 * (corps_h | int) // 598 }
+  x: ${ lum_droite_x | int + (place | int) * ((lum_col_l | int - lum_blanc_l | int) // 2) }
+  y: ${modal_body_y}
+  width: ${lum_blanc_l}
+  height: ${lum_blanc_h}
+  pad_all: 0
+  scrollable: false
   styles: style_clim_btn
   on_short_click:
     - if:
         condition: { lambda: 'return !appui_parti();' }
         then:
           - script.execute: { id: tab5_action, emplacement: !lambda 'return id(current_light_slot);', commande: couleur, valeur: "${color_name}" }
+  layout:
+    type: FLEX
+    flex_flow: COLUMN
+    flex_align_main: CENTER
+    flex_align_cross: CENTER
+    flex_align_track: CENTER
+    pad_row: 6
   widgets:
-    - label: { text: "\U000F0335", align: TOP_MID, y: "${ 8 - (92 - 92 * (corps_h | int) // 598) // 2 }", text_font: mdi_font_32, text_color: !lambda 'return lv_color_hex(lampe_teinte("${color_name}"));' }
-    - label: { text: "${name}", align: BOTTOM_MID, y: "${ (92 - 92 * (corps_h | int) // 598) // 2 - 8 }", styles: style_text_dim }
+    - label: { text: "\U000F0335", text_font: mdi_font_32, text_color: !lambda 'return lv_color_hex(lampe_teinte("${color_name}"));' }
+    - label: { text: "${name}" }

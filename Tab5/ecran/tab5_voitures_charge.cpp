@@ -48,18 +48,18 @@ namespace {
 
 constexpr const char* kTag = "tab5.voitures";
 
-// La page n'existe que sur un corps aussi grand que celui du Tab5 (1202 × 598) : la frise ne tient pas
-// dans celui de la 7B (946 × 478).
-constexpr bool kChargePage = kCorpsW >= kCorpsWTab5 && kCorpsH >= kCorpsHTab5;
+// La page n'existe que sur un corps aussi grand que celui du Tab5 (1202 × 536) : la frise ne tient pas
+// dans celui de la 7B.
+constexpr bool kChargePage = kCorpsW >= kCorpsWTab5 && kPageH >= kPageHTab5;
 
-// --- Géométrie (px du Tab5, relatifs au corps du popup, 1202 × 598) -------------------------------
+// --- Géométrie (px du Tab5, relatifs au corps du popup, 1202 × 536) -------------------------------
 constexpr int32_t kPad = 22;                                    // marge intérieure des cartes
 constexpr int32_t kDemiCarteL = (kCorpsW - kCartesEcart) / 2;   // deux voitures : côte à côte
-constexpr int32_t kResumeH = 184;                               // carte d'une voiture
+constexpr int32_t kResumeH = 180;                               // carte d'une voiture
 constexpr int32_t kFriseY = kResumeH + kCartesEcart;
-constexpr int32_t kFriseH = 318;
+constexpr int32_t kFriseH = 268;
 constexpr int32_t kConseilY = kFriseY + kFriseH + kCartesEcart;
-constexpr int32_t kConseilH = kCorpsH - kConseilY;
+constexpr int32_t kConseilH = kPageH - kConseilY;
 static_assert(kConseilH >= 56 || !kMiseEnPageTab5, "la bande du conseil tient une ligne de 32 px");
 
 constexpr int32_t kBarreH = 22;       // la barre de la batterie
@@ -73,7 +73,7 @@ constexpr int32_t kTitreY = 14;
 constexpr int32_t kBulleY = 52;       // l'heure actuelle, au-dessus du tracé
 constexpr int32_t kBulleH = 30;
 constexpr int32_t kGrilleHaut = kBulleY + kBulleH + 4;
-constexpr int32_t kSolHaut = 100;     // hauteur du soleil prévu à son pic
+constexpr int32_t kSolHaut = 56;     // hauteur du soleil prévu à son pic
 constexpr int32_t kSolBase = kGrilleHaut + kSolHaut + 2;
 constexpr int32_t kRangeeY = kSolBase + 12;   // première ligne de voiture
 constexpr int32_t kRangeeH = 30;
@@ -263,7 +263,7 @@ void creer() {
     lv_obj_t* r = lv_obj_create(parent);
     lv_obj_remove_style_all(r);
     lv_obj_set_pos(r, kCorpsX, kCorpsY);
-    lv_obj_set_size(r, kCorpsW, kCorpsH);
+    lv_obj_set_size(r, kCorpsW, kPageH);
     lv_obj_set_scrollable(r, false);
     lv_obj_set_hidden(r, true);
     s_p.racine = r;
@@ -334,7 +334,7 @@ void peindre_carte(int c, const Ligne& li, int32_t x, int32_t w) {
     else std::snprintf(nom, sizeof(nom), tr("Voiture %d"), li.rang);
     ui_text_color(k.nom, li.rang == 1 ? UIColor.ACCENT : UIColor.ACCENT_ALT);
     const int32_t wn = std::min(ui_largeur_texte(k.nom, nom) + 2, col * 55 / 100);
-    const int32_t y1 = 10;
+    const int32_t y1 = 8;
     voitures_poser_texte(k.nom, nom, kPad, y1, wn);
     char etat[64];
     voiture_texte_etat(etat, sizeof(etat), v);

@@ -4,51 +4,38 @@
 # @role Popup « Réglages » de la tablette (06/10/2026, demande d'Axel) : ce qu'on veut
 #       changer sur l'écran sans passer par Home Assistant. Quatre pages depuis le
 #       08/10/2026, changées au doigt (glisser à gauche ou à droite, en boucle) ou par
-#       leur nom en haut, à côté du titre (celle affichée en couleur d'accent) :
-#         - « Écran » : luminosité (curseur), accueil au démarrage (2, ADR-0089), extinction auto (6 choix), rallumer l'écran
-#           à « Okay Nabu », rallumer l'écran d'une tape (Oui / Non) ; caméra, détection
-#           de mouvement et réveil de l'écran si le firmware contient la caméra interne
-#           (26/12/2026, reglages_rallumer-camera.yaml) ;
-#         - « Apparence » : thème (précédent / suivant), clair ou sombre (3), nuit du
-#           mode Auto (Oui / Non) et animations (3) côte à côte, langue (une pastille
-#           par langue) ;
-#         - « Batterie » : limite et mode de charge côte à côte, économie d'énergie,
-#           Wi-Fi éco, batterie montée ; à droite, état, niveau, tension et consommation
-#           lus (rafraîchis seulement page affichée : reglages_batterie_peindre,
+#       leur nom en bas (celle affichée remplie d'accent) :
+#         - « Écran » : luminosité (curseur), accueil au démarrage (2, ADR-0089), extinction
+#           auto (6 choix), rallumer l'écran à « Okay Nabu » ou d'une tape (interrupteurs) ;
+#         - « Apparence » : thème et langue (‹ nom ›), clair ou sombre (3), nuit du mode Auto
+#           (interrupteur), animations (3), interface ;
+#         - « Batterie » : limite et mode de charge, économie d'énergie, Wi-Fi éco, batterie
+#           montée ; en dessous, état, niveau, tension et consommation lus, sans fond
+#           (reglage_mesure.yaml ; rafraîchis seulement page affichée : reglages_batterie_peindre,
 #           tab5-sensors-diagnostics.yaml). Mode de charge, Wi-Fi éco et animations :
 #           09/10/2026, ADR-0045 ;
-#         - « Système » : l'ancienne console système (console_sys.yaml).
+#         - « Système » : l'ancienne console système (console_sys.yaml) ;
+#         - « Caméra » : seulement si le firmware contient la caméra interne
+#           (`tab5_camera_interne: oui`, reglages_camera.yaml).
 #       Ouvert par un tap sur le bouton central du haut (engrenage, btn_control_console :
 #       page Écran), son appui long (page Système) ou par « Aller à l'écran → Réglages /
 #       Console système ».
 # @architecture_constraint Chrome modal partagé (ADR-0009 : modal_scrim + modal_header,
-#       corps à y = ${modal_body_y} ; les noms des pages sont des options d'en-tête,
-#       reglages_onglet.yaml), registre unique (ADR-0013 : « Réglages » et ses
+#       corps à y = ${modal_body_y}, noms des pages en bas : pages_piste.yaml et
+#       pages_onglet.yaml), registre unique (ADR-0013 : « Réglages » et ses
 #       confirmations dans tab5_modal_registry_init). Ce fichier ne LIT aucun état : les
 #       gestes écrivent les entités (tab5_reglages_choisir, reglages_choix_btn.yaml), et
 #       reglages_peindre() (tab5_reglages.cpp) repeint depuis elles. Positions ABSOLUES :
-#       l'option active ne change que la bordure et la couleur du texte. Changement de
+#       l'option active ne change que de couleur. Changement de
 #       page instantané (conteneurs masqués / montrés, reglages_afficher_page) ; le
 #       geste s'arrête au popup ([AI-WARNING] de tab5_reglages.cpp).
-#       Changer de langue redémarre la tablette : une pastille ouvre la confirmation
-#       (reglages_confirmation, par-dessus la carte APPARENCE), jamais le redémarrage direct.
-# @geometry Une page = un conteneur sans fond à y ${modal_body_y}, 598 px de haut (20 px
-#       du bas). Écran et Apparence : une carte de 1202 × 598 à x 24, boutons de 17 à
-#       1185 (1168 px utiles). Batterie (et Système) : deux cartes de 589 de large (x 24
-#       et 637). Dans une carte : titre à y 14, rangées à partir de y 60 (titre de rangée
-#       reglages_rangee.yaml : icône 32 px + libellé sur 40 px ; commande 40 px plus bas,
-#       56 px de haut). ÉCRAN et BATTERIE : 4 rangées au pas de 141 (dernière commande
-#       523..579) ; ÉCRAN y 60, luminosité 17..321, accueil au démarrage 333..701 et
-#       interface 713..1185. APPARENCE : 3 rangées au pas de 119, puis les langues sur
-#       deux lignes (457..513, 523..579). Deux rangées côte à côte (09/10/2026) : APPARENCE y 298,
-#       nuit 17..591 et animations 611..1185 ; BATTERIE y 60, limite 17..289 et mode de
-#       charge 300..572 ; 10 px entre deux boutons. ÉTAT : 4 rangées au pas de 141, valeur
-#       à la hauteur des boutons de la carte voisine. Noms des pages : 200 × 44 à x 318, 528,
-#       738 et 948 (titre jusqu'à x ~290 en allemand, croix à x 1160).
-#       Ces valeurs sont celles du Tab5 : sur une autre carte (lot 4 du portage, ADR-0061),
-#       reglages_rangee.yaml et reglages_choix_btn.yaml les ramènent au corps (× corps_w /
-#       1202, × corps_h / 598), chaque commande restant 40 px sous le titre de sa rangée ;
-#       les autres littéraux de ce fichier font le même calcul dans leur expression.
+#       Changer de langue redémarre la tablette : ‹ › montre une langue sans rien changer,
+#       toucher son nom ouvre la confirmation (confirmation.yaml), jamais le redémarrage direct.
+# @geometry « Plein écran » (31/12/2026) : une page = un conteneur sans fond à y
+#       ${modal_body_y}, ${page_h} de haut (536 sur le Tab5, au-dessus des onglets). Deux
+#       colonnes, trois rangs de cartes (reglage_carte.yaml : jetons reglage_l, reglage_h,
+#       tab5-ui-tokens.yaml) : icône et nom en haut, les choix dans une piste
+#       dessous. Un interrupteur (reglage_bascule.yaml) prend une demi-case.
 # @ai_instruction Une icône de plus = son glyphe dans mdi_font_32 (tab5-styles.yaml). Un
 #       réglage ou une page de plus : voir l'en-tête de tab5_reglages.cpp.
 # ═══════════════════════════════════════════════════════════════════════════
@@ -61,60 +48,57 @@ obj:
   scrollable: false
   styles: style_invisible
   widgets:
-    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100", close_lambda: "reglages_fermer();" } }
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100" } }
 
     - obj:
         align: CENTER
         width: ${modal_card_w}
         height: ${modal_card_h}
-        styles: style_modal_card
+        styles: style_fenetre
         scrollable: false
         scrollbar_mode: "OFF"
         widgets:
 
-          # ═══ BARRE DE TITRE (cadre v4 : icône + titre + croix, corps à y=72) ═══
-          - !include { file: modal_header.yaml, vars: { icon: "\U000F0493", icon_style: "style_text_accent", title: "Réglages", title_id: "reglages_titre", close_btn_id: "btn_reglages_close", close_lambda: "reglages_fermer();" } }
+          # ═══ EN-TÊTE : le titre et la croix ═══
+          - !include { file: modal_header.yaml, vars: { title: "Réglages", title_id: "reglages_titre", close_btn_id: "btn_reglages_close", close_lambda: "reglages_fermer();" } }
 
-          # Noms des pages (options d'en-tête, reglages_onglet.yaml) : `page` = ReglagesPage.
-          - !include { file: reglages_onglet.yaml, vars: { prefixe: reglages, id: reglages_onglet_ecran, x: 318, page: 0, label_text: "Écran" } }
-          - !include { file: reglages_onglet.yaml, vars: { prefixe: reglages, id: reglages_onglet_apparence, x: 528, page: 1, label_text: "Apparence" } }
-          - !include { file: reglages_onglet.yaml, vars: { prefixe: reglages, id: reglages_onglet_batterie, x: 738, page: 2, label_text: "Batterie" } }
-          - !include { file: reglages_onglet.yaml, vars: { prefixe: reglages, id: reglages_onglet_systeme, x: 948, page: 3, label_text: "Système" } }
+          # Noms des pages, en bas : `page` = ReglagesPage.
+          - !include { file: pages_piste.yaml }
+          - !include { file: pages_onglet.yaml, vars: { id: reglages_onglet_ecran, page: 0, choisir: reglages_afficher_page, label_text: "Écran" } }
+          - !include { file: pages_onglet.yaml, vars: { id: reglages_onglet_apparence, page: 1, choisir: reglages_afficher_page, label_text: "Apparence" } }
+          - !include { file: pages_onglet.yaml, vars: { id: reglages_onglet_batterie, page: 2, choisir: reglages_afficher_page, label_text: "Batterie" } }
+          - !include { file: pages_onglet.yaml, vars: { id: reglages_onglet_systeme, page: 3, choisir: reglages_afficher_page, label_text: "Système" } }
 
-          # ═══════════════════════════════════════════════════════════════════
-          # PAGE ÉCRAN
-          # ═══════════════════════════════════════════════════════════════════
+          # Six cases par page, deux colonnes (reglage_carte.yaml) ; un réglage Oui / Non prend
+          # une demi-case (reglage_bascule.yaml).
+
+          # ═══ PAGE ÉCRAN ═══
           - obj:
               id: reglages_page_ecran
               align: TOP_LEFT
               x: 0
               y: ${modal_body_y}
               width: 100%
-              height: ${corps_h}
+              height: ${page_h}
               scrollable: false
               styles: style_invisible
               widgets:
-                - obj:
-                    align: TOP_LEFT
-                    x: 24
-                    y: 0
-                    width: ${corps_w}
-                    height: ${corps_h}
-                    styles: style_glass_card
-                    scrollable: false
-                    widgets:
-                      - label: { text: "ÉCRAN", align: TOP_LEFT, x: 22, y: 14, styles: style_text_accent }
-
-                      # Luminosité du rétroéclairage (lumière « Display Backlight »). 10 % au
-                      # moins : à 0, la lumière s'éteindrait (et LVGL avec elle).
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 60, w: 304, icon: "\U000F00DF", label_text: "Luminosité" } }
-                      - label: { id: reglages_lum_valeur, text: "100 %", align: TOP_RIGHT, x: "${ 0 - 886 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 - 2 }", text_font: roboto_32_b }
+                # Luminosité du rétroéclairage (lumière « Display Backlight »). 10 % au moins : à 0, la
+                # lumière s'éteindrait (et LVGL avec elle).
+                - !include
+                  file: reglage_carte.yaml
+                  vars:
+                    col: 0
+                    rang: 0
+                    fond: style_transparent
+                    icon: "\U000F00DF"
+                    label_text: "Luminosité"
+                    contenu:
                       - slider:
                           id: reglages_lum_slider
-                          align: TOP_LEFT
-                          x: ${ 30 * (corps_w | int) // 1202 }
-                          y: ${ 60 * (reglages_h | int) // 552 + 58 }
-                          width: ${ 278 * (corps_w | int) // 1202 }
+                          align: LEFT_MID
+                          x: 14
+                          width: ${ reglage_l | int - 40 - 14 - 118 }
                           height: 20
                           min_value: 10
                           max_value: 100
@@ -130,249 +114,267 @@ obj:
                           # Le nombre suit le doigt ; le rétroéclairage part une fois le doigt
                           # immobile (tab5_reglages_luminosite, 150 ms) : un light.turn_on par
                           # pas aurait publié chaque pas vers HA (API et recorder). Le glisser
-                          # de côté n'y change pas de page (geste_rappel, tab5_reglages.cpp).
+                          # de côté n'y change pas de page (geste_rappel, tab5_pages.cpp).
                           on_value:
                             - lambda: 'reglages_luminosite_ui((int) x);'
                             - script.execute:
                                 id: tab5_reglages_luminosite
                                 pourcent: !lambda 'return (int) x;'
+                      - label: { id: reglages_lum_valeur, text: "100 %", align: RIGHT_MID, text_font: roboto_32_b }
 
-                      # Accueil au démarrage (27/12/2026, ADR-0089), entre la luminosité et l'interface :
-                      # options du select « Tab5 Accueil au démarrage », dans son ordre.
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 333, y: 60, w: 368, icon: "\U000F02DC", label_text: "Accueil au démarrage" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_accueil_0, x: 333, y: 100, w: 180, reglage: 18, valeur: 0, label_text: "Météo" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_accueil_1, x: 521, y: 100, w: 180, reglage: 18, valeur: 1, label_text: "Appareils" } }
+                # Accueil au démarrage (27/12/2026, ADR-0089) : options du select « Tab5 Accueil au
+                # démarrage », dans son ordre.
+                - !include
+                  file: reglage_carte.yaml
+                  vars:
+                    col: 1
+                    rang: 0
+                    icon: "\U000F02DC"
+                    label_text: "Accueil au démarrage"
+                    contenu:
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_accueil_0, n: 2, reglage: 18, valeur: 0, label_text: "Météo" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_accueil_1, n: 2, reglage: 18, valeur: 1, label_text: "Appareils" } }
 
-                      # Interface de l'accueil (ADR-0090) : options du select « Tab5 Interface », dans
-                      # son ordre (tab5-interface.yaml).
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 713, y: 60, w: 472, icon: "\U000F04F6", label_text: "Interface" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_0, x: 713, y: 100, w: 152, reglage: 19, valeur: 0, label_text: "Classique" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_1, x: 873, y: 100, w: 152, reglage: 19, valeur: 1, label_text: "Alertes" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_2, x: 1033, y: 100, w: 152, reglage: 19, valeur: 2, label_text: "Journée" } }
+                # Interface de l'accueil (ADR-0090) : options du select « Tab5 Interface », dans son ordre
+                # (tab5-interface.yaml).
+                - !include
+                  file: reglage_carte.yaml
+                  vars:
+                    col: 0
+                    rang: 1
+                    icon: "\U000F04F6"
+                    label_text: "Interface"
+                    contenu:
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_0, n: 3, reglage: 19, valeur: 0, label_text: "Classique" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_1, n: 3, reglage: 19, valeur: 1, label_text: "Alertes" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_interface_2, n: 3, reglage: 19, valeur: 2, label_text: "Journée" } }
 
-                      # Extinction auto : options du select « Tab5 Extinction auto de l'écran »,
-                      # dans son ordre (tab5-ha-controls.yaml).
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 201, w: 1168, icon: "\U000F0D90", label_text: "Extinction auto" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_extinction_0, x: 17, y: 241, w: 188, reglage: 0, valeur: 0, label_text: "Jamais" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_extinction_1, x: 213, y: 241, w: 188, reglage: 0, valeur: 1, label_text: "1 min" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_extinction_2, x: 409, y: 241, w: 188, reglage: 0, valeur: 2, label_text: "2 min" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_extinction_3, x: 605, y: 241, w: 188, reglage: 0, valeur: 3, label_text: "5 min" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_extinction_4, x: 801, y: 241, w: 188, reglage: 0, valeur: 4, label_text: "10 min" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_extinction_5, x: 997, y: 241, w: 188, reglage: 0, valeur: 5, label_text: "30 min" } }
+                # « Okay Nabu » rallume l'écran (« Tab5 Rallumer l'écran à Okay Nabu ») ; une tape sur la
+                # tablette aussi (« Tab5 Tap-to-Wake », tab5-imu.yaml).
+                - !include { file: reglage_bascule.yaml, vars: { id: reglages_okay_nabu, col: 1, rang: 1, demi: 0, reglage: 1, icon: "\U000F05CB", label_text: "Allumer par « Okay Nabu »" } }
+                - !include { file: reglage_bascule.yaml, vars: { id: reglages_tape, col: 1, rang: 1, demi: 1, reglage: 2, icon: "\U000F0741", label_text: "Allumer d'une tape" } }
 
-                      # Rallumer l'écran : « Okay Nabu », une tape ; avec la caméra interne
-                      # (`tab5_camera_interne: oui`), ses trois réglages en plus.
-                      - !include reglages_rallumer${ '-camera' if (tab5_camera_interne | default('non') | lower) == 'oui' else '' }.yaml
+                # Extinction auto : options du select « Tab5 Extinction auto de l'écran », dans son ordre
+                # (tab5-ha-controls.yaml).
+                - !include
+                  file: reglage_carte.yaml
+                  vars:
+                    col: 0
+                    rang: 2
+                    cols: 2
+                    icon: "\U000F0D90"
+                    label_text: "Extinction auto"
+                    contenu:
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_extinction_0, n: 6, cols: 2, reglage: 0, valeur: 0, label_text: "Jamais" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_extinction_1, n: 6, cols: 2, reglage: 0, valeur: 1, label_text: "1 min" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_extinction_2, n: 6, cols: 2, reglage: 0, valeur: 2, label_text: "2 min" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_extinction_3, n: 6, cols: 2, reglage: 0, valeur: 3, label_text: "5 min" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_extinction_4, n: 6, cols: 2, reglage: 0, valeur: 4, label_text: "10 min" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_extinction_5, n: 6, cols: 2, reglage: 0, valeur: 5, label_text: "30 min" } }
 
-          # ═══════════════════════════════════════════════════════════════════
-          # PAGE APPARENCE
-          # ═══════════════════════════════════════════════════════════════════
+          # ═══ PAGE APPARENCE ═══
           - obj:
               id: reglages_page_apparence
               align: TOP_LEFT
               x: 0
               y: ${modal_body_y}
               width: 100%
-              height: ${corps_h}
+              height: ${page_h}
               hidden: true
               scrollable: false
               styles: style_invisible
               widgets:
-                - obj:
-                    align: TOP_LEFT
-                    x: 24
-                    y: 0
-                    width: ${corps_w}
-                    height: ${corps_h}
-                    styles: style_glass_card
-                    scrollable: false
-                    widgets:
-                      - label: { text: "APPARENCE", align: TOP_LEFT, x: 22, y: 14, styles: style_text_accent }
+                # Thème : précédent / suivant, en boucle (select « Thème »). Le nom est écrit par
+                # reglages_peindre() dans la langue de l'écran (en anglais : comme dans HA).
+                - !include
+                  file: reglage_carte.yaml
+                  vars:
+                    col: 0
+                    rang: 0
+                    fond: style_transparent
+                    icon: "\U000F03D8"
+                    label_text: "Thème"
+                    contenu:
+                      - !include { file: fleche_btn.yaml, vars: { id: btn_reglages_theme_prec, align: TOP_LEFT, x: 0, y: 0, c: "${reglage_choix_h}", icon: "\U000F0141", appui: { script.execute: { id: tab5_reglages_choisir, reglage: 3, valeur: -1 } } } }
+                      - label: { id: reglages_theme_nom, text: "--", align: CENTER, width: "${ reglage_l | int - 40 - 2 * (reglage_choix_h | int) - 16 }", text_align: CENTER, long_mode: DOT }
+                      - !include { file: fleche_btn.yaml, vars: { id: btn_reglages_theme_suiv, align: TOP_RIGHT, x: 0, y: 0, c: "${reglage_choix_h}", icon: "\U000F0142", appui: { script.execute: { id: tab5_reglages_choisir, reglage: 3, valeur: 1 } } } }
 
-                      # Thème : précédent / suivant, en boucle (select « Thème »). Le nom est écrit
-                      # par reglages_peindre() dans la langue de l'écran (en anglais : comme dans HA).
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 60, w: 574, icon: "\U000F03D8", label_text: "Thème" } }
-                      - !include { file: bouton_pas.yaml, vars: { id: "btn_reglages_theme_prec", x: "${ 17 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 + 40 }", w: "${ 72 * (corps_w | int) // 1202 }", h: "${ 56 * (corps_h | int) // 598 }", r: "14", icon: "\U000F0141", appui: [ script.execute: { id: tab5_reglages_choisir, reglage: 3, valeur: -1 } ] } }
-                      - label: { id: reglages_theme_nom, text: "--", align: TOP_LEFT, x: "${ 97 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 + 49 }", width: "${ 414 * (corps_w | int) // 1202 }", text_align: CENTER, long_mode: DOT, text_font: roboto_32_b }
-                      - !include { file: bouton_pas.yaml, vars: { id: "btn_reglages_theme_suiv", x: "${ 519 * (corps_w | int) // 1202 }", y: "${ 60 * (reglages_h | int) // 552 + 40 }", w: "${ 72 * (corps_w | int) // 1202 }", h: "${ 56 * (corps_h | int) // 598 }", r: "14", icon: "\U000F0142", appui: [ script.execute: { id: tab5_reglages_choisir, reglage: 3, valeur: 1 } ] } }
+                # Clair ou sombre : options du select « Clair ou sombre », dans son ordre.
+                - !include
+                  file: reglage_carte.yaml
+                  vars:
+                    col: 1
+                    rang: 0
+                    icon: "\U000F050E"
+                    label_text: "Clair ou sombre"
+                    contenu:
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_mode_0, n: 3, reglage: 4, valeur: 0, label_text: "Sombre" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_mode_1, n: 3, reglage: 4, valeur: 1, label_text: "Clair" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_mode_2, n: 3, reglage: 4, valeur: 2, label_text: "Auto" } }
 
-                      # Style de la météo, heures et jours (27/12/2026, ADR-0088 et 0091) : options du select
-                      # « Tab5 Style météo » (tab5-meteo.yaml), dans son ordre (StyleMeteo).
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 611, y: 60, w: 574, icon: "\U000F0595", label_text: "Style météo" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_style_meteo_0, x: 611, y: 100, w: 185, reglage: 17, valeur: 0, label_text: "Classique" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_style_meteo_1, x: 806, y: 100, w: 184, reglage: 17, valeur: 1, label_text: "Nuages" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_style_meteo_2, x: 1000, y: 100, w: 185, reglage: 17, valeur: 2, label_text: "Ciel dessiné" } }
+                # Style de la météo, heures et jours (27/12/2026, ADR-0088 et 0091) : options du select « Tab5 Style
+                # météo » (tab5-meteo.yaml), dans son ordre (StyleMeteo).
+                - !include
+                  file: reglage_carte.yaml
+                  vars:
+                    col: 0
+                    rang: 1
+                    icon: "\U000F0595"
+                    label_text: "Style météo"
+                    contenu:
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_style_meteo_0, n: 3, reglage: 17, valeur: 0, label_text: "Classique" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_style_meteo_1, n: 3, reglage: 17, valeur: 1, label_text: "Nuages" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_style_meteo_2, n: 3, reglage: 17, valeur: 2, label_text: "Ciel dessiné" } }
 
-                      # Clair ou sombre : options du select « Clair ou sombre », dans son ordre.
-                      # Moitié gauche depuis le 10/10/2026 : le fond de l'horloge à droite.
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 179, w: 574, icon: "\U000F050E", label_text: "Clair ou sombre" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_mode_0, x: 17, y: 219, w: 184, reglage: 4, valeur: 0, label_text: "Sombre" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_mode_1, x: 211, y: 219, w: 185, reglage: 4, valeur: 1, label_text: "Clair" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_mode_2, x: 406, y: 219, w: 185, reglage: 4, valeur: 2, label_text: "Auto" } }
+                # Animations (09/10/2026, ADR-0045) : options du select « Tab5 Animations »
+                # (tab5-economie.yaml), dans son ordre (ChoixAnimations, tab5_economie.h). Le mode économie
+                # actif impose « Aucune » sans changer le choix montré ici.
+                - !include
+                  file: reglage_carte.yaml
+                  vars:
+                    col: 1
+                    rang: 1
+                    icon: "\U000F093A"
+                    label_text: "Animations"
+                    contenu:
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_animations_0, n: 3, reglage: 12, valeur: 0, label_text: "Complètes" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_animations_1, n: 3, reglage: 12, valeur: 1, label_text: "Essentielles" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_animations_2, n: 3, reglage: 12, valeur: 2, label_text: "Aucune" } }
 
-                      # Fond de la tuile de l'horloge (10/10/2026) : interrupteur « Tab5 Fond de l'horloge » ;
-                      # Non = la tuile n'a ni dégradé ni fond, sa bordure reste.
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 611, y: 179, w: 574, icon: "\U000F0150", label_text: "Fond de l'horloge" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_horloge_fond_oui, x: 611, y: 219, w: 282, reglage: 13, valeur: 1, label_text: "Oui" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_horloge_fond_non, x: 903, y: 219, w: 282, reglage: 13, valeur: 0, label_text: "Non" } }
-
-                      # Nuit du mode Auto (« Nuit (thème auto) ») : HA la règle d'après le soleil
-                      # (packages/tab5_push.yaml), au coucher, au lever et à chaque connexion de la
-                      # tablette ; la changer ici vaut jusque-là. Sans effet hors du mode Auto.
-                      # Moitié gauche depuis le 09/10/2026 : les animations à droite.
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 298, w: 574, icon: "\U000F0594", label_text: "Nuit (mode Auto)" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_nuit_oui, x: 17, y: 338, w: 282, reglage: 5, valeur: 1, label_text: "Oui" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_nuit_non, x: 309, y: 338, w: 282, reglage: 5, valeur: 0, label_text: "Non" } }
-
-                      # Animations (09/10/2026, ADR-0045) : options du select « Tab5 Animations »
-                      # (tab5-economie.yaml), dans son ordre (ChoixAnimations, tab5_economie.h).
-                      # Le mode économie actif impose « Aucune » sans changer le choix montré ici.
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 611, y: 298, w: 574, icon: "\U000F093A", label_text: "Animations" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_animations_0, x: 611, y: 338, w: 185, reglage: 12, valeur: 0, label_text: "Complètes" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_animations_1, x: 806, y: 338, w: 184, reglage: 12, valeur: 1, label_text: "Essentielles" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_animations_2, x: 1000, y: 338, w: 185, reglage: 12, valeur: 2, label_text: "Aucune" } }
-
-                      # Langue : une pastille par langue de Tab5/lang/, dans l'ordre du select
-                      # « Langue » (noms natifs écrits par reglages_preparer()).
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 417, w: 1168, icon: "\U000F05CA", label_text: "Langue" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_langue_0, x: 17, y: 457, w: 286, reglage: 6, valeur: 0, label_text: "" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_langue_1, x: 311, y: 457, w: 286, reglage: 6, valeur: 1, label_text: "" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_langue_2, x: 605, y: 457, w: 286, reglage: 6, valeur: 2, label_text: "" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_langue_3, x: 899, y: 457, w: 286, reglage: 6, valeur: 3, label_text: "" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_langue_4, x: 17, y: 523, w: 286, reglage: 6, valeur: 4, label_text: "" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_langue_5, x: 311, y: 523, w: 286, reglage: 6, valeur: 5, label_text: "" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_langue_6, x: 605, y: 523, w: 286, reglage: 6, valeur: 6, label_text: "" } }
-
-                      # ── Confirmation : changer de langue redémarre la tablette ──
-                      - obj:
-                          id: reglages_confirmation
-                          align: TOP_LEFT
-                          x: 0
-                          y: 0
-                          width: ${corps_w}
-                          height: ${corps_h}
-                          hidden: true
+                # Langue : les langues de Tab5/lang/ l'une après l'autre, dans l'ordre du select « Langue »,
+                # par leur nom natif (reglages_langue_voisine). Le nom d'une autre langue que celle en
+                # service se remplit d'accent : le toucher demande confirmation (redémarrage).
+                - !include
+                  file: reglage_carte.yaml
+                  vars:
+                    col: 0
+                    rang: 2
+                    fond: style_transparent
+                    icon: "\U000F05CA"
+                    label_text: "Langue"
+                    contenu:
+                      - !include { file: fleche_btn.yaml, vars: { id: btn_reglages_langue_prec, align: TOP_LEFT, x: 0, y: 0, c: "${reglage_choix_h}", icon: "\U000F0141", appui: { script.execute: { id: tab5_reglages_choisir, reglage: 6, valeur: -1 } } } }
+                      - button:
+                          id: reglages_langue_nom
+                          align: CENTER
+                          width: ${ reglage_l | int - 40 - 2 * (reglage_choix_h | int) - 32 }
+                          height: 100%
+                          pad_all: 0
                           scrollable: false
-                          styles: [style_bg_console_bg, style_border_accent]
-                          bg_opa: 100%
-                          radius: 20
-                          border_width: 2
-                          border_opa: 60%
+                          styles: [style_clim_btn, style_choix_plat]
+                          pressed: { bg_opa: 30% }
+                          on_short_click:
+                            - script.execute: { id: tab5_reglages_choisir, reglage: 6, valeur: 0 }
                           widgets:
-                            - label: { text: "Changer de langue ?", align: CENTER, y: -90, text_font: roboto_32_b }
-                            - label: { id: reglages_confirmation_texte, text: "", align: CENTER, y: -40, width: "${ corps_w | int - 102 }", text_align: CENTER, long_mode: WRAP, styles: style_text_dim }
-                            - button:
-                                align: CENTER
-                                x: -130
-                                y: 60
-                                width: 230
-                                height: 80
-                                styles: style_clim_btn
-                                on_short_click:
-                                  - lambda: 'reglages_confirmation_fermer();'
-                                widgets:
-                                  - label: { text: "Annuler", align: CENTER, text_font: roboto_32_b }
-                            - button:
-                                align: CENTER
-                                x: 130
-                                y: 60
-                                width: 230
-                                height: 80
-                                styles: [style_clim_btn, style_border_accent]
-                                border_opa: 60%
-                                on_short_click:
-                                  - lambda: 'if (!appui_parti()) id(tab5_reglages_langue_confirmer).execute();'
-                                widgets:
-                                  - label: { text: "Confirmer", align: CENTER, text_font: roboto_32_b, styles: style_text_accent }
+                            - label: { text: "", align: CENTER }
+                      - !include { file: fleche_btn.yaml, vars: { id: btn_reglages_langue_suiv, align: TOP_RIGHT, x: 0, y: 0, c: "${reglage_choix_h}", icon: "\U000F0142", appui: { script.execute: { id: tab5_reglages_choisir, reglage: 6, valeur: 1 } } } }
 
-          # ═══════════════════════════════════════════════════════════════════
-          # PAGE BATTERIE
-          # ═══════════════════════════════════════════════════════════════════
+                # Fond de la tuile de l'horloge (10/10/2026, « Tab5 Fond de l'horloge ») : sans lui, la tuile
+                # n'a ni dégradé ni fond, sa bordure reste.
+                - !include { file: reglage_bascule.yaml, vars: { id: reglages_horloge_fond, col: 1, rang: 2, demi: 0, reglage: 13, icon: "\U000F0150", label_text: "Fond de l'horloge" } }
+                # Nuit du mode Auto (« Nuit (thème auto) ») : HA la règle d'après le soleil
+                # (packages/tab5_push.yaml), au coucher, au lever et à chaque connexion de la tablette ; la
+                # changer ici vaut jusque-là. Sans effet hors du mode Auto.
+                - !include { file: reglage_bascule.yaml, vars: { id: reglages_nuit, col: 1, rang: 2, demi: 1, reglage: 5, icon: "\U000F0594", label_text: "Nuit (mode Auto)" } }
+
+                # ── Confirmation : changer de langue redémarre la tablette ──
+                - !include
+                  file: confirmation.yaml
+                  vars:
+                    id: reglages_confirmation
+                    titre: "Changer de langue ?"
+                    texte_id: reglages_confirmation_texte
+                    texte: ""
+                    bord: style_border_accent
+                    mot: style_text_accent
+                    annuler:
+                      - lambda: 'reglages_confirmation_fermer();'
+                    confirmer:
+                      - lambda: 'if (!appui_parti()) id(tab5_reglages_langue_confirmer).execute();'
+
+          # ═══ PAGE BATTERIE ═══
           - obj:
               id: reglages_page_batterie
               align: TOP_LEFT
               x: 0
               y: ${modal_body_y}
               width: 100%
-              height: ${corps_h}
+              height: ${page_h}
               hidden: true
               scrollable: false
               styles: style_invisible
               widgets:
-                # ── Réglages de la batterie (gauche) ──
-                - obj:
-                    align: TOP_LEFT
-                    x: 24
-                    y: 0
-                    width: ${demi_w}
-                    height: ${corps_h}
-                    styles: style_glass_card
-                    scrollable: false
-                    widgets:
-                      - label: { text: "BATTERIE", align: TOP_LEFT, x: 22, y: 14, styles: style_text_accent }
+                # Limite de charge : options du select « Tab5 Limite de charge » (tab5-sensors-diagnostics.yaml),
+                # dans son ordre (LimiteCharge, tab5_batterie.h). « 80 % » : arrêt à 80 %, reprise à 70 %
+                # (expliqué sur le tableau de bord de HA).
+                - !include
+                  file: reglage_carte.yaml
+                  vars:
+                    col: 0
+                    rang: 0
+                    icon: "\U000F0084"
+                    label_text: "Limite de charge"
+                    contenu:
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_limite_0, n: 2, reglage: 7, valeur: 0, label_text: "100 %" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_limite_1, n: 2, reglage: 7, valeur: 1, label_text: "80 %" } }
 
-                      # Limite de charge (moitié gauche) : options du select « Tab5 Limite de
-                      # charge » (tab5-sensors-diagnostics.yaml), dans son ordre (LimiteCharge,
-                      # tab5_batterie.h). Ce que fait « 80 % » : arrêt à 80 %, reprise à 70 %
-                      # (expliqué sur le tableau de bord de HA ; la phrase de cette carte a laissé
-                      # sa place aux rangées du 09/10/2026).
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 60, w: 272, icon: "\U000F0084", label_text: "Limite de charge" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_limite_0, x: 17, y: 100, w: 131, reglage: 7, valeur: 0, label_text: "100 %" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_limite_1, x: 158, y: 100, w: 131, reglage: 7, valeur: 1, label_text: "80 %" } }
+                # Mode de charge (09/10/2026, ADR-0045) : options du select « Tab5 Mode de charge »
+                # (tab5-sensors-diagnostics.yaml), dans son ordre (ModeCharge, tab5_batterie.h). Rapide =
+                # nCHG_QC_EN, chargeur allumé seulement.
+                - !include
+                  file: reglage_carte.yaml
+                  vars:
+                    col: 1
+                    rang: 0
+                    icon: "\U000F12A6"
+                    label_text: "Mode de charge"
+                    contenu:
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_mode_charge_0, n: 2, reglage: 10, valeur: 0, label_text: "Classique" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_mode_charge_1, n: 2, reglage: 10, valeur: 1, label_text: "Rapide" } }
 
-                      # Mode de charge (moitié droite, 09/10/2026, ADR-0045) : options du select
-                      # « Tab5 Mode de charge » (tab5-sensors-diagnostics.yaml), dans son ordre
-                      # (ModeCharge, tab5_batterie.h). Rapide = nCHG_QC_EN, chargeur allumé seulement.
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, x: 300, y: 60, w: 272, icon: "\U000F12A6", label_text: "Mode de charge" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_mode_charge_0, x: 300, y: 100, w: 131, reglage: 10, valeur: 0, label_text: "Classique" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_mode_charge_1, x: 441, y: 100, w: 131, reglage: 10, valeur: 1, label_text: "Rapide" } }
+                # Économie d'énergie : options du select « Tab5 Économie d'énergie » (tab5-economie.yaml), dans
+                # son ordre (ChoixEconomie, tab5_economie.h).
+                - !include
+                  file: reglage_carte.yaml
+                  vars:
+                    col: 0
+                    rang: 1
+                    icon: "\U000F032A"
+                    label_text: "Économie d'énergie"
+                    contenu:
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_economie_0, n: 3, reglage: 8, valeur: 0, label_text: "Jamais" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_economie_1, n: 3, reglage: 8, valeur: 1, label_text: "Sur batterie" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_economie_2, n: 3, reglage: 8, valeur: 2, label_text: "Toujours" } }
 
-                      # Économie d'énergie : options du select « Tab5 Économie d'énergie »
-                      # (tab5-economie.yaml), dans son ordre (ChoixEconomie, tab5_economie.h).
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 201, w: 555, icon: "\U000F032A", label_text: "Économie d'énergie" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_economie_0, x: 17, y: 241, w: 178, reglage: 8, valeur: 0, label_text: "Jamais" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_economie_1, x: 205, y: 241, w: 178, reglage: 8, valeur: 1, label_text: "Sur batterie" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_economie_2, x: 394, y: 241, w: 178, reglage: 8, valeur: 2, label_text: "Toujours" } }
+                # Wi-Fi éco (09/10/2026, ADR-0045) : options du select « Tab5 Wi-Fi éco »
+                # (tab5-sensors-diagnostics.yaml), les mêmes que l'économie d'énergie.
+                - !include
+                  file: reglage_carte.yaml
+                  vars:
+                    col: 1
+                    rang: 1
+                    icon: "\U000F05A9"
+                    label_text: "Wi-Fi éco"
+                    contenu:
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_wifi_eco_0, n: 3, reglage: 11, valeur: 0, label_text: "Jamais" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_wifi_eco_1, n: 3, reglage: 11, valeur: 1, label_text: "Sur batterie" } }
+                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_wifi_eco_2, n: 3, reglage: 11, valeur: 2, label_text: "Toujours" } }
 
-                      # Wi-Fi éco (09/10/2026, ADR-0045) : options du select « Tab5 Wi-Fi éco »
-                      # (tab5-sensors-diagnostics.yaml), les mêmes que l'économie d'énergie.
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 342, w: 555, icon: "\U000F05A9", label_text: "Wi-Fi éco" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_wifi_eco_0, x: 17, y: 382, w: 178, reglage: 11, valeur: 0, label_text: "Jamais" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_wifi_eco_1, x: 205, y: 382, w: 178, reglage: 11, valeur: 1, label_text: "Sur batterie" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_wifi_eco_2, x: 394, y: 382, w: 178, reglage: 11, valeur: 2, label_text: "Toujours" } }
+                # Batterie montée (« Tab5 Batterie montée », tab5-ha-controls.yaml) : montre l'icône de la
+                # batterie dans le bandeau d'état (une prise quand la tension dit qu'il n'y en a pas).
+                - !include { file: reglage_bascule.yaml, vars: { id: reglages_montee, col: 0, rang: 2, demi: 0, reglage: 9, icon: "\U000F0079", label_text: "Batterie montée" } }
 
-                      # Batterie montée (« Tab5 Batterie montée », tab5-ha-controls.yaml) : Oui
-                      # montre l'icône de la batterie dans le bandeau d'état (une prise quand la
-                      # tension dit qu'il n'y en a pas).
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 483, w: 555, icon: "\U000F0079", label_text: "Batterie montée" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_montee_oui, x: 17, y: 523, w: 272, reglage: 9, valeur: 1, label_text: "Oui" } }
-                      - !include { file: reglages_choix_btn.yaml, vars: { id: reglages_montee_non, x: 300, y: 523, w: 272, reglage: 9, valeur: 0, label_text: "Non" } }
-
-                # ── État lu (droite) : écrit par reglages_batterie_peindre() ──
-                - obj:
-                    align: TOP_LEFT
-                    x: ${demi_x}
-                    y: 0
-                    width: ${demi_w}
-                    height: ${corps_h}
-                    styles: style_glass_card
-                    scrollable: false
-                    widgets:
-                      - label: { text: "ÉTAT", align: TOP_LEFT, x: 22, y: 14, styles: style_text_accent }
-
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 60, w: 555, icon: "\U000F06A5", label_text: "État" } }
-                      - label: { id: reglages_batt_etat, text: "--", align: TOP_LEFT, x: "${ 17 * (corps_w | int) // 1202 + 40 }", y: "${ 60 * (reglages_h | int) // 552 + 49 }", width: "${ 555 * (corps_w | int) // 1202 - 40 }", long_mode: DOT, text_font: roboto_32_b, styles: style_text_console_value }
-
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 201, w: 555, icon: "\U000F12A2", label_text: "Niveau" } }
-                      - label: { id: reglages_batt_niveau, text: "--", align: TOP_LEFT, x: "${ 17 * (corps_w | int) // 1202 + 40 }", y: "${ 201 * (reglages_h | int) // 552 + 49 }", text_font: roboto_32_b, styles: style_text_console_value }
-
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 342, w: 555, icon: "\U000F0241", label_text: "Tension" } }
-                      - label: { id: reglages_batt_tension, text: "--", align: TOP_LEFT, x: "${ 17 * (corps_w | int) // 1202 + 40 }", y: "${ 342 * (reglages_h | int) // 552 + 49 }", text_font: roboto_32_b, styles: style_text_console_value }
-
-                      - !include { file: reglages_rangee.yaml, vars: { fixe: 46, y: 483, w: 555, icon: "\U000F029A", label_text: "Consommation" } }
-                      - label: { id: reglages_batt_conso, text: "--", align: TOP_LEFT, x: "${ 17 * (corps_w | int) // 1202 + 40 }", y: "${ 483 * (reglages_h | int) // 552 + 49 }", text_font: roboto_32_b, styles: style_text_console_value }
+                # État lu, sans relief (rien à toucher) : écrit par reglages_batterie_peindre().
+                - label: { text: "\U000F06A5", align: TOP_LEFT, x: 44, y: "${ 2 * (reglage_h | int + 16) + (3 * (reglage_h | int) + 16) // 4 - 16 }", text_font: mdi_font_32, styles: style_text_dim }
+                - label: { id: reglages_batt_etat, text: "--", align: TOP_LEFT, x: 88, y: "${ 2 * (reglage_h | int + 16) + (3 * (reglage_h | int) + 16) // 4 - 13 }", width: "${ reglage_l | int - 84 }", long_mode: DOT }
+                - !include { file: reglage_mesure.yaml, vars: { id: reglages_batt_niveau, place: 0, icon: "\U000F12A2", label_text: "Niveau" } }
+                - !include { file: reglage_mesure.yaml, vars: { id: reglages_batt_tension, place: 1, icon: "\U000F0241", label_text: "Tension" } }
+                - !include { file: reglage_mesure.yaml, vars: { id: reglages_batt_conso, place: 2, icon: "\U000F029A", label_text: "Consommation" } }
 
           # ═══════════════════════════════════════════════════════════════════
           # PAGE SYSTÈME (l'ancienne console système)
           # ═══════════════════════════════════════════════════════════════════
           - !include console_sys.yaml
+
+          # ═══ PAGE CAMÉRA (son nom et ses réglages), avec la caméra interne seulement ═══
+          - !include reglages_camera${ '' if (tab5_camera_interne | default('non') | lower) == 'oui' else '-absente' }.yaml

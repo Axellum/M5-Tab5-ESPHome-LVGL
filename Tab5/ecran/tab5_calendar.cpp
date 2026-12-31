@@ -161,27 +161,11 @@ static void cal_cell_tap_cb(lv_event_t* e) {
 }
 
 // Fond d'une case, opaque depuis le 01/10/2026 : la teinte qu'elle avait en transparence
-// (`teinte` à `opa` sur la carte du popup), calculée ici une fois pour toutes, comme le
-// verre pré-mélangé de tab5-styles.yaml. Une case simplement passée à 100 % serait gris
-// clair sous des chiffres gris (week-end, jours passés : TEXT_DIM), illisibles.
-// La carte (style_modal_card) est un dégradé vertical : sa couleur est relue sur son style
-// à la hauteur du milieu de la ligne, puis mélangée comme LVGL le fait (lv_color_mix).
-static lv_color_t cal_fond_case(lv_obj_t* carte, int32_t y_milieu, uint32_t teinte, lv_opa_t opa) {
-    int32_t h = lv_obj_get_height(carte);
-    if (h <= 0) h = lv_obj_get_style_height(carte, LV_PART_MAIN);
-    // y de la case : depuis le bord intérieur de la carte ; le dégradé part du bord extérieur.
-    const int32_t y = y_milieu + lv_obj_get_style_border_width(carte, LV_PART_MAIN);
-    const int32_t y0 = h * lv_obj_get_style_bg_main_stop(carte, LV_PART_MAIN) / 255;
-    const int32_t y1 = h * lv_obj_get_style_bg_grad_stop(carte, LV_PART_MAIN) / 255;
-    lv_opa_t part_bas = LV_OPA_TRANSP;
-    // Un thème peut retirer le dégradé (`formes:`, bg_grad_dir NONE) : fond uni. Un
-    // dégradé horizontal est lu comme le vertical (aucun thème n'en met sur cette carte).
-    if (lv_obj_get_style_bg_grad_dir(carte, LV_PART_MAIN) == LV_GRAD_DIR_NONE) part_bas = LV_OPA_TRANSP;
-    else if (y >= y1) part_bas = LV_OPA_COVER;
-    else if (y > y0 && y1 > y0) part_bas = (lv_opa_t) ((y - y0) * 255 / (y1 - y0));
-    const lv_color_t fond = lv_color_mix(lv_obj_get_style_bg_grad_color(carte, LV_PART_MAIN),
-                                         lv_obj_get_style_bg_color(carte, LV_PART_MAIN), part_bas);
-    return lv_color_mix(lv_color_hex(teinte), fond, opa);
+// (`teinte` à `opa` sur le fond de la page), calculée ici une fois pour toutes. Une case
+// simplement passée à 100 % serait gris clair sous des chiffres gris (week-end, jours
+// passés : TEXT_DIM), illisibles.
+static lv_color_t cal_fond_case(uint32_t teinte, lv_opa_t opa) {
+    return lv_color_mix(lv_color_hex(teinte), lv_color_hex(UIColor.PAGE), opa);
 }
 
 // Styles partagés des 42 cases (audit des conteneurs du 01/10/2026) : ce qui est commun
@@ -425,12 +409,11 @@ void cal_render_month(lv_obj_t* lbl_month,
 
         // Fond : violet doux = vacances scolaires, sinon verre (plus pâle si passé) pour
         // que chaque jour se lise comme une case ; bordure cyan = aujourd'hui. Opaque,
-        // pré-mélangé sur la carte (cal_fond_case).
+        // pré-mélangé sur la page (cal_fond_case).
         const bool vacances = (code & CAL_BIT_VACANCES) != 0;
         ui_style_couleur(c.cell, LV_STYLE_BG_COLOR,
-            cal_fond_case(lv_obj_get_parent(c.cell), rows_y + row * (row_h + gap) + row_h / 2,
-                          vacances ? UIColor.ACCENT_ALT : UIColor.GLASS_RIM,
-                          vacances ? LV_OPA_30 : (is_past ? LV_OPA_10 : LV_OPA_20)));
+                         cal_fond_case(vacances ? UIColor.ACCENT_ALT : UIColor.GLASS_RIM,
+                                       vacances ? LV_OPA_30 : (is_past ? LV_OPA_10 : LV_OPA_20)));
         ui_style_num(c.cell, LV_STYLE_BG_OPA, LV_OPA_COVER);
         ui_style_num(c.cell, LV_STYLE_BORDER_OPA, is_today ? LV_OPA_COVER : LV_OPA_TRANSP);
 

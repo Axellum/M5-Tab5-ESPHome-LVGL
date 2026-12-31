@@ -18,7 +18,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Popup de réglage (alarm_popup.yaml) : pages et rouleaux
 // ═══════════════════════════════════════════════════════════════════════════
-// Pages, dans l'ordre de leurs noms en haut (alarm_popup.yaml, `page:` des onglets).
+// Pages, dans l'ordre de leurs noms en bas (alarm_popup.yaml, `page:` des onglets).
 enum ReveilPage : uint8_t {
     REVEIL_PAGE_HEURE = 0,     // heure fixe (rouleaux), marche / arrêt, prochaine sonnerie, test
     REVEIL_PAGE_JOURS,         // mode, jours de l'heure fixe, préréglages, jours de repos

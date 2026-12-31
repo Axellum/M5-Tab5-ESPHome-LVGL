@@ -5,30 +5,33 @@
 #       tab5-styles.yaml sous `color:`). Package inclus par tab5-ha-hmi.yaml —
 #       ESPHome fusionne les `substitutions:` des packages avec celles de la
 #       racine (user_entities.yaml, gitignoré : ne pas y toucher).
-# @architecture_constraint Source unique de la taille des fenêtres modales.
-#       Changer modal_card_w/h ici change les 9 popups d'un coup. Le corps de
-#       chaque popup démarre à y = ${modal_body_y} (= barre de titre de
-#       modal_header.yaml + 20 px d'air). Voir ADR-0009.
+# @architecture_constraint Source unique de la mise en page des fenêtres (« plein écran »,
+#       31/12/2026) : pas de cadre, la page prend l'écran ; titre en haut à gauche, croix en
+#       haut à droite, corps à y = ${modal_body_y}, onglets toujours en bas, centrés dans une
+#       piste. Changer une valeur ici la change dans toutes les fenêtres.
 # ============================================================================
 substitutions:
-  # Carte modale — 15 px des bords de l'écran : 1250×690 sur le Tab5 (1280×720). La
-  # taille de l'écran vient de la carte (carte_ecran_l / carte_ecran_h,
-  # Tab5/paquets/geometrie-<carte>.yaml, ADR-0061) ; ESPHome 2026.9 calcule l'expression
-  # Jinja (vérifié le 12/10/2026). Le C++ fait le même calcul (kCarteL / kCarteH,
-  # Tab5/socle/tab5_geometrie.h) : tests/test_geometrie_partagee.py compare, carte par carte.
-  modal_card_w: ${ carte_ecran_l | int - 30 }
-  modal_card_h: ${ carte_ecran_h | int - 30 }
+  # Marge de la page, de l'écran au contenu, à gauche et à droite : 39 px sur le Tab5, 31 sur
+  # la 7B. Un objet au `x: 24` de la fenêtre est à cette marge : la fenêtre (sans fond) est
+  # l'écran moins deux marges, plus ces 24 px de chaque côté (1250 et 1010) ; toute la hauteur.
+  # La taille de l'écran vient de la carte (carte_ecran_l / carte_ecran_h,
+  # Tab5/paquets/geometrie-<carte>.yaml, ADR-0061). Le C++ fait le même calcul (kPageMarge,
+  # kCarteL, kCarteH… Tab5/socle/tab5_geometrie.h) : tests/test_geometrie_partagee.py compare.
+  page_marge: ${ (39 * (carte_ecran_l | int) + 640) // 1280 }
+  modal_card_w: ${ carte_ecran_l | int - 2 * (page_marge | int) + 48 }
+  modal_card_h: ${ carte_ecran_h | int }
   # Carte du popup Musique (ADR-0050) : centrée et plus petite, le tableau de bord voilé
   # reste visible autour. Le C++ la reprend (kLecteurCarteL/H, Tab5/socle/tab5_geometrie.h) :
   # tests/test_geometrie_partagee.py tient les deux égales.
   lecteur_card_w: "940"
   lecteur_card_h: "536"
-  # Barre de titre compacte : 4 (haut) + 44 (ligne) + 4
-  modal_hdr_h: "52"
-  # Premier y libre sous la barre de titre : ${modal_hdr_h} + 20 px d'air
-  # (respiration titre/corps demandée le 28/07 — les hauteurs internes des
-  # popups sont calées sur 690 - 72 - 20 = 598 px utiles).
-  modal_body_y: "72"
+  # Premier y du corps, sous le titre et la croix, au milieu de cette bande : 88 (80 sur la 7B).
+  modal_body_y: ${ 40 + (carte_ecran_h | int) // 15 }
+  # Croix carrée (56, 52) ; un bouton de plus sur la ligne du titre a sa hauteur et son y (16,
+  # 14), et le premier à sa gauche s'arrête 16 px avant elle (x depuis la droite : -96, -92).
+  modal_croix: ${ 32 + (carte_ecran_h | int) // 30 }
+  modal_option_y: ${ (modal_body_y | int - modal_croix | int) // 2 }
+  modal_option_x: ${ 0 - 40 - (modal_croix | int) }
   # Offset bas standard pour les barres d'action / légendes (BOTTOM_MID)
   modal_bottom_y: "-20"
   # Ombre la plus large qu'un thème donne à un bouton (style_clim_btn) et à une carte
@@ -40,13 +43,22 @@ substitutions:
   ombre_carte_max: "26"
   # ─── Corps des popups (lot 2 du portage 1024×600, ADR-0061) ───────────────────────────
   # Ce que les popups ont en commun suit la carte modale ; le C++ fait les mêmes calculs
-  # (Tab5/socle/tab5_geometrie.h : kCorpsW, kCorpsH, kGraphiqueL, kDemiL, kDemiX,
-  # kOngletsFin…) et tests/test_geometrie_partagee.py compare, carte par carte. Valeurs du
+  # (Tab5/socle/tab5_geometrie.h : kCorpsW, kCorpsH, kPageH, kGraphiqueL, kDemiL,
+  # kDemiX…) et tests/test_geometrie_partagee.py compare, carte par carte. Valeurs du
   # Tab5 entre parenthèses.
-  # Corps : x 24 de la carte, toute sa largeur moins 24 px de chaque côté (1202), de
-  # ${modal_body_y} à 20 px du bas (598).
+  # Corps : x 24 de la fenêtre, toute sa largeur moins 24 px de chaque côté (1202), de
+  # ${modal_body_y} au bas de l'écran moins 34 px (598).
   corps_w: ${ modal_card_w | int - 48 }
-  corps_h: ${ modal_card_h | int - 92 }
+  corps_h: ${ modal_card_h | int - (modal_body_y | int) - (34 * (carte_ecran_h | int) + 360) // 720 }
+  # Onglets : y (640) et hauteur (60) de leur piste, en bas. Une fenêtre à onglets reçoit
+  # `corps_h: ${page_h}` à son inclusion (tab5-lvgl.yaml) : 536, le corps moins la piste et
+  # l'air au-dessus d'elle (16).
+  onglets_h: ${ (carte_ecran_h | int) // 12 }
+  onglets_y: ${ carte_ecran_h | int - (carte_ecran_h | int) // 36 - (onglets_h | int) }
+  page_h: ${ (onglets_y | int) - (carte_ecran_h | int) // 45 - (modal_body_y | int) }
+  # Météo, la carte du haut (134, 122) : la même part de la page partout, mais jamais moins que
+  # l'icône, dont la police (120 px) est la même sur toutes les cartes (kMeteoHautH).
+  meteo_haut_h: ${ [150 * (page_h | int) // 598, 122] | max }
   # Zone d'un graphique dans une carte pleine largeur, 18 px de marge de chaque côté (1166).
   graphique_l: ${ corps_w | int - 36 }
   # Télécommande : décalage de l'icône et du mot des deux colonnes de touches. Sur une carte plus
@@ -62,65 +74,60 @@ substitutions:
   # `${ 456 * (corps_h | int) // 598 }`, un carré la plus petite des deux, un négatif
   # `${ 0 - 22 * (corps_h | int) // 598 }`. Le C++ : largeur_carte(), hauteur_carte(),
   # taille_carte() (tab5_geometrie.h). Sur le Tab5 : les valeurs au pixel.
-  # Onglets d'en-tête (reglages_onglet.yaml) : fin de leur zone, 8 px avant la croix (1148),
-  # et la largeur de cette zone depuis x 196, plafonnée à celle du Tab5 (952) — les places
-  # du Tab5 sont réduites de onglets_zone / 952 depuis la croix (onglet_x(), tab5_geometrie.h).
-  onglets_fin: ${ modal_card_w | int - 102 }
-  onglets_zone: ${ [modal_card_w | int - 298, 952] | min }
   # Colonnes du calendrier (kCalColPas, kCalColW, kCalColX0) : pas (172), case (168), x de
   # la première (25), grille centrée dans la carte.
   cal_col_pas: ${ (modal_card_w | int - 46) // 7 }
   cal_col_w: ${ cal_col_pas | int - 4 }
   cal_col_x0: ${ (modal_card_w | int - 7 * (cal_col_pas | int) + 4) // 2 }
-  # En-tête du calendrier (calendar_popup.yaml) : ‹ et › (80 px) à cal_nav_x du milieu de
+  # En-tête du calendrier (calendar_popup.yaml) : ‹ et › (56 px, 52) à cal_nav_x du milieu de
   # la carte (278), le mois entre eux (cal_mois_l, 420). Sur une carte plus étroite, › garde
-  # 16 px d'air avant « Aujourd'hui » (150 px, à 100 px du bord droit) et le mois 16 px de
-  # chaque côté : 191 et 270 sur la 7B, où › était caché sous « Aujourd'hui » (18/10/2026).
+  # 30 px d'air avant « Aujourd'hui » (150 px, à 92 px du bord droit) et le mois 28 px de
+  # chaque côté : 199 et 286 sur la 7B, où › était caché sous « Aujourd'hui » (18/10/2026).
   cal_nav_x: ${ [278, (modal_card_w | int) // 2 - 306] | min }
   cal_mois_l: ${ [420, 2 * ([278, (modal_card_w | int) // 2 - 306] | min) - 112] | min }
-  # Rangées du popup Réglages (reglages_rangee.yaml avec fixe: 46, reglages_choix_btn.yaml) :
-  # chaque commande 40 px sous le titre de sa rangée, quelle que soit la carte ; les titres
-  # se répartissent donc sur le corps moins 46 px (552 sur le Tab5, y × reglages_h / 552) et
-  # la dernière commande garde son air au-dessus du bas de la carte : 19 px sur le Tab5,
-  # 16 sur la 7B (elle en avait 3 avec y × corps_h / 598, rendu du 18/10/2026).
-  reglages_h: ${ corps_h | int - 46 }
-  # Lignes d'une pièce, popups Lumières et Volets (piece_ligne.yaml) : pas (92) et hauteur
-  # (84) ; cinq lignes à partir de y 50 de leur carte, les boutons de la pièce au-dessous.
-  piece_ligne_pas: ${ [92, (corps_h | int - 130) // 5] | min }
-  piece_ligne_h: ${ piece_ligne_pas | int - 8 }
-  # Largeur d'une ligne (342) : la carte de gauche de ces popups (386 sur le Tab5, ramenée
-  # au corps : kPieceLigneL) moins 22 px de marge de chaque côté (lot 4 du portage).
-  piece_ligne_l: ${ 386 * (corps_w | int) // 1202 - 44 }
-  # Début du nom et de l'état dans la ligne : 86 ; sur une ligne plus basse, 10 px après la
-  # pastille (12 + piece_ligne_h − 8 + 10), comme kPieceLigneTexteX.
-  piece_ligne_texte_x: ${ 86 if (piece_ligne_h | int) >= 84 else 14 + (piece_ligne_h | int) }
-  # Tout ouvrir / Tout fermer du popup Volets (volet_popup.yaml) : côte à côte sous les lignes,
-  # à leurs bords (163 px, 16 px entre eux, x 22 sur le Tab5). Le mot (roboto_22, qui ne
-  # rétrécit pas : « Tout fermer » 118 px) veut 134 px de bouton ; sur une carte trop étroite,
-  # les boutons gagnent sur la marge de la carte, 10 px entre eux : 134 px à x 12 sur la 7B,
-  # où le mot touchait les bords d'un bouton de 121 (rendu du 18/10/2026).
-  volet_tout_l: ${ [(piece_ligne_l | int - 16) // 2, [134, (386 * (corps_w | int) // 1202 - 34) // 2] | min] | max }
-  volet_tout_ecart: ${ 16 if (volet_tout_l | int) == (piece_ligne_l | int - 16) // 2 else 10 }
-  volet_tout_x: ${ (386 * (corps_w | int) // 1202 - 2 * (volet_tout_l | int) - (volet_tout_ecart | int)) // 2 }
-  # Popup Volets, carte POSITION (à droite, corps_w − 402 × corps_w / 1202 de large) : Ouvrir /
-  # Stop / Fermer (largeur, pas), le dernier à 22 px du bord droit comme le volet dessiné à
-  # gauche ; il reste 36 px entre le volet et le premier sur le Tab5, 22 sur la 7B. Le nom, la
-  # position et l'état ont leur milieu à volet_droite_dx du milieu de la carte : celui des boutons.
-  # 105 px au moins par bouton : « Schließen » (99 px en roboto_22, qui ne rétrécit pas) y tient ;
-  # sur la 7B, le volet dessiné (volet_cadre_l) leur cède 27 px.
-  volet_btn_l: ${ [120 * (corps_w | int) // 1202, 105] | max }
-  volet_btn_pas: ${ [132 * (corps_w | int) // 1202, (volet_btn_l | int) + 6] | max }
-  volet_btn_x: ${ corps_w | int - 402 * (corps_w | int) // 1202 - 22 - (volet_btn_l | int) - 2 * (volet_btn_pas | int) }
-  volet_cadre_l: ${ [336 * (corps_w | int) // 1202, (volet_btn_x | int) - 44] | min }
-  volet_droite_dx: ${ (corps_w | int - 402 * (corps_w | int) // 1202) // 2 - 22 - ((volet_btn_l | int) + 2 * (volet_btn_pas | int)) // 2 }
-  # Raccourcis de luminosité du popup Lumières (light_level_btn.yaml) : quatre boutons de 80 px
-  # au pas de 90 depuis x 22 sur le Tab5. « 100 % » (roboto_22) fait 60 px : sur une carte où
-  # le bouton ramené n'aurait pas 5 px d'air de chaque côté (70 px), les boutons prennent la
-  # carte, 6 px entre eux, centrés : 67 px à x 13 sur la 7B (3 px d'air), où le texte touchait
-  # les bords d'un bouton de 62.
-  lum_niveau_l: ${ [80 * (corps_w | int) // 1202, [70, (398 * (corps_w | int) // 1202 - 42) // 4] | min] | max }
-  lum_niveau_pas: ${ 90 * (corps_w | int) // 1202 if (lum_niveau_l | int) == 80 * (corps_w | int) // 1202 else (lum_niveau_l | int) + 6 }
-  lum_niveau_x: ${ 22 if (lum_niveau_l | int) == 80 * (corps_w | int) // 1202 else (398 * (corps_w | int) // 1202 - 3 * (lum_niveau_pas | int) - (lum_niveau_l | int)) // 2 }
+  # Réglages (reglage_carte.yaml) : deux colonnes de trois cartes, 16 px entre elles, 593 × 168
+  # (480 × 136 sur la 7B). Le nom en haut, le sélecteur (67, 54) en bas, le même air au-dessus
+  # et au-dessous (21, 17). Un interrupteur (reglage_bascule.yaml) : une demi-carte (76, 60).
+  reglage_l: ${ (corps_w | int - 16) // 2 }
+  reglage_h: ${ (page_h | int - 32) // 3 }
+  reglage_marge: ${ 13 * ((page_h | int - 32) // 3) // 100 }
+  reglage_choix_h: ${ 40 * ((page_h | int - 32) // 3) // 100 }
+  # Page Système (console_sys.yaml) : six lignes lues (51, 42), le volume (une demi-carte), les
+  # quatre boutons (118, 97), 16 px entre eux.
+  sys_ligne_h: ${ (page_h | int - 22 * (page_h | int) // 100 - ((page_h | int - 32) // 3 - 16) // 2 - 32) // 6 }
+  sys_volume_y: ${ page_h | int - 22 * (page_h | int) // 100 - 16 - ((page_h | int - 32) // 3 - 16) // 2 }
+  # Lumières (light_popup.yaml) : trois colonnes, 32 px entre elles : les lampes de la pièce
+  # (30 % du corps : 360 sur le Tab5, 288 sur la 7B), la luminosité (418, 322), les couleurs
+  # (360, 288). En bas, sur une même ligne, « Tout éteindre » et les niveaux (volet_tout_h).
+  lum_col_l: ${ 30 * (corps_w | int) // 100 }
+  lum_mil_x: ${ 24 + 30 * (corps_w | int) // 100 + 32 }
+  lum_mil_l: ${ corps_w | int - 2 * (30 * (corps_w | int) // 100) - 64 }
+  lum_droite_x: ${ 24 + (corps_w | int) - 30 * (corps_w | int) // 100 }
+  # L'arc : la largeur de sa colonne moins 40 px, ou la hauteur qui reste au-dessus des niveaux.
+  lum_arc: ${ [corps_w | int - 2 * (30 * (corps_w | int) // 100) - 104, page_h | int - 16 * (page_h | int) // 100 - 24] | min }
+  # Quatre niveaux, 8 px entre deux (98, 74) ; trois blancs, 12 px entre deux (112, 88).
+  lum_niveau_l: ${ (corps_w | int - 2 * (30 * (corps_w | int) // 100) - 64 - 24) // 4 }
+  lum_blanc_l: ${ (30 * (corps_w | int) // 100 - 24) // 3 }
+  lum_blanc_h: ${ 22 * (page_h | int) // 100 }
+  # Douze couleurs, quatre rangées de trois, chacune au milieu de la colonne d'un blanc.
+  lum_rond: ${ 68 * ((30 * (corps_w | int) // 100 - 24) // 3) // 100 }
+  # Une lampe (piece_ligne.yaml) : pas (89, 73) et hauteur (77, 61) ; cinq lignes, « Tout
+  # éteindre » au-dessous, 16 px plus bas au moins.
+  piece_ligne_pas: ${ (page_h | int - 16 * (page_h | int) // 100 - 4) // 5 }
+  piece_ligne_h: ${ piece_ligne_pas | int - 12 }
+  piece_ligne_l: ${lum_col_l}
+  # Début du nom et de l'état dans la ligne : 10 px après la pastille (hauteur − 16, à x 8),
+  # comme kPieceLigneTexteX.
+  piece_ligne_texte_x: ${ (piece_ligne_h | int) + 10 }
+  # Volets (volet_popup.yaml) : la fenêtre dessinée à gauche (52 % du corps : 625 sur le Tab5,
+  # 500 sur la 7B ; 12 lames entières, 42 et 34 px, et 12 px de cadre autour), les commandes
+  # à droite, 32 px plus loin (545, 430), leur bas aligné sur celui de la fenêtre.
+  volet_h: ${ 12 * ((page_h | int - 24) // 12) + 24 }
+  volet_l: ${ 52 * (corps_w | int) // 100 }
+  volet_col_x: ${ 24 + 52 * (corps_w | int) // 100 + 32 }
+  volet_col_l: ${ corps_w | int - 52 * (corps_w | int) // 100 - 32 }
+  volet_tout_h: ${ 16 * (page_h | int) // 100 }
+  volet_cmd_h: ${ 29 * (page_h | int) // 100 }
   # Hauteur d'une ligne de Roboto Bold (roboto_700.ttf : ascendante 1900, descendante 500
   # sur 2048, arrondies vers le haut comme FreeType) à la taille de la carte (polices
   # × carte_police_echelle) : le pas des rouleaux du Réveil (rouleau.yaml) et ses lignes
@@ -152,11 +159,11 @@ substitutions:
   cal_grid_y: ${ modal_body_y | int + 30 }
   # Hauteur réservée à la grille, jusqu'à 10 px au-dessus de la légende (posée
   # à ${modal_bottom_y} du bas de la carte). cal_render_month() y répartit les
-  # 4 à 6 semaines du mois et centre le tout. 528 sur le Tab5 : la carte modale moins
-  # 162 px (102 au-dessus, 60 pour la légende et son air), suit la carte (ADR-0061).
-  cal_grid_h: ${ modal_card_h | int - 162 }
+  # 4 à 6 semaines du mois et centre le tout. 542 sur le Tab5 : ce qui reste sous les noms
+  # des jours, moins 60 px pour la légende et son air ; suit la carte (ADR-0061).
+  cal_grid_h: ${ modal_card_h | int - (cal_grid_y | int) - 60 }
   # Carte "Réponse" de l'assistant vocal : sous la carte "Votre demande"
-  # (modal_body_y + 104 px de haut + 12 px de respiration : 188). ESPHome 2026.9 calcule
+  # (modal_body_y + 104 px de haut + 12 px de respiration : 204). ESPHome 2026.9 calcule
   # l'expression (lot 2 du portage) : elle suit modal_body_y.
   assist_resp_y: ${ modal_body_y | int + 116 }
   # Boutons de vue de la page Bilan d'Énergie (vue_btn.yaml) : 150 px sur le Tab5 ; sur une

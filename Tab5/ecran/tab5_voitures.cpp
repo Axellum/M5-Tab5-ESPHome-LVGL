@@ -58,12 +58,12 @@ static_assert(kVoituresCartes == kVoituresMax, "autant de cartes que de voitures
 // Les nombres sont ceux du Tab5 (corps de 1202 × 598), ramenés à la carte (la 7B : 946 × 478,
 // hauteur_carte) ; les polices, elles, ne changent pas (roboto_22) ou suivent carte_police_echelle.
 constexpr int32_t kPad = 26;                                   // marge intérieure de la carte
-constexpr int32_t kAnneauD = hauteur_carte(170);               // diamètre de l'anneau de la batterie
-constexpr int32_t kAnneauL = hauteur_carte(16);                // son épaisseur
-constexpr int32_t kEcartNom = hauteur_carte(8);                // sous le nom
-constexpr int32_t kEcartSilhouette = hauteur_carte(22);        // sous la silhouette
-constexpr int32_t kEcartAnneau = hauteur_carte(24);            // sous l'anneau
-constexpr int32_t kEcartEtat = hauteur_carte(6);               // sous la ligne d'état, entre les détails
+constexpr int32_t kAnneauD = hauteur_page(170);               // diamètre de l'anneau de la batterie
+constexpr int32_t kAnneauL = hauteur_page(16);                // son épaisseur
+constexpr int32_t kEcartNom = hauteur_page(8);                // sous le nom
+constexpr int32_t kEcartSilhouette = hauteur_page(22);        // sous la silhouette
+constexpr int32_t kEcartAnneau = hauteur_page(24);            // sous l'anneau
+constexpr int32_t kEcartEtat = hauteur_page(6);               // sous la ligne d'état, entre les détails
 constexpr int32_t kEcartAnneauTexte = 26;                      // de l'anneau à l'autonomie
 constexpr int32_t kEcartIcone = 16;                            // de l'icône d'état à son texte
 constexpr int32_t kHautMin = 14;                               // marge du haut au plus serrée
@@ -171,7 +171,7 @@ Silhouette mesurer_silhouette(lv_obj_t* lbl) {
 void peindre_carte(int c, const VoitureRecue& v, int rang, int32_t x0, int32_t w) {
     const VoituresUI& u = g_voitures_ui;
     lv_obj_t* carte = u.carte[c];
-    ui_poser(carte, kCorpsX + x0, kCorpsY, w, kCorpsH);
+    ui_poser(carte, kCorpsX + x0, kCorpsY, w, kPageH);
 
     // Colonne de contenu : la carte moins ses marges, centrée quand elle est plus large qu'une des deux.
     const int32_t col = std::min(w - 2 * kPad, kColonneMax);
@@ -228,7 +228,7 @@ void peindre_carte(int c, const VoitureRecue& v, int rang, int32_t x0, int32_t w
     const bool a_limite = limite[0] != '\0';
     const int32_t total = h_nom + kEcartNom + sil.visible + kEcartSilhouette + kAnneauD + kEcartAnneau + h_etat +
                           (a_detail ? kEcartEtat + h_detail : 0) + (a_limite ? kEcartEtat + h_limite : 0);
-    int32_t y = std::max(kHautMin, (kCorpsH - total) / 2);
+    int32_t y = std::max(kHautMin, (kPageH - total) / 2);
 
     // Nom : à la couleur de son rang (comme la page Charges), coupé à la colonne.
     ui_text_color(u.nom[c], rang == 1 ? UIColor.ACCENT : UIColor.ACCENT_ALT);
@@ -316,7 +316,7 @@ void peindre_vide(bool vide) {
     if (!vide) return;
     const int32_t hm = haut(u.message);
     const int32_t hc = haut(u.conseil);
-    const int32_t y = kCorpsY + (kCorpsH - (hm + 10 + hc)) / 2;
+    const int32_t y = kCorpsY + (kPageH - (hm + 10 + hc)) / 2;
     ui_text(u.message, tr("Aucune voiture reçue"));
     ui_text_color(u.message, UIColor.TEXT_SOFT);
     ui_poser(u.message, kCorpsX, y, kCorpsW, LV_SIZE_CONTENT);

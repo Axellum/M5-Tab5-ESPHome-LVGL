@@ -43,15 +43,20 @@ import ecrans as E
 RACINE = Path(__file__).resolve().parents[2]
 TAB5 = (1280, 720)
 
-# Carte modale (tab5-ui-tokens.yaml) : 15 px des bords de l'écran, corps à x 24, y 72 de la
-# carte ; croix de 80 px à 10 px du bord droit (modal_header.yaml).
-MARGE_CARTE = 15
-CORPS_X, CORPS_Y = 24, 72
-CROIX = 10 + 80
-# Onglets d'en-tête du Tab5 (tab5_geometrie.h : kOngletsDebutTab5, kOngletsFinTab5) et leur
-# fin sur une carte (kOngletsFin = kCarteL - 102).
-ONGLETS_DEBUT_TAB5, ONGLETS_FIN_TAB5 = 196, 1148
-ONGLETS_AVANT_LE_BORD = 102
+# Fenêtre plein écran (tab5-ui-tokens.yaml, 31/12/2026) : contenu à 39 px des bords (31 sur la 7B),
+# sous l'en-tête (88 px, 80 sur la 7B) ; croix de 56 px, collée au bord droit du contenu ; onglets
+# en bas, centrés, à onglets_y (h − h / 36 − h / 12), de h / 12 de haut.
+CROIX = 56
+
+
+def marge(l: int) -> int:
+    return (39 * l + 640) // 1280
+
+
+def corps_y(h: int) -> int:
+    return 40 + h // 15
+
+
 # Accueil (tab5-lvgl.yaml, lot 3 du portage) : la mise en page du Tab5 ramenée à l'écran de
 # la carte, comme acc_x / acc_y de tab5_geometrie.h : (v × l + 640) // 1280 en x,
 # (v × h + 360) // 720 en y. Ancre basse de la roue d'une clim (clim_ancre_basse,
@@ -86,14 +91,13 @@ class Carte:
     """Règles de conversion d'un point du Tab5 vers l'écran `taille` (l, h)."""
 
     def __init__(self, taille: tuple[int, int]):
-        self.l, self.h = taille
+        self.taille = self.l, self.h = taille
         self.dx, self.dy = self.l - TAB5[0], self.h - TAB5[1]
-        carte_l = self.l - 2 * MARGE_CARTE
-        self.corps = (carte_l - 2 * CORPS_X, self.h - 2 * MARGE_CARTE - CORPS_Y - 20)
-        self.corps_tab5 = (TAB5[0] - 2 * MARGE_CARTE - 2 * CORPS_X, TAB5[1] - 2 * MARGE_CARTE - CORPS_Y - 20)
-        self.onglets_fin = carte_l - ONGLETS_AVANT_LE_BORD
-        zone_tab5 = ONGLETS_FIN_TAB5 - ONGLETS_DEBUT_TAB5
-        self.onglets = (min(self.onglets_fin - ONGLETS_DEBUT_TAB5, zone_tab5), zone_tab5)
+
+        def corps(l: int, h: int) -> tuple[int, int]:
+            return l - 2 * marge(l), h - corps_y(h) - (34 * h + 360) // 720
+
+        self.corps, self.corps_tab5 = corps(*self.taille), corps(*TAB5)
 
     def dedans(self, x: int, y: int) -> bool:
         return 0 <= x < self.l and 0 <= y < self.h
@@ -108,18 +112,15 @@ class Carte:
         return self.acc_x(x), self.acc_y(y)
 
     def popup(self, x: int, y: int) -> tuple[int, int]:
-        cx, cy = x - MARGE_CARTE, y - MARGE_CARTE
-        carte_l_tab5 = TAB5[0] - 2 * MARGE_CARTE
-        if cy < CORPS_Y:
-            if cx >= carte_l_tab5 - CROIX:              # la croix, collée au bord droit
-                cx += self.dx
-            elif cx >= ONGLETS_DEBUT_TAB5:              # les noms des pages, depuis la croix
-                n, d = self.onglets
-                cx = self.onglets_fin - round((ONGLETS_FIN_TAB5 - cx) * n / d)
-        else:                                           # le corps, à la taille du corps
-            cx = CORPS_X + round((cx - CORPS_X) * self.corps[0] / self.corps_tab5[0])
-            cy = CORPS_Y + round((cy - CORPS_Y) * self.corps[1] / self.corps_tab5[1])
-        return cx + MARGE_CARTE, cy + MARGE_CARTE
+        if y == E.ONGLETS_CENTRE_Y:                     # un onglet : centré, en bas
+            return x + self.dx // 2, self.h - self.h // 36 - self.h // 24
+        haut_tab5, haut = corps_y(TAB5[1]), corps_y(self.h)
+        if y < haut_tab5:                               # l'en-tête : la croix, collée au bord droit
+            bord = TAB5[0] - marge(TAB5[0])
+            return self.l - marge(self.l) - (bord - x) if x >= bord - CROIX else x, y * haut // haut_tab5
+        # Le corps, à la taille du corps.
+        return (marge(self.l) + round((x - marge(TAB5[0])) * self.corps[0] / self.corps_tab5[0]),
+                haut + round((y - haut_tab5) * self.corps[1] / self.corps_tab5[1]))
 
     def lecteur(self, x: int, y: int) -> tuple[int, int]:
         """Popup Musique : la même place dans sa carte, centrée sur les deux écrans."""

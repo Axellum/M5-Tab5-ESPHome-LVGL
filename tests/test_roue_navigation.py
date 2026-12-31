@@ -98,7 +98,7 @@ def test_chaque_page_de_la_demande_a_sa_place():
 
 def test_musique_et_tv_dans_appareils():
     """« ajoute musique et tv dans appareils » (Axel, 10/10/2026) : au bout de l'éventail,
-    avec l'icône de l'en-tête de leur fenêtre (popup Musique, télécommande TV). La TV ne
+    chacune avec son icône. La TV ne
     s'offre qu'avec sa zone ; Musique, comme la zone à gauche de l'horloge, tant que HA n'a
     pas dit qu'aucun lecteur n'est choisi (son geste et « Aller à l'écran » l'ouvrent
     toujours). Depuis l'ADR-0056, la télécommande s'offre aussi sans la TV du blueprint
@@ -115,12 +115,10 @@ def test_musique_et_tv_dans_appareils():
     assert "return e != Ecran::MUSIQUE || lecteur_zone_disponible();" in propose
     assert ("bool lecteur_zone_disponible() { return !(s_recu && s_e.lu.etat == LecteurEtat::AUCUN); }"
             in lire(source("tab5_lecteur.cpp")))
-    # Les mêmes glyphes que l'en-tête de leur fenêtre.
     roue = lire(source("tab5_roue.cpp"))
     assert 'case RoueIcone::MUSIQUE: return "\\U000F075A";' in roue
     assert 'case RoueIcone::TV: return "\\U000F07C0";' in roue
     assert 'case Ecran::MUSIQUE: return "\\U000F075A";' in zones
-    assert 'icon: "\\U000F07C0"' in lire("Tab5", "ui_components", "tv_remote_popup.yaml")
 
 
 def test_destinations_valeurs_d_ecran_et_icones_connues():

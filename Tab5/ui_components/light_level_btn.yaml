@@ -1,21 +1,22 @@
 # ═══════════════════════════════════════════════════════
 # [AI-CONTEXT] Template paramétré (!include+vars), réutilisé 4× par light_popup.yaml :
-# un raccourci de niveau de la carte LUMINOSITÉ. Envoie brightness_pct à la lumière
+# un raccourci de niveau, sous l'arc. Envoie brightness_pct à la lumière
 # sélectionnée et place tout de suite l'arc et le % (affichage optimiste, le retour
 # HA via light_*_brightness corrige). Un tap au bout d'un glissement ne fait rien (appui_parti),
 # ni sans Home Assistant : l'ordre serait perdu, l'arc garde la valeur de la lampe.
-# vars : x, pct (pourcentage, en CHAÎNE : "10"), arc (valeur 0-255 de l'arc pour ce
+# vars : place (0 à 3), pct (pourcentage, en CHAÎNE : "10"), arc (valeur 0-255 de l'arc pour ce
 #        pourcentage : 26 / 89 / 166 / 255).
 # Cible id(current_light_slot) (global partagé, pas une entité en dur).
 # Sorti de light_popup.yaml le 26/09/2026 (audit, lot 7.3), rendu inchangé.
-# Largeur : jeton lum_niveau_l (80 px sur le Tab5 ; 67 sur la 7B, où « 100 % » touchait les bords).
 # ═══════════════════════════════════════════════════════
 button:
   align: TOP_LEFT
-  x: ${x}
-  y: ${ 452 * (corps_h | int) // 598 }
+  x: ${ lum_mil_x | int + (place | int) * (lum_niveau_l | int + 8) }
+  y: ${ modal_body_y | int + page_h | int - volet_tout_h | int }
   width: ${lum_niveau_l}
-  height: ${ 72 * (corps_h | int) // 598 }
+  height: ${volet_tout_h}
+  pad_all: 0
+  scrollable: false
   styles: style_clim_btn
   on_short_click:
     - if:

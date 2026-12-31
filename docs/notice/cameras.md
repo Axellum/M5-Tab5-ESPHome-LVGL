@@ -45,7 +45,7 @@ What the window can say instead of an image:
 - « Adresse de Home Assistant inconnue »: the tablet does not know how to reach Home Assistant. Fill « Adresse de Home Assistant » in the blueprint's section (for instance `https://ha.example.com`); it is needed anyway with https, another port or a reverse proxy.
 - « Plus d'image depuis 14:32:05 », under the image in place of its time: the last image stays on screen, but the next one failed.
 
-- **Built-in camera (M5Stack Tab5, optional).** Not in the prebuilt release binaries (`tab5_camera_interne: non`). To get it, build the firmware yourself with `-s tab5_camera_interne oui` (ESPHome `2026.12.2+`; optional substitutions: `tab5_camera_resolution` default `1280x720`, `tab5_camera_jpeg_quality` default `40`, `tab5_camera_framerate` default `5 fps`). Three settings, on the tablet (Settings ▸ Screen) and in Home Assistant (Settings view of the Tab5 dashboard), always the same on both sides:
+- **Built-in camera (M5Stack Tab5, optional).** Not in the prebuilt release binaries (`tab5_camera_interne: non`). To get it, build the firmware yourself with `-s tab5_camera_interne oui` (ESPHome `2026.12.2+`; optional substitutions: `tab5_camera_resolution` default `1280x720`, `tab5_camera_jpeg_quality` default `40`, `tab5_camera_framerate` default `5 fps`). Three settings, on the tablet (Settings ▸ Camera) and in Home Assistant (Settings view of the Tab5 dashboard), always the same on both sides:
   - **Camera**: the main switch, **off by default** and kept across restarts. Off, no picture leaves it (within half a second): no preview, no Home Assistant, no motion detection. What really stops: off since startup, the camera is not initialised and its sensor is held in reset; turned off while running, the sensor is put to sleep and picture reception stops, but its clock and its memory (about 4 MB) stay taken until the next restart. Either way the sensor keeps its power supply: this is a software switch, not a lens cover. *Written from the drivers' sources, not yet checked on a tablet.*
   - **Motion detection**: off by default; paused on battery. When it is stopped, the « Mouvement » sensor reads "unknown" in Home Assistant, not "nothing moves". Same in a dark room: the camera sees nothing there, so it does not say the room is empty. Same while this window plays the video of another camera.
   - **Wake the screen**: motion turns the screen back on, except during the night screen-off window. At night, motion still keeps on a screen you have just touched.
@@ -61,7 +61,7 @@ What the window can say instead of an image:
 
   If **Camera** goes back to No by itself, it could not start: set it to Yes again, and if that fails, restart the tablet.
 
-Images are downloaded and decoded in the background: the screen does not freeze. Like every window, it closes with its **×**, a tap on the dark area around it, or after 45 s without a touch.
+Images are downloaded and decoded in the background: the screen does not freeze. Like every window, it closes with its **×**, or after 45 s without a touch.
 
 ---
 
@@ -110,7 +110,7 @@ Ce que la fenêtre peut dire à la place d'une image :
 - « Adresse de Home Assistant inconnue » : la tablette ne sait pas joindre Home Assistant. Remplir « Adresse de Home Assistant » dans la section du blueprint (par exemple `https://ha.example.com`) ; c'est nécessaire de toute façon en https, sur un autre port ou derrière un proxy.
 - « Plus d'image depuis 14:32:05 », sous l'image à la place de son heure : la dernière image reste affichée, mais la suivante a échoué.
 
-- **Caméra interne (M5Stack Tab5, facultative).** Absente des binaires précompilés de la release (`tab5_camera_interne: non`). Pour l'avoir, compiler soi-même avec `-s tab5_camera_interne oui` (ESPHome `2026.12.2+` ; substitutions facultatives : `tab5_camera_resolution` défaut `1280x720`, `tab5_camera_jpeg_quality` défaut `40`, `tab5_camera_framerate` défaut `5 fps`). Trois réglages, sur la tablette (Réglages ▸ Écran) et dans Home Assistant (vue Réglages du tableau de bord Tab5), toujours les mêmes des deux côtés :
+- **Caméra interne (M5Stack Tab5, facultative).** Absente des binaires précompilés de la release (`tab5_camera_interne: non`). Pour l'avoir, compiler soi-même avec `-s tab5_camera_interne oui` (ESPHome `2026.12.2+` ; substitutions facultatives : `tab5_camera_resolution` défaut `1280x720`, `tab5_camera_jpeg_quality` défaut `40`, `tab5_camera_framerate` défaut `5 fps`). Trois réglages, sur la tablette (Réglages ▸ Caméra) et dans Home Assistant (vue Réglages du tableau de bord Tab5), toujours les mêmes des deux côtés :
   - **Caméra** : l'interrupteur général, **coupé par défaut** et gardé au redémarrage. Coupé, aucune image ne sort plus (au bout d'une demi-seconde) : ni aperçu, ni Home Assistant, ni détection. Ce qui s'arrête vraiment : coupée depuis le démarrage, la caméra n'est pas initialisée et son capteur reste en reset ; coupée en cours de route, le capteur est mis en veille et la réception des images s'arrête, mais son horloge et sa mémoire (environ 4 Mo) restent prises jusqu'au redémarrage. Dans les deux cas le capteur reste alimenté : c'est une coupure par logiciel, pas un cache devant l'objectif. *Écrit d'après les sources des pilotes, pas encore vérifié sur une tablette.*
   - **Détection de mouvement** : coupée par défaut ; suspendue sur batterie. Arrêtée, le capteur « Mouvement » dit « inconnu » dans Home Assistant, pas « rien ne bouge ». Dans une pièce noire aussi : la caméra n'y voit rien, elle ne dit donc pas que la pièce est vide. De même pendant que cette fenêtre lit la vidéo d'une autre caméra.
   - **Réveil de l'écran** : un mouvement rallume l'écran, sauf pendant l'extinction de nuit. La nuit, un mouvement garde quand même allumé un écran que vous venez de toucher.
@@ -126,4 +126,4 @@ Ce que la fenêtre peut dire à la place d'une image :
 
   Si **Caméra** revient seule sur Non, c'est qu'elle n'a pas pu démarrer : la remettre sur Oui et, si cela échoue encore, redémarrer la tablette.
 
-Les images sont téléchargées et décodées en arrière-plan : l'écran ne se fige pas. Comme toute fenêtre, elle se ferme par sa **×**, un tap sur la zone sombre autour, ou après 45 s sans toucher.
+Les images sont téléchargées et décodées en arrière-plan : l'écran ne se fige pas. Comme toute fenêtre, elle se ferme par sa **×**, ou après 45 s sans toucher.

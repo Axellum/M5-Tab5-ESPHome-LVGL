@@ -818,8 +818,10 @@ void update_console_batterie_ui(lv_obj_t* icone, lv_obj_t* valeur) {
     lv_point_t taille;
     lv_text_get_size(&taille, buf, lv_obj_get_style_text_font(valeur, LV_PART_MAIN), 0, 0, LV_COORD_MAX,
                      LV_TEXT_FLAG_NONE);
-    // Valeur en TOP_RIGHT à x = -22 (console_sys.yaml), 10 px entre l'icône et le texte.
-    ui_x(icone, -22 - taille.x - 10);
+    // À gauche de la valeur, qui finit à droite de sa ligne (console_ligne.yaml), 10 px entre
+    // les deux.
+    constexpr int32_t kLigneFin = 4 + (kCorpsW - 16) / 2;  // 44 + reglage_l − 40
+    ui_x(icone, kLigneFin - kCarteL - taille.x - 10);
 }
 
 bool solaire_present() { return !std::isnan(s_solaire); }

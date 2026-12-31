@@ -4,6 +4,7 @@
 // Joué par la CI sous ASan et UBSan : le peintre écrit dans un tampon brut.
 #include "tab5_ciel.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -235,6 +236,62 @@ int main() {
     ciel_composer(h, 15, soleil(1430, 5, 0.5f), s);
     peindre(s);
     expect(true, "bornes : pas de débordement");
+
+    // ─── Les jours, par tranche de 3 h ───
+    {
+        DayForecastData j[kCielJours + 1];
+        for (DayForecastData& d : j) d.condition = "sunny";
+        const SoleilJour ete = soleil(360, 1260, 60.0f);
+        CielScene s;
+        expect(!ciel_composer_jours(j, 0, ete, s) && s.n == 0, "aucun jour : rien");
+        expect(ciel_composer_jours(j, kCielJours + 1, ete, s) && s.n == kCielCreneaux, "quatorze jours au plus");
+        expect(s.debut[8] == 1440 && s.debut[s.n] == kCielJours * 1440, "huit tranches par jour");
+        float mm[8];
+        // Total connu, heures inconnues : étalé, aucune heure inventée.
+        j[0].condition = "rainy";
+        j[0].pluie = 16.0f;
+        jour_pluie_tranches(j[0], mm);
+        bool plat = true;
+        for (float v : mm) plat &= std::fabs(v - 2.0f) < 1e-4f;
+        expect(plat, "pluie sans heure : étalée sur la journée");
+        // Ni total ni heures : la même pluie partout, pas une tranche sur deux.
+        j[0].pluie = NAN;
+        jour_pluie_tranches(j[0], mm);
+        plat = mm[0] > 0.0f;
+        for (float v : mm) plat &= v == mm[0];
+        expect(plat, "pluie annoncée sans quantité : étalée");
+        // Heures connues : le total, à la bonne place.
+        for (int b = 0; b < 8; b++) j[0].averses[b] = b == 6 ? 3 : 0;
+        j[0].pluie = 5.0f;
+        j[0].condition = "lightning-rainy";
+        jour_pluie_tranches(j[0], mm);
+        expect(std::fabs(mm[6] - 5.0f) < 1e-4f && mm[5] == 0.0f, "pluie à son heure, total gardé");
+        ciel_composer_jours(j, 2, ete, s);
+        int eclairs = 0;
+        for (int k = 0; k < s.n; k++) eclairs += s.orage[k];
+        expect(eclairs == 1 && s.orage[6], "un seul éclair, à la tranche la plus arrosée");
+        for (int e = 0; e < 3; e++)
+            for (int b = 0; b < 8; b++) j[1].nuages[e][b] = 9;
+        ciel_composer_jours(j, 2, ete, s);
+        expect(s.nappe[2][8] == 1.0f, "nuages par étage du deuxième jour");
+        // Même image, quel que soit le découpage en tranches de colonnes, orage et pluie compris.
+        CielGeometrie g = geometrie();
+        g.unite = 16.0f / 12.0f * 5.0f;
+        const auto image = [&](int tranche) {
+            std::vector<uint16_t> px(static_cast<size_t>(kL * kH), 0x1234);
+            const CielCourbe c;
+            static CielColonne travail;
+            for (int x = 0; x < kL; x += tranche) ciel_peindre(s, g, c, travail, px.data(), kL, x, std::min(x + tranche, kL));
+            return px;
+        };
+        expect(image(kL) == image(2), "jours : même image par tranches de deux colonnes");
+        for (const char* c : {"snowy", "fog", "pouring", "cloudy", ""}) {
+            for (DayForecastData& d : j) d = DayForecastData{}, d.condition = c;
+            ciel_composer_jours(j, kCielJours, SoleilJour{}, s);
+            image(kL);  // ASan et UBSan
+        }
+        expect(s.jour[0] == 0.0f && s.jour[4] == 1.0f, "sans soleil connu : la nuit vient de l'heure");
+    }
 
     printf(g_echecs == 0 ? "\nCiel : tout est bon.\n" : "\nCiel : %d échec(s).\n", g_echecs);
     return g_echecs == 0 ? 0 : 1;

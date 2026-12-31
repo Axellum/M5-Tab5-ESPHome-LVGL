@@ -136,8 +136,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Mouvement": "Hareket"
 "Volet arrêté.": "Panjur durdu."
 # Shutter popup (long press of a shutter tile, 2026-10-05)
-"POSITION": "KONUM"
-"VOLETS": "PANJURLAR"
 "Tout ouvrir": "Hepsini aç"
 "Tout fermer": "Hepsini kapa"
 "Stop": "Dur"
@@ -184,13 +182,10 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 
 # --- Lights popup ---------------------------------------------------------------
 # Lights and Shutters popups, one page per room (ADR-0046, 2026-10-09).
-"AMPOULES": "IŞIKLAR"
 "Tout éteindre": "Hepsini kapat"
 # Popup Maison (ADR-0037) : titre, et le bouton de sa barre de titre.
 "Maison": "Ev"
 "Éteindre les lumières": "Işıkları kapat"
-"LUMINOSITÉ": "PARLAKLIK"
-"COULEURS": "RENKLER"
 "Chaud": "Sıcak"
 "Crème": "Krem"
 # « Froid » sert aussi au mode Froid de la clim (climate_popup.yaml) : « Soğuk »
@@ -262,19 +257,16 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Image indisponible": "Görsel yok"
 
 # --- System console -------------------------------------------------------------
-"MÉMOIRE": "BELLEK"
 "Bloc max": "Maks. blok"
 "RÉSEAU": "AĞ"
 "Adresse IP": "IP adresi"
 "Signal": "Sinyal"
-"SYSTÈME": "SİSTEM"
 "Temps actif": "Açık kalma"
 "Temp. CPU": "CPU sıc."
 "Temps de boucle": "Döngü süresi"
 "Charge CPU": "CPU yükü"
 "Non montée": "Takılı değil"
 "Sur USB": "USB ile"
-"GESTION": "YÖNETİM"
 "MAJ Écran": "Ekranı yenile"
 "Recharger autos": "Otomasyonları yenile"
 "Redémarrer HA": "HA'yı yeniden başlat"
@@ -1312,8 +1304,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Auto": "Otomatik"
 
 # Réglages de la tablette (popup de l'engrenage, 06/10/2026)
-"ÉCRAN": "EKRAN"
-"APPARENCE": "GÖRÜNÜM"
 "Luminosité": "Parlaklık"
 "Extinction auto": "Otomatik kapanma"
 "Jamais": "Asla"
@@ -1322,8 +1312,8 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "5 min": "5 dk"
 "10 min": "10 dk"
 "30 min": "30 dk"
-"Rallumer l'écran à « Okay Nabu »": "«Okay Nabu» ile ekranı aç"
-"Rallumer l'écran d'une tape": "Dokununca ekranı aç"
+"Allumer par « Okay Nabu »": "«Okay Nabu» ile aç"
+"Allumer d'une tape": "Dokununca aç"
 "Caméra": "Kamera"
 "Détection de mouvement": "Hareket algılama"
 "Réveil de l'écran": "Ekranı uyandır"
@@ -1423,7 +1413,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Jeux": "Oyunlar"
 # Popup Météo (ADR-0043, 09/10/2026). Contexte « uv » : niveau d'indice UV.
 "Météo": "Hava durumu"
-"10 jours": "10 gün"
+"%d jours": "%d gün"
 "Pluie dans l'heure": "Önümüzdeki saatte yağmur"
 "Pluie sur %d h": "%d saatte yağmur"
 "Minimum %s · Maximum %s": "En düşük %s · En yüksek %s"

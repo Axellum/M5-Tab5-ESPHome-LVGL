@@ -8,7 +8,6 @@ button:
   id: popup_btn_clim_${suffix}
   width: ${ (386 * (corps_w | int) // 1202 - 58) // 2 }
   height: ${ 88 * (corps_h | int) // 598 }
-  radius: 18
   styles: style_clim_btn
   on_short_click:
     # Optimiste : calcule la bascule une seule fois sur la clim affichée et recolore,
@@ -18,7 +17,7 @@ button:
   # Icône et mot ramenés au corps de la carte (lot 4 du portage), puis décalés ensemble vers la
   # gauche si le mot sortait du bouton : « Boost » fait 56 px en roboto_22, qui ne rétrécit pas,
   # et le thème met 20 px de marge (+ 1 de bordure) à gauche du contenu ; le mot doit finir à
-  # 6 px du bord droit. 0 sur le Tab5 (bouton de 164), 17 px sur la 7B (bouton de 122).
+  # 14 px du bord droit, autant qu'à gauche. 0 sur le Tab5 (bouton de 164), 25 px sur la 7B (de 122).
   widgets:
-    - label: { id: "popup_icon_clim_${suffix}", text: "${icon}", align: LEFT_MID, x: "${ 14 * (corps_w | int) // 1202 - ([0, 83 + 72 * (corps_w | int) // 1202 - (386 * (corps_w | int) // 1202 - 58) // 2] | max) }", text_font: mdi_font_45, styles: style_text_dim }
-    - label: { text: "${label_text}", align: LEFT_MID, x: "${ 72 * (corps_w | int) // 1202 - ([0, 83 + 72 * (corps_w | int) // 1202 - (386 * (corps_w | int) // 1202 - 58) // 2] | max) }" }
+    - label: { id: "popup_icon_clim_${suffix}", text: "${icon}", align: LEFT_MID, x: "${ 14 * (corps_w | int) // 1202 - ([0, 91 + 72 * (corps_w | int) // 1202 - (386 * (corps_w | int) // 1202 - 58) // 2] | max) }", text_font: mdi_font_45, styles: style_text_dim }
+    - label: { text: "${label_text}", align: LEFT_MID, x: "${ 72 * (corps_w | int) // 1202 - ([0, 91 + 72 * (corps_w | int) // 1202 - (386 * (corps_w | int) // 1202 - 58) // 2] | max) }" }

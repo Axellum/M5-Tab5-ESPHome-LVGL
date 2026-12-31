@@ -1,0 +1,19 @@
+# ═══════════════════════════════════════════════════════
+# [AI-CONTEXT] Une ligne lue de la page Système (console_sys.yaml, « plein écran », 31/12/2026),
+# réutilisée 13 fois : son nom à gauche, sa valeur à droite, sans fond ni relief (seul ce qui se
+# touche est une carte). Alignée sur le contenu des cartes des autres pages (20 px).
+# vars : id (la valeur, écrite par tab5_console.cpp), col (0 ou 1), ligne (0 à 5), label_text
+#        (traduit au démarrage) ; facultative : moitie (0 ou 1 : deux lignes sur la même).
+# ═══════════════════════════════════════════════════════
+obj:
+  align: TOP_LEFT
+  x: ${ 44 + (col | int) * (reglage_l | int + 16) + (moitie | default(0) | int) * ((reglage_l | int - 56) // 2 + 16) }
+  y: ${ (ligne | int) * (sys_ligne_h | int) }
+  width: ${ (reglage_l | int - 56) // 2 if moitie is defined else reglage_l | int - 40 }
+  height: ${sys_ligne_h}
+  styles: style_transparent
+  clickable: false
+  scrollable: false
+  widgets:
+    - label: { text: "${label_text}", align: LEFT_MID, styles: style_text_dim }
+    - label: { id: "${id}", text: "--", align: RIGHT_MID, styles: style_text_soft }

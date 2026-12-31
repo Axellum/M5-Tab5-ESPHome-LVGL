@@ -1,0 +1,17 @@
+# ═══════════════════════════════════════════════════════
+# [AI-CONTEXT] Piste creuse sous les boutons de vue d'un graphique (vue_btn.yaml), incluse juste
+# avant le premier : sa largeur, sa place et son arrondi sont posés par vues_peindre()
+# (tab5_pages.cpp). Le même dessin que les onglets et les choix des Réglages (ADR-0092).
+# ═══════════════════════════════════════════════════════
+obj:
+  align: TOP_RIGHT
+  x: -18
+  y: ${ 10 * (corps_h | int) // 598 }
+  width: 100
+  height: ${ 48 * (corps_h | int) // 598 + 4 }
+  pad_all: 0
+  border_width: 0
+  bg_opa: 100%
+  clickable: false
+  scrollable: false
+  styles: style_bg_piste

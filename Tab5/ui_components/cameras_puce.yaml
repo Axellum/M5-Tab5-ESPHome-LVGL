@@ -15,7 +15,6 @@
 button:
   width: 100%
   height: 56
-  radius: 14
   pad_all: 0   # positions exactes : le thème ajoutait ~21 px
   hidden: true
   scrollable: false
@@ -24,6 +23,6 @@ button:
   on_short_click:
     - lambda: 'if (!appui_parti()) cameras_puce(${n});'
   widgets:
-    # Nom : la largeur de la colonne moins 70 px (168 sur le Tab5, 152 sur la 7B), le nombre à droite.
-    - label: { text: "", align: LEFT_MID, x: 16, width: "${ modal_card_w | int - 48 - cameras_cadre_l | int - 70 }", long_mode: DOT, text_font: roboto_22, styles: style_text_soft }
+    # Nom : la largeur de la colonne moins 70 px, le nombre à droite.
+    - label: { text: "", align: LEFT_MID, x: 16, width: "${ corps_w | int - 16 - cameras_cadre_l | int - 70 }", long_mode: DOT, text_font: roboto_22, styles: style_text_soft }
     - label: { text: "", align: RIGHT_MID, x: -16, width: 40, text_align: RIGHT, text_font: roboto_22, styles: style_text_dim }

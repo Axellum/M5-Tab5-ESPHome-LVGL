@@ -1,20 +1,20 @@
 # ═══════════════════════════════════════════════════════
 # [AI-CONTEXT]
 # @file tv_remote_popup.yaml
-# @role Popup télécommande (carte modale standard 1250×690, cadre v4, ADR-0009), une page
+# @role Popup télécommande plein écran (ADR-0092), une page
 #       par télécommande (ADR-0056, 10/10/2026, demande d'Axel) : TV Samsung, Apple TV,
 #       Freebox Player… quatre au plus, choisies dans le blueprint « Tab5 — emplacements »
-#       (« Télécommande de la TV », puis « Autres télécommandes »). Leurs noms en haut, sur
-#       la ligne du titre (pages_onglet.yaml), et le glissement gauche / droite pour passer
+#       (« Télécommande de la TV », puis « Autres télécommandes »). Leurs noms en bas
+#       (pages_onglet.yaml), et le glissement gauche / droite pour passer
 #       de l'une à l'autre : la brique commune des popups à pages (tab5_pages.cpp,
 #       ADR-0046). Une seule télécommande (ou un blueprint plus ancien) : ni onglets ni
 #       glissement, la page d'avant.
 #       Ouvert par telecommande_ouvrir() (tab5_telecommande.cpp) : appui long de la tuile TV,
 #       « Aller à l'écran → Télécommande TV », un geste (code « tv »), la valeur de la tuile
 #       − / + quand c'est la TV.
-# @architecture_constraint Disposition (corps de 1170 × 598 à y = ${modal_body_y}) :
-#       zone principale de 472 px de haut, puis 24 px d'air, puis la rangée basse (102 px,
-#       à ${modal_bottom_y} du bas de la carte). Dans la zone principale, de gauche à
+# @architecture_constraint Disposition (corps de 1202 × 536 à y = ${modal_body_y}, au-dessus des onglets) :
+#       zone principale, puis 24 px d'air (ramenés au corps), puis la rangée basse (102 px,
+#       au bas du corps). Dans la zone principale, de gauche à
 #       droite (290 + 24 + 400 + 24 + 258 + 24 + 150 = 1170, au pixel) :
 #         - colonne des commandes (290) : Marche / Arrêt, Source (TV) ou Stop (boîtier),
 #           Menu — 290 × 128 chacun, en haut, au milieu et en bas (y 0, 172, 344) ;
@@ -24,7 +24,7 @@
 #         - volume (150 × 400, centré : y 36) : + , Muet (TV seulement), −.
 #       Rangée basse : les applications de la TV Samsung (Netflix, Prime, YouTube, CANAL+,
 #       PC) ou, pour un boîtier (Apple TV, Freebox Player), la rangée de lecture
-#       (Précédent, Reculer, Lecture / Pause, Avancer, Suivant) ; 5 × 221 + 4 × 16 = 1169.
+#       (Précédent, Reculer, Lecture / Pause, Avancer, Suivant) ; 5 touches, 16 px entre deux.
 #       La disposition de la page montrée vient de HA (clé « telecommandes » de
 #       tab5_maj_emplacements, écran tv ou boitier) ; peindre() (tab5_telecommande.cpp) montre Source
 #       ou Stop, Muet ou l'icône du volume, les applications ou la rangée de lecture.
@@ -69,23 +69,24 @@ obj:
   scrollable: false
   styles: style_invisible
   widgets:
-    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100", popup_id: tv_remote_popup } }
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100" } }
 
-    # Carte modale — 15 px des bords écran (1280×720)
+    # La fenêtre : plein écran, sans cadre
     - obj:
         align: CENTER
         width: ${modal_card_w}
         height: ${modal_card_h}
-        styles: style_modal_card
+        styles: style_fenetre
         scrollable: false
         widgets:
 
-          # ═══ BARRE DE TITRE (cadre v4 : icône + titre + croix, corps à y=72) ═══
+          # ═══ EN-TÊTE : le titre et la croix ═══
           # Titre « Télécommande » (sans « TV ») quand les onglets sont là : peindre() de tab5_telecommande.cpp.
-          - !include { file: modal_header.yaml, vars: { icon: "\U000F07C0", icon_style: "style_text_info", title: "Télécommande TV", title_id: "popup_tv_title", close_btn_id: "btn_tv_close", popup_id: tv_remote_popup } }
+          - !include { file: modal_header.yaml, vars: { title: "Télécommande TV", title_id: "popup_tv_title", close_btn_id: "btn_tv_close", popup_id: tv_remote_popup } }
 
-          # Noms des télécommandes, sur la ligne du titre (pages_onglet.yaml) : posés par
+          # Noms des télécommandes, en bas (pages_onglet.yaml) : posés par
           # pages_onglets() (tab5_pages.cpp), aucun sous deux télécommandes.
+          - !include { file: pages_piste.yaml }
           - !include { file: pages_onglet.yaml, vars: { id: tv_onglet_0, page: 0, choisir: telecommande_page } }
           - !include { file: pages_onglet.yaml, vars: { id: tv_onglet_1, page: 1, choisir: telecommande_page } }
           - !include { file: pages_onglet.yaml, vars: { id: tv_onglet_2, page: 2, choisir: telecommande_page } }
@@ -95,7 +96,7 @@ obj:
           - obj:
               align: TOP_MID
               y: ${modal_body_y}
-              width: ${ 1170 * (corps_w | int) // 1202 + 2 * (ombre_carte_max | int) }
+              width: ${ (corps_w | int) + 2 * (ombre_carte_max | int) }
               height: ${ (corps_h | int - 102 - 24 * (corps_h | int) // 598) + (ombre_bouton_max | int) }
               styles: style_transparent
               scrollable: false
@@ -117,9 +118,8 @@ obj:
                     align: TOP_LEFT
                     x: 0
                     y: 0
-                    width: ${ (1170 * (corps_w | int) // 1202 - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) }
+                    width: ${ ((corps_w | int) - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) }
                     height: ${ 128 * (corps_h | int) // 598 }
-                    radius: 18
                     styles: style_clim_btn
                     on_short_click:
                       - script.execute: { id: tab5_action, emplacement: !lambda 'return telecommande_cle();', commande: alimentation, valeur: "" }
@@ -134,10 +134,10 @@ obj:
                           text: "Marche / Arrêt"
                           align: LEFT_MID
                           x: "${ 22 * (corps_w | int) // 1202 + 60 + (tv_commande_dx | int) }"
-                          width: "${ 'SIZE_CONTENT' if (1170 * (corps_w | int) // 1202 - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) - 42 - (22 * (corps_w | int) // 1202 + 60) >= 166 else (1170 * (corps_w | int) // 1202 - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) - 42 - (22 * (corps_w | int) // 1202 + 60) - (tv_commande_dx | int) + 11 }"
-                - !include { file: tv_touche.yaml, vars: { id: tv_touche_source, dx: "${tv_commande_dx}", x: "${ 0 }", y: "${ ((corps_h | int - 102 - 24 * (corps_h | int) // 598) - 128 * (corps_h | int) // 598) // 2 }", w: "${ (1170 * (corps_w | int) // 1202 - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) }", h: "${ 128 * (corps_h | int) // 598 }", touche: "KEY_SOURCE", icon: "\U000F0379", icon_style: "style_text_info", text: "Source" } }
-                - !include { file: tv_touche.yaml, vars: { id: tv_touche_stop, dx: "${tv_commande_dx}", x: "${ 0 }", y: "${ ((corps_h | int - 102 - 24 * (corps_h | int) // 598) - 128 * (corps_h | int) // 598) // 2 }", w: "${ (1170 * (corps_w | int) // 1202 - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) }", h: "${ 128 * (corps_h | int) // 598 }", touche: "KEY_STOP", icon: "\U000F04DB", icon_style: "style_text_warning", text: "Stop", hidden: "true" } }
-                - !include { file: tv_touche.yaml, vars: { id: tv_touche_menu, dx: "${tv_commande_dx}", x: "${ 0 }", y: "${ (corps_h | int - 102 - 24 * (corps_h | int) // 598) - 128 * (corps_h | int) // 598 }", w: "${ (1170 * (corps_w | int) // 1202 - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) }", h: "${ 128 * (corps_h | int) // 598 }", touche: "KEY_MENU", icon: "\U000F035C", icon_style: "style_text_dim", text: "Menu" } }
+                          width: "${ 'SIZE_CONTENT' if ((corps_w | int) - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) - 42 - (22 * (corps_w | int) // 1202 + 60) >= 166 else ((corps_w | int) - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) - 42 - (22 * (corps_w | int) // 1202 + 60) - (tv_commande_dx | int) + 11 }"
+                - !include { file: tv_touche.yaml, vars: { id: tv_touche_source, dx: "${tv_commande_dx}", x: "${ 0 }", y: "${ ((corps_h | int - 102 - 24 * (corps_h | int) // 598) - 128 * (corps_h | int) // 598) // 2 }", w: "${ ((corps_w | int) - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) }", h: "${ 128 * (corps_h | int) // 598 }", touche: "KEY_SOURCE", icon: "\U000F0379", icon_style: "style_text_info", text: "Source" } }
+                - !include { file: tv_touche.yaml, vars: { id: tv_touche_stop, dx: "${tv_commande_dx}", x: "${ 0 }", y: "${ ((corps_h | int - 102 - 24 * (corps_h | int) // 598) - 128 * (corps_h | int) // 598) // 2 }", w: "${ ((corps_w | int) - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) }", h: "${ 128 * (corps_h | int) // 598 }", touche: "KEY_STOP", icon: "\U000F04DB", icon_style: "style_text_warning", text: "Stop", hidden: "true" } }
+                - !include { file: tv_touche.yaml, vars: { id: tv_touche_menu, dx: "${tv_commande_dx}", x: "${ 0 }", y: "${ (corps_h | int - 102 - 24 * (corps_h | int) // 598) - 128 * (corps_h | int) // 598 }", w: "${ ((corps_w | int) - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) }", h: "${ 128 * (corps_h | int) // 598 }", touche: "KEY_MENU", icon: "\U000F035C", icon_style: "style_text_dim", text: "Menu" } }
 
                 # ── Pavé directionnel (disque de 400, centré verticalement) ──
                 # [AI-WARNING] Les flèches (150 × 110 / 110 × 150, coins arrondis à 36)
@@ -149,7 +149,7 @@ obj:
                 # Avant l'ADR-0056 : disque de 360, flèches 138 × 100 à 18 px.
                 - obj:
                     align: TOP_LEFT
-                    x: ${ (1170 * (corps_w | int) // 1202 - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) + (24 * (corps_w | int) // 1202) }
+                    x: ${ ((corps_w | int) - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) + (24 * (corps_w | int) // 1202) }
                     y: ${ ((corps_h | int - 102 - 24 * (corps_h | int) // 598) - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min)) // 2 }
                     width: ${ ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) }
                     height: ${ ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) }
@@ -179,15 +179,15 @@ obj:
                 # [AI-CONTEXT] Avant l'ADR-0056 c'était une rangée de 4 × 121 × 100 sous le
                 # pavé, à 8 px des applications : à côté du pavé, chaque touche fait 258 ×
                 # 100 (plus du double) avec son icône et son mot côte à côte.
-                - !include { file: tv_touche.yaml, vars: { id: tv_touche_lecture, dx: "${tv_commande_dx}", x: "${ (1170 * (corps_w | int) // 1202 - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) + (24 * (corps_w | int) // 1202) + ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) + (24 * (corps_w | int) // 1202) }", y: "${ 0 }", w: "${ (258 * (corps_w | int) // 1202) }", h: "${ 100 * (corps_h | int) // 598 }", touche: "KEY_PLAY", icon: "\U000F040A", icon_style: "style_text_success", text: "Lecture" } }
-                - !include { file: tv_touche.yaml, vars: { id: tv_touche_pause, dx: "${tv_commande_dx}", x: "${ (1170 * (corps_w | int) // 1202 - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) + (24 * (corps_w | int) // 1202) + ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) + (24 * (corps_w | int) // 1202) }", y: "${ ((corps_h | int - 102 - 24 * (corps_h | int) // 598) - 100 * (corps_h | int) // 598) // 3 }", w: "${ (258 * (corps_w | int) // 1202) }", h: "${ 100 * (corps_h | int) // 598 }", touche: "KEY_PAUSE", icon: "\U000F03E4", icon_style: "style_text_soft", text: "Pause" } }
-                - !include { file: tv_touche.yaml, vars: { id: tv_touche_retour, dx: "${tv_commande_dx}", x: "${ (1170 * (corps_w | int) // 1202 - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) + (24 * (corps_w | int) // 1202) + ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) + (24 * (corps_w | int) // 1202) }", y: "${ 2 * ((corps_h | int - 102 - 24 * (corps_h | int) // 598) - 100 * (corps_h | int) // 598) // 3 }", w: "${ (258 * (corps_w | int) // 1202) }", h: "${ 100 * (corps_h | int) // 598 }", touche: "KEY_RETURN", icon: "\U000F054C", icon_style: "style_text_dim", text: "Retour" } }
-                - !include { file: tv_touche.yaml, vars: { id: tv_touche_accueil, dx: "${tv_commande_dx}", x: "${ (1170 * (corps_w | int) // 1202 - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) + (24 * (corps_w | int) // 1202) + ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) + (24 * (corps_w | int) // 1202) }", y: "${ (corps_h | int - 102 - 24 * (corps_h | int) // 598) - 100 * (corps_h | int) // 598 }", w: "${ (258 * (corps_w | int) // 1202) }", h: "${ 100 * (corps_h | int) // 598 }", touche: "KEY_HOME", icon: "\U000F02DC", icon_style: "style_text_dim", text: "Accueil" } }
+                - !include { file: tv_touche.yaml, vars: { id: tv_touche_lecture, dx: "${tv_commande_dx}", x: "${ ((corps_w | int) - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) + (24 * (corps_w | int) // 1202) + ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) + (24 * (corps_w | int) // 1202) }", y: "${ 0 }", w: "${ (258 * (corps_w | int) // 1202) }", h: "${ 100 * (corps_h | int) // 598 }", touche: "KEY_PLAY", icon: "\U000F040A", icon_style: "style_text_success", text: "Lecture" } }
+                - !include { file: tv_touche.yaml, vars: { id: tv_touche_pause, dx: "${tv_commande_dx}", x: "${ ((corps_w | int) - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) + (24 * (corps_w | int) // 1202) + ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) + (24 * (corps_w | int) // 1202) }", y: "${ ((corps_h | int - 102 - 24 * (corps_h | int) // 598) - 100 * (corps_h | int) // 598) // 3 }", w: "${ (258 * (corps_w | int) // 1202) }", h: "${ 100 * (corps_h | int) // 598 }", touche: "KEY_PAUSE", icon: "\U000F03E4", icon_style: "style_text_soft", text: "Pause" } }
+                - !include { file: tv_touche.yaml, vars: { id: tv_touche_retour, dx: "${tv_commande_dx}", x: "${ ((corps_w | int) - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) + (24 * (corps_w | int) // 1202) + ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) + (24 * (corps_w | int) // 1202) }", y: "${ 2 * ((corps_h | int - 102 - 24 * (corps_h | int) // 598) - 100 * (corps_h | int) // 598) // 3 }", w: "${ (258 * (corps_w | int) // 1202) }", h: "${ 100 * (corps_h | int) // 598 }", touche: "KEY_RETURN", icon: "\U000F054C", icon_style: "style_text_dim", text: "Retour" } }
+                - !include { file: tv_touche.yaml, vars: { id: tv_touche_accueil, dx: "${tv_commande_dx}", x: "${ ((corps_w | int) - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) - (258 * (corps_w | int) // 1202) - (150 * (corps_w | int) // 1202) - 3 * (24 * (corps_w | int) // 1202)) + (24 * (corps_w | int) // 1202) + ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) + (24 * (corps_w | int) // 1202) }", y: "${ (corps_h | int - 102 - 24 * (corps_h | int) // 598) - 100 * (corps_h | int) // 598 }", w: "${ (258 * (corps_w | int) // 1202) }", h: "${ 100 * (corps_h | int) // 598 }", touche: "KEY_HOME", icon: "\U000F02DC", icon_style: "style_text_dim", text: "Accueil" } }
 
                 # ── Volume (150 × 400, centré verticalement) ──
                 - obj:
                     align: TOP_LEFT
-                    x: ${ 1170 * (corps_w | int) // 1202 - (150 * (corps_w | int) // 1202) }
+                    x: ${ (corps_w | int) - (150 * (corps_w | int) // 1202) }
                     y: ${ ((corps_h | int - 102 - 24 * (corps_h | int) // 598) - ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min)) // 2 }
                     width: ${ (150 * (corps_w | int) // 1202) }
                     height: ${ ([400 * (corps_w | int) // 1202, 400 * (corps_h | int) // 598] | min) }
@@ -261,9 +261,9 @@ obj:
           # recharge HA, sans recompiler ni reflasher le Tab5.
           - obj:
               id: tv_rangee_applis
-              align: BOTTOM_MID
-              y: ${ (modal_bottom_y | int) + (ombre_bouton_max | int) }
-              width: ${ 1170 * (corps_w | int) // 1202 + 2 * (ombre_bouton_max | int) }
+              align: TOP_MID
+              y: ${ (modal_body_y | int) + (corps_h | int) - 102 }
+              width: ${ (corps_w | int) + 2 * (ombre_bouton_max | int) }
               height: ${ 102 + (ombre_bouton_max | int) }
               styles: style_transparent
               scrollable: false
@@ -273,12 +273,12 @@ obj:
               pad_right: ${ombre_bouton_max}
               pad_bottom: ${ombre_bouton_max}
               widgets:
-                - !include { file: tv_app_btn.yaml, vars: { x: 0, app: "netflix", text: "Netflix", style: "style_text_error" } }
+                - !include { file: tv_app_btn.yaml, vars: { rang: 0, app: "netflix", text: "Netflix", style: "style_text_error" } }
                 # « Prime » et non « Prime Video » : en roboto_32_b le nom
                 # complet fait ~198 px pour 189 px utiles dans le bouton.
-                - !include { file: tv_app_btn.yaml, vars: { x: 237, app: "prime", text: "Prime", style: "style_text_info" } }
-                - !include { file: tv_app_btn.yaml, vars: { x: 474, app: "youtube", text: "YouTube", style: "style_text_warning" } }
-                - !include { file: tv_app_btn.yaml, vars: { x: 711, app: "canal", text: "CANAL+", style: "style_text_soft" } }
+                - !include { file: tv_app_btn.yaml, vars: { rang: 1, app: "prime", text: "Prime", style: "style_text_info" } }
+                - !include { file: tv_app_btn.yaml, vars: { rang: 2, app: "youtube", text: "YouTube", style: "style_text_warning" } }
+                - !include { file: tv_app_btn.yaml, vars: { rang: 3, app: "canal", text: "CANAL+", style: "style_text_soft" } }
                 # [AI-WARNING] « PC » ne passe PAS par select_source. Le
                 # source_list de la TV ne contient que "TV" et "HDMI", et "HDMI"
                 # retombe sur la FREEBOX, pas sur le PC — l'ancien bouton
@@ -288,16 +288,16 @@ obj:
                 # la prise a la touche, via le meme point d'entree HA que les
                 # apps : la correspondance PC -> HDMI1 vit dans tab5_tv.yaml,
                 # donc un cable deplace se corrige SANS recompiler ni reflasher.
-                - !include { file: tv_app_btn.yaml, vars: { x: 948, app: "pc", text: "PC", style: "style_text_success" } }
+                - !include { file: tv_app_btn.yaml, vars: { rang: 4, app: "pc", text: "PC", style: "style_text_success" } }
 
           # Boîtier (Apple TV, Freebox Player) : la rangée de lecture, Lecture / Pause au
           # milieu, sous le pavé. Codes traduits par le blueprint (previous, skip_backward,
           # play_pause, skip_forward, next).
           - obj:
               id: tv_rangee_lecture
-              align: BOTTOM_MID
-              y: ${ (modal_bottom_y | int) + (ombre_bouton_max | int) }
-              width: ${ 1170 * (corps_w | int) // 1202 + 2 * (ombre_bouton_max | int) }
+              align: TOP_MID
+              y: ${ (modal_body_y | int) + (corps_h | int) - 102 }
+              width: ${ (corps_w | int) + 2 * (ombre_bouton_max | int) }
               height: ${ 102 + (ombre_bouton_max | int) }
               hidden: true
               styles: style_transparent
@@ -308,8 +308,8 @@ obj:
               pad_right: ${ombre_bouton_max}
               pad_bottom: ${ombre_bouton_max}
               widgets:
-                - !include { file: tv_transport_btn.yaml, vars: { x: 0, touche: "KEY_PREV", icon: "\U000F04AE", icon_style: "style_text_dim", text: "Précédent" } }
-                - !include { file: tv_transport_btn.yaml, vars: { x: 237, touche: "KEY_REWIND", icon: "\U000F045F", icon_style: "style_text_soft", text: "Reculer" } }
-                - !include { file: tv_transport_btn.yaml, vars: { x: 474, touche: "KEY_PLAYPAUSE", icon: "\U000F040E", icon_style: "style_text_success", text: "Lecture / Pause" } }
-                - !include { file: tv_transport_btn.yaml, vars: { x: 711, touche: "KEY_FF", icon: "\U000F0211", icon_style: "style_text_soft", text: "Avancer" } }
-                - !include { file: tv_transport_btn.yaml, vars: { x: 948, touche: "KEY_NEXT", icon: "\U000F04AD", icon_style: "style_text_dim", text: "Suivant" } }
+                - !include { file: tv_transport_btn.yaml, vars: { rang: 0, touche: "KEY_PREV", icon: "\U000F04AE", icon_style: "style_text_dim", text: "Précédent" } }
+                - !include { file: tv_transport_btn.yaml, vars: { rang: 1, touche: "KEY_REWIND", icon: "\U000F045F", icon_style: "style_text_soft", text: "Reculer" } }
+                - !include { file: tv_transport_btn.yaml, vars: { rang: 2, touche: "KEY_PLAYPAUSE", icon: "\U000F040E", icon_style: "style_text_success", text: "Lecture / Pause" } }
+                - !include { file: tv_transport_btn.yaml, vars: { rang: 3, touche: "KEY_FF", icon: "\U000F0211", icon_style: "style_text_soft", text: "Avancer" } }
+                - !include { file: tv_transport_btn.yaml, vars: { rang: 4, touche: "KEY_NEXT", icon: "\U000F04AD", icon_style: "style_text_dim", text: "Suivant" } }

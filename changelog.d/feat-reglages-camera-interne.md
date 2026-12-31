@@ -1,11 +1,11 @@
 ### Ajouté
 
-- **Caméra interne du Tab5 : réglable sur la tablette et dans Home Assistant** (firmware compilé avec `-s tab5_camera_interne oui`) : nouvel interrupteur général « Tab5 Caméra », **coupé par défaut** et gardé au redémarrage. Coupé, aucune image ne sort plus (au bout d'une demi-seconde), ni aperçu, ni Home Assistant, ni mouvement ; ce qui s'arrête dans le capteur est écrit dans la [notice Caméras](docs/notice/cameras.md). Réglages ▸ Écran gagne trois lignes, Caméra, Détection de mouvement et Réveil de l'écran, dans les sept langues : les mêmes interrupteurs que dans Home Assistant. Sans la caméra dans le firmware, ces lignes n'existent pas.
+- **Caméra interne du Tab5 : réglable sur la tablette et dans Home Assistant** (firmware compilé avec `-s tab5_camera_interne oui`) : nouvel interrupteur général « Tab5 Caméra », **coupé par défaut** et gardé au redémarrage. Coupé, aucune image ne sort plus (au bout d'une demi-seconde), ni aperçu, ni Home Assistant, ni mouvement ; ce qui s'arrête dans le capteur est écrit dans la [notice Caméras](docs/notice/cameras.md). Les Réglages gagnent une page « Caméra » : Caméra, Détection de mouvement et Réveil de l'écran, dans les sept langues, les mêmes interrupteurs que dans Home Assistant. Sans la caméra dans le firmware, cette page n'existe pas.
 - **Présence : la tablette ou un capteur de Home Assistant (Frigate par exemple), au choix** : expliqué dans la notice et dans la vue Réglages du tableau de bord, où la liste « Presence sensor » est maintenant à côté des réglages de la caméra.
 
 ### Modifié
 
-- **Après mise à jour, la caméra interne est coupée** : la remettre sur Oui dans Réglages ▸ Écran ou dans Home Assistant.
+- **Après mise à jour, la caméra interne est coupée** : la remettre sur Oui dans Réglages ▸ Caméra ou dans Home Assistant.
 
 ### Corrigé
 

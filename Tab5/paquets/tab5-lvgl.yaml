@@ -689,22 +689,24 @@ lvgl:
         - !include ../ui_components/reglables_liste.yaml
         # Roue d'actions rapides (ADR-0036) : au-dessus des cartes, sous les popups (« Détails »).
         - !include ../ui_components/roue_actions.yaml
+        # Les fenêtres à onglets reçoivent la hauteur de la page (page_h) au lieu du corps
+        # entier : leurs onglets sont en bas (pages_piste.yaml). Leurs includes en héritent.
         - !include ../ui_components/climate_popup.yaml
-        - !include ../ui_components/light_popup.yaml
-        - !include ../ui_components/volet_popup.yaml
+        - !include { file: ../ui_components/light_popup.yaml, vars: { corps_h: "${page_h}" } }
+        - !include { file: ../ui_components/volet_popup.yaml, vars: { corps_h: "${page_h}" } }
         - !include ../ui_components/appareil_popup.yaml
-        - !include ../ui_components/tv_remote_popup.yaml
+        - !include { file: ../ui_components/tv_remote_popup.yaml, vars: { corps_h: "${page_h}" } }
         - !include ../ui_components/pots_popup.yaml
-        - !include ../ui_components/energie_popup.yaml
-        - !include ../ui_components/reglages_popup.yaml
-        - !include ../ui_components/historique_popup.yaml
+        - !include { file: ../ui_components/energie_popup.yaml, vars: { corps_h: "${page_h}" } }
+        - !include { file: ../ui_components/reglages_popup.yaml, vars: { corps_h: "${page_h}" } }
+        - !include { file: ../ui_components/historique_popup.yaml, vars: { corps_h: "${page_h}" } }
         - !include ../ui_components/alertes_popup.yaml
         # Popup Maison (ADR-0037) : passe derrière un popup ouvert depuis une de ses lignes.
-        - !include ../ui_components/maison_popup.yaml
+        - !include { file: ../ui_components/maison_popup.yaml, vars: { corps_h: "${page_h}" } }
         # Popup Météo (ADR-0043).
-        - !include ../ui_components/meteo_popup.yaml
+        - !include { file: ../ui_components/meteo_popup.yaml, vars: { corps_h: "${page_h}" } }
         # Popup Musique (ADR-0050) : après Maison, il passe devant elle (tuile med touchée).
-        - !include ../ui_components/lecteur_popup.yaml
+        - !include { file: ../ui_components/lecteur_popup.yaml, vars: { modal_body_y: "72" } }
         # Popup Caméras (ADR-0049).
         - !include ../ui_components/cameras_popup.yaml
         # Popup Suivi (ADR-0054) : les capteurs suivis, une carte chacun.
@@ -714,10 +716,10 @@ lvgl:
         # Popup Serveur IA (ADR-0059) : le serveur de LLM local.
         - !include ../ui_components/serveur_ia_popup.yaml
         # Popup Voitures (ADR-0079) : les voitures électriques, une grande carte chacune.
-        - !include ../ui_components/voitures_popup.yaml
+        - !include { file: ../ui_components/voitures_popup.yaml, vars: { corps_h: "${page_h}" } }
         - !include ../ui_components/calendar_popup.yaml
         - !include ../ui_components/assistant_popup.yaml
-        - !include ../ui_components/alarm_popup.yaml
+        - !include { file: ../ui_components/alarm_popup.yaml, vars: { corps_h: "${page_h}" } }
         # [AI-WARNING] Amorce du widget ligne : ne pas supprimer. ESPHome ne pose
         # `#define LV_USE_LINE 1` dans le lv_conf.h généré que si un widget `line:` est
         # dans la config. Les courbes et les traits dessinés en C++ (ui_ligne(),

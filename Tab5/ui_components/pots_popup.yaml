@@ -1,7 +1,7 @@
 # ═══════════════════════════════════════════════════════
 # [AI-CONTEXT]
 # @file pots_popup.yaml
-# @role Popup plein écran détails plantes (carte 1250×690, 15 px des bords écran 1280×720).
+# @role Popup plein écran détails plantes (ADR-0092).
 #       5 cartes de verre FIXES (carte N = capteur moisture_N, MÊME icône que le dashboard) :
 #       nom, icône colorée par l'humidité, % humidité, statut (OK / Bientôt sec /
 #       À arroser / Hors ligne) + 4 métriques (fertilité EC, éclairement, température,
@@ -23,19 +23,19 @@ obj:
   scrollable: false
   styles: style_invisible
   widgets:
-    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100", popup_id: pots_detail_popup } }
+    - !include { file: modal_scrim.yaml, vars: { scrim_opa: "100" } }
 
-    # Carte modale — 15 px des bords écran (1280×720)
+    # La fenêtre : plein écran, sans cadre
     - obj:
         align: CENTER
         width: ${modal_card_w}
         height: ${modal_card_h}
-        styles: style_modal_card
+        styles: style_fenetre
         scrollable: false
         widgets:
 
-          # ═══ BARRE DE TITRE (cadre v4 : icône + titre + croix, corps à y=72) ═══
-          - !include { file: modal_header.yaml, vars: { icon: "\U000F024A", icon_style: "style_text_success", title: "Mes Plantes", title_id: "popup_pots_title", close_btn_id: "btn_pots_close", popup_id: pots_detail_popup } }
+          # ═══ EN-TÊTE : le titre et la croix ═══
+          - !include { file: modal_header.yaml, vars: { title: "Mes Plantes", title_id: "popup_pots_title", close_btn_id: "btn_pots_close", popup_id: pots_detail_popup } }
 
           # ═══ 5 CARTES POTS (ordre = plante_1..plante_5, icônes du dashboard) ═══
           - !include { file: pot_detail_card.yaml, vars: { pot_idx: "1", x_pos: "24", pot_nom: "Pot 1", icon: "\U000F0E66" } }

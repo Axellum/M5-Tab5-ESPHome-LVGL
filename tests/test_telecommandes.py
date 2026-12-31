@@ -16,7 +16,8 @@ import re
 
 import pytest
 from tests import test_tuiles_blueprint as tb
-from tests.commun import CARTES, _jetons as jetons_resolus, charger, lire, resoudre, source
+from tests.commun import (CARTES, boite, boites, charger, geometrie_cpp, jetons_fenetre, largeur_texte, lire, resoudre,
+                          source, textes)
 from tests.test_geometrie_partagee import _largeur_roboto_22
 from tests.test_tuiles_blueprint import Etat, Passage, _chercher, _evenement, _rendre
 
@@ -269,28 +270,20 @@ def test_une_branche_par_commande_du_popup():
 
 @pytest.mark.parametrize("carte", CARTES)
 def test_marche_arret_dans_sa_touche(carte):
-    """« Marche / Arrêt » (142 px en roboto_22, qui ne rétrécit pas) : taille au contenu sur
-    le Tab5, comme avant le portage ; sur une carte plus petite, l'icône et le mot se rapprochent
-    du bord et il tient sur une ligne (deux jusqu'au 27/12/2026), à 10 px au moins de l'autre bord."""
-    jetons = jetons_resolus(carte)
-    texte = lire(*POPUP).replace("\r\n", "\n")
-    bouton = re.search(r"# ── Colonne des commandes.*?\n\s+width: ([^\n]+)\n", texte, re.S)
-    mot = re.search(r'text: "Marche / Arrêt"\n\s+align: LEFT_MID\n\s+x: "(.+)"\n\s+width: "(.+)"\n', texte)
-    assert bouton and mot
-    touche_l = int(resoudre(bouton.group(1), jetons))
-    x, largeur = int(resoudre(mot.group(1), jetons)), resoudre(mot.group(2), jetons)
-    if carte == "tab5":
-        assert (touche_l, x, largeur) == (290, 82, "SIZE_CONTENT")
-        assert x + 142 <= touche_l - 42
-    else:
-        assert 144 <= largeur and x + largeur <= touche_l - 21 - 10  # contenu à 21 px du bord gauche
+    """« Marche / Arrêt », dans les sept langues : une ligne (deux sur la 7B jusqu'au 27/12/2026),
+    taille au contenu, à 21 px au moins du bord de la touche."""
+    (touche, mot), = [(b, e["label"]) for b in boites("tv_remote_popup.yaml", carte) if b.type == "button"
+                      for e in b.props.get("widgets") or [] if e.get("label", {}).get("text") == "Marche / Arrêt"]
+    assert mot["width"] == "SIZE_CONTENT"
+    for langue, texte in textes("Marche / Arrêt").items():
+        assert 21 + int(mot["x"]) + largeur_texte(texte) <= touche.l - 21, (carte, langue, texte)
 
 
 @pytest.mark.parametrize("carte", CARTES)
 def test_mots_des_touches_dans_leur_touche(carte):
     """Source, Menu, Lecture, Retour… : le mot tient dans sa touche dans les sept langues, à 8 px
     du bord (« Reproducir » était tranché sur la 7B jusqu'au 27/12/2026)."""
-    jetons = jetons_resolus(carte)
+    jetons = jetons_fenetre("tv_remote_popup.yaml", carte)
     x_mot = 22 * int(jetons["corps_w"]) // 1202 + 60
     touches = re.findall(r'tv_touche\.yaml, vars: \{ id: (\w+),( dx: "\$\{tv_commande_dx\}",)? x: .*? w: "([^"]+)".*? text: "([^"]+)"',
                          lire(*POPUP))
@@ -323,18 +316,21 @@ def test_ombres_des_touches_du_bord_pas_coupees(carte):
     LVGL 9.5 coupe leur ombre au bord de leur conteneur, même en overflow_visible (coupée net
     sur le Tab5 comme sur la 7B jusqu'au 18/10/2026). Les conteneurs ont des marges
     intérieures, au moins l'ombre la plus large d'un thème, et restent dans la carte."""
-    jetons = jetons_resolus(carte)
+    jetons = jetons_fenetre("tv_remote_popup.yaml", carte)
     bouton, carte_l = int(jetons["ombre_bouton_max"]), int(jetons["ombre_carte_max"])
     assert bouton >= _ombre_max("style_clim_btn") and carte_l >= _ombre_max("style_meteo_card")
-    texte = lire(*POPUP).replace("\r\n", "\n")
-    zone = texte.split("# ═══ ZONE PRINCIPALE", 1)[1].split("widgets:", 1)[0]
-    assert "pad_left: ${ombre_carte_max}\n" in zone and "pad_right: ${ombre_carte_max}\n" in zone
-    assert "pad_bottom: ${ombre_bouton_max}\n" in zone
-    largeur = int(resoudre(re.search(r"width: (.+)\n", zone).group(1), jetons))
-    assert largeur - 2 * carte_l == 1170 * int(jetons["corps_w"]) // 1202  # touches à leur place
-    assert largeur <= int(jetons["modal_card_w"]) - 4
-    for rangee in ("tv_rangee_applis", "tv_rangee_lecture"):
-        bloc = texte.split(f"id: {rangee}\n", 1)[1].split("widgets:", 1)[0]
-        for cote in ("left", "right", "bottom"):
-            assert f"pad_{cote}: ${{ombre_bouton_max}}\n" in bloc, (rangee, cote)
-        assert int(resoudre(re.search(r"y: (.+)\n", bloc).group(1), jetons)) <= -2  # dans la carte
+    toutes = boites("tv_remote_popup.yaml", carte)
+    pad = boite("tv_remote_popup.yaml", "tv_touche_menu", carte)
+    corps_w, marge = int(jetons["corps_w"]), geometrie_cpp(carte)["kPageMarge"]
+    piste_y = next(b.y for b in toutes if b.type == "obj" and b.y == int(jetons["onglets_y"]))
+    ecran_l = int(jetons["carte_ecran_l"])
+    for conteneur, cote in ((pad.parent, carte_l), (boite("tv_remote_popup.yaml", "tv_rangee_applis", carte), bouton),
+                            (boite("tv_remote_popup.yaml", "tv_rangee_lecture", carte), bouton)):
+        gauche, _, droite, bas = conteneur.interieur
+        # Les touches aux marges de toutes les pages, l'ombre dans celles du conteneur…
+        assert (gauche, droite) == (marge, marge + corps_w), carte
+        assert min(gauche - conteneur.x, conteneur.droite - droite) >= cote and conteneur.bas - bas >= bouton
+        # … qui reste à l'écran et ne recouvre pas les onglets.
+        assert conteneur.x >= 0 and conteneur.droite <= ecran_l and conteneur.bas <= piste_y
+        touches = [b for b in toutes if b.parent is conteneur]
+        assert touches and all(b.x >= gauche and b.droite <= droite and b.bas <= bas for b in touches)

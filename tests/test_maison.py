@@ -18,7 +18,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from tests.commun import contrat, geometrie_cpp, jeton, lire as _lire, source
+from tests.commun import CARTES, FENETRES, boite, constantes_cpp, contrat, geometrie_cpp, jeton, jetons_fenetre, lire as _lire, source
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -66,7 +66,7 @@ def test_popup_du_registre_dernier_des_popup():
     for avant in ("light_options_popup", "volet_popup", "appareil_popup", "clim_options_popup",
                   "tv_remote_popup", "energie_popup"):
         assert popups.index(avant) < popups.index("maison_popup"), avant
-    assert "- !include ../ui_components/maison_popup.yaml" in _lire("Tab5", "paquets", "tab5-lvgl.yaml")
+    assert "maison_popup.yaml" in FENETRES and int(jetons_fenetre("maison_popup.yaml")["corps_h"]) == jeton("page_h")
 
 
 def test_option_maison_du_select_a_la_fin():
@@ -98,14 +98,13 @@ def test_chrome_partage():
     popup = _lire("Tab5", "ui_components", "maison_popup.yaml")
     assert "file: modal_scrim.yaml" in popup and "file: modal_header.yaml" in popup
     assert 'title: "Maison"' in popup
-    # Bouton d'en-tête sur la ligne de la barre, à gauche de la croix, à 70 px d'elle au moins : il
+    # Bouton d'en-tête sur la ligne de la croix (check_tab5_modal_chrome), à 70 px d'elle au moins : il
     # éteint toute la maison sans confirmation, un doigt qui manque la croix ne doit pas le toucher.
     bouton = popup.split("id: btn_maison_eteindre", 1)[1].split("widgets:", 1)[0]
-    assert "y: 4" in bouton and "height: 44" in bouton and "hidden: true" in bouton
-    croix = _lire("Tab5", "ui_components", "modal_header.yaml").split("- button:", 1)[1]
-    x_croix, l_croix = (int(re.search(rf"\n +{c}: (-?\d+)\n", croix).group(1)) for c in ("x", "width"))
-    x_bouton = int(re.search(r"\n +x: (-?\d+)\n", bouton).group(1))
-    assert -x_bouton - (l_croix - x_croix) >= 70, "« Éteindre les lumières » trop près de la croix"
+    assert "hidden: true" in bouton
+    for carte in CARTES:
+        eteindre, croix = (boite("maison_popup.yaml", i, carte) for i in ("btn_maison_eteindre", "btn_maison_close"))
+        assert croix.x - eteindre.droite >= 70, ("« Éteindre les lumières » trop près de la croix", carte)
     assert "maison_eteindre_lumieres();" in bouton or "maison_eteindre_lumieres();" in popup
 
 
@@ -262,7 +261,7 @@ def test_tap_du_titre_de_la_piece_en_mode_ha():
 def test_glyphes_dans_les_polices():
     polices = font_glyphs(TAB5 / "paquets" / "tab5-styles.yaml")
     assert chr(0xF01D8) in polices["mdi_font_26"], "« ⋯ » (dots-horizontal)"
-    assert chr(0xF02DC) in polices["mdi_font_32"], "home, icône de la barre de titre"
+    assert chr(0xF02DC) in polices["mdi_font_32"], "home, « Maison » de la roue de navigation"
     ligne = _lire("Tab5", "ui_components", "maison_ligne.yaml")
     assert '"\\U000F01D8", align: CENTER, text_font: mdi_font_26' in ligne
     assert "maison_icone_*" in MDI_CODE_TARGETS[("tab5_tuiles_icones.h", "")]
@@ -279,7 +278,7 @@ def test_textes_traduits():
 
 def test_pages_de_pieces_par_la_brique():
     """Plus de cinq pièces (ADR-0066) : des pages de cinq colonnes au plus, au glissement de la
-    brique commune (ADR-0046) et par les onglets à côté du titre, la page de la pièce du mode
+    brique commune (ADR-0046) et par les onglets en bas, la page de la pièce du mode
     HA d'abord ; un état repeint la place qui montre sa tuile, sur la page affichée."""
     cpp = _maison()
     ouvrir = _fonction(cpp, "maison_ouvrir")
@@ -290,27 +289,20 @@ def test_pages_de_pieces_par_la_brique():
     # par groupe (« Pièces a à b », « n/m » gardé entier sur le groupe affiché), ou, avec un
     # seul groupe, par tranche (« 1–5 ») ; aucun sous deux pages.
     assert 'tr("Pièces %d à %d")' in onglets and '"%d\\xE2\\x80\\x93%d"' in onglets
-    assert "choix_peindre(u.onglet, n, par_tranche ? s_page : g_affiche);" in onglets
+    assert "pages_onglets(u.onglet, kMaisonOngletsMax, ptr, n, par_tranche ? s_page : g_affiche, sfx);" in onglets
     assert "const int voulus = s_nb_pages >= 2 ? (par_tranche ? s_nb_pages : s_rep.pages) : 0;" in onglets
-    assert "texte_ha_coupe(lv_obj_get_child(b, 0), nom, w - 2 * kOngletMarge, sfx);" in onglets
+    assert "sfx[o] = suffixe;" in onglets
     disposer = _fonction(cpp, "disposer")
     assert "s_tranches[g] = std::max(1, std::min(kMaisonTranchesMax, (lignes + kMaisonLignes - 1) / kMaisonLignes));" \
         in disposer
     assert "for (int i = premiere_ligne; occupee && i < nb_lues[col] && k < kMaisonLignes; i++, k++) {" in disposer
-    # Les onglets s'arrêtent avant « Éteindre les lumières » (260 px à 160 px du bord droit).
-    assert "constexpr int32_t kOngletsFinMaison = kCarteL - 160 - 260 - 10;" in cpp
-    # Le bouton garde ses 260 px : sur une carte plus étroite, les onglets commencent plus tôt
-    # (jusqu'à kOngletsDebutTab5) au lieu de rétrécir — « Pièces 1 à 4 » entier sur la 7B.
-    assert "constexpr int32_t kOngletsXMin = kOngletsDebutTab5;" in cpp
-    assert "std::min<int32_t>(200, (kOngletsFinMaison - kOngletsXMin - (n - 1) * kOngletEcart) / n)" in onglets
-    assert "std::min<int32_t>(kOngletsX, kOngletsFinMaison - n * w - (n - 1) * kOngletEcart);" in onglets
-    for carte_l, x_attendu, w_attendu in ((1250, 318, 200), (994, 196, 179)):  # Tab5, 7B (kCarteL)
-        fin_onglets = carte_l - 102  # onglet_x() de tab5_geometrie.h
-        zone = fin_onglets - 196
-        x318 = fin_onglets - (830 if zone >= 952 else (830 * zone + 476) // 952)
-        fin, n = carte_l - 160 - 260 - 10, 2
-        w = min(200, (fin - 196 - (n - 1) * 10) // n)
-        assert (min(x318, fin - n * w - (n - 1) * 10), w) == (x_attendu, w_attendu)
+    # Les cinq lignes finissent au-dessus des onglets, sans se toucher, sur chaque carte ; la
+    # place des onglets eux-mêmes : tests/test_pages_popup.py.
+    for carte in CARTES:
+        c = constantes_cpp(contrat() + cpp, carte)
+        bas = c["kLignesY"] + 5 * c["kLigneH"] + 4 * c["kLigneEcart"]
+        assert c["kCorpsY"] + c["kPageH"] - 5 < bas <= c["kCorpsY"] + c["kPageH"], (carte, bas)
+        assert c["kLigneH"] >= 70 and c["kLigneEcart"] >= 6, carte
     assert "s_place[c][k].r != r || s_place[c][k].t != t" in _fonction(cpp, "peindre_ligne")
     for code in ("en", "de", "nl", "es", "it", "tr"):
         assert '"Pièces %d à %d":' in _lire("Tab5", "lang", f"{code}.yaml"), code

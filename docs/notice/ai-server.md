@@ -29,7 +29,7 @@ A value Home Assistant does not know shows « — », never a made-up 0.
 
 **Setting up** in Home Assistant: the `tab5_serveur_ia.yaml` package of this version, then a sensor in each list « Tab5 · AI server, … » (status, model, tokens per second, running and queued requests, VRAM used and total, GPU temperature, RAM, power). Each list offers only the sensors that fit (a temperature for the GPU, a power for the power…); leave « Not set » for what you do not have. The sensors can come from anywhere: the `tab5_llm.yaml` package for the server itself, Glances or System Monitor for the machine, a metered plug for the power. With every list on « Not set », the window says where to choose them.
 
-Like every window, it closes with its **×**, a tap on the dark area around it, or after 45 s without a touch.
+Like every window, it closes with its **×**, or after 45 s without a touch.
 
 ---
 
@@ -62,4 +62,4 @@ Une valeur que Home Assistant ne connaît pas s'écrit « — », jamais un 0 in
 
 **Réglage** dans Home Assistant : le package `tab5_serveur_ia.yaml` de cette version, puis un capteur dans chaque liste « Tab5 · AI server, … » (état, modèle, tokens par seconde, requêtes en cours et en file, VRAM utilisée et totale, température du GPU, RAM, puissance). Chaque liste ne propose que les capteurs qui conviennent (une température pour le GPU, une puissance pour la puissance…) ; laisser « Not set » pour ce que vous n'avez pas. Les capteurs peuvent venir de partout : le package `tab5_llm.yaml` pour le serveur lui-même, Glances ou System Monitor pour la machine, une prise mesurée pour la puissance. Avec toutes les listes sur « Not set », la fenêtre dit où les choisir.
 
-Comme toute fenêtre, elle se ferme par sa **×**, un tap sur la zone sombre autour, ou après 45 s sans toucher.
+Comme toute fenêtre, elle se ferme par sa **×**, ou après 45 s sans toucher.

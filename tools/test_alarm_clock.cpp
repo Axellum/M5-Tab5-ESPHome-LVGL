@@ -165,6 +165,7 @@ static void test_dates() {
     expect(local_day_from_offset(3, t) && t.tm_wday == 1 && t.tm_mday == 28, "J+3 depuis vendredi = lundi 28");
     expect_str(format_short_day_label(0), "Ven 25", "titre court");
     expect_str(format_long_day_label(0), "vendredi 25 septembre", "titre long");
+    expect_str(format_full_day_label(0), "Vendredi 25", "jour en entier");
     now_is(at(2026, 9, 30, 12, 0));
     expect_str(format_long_day_label(1), "jeudi 1er octobre", "« 1er » pour le premier du mois");
     expect(cal_is_early_shift("08:59-16:00") && !cal_is_early_shift("09:00-17:00"), "embauche tôt = avant 09:00");
@@ -1091,6 +1092,7 @@ static void test_langue() {
     expect_str(i18n_language_name(1), "English", "langue 1 = anglais");
     i18n_set_language(1);
     expect_str(format_short_day_label(0), "Wed 30", "titre court en anglais");
+    expect_str(format_full_day_label(0), "Wednesday 30", "jour en entier, en anglais");
     expect_str(format_long_day_label(1), "Thursday, October 1", "titre long en anglais, sans « 1er »");
     expect_str(tr("Calendrier"), "Calendar", "texte d'écran traduit");
     expect_str(tr("texte absent des tables"), "texte absent des tables", "clé inconnue rendue telle quelle");

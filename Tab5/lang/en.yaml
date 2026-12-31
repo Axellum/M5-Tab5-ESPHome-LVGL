@@ -115,8 +115,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Mouvement": "Moving"
 "Volet arrêté.": "Shutter stopped."
 # Shutter popup (long press of a shutter tile, 2026-10-05)
-"POSITION": "POSITION"
-"VOLETS": "SHUTTERS"
 "Tout ouvrir": "Open all"
 "Tout fermer": "Close all"
 "Stop": "Stop"
@@ -162,13 +160,10 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 
 # --- Lights popup ---------------------------------------------------------------
 # Lights and Shutters popups, one page per room (ADR-0046, 2026-10-09).
-"AMPOULES": "LIGHTS"
 "Tout éteindre": "All off"
 # Popup Maison (ADR-0037) : titre, et le bouton de sa barre de titre.
 "Maison": "Home"
 "Éteindre les lumières": "Lights off"
-"LUMINOSITÉ": "BRIGHTNESS"
-"COULEURS": "COLORS"
 "Chaud": "Warm"
 "Crème": "Cream"
 "Froid": "Cool"
@@ -238,19 +233,16 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Image indisponible": "Image unavailable"
 
 # --- System console -------------------------------------------------------------
-"MÉMOIRE": "MEMORY"
 "Bloc max": "Max block"
 "RÉSEAU": "NETWORK"
 "Adresse IP": "IP address"
 "Signal": "Signal"
-"SYSTÈME": "SYSTEM"
 "Temps actif": "Uptime"
 "Temp. CPU": "CPU temp."
 "Temps de boucle": "Loop time"
 "Charge CPU": "CPU load"
 "Non montée": "Not fitted"
 "Sur USB": "On USB"
-"GESTION": "MANAGEMENT"
 "MAJ Écran": "Refresh screen"
 "Recharger autos": "Reload automations"
 "Redémarrer HA": "Restart HA"
@@ -1261,8 +1253,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Auto": "Auto"
 
 # Réglages de la tablette (popup de l'engrenage, 06/10/2026)
-"ÉCRAN": "SCREEN"
-"APPARENCE": "APPEARANCE"
 "Luminosité": "Brightness"
 "Extinction auto": "Auto screen off"
 "Jamais": "Never"
@@ -1271,8 +1261,8 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "5 min": "5 min"
 "10 min": "10 min"
 "30 min": "30 min"
-"Rallumer l'écran à « Okay Nabu »": "Wake the screen on “Okay Nabu”"
-"Rallumer l'écran d'une tape": "Wake the screen with a tap"
+"Allumer par « Okay Nabu »": "On with “Okay Nabu”"
+"Allumer d'une tape": "On with a tap"
 "Caméra": "Camera"
 "Détection de mouvement": "Motion detection"
 "Réveil de l'écran": "Wake the screen"
@@ -1372,7 +1362,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Jeux": "Games"
 # Popup Météo (ADR-0043, 09/10/2026). Contexte « uv » : niveau d'indice UV.
 "Météo": "Weather"
-"10 jours": "10 days"
+"%d jours": "%d days"
 "Pluie dans l'heure": "Rain in the next hour"
 "Pluie sur %d h": "Rain over %d h"
 "Minimum %s · Maximum %s": "Low %s · High %s"

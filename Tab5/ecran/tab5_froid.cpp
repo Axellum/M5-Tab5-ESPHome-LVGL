@@ -49,7 +49,7 @@ constexpr int kLisse = 6;  // points de courbe entre deux points poussés
 constexpr int kCourbeMax = (kFroidPointsMax - 1) * kLisse + 1;
 constexpr uint32_t kClignoteMs = 500;
 // Popup : grille dans le corps de la carte modale (x kCorpsX, y kCorpsY..kCorpsBas).
-constexpr int32_t kCorpsBas = kCarteH - 20;
+constexpr int32_t kCorpsBas = kCorpsY + kCorpsH;
 // Une carte : marges, rangée du haut (icône, nom, température), statut, extrêmes, courbe,
 // dernier incident en bas.
 constexpr int32_t kMarge = 22;
@@ -284,7 +284,7 @@ void tracer(int i, int32_t x0, int32_t x1, int32_t y_haut, int32_t y_bas) {
     lv_line_set_points(t.ligne, s_pts[i], static_cast<uint32_t>(np));
     ui_hidden(t.ligne, false);
     ui_style_couleur(t.point, LV_STYLE_BG_COLOR, couleur_niveau(a));
-    ui_style_couleur(t.point, LV_STYLE_BORDER_COLOR, UIColor.BG);
+    ui_style_couleur(t.point, LV_STYLE_BORDER_COLOR, UIColor.PAGE);
     const int32_t px = static_cast<int32_t>(lroundf(xs[m - 1])), py = static_cast<int32_t>(lroundf(ys[m - 1]));
     ui_poser(t.point, px - kPoint / 2, py - kPoint / 2, kPoint, kPoint);
 }

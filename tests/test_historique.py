@@ -33,7 +33,7 @@ import yaml
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 from tests.test_tuiles_blueprint import Etat, Passage, _chercher, _evenement
-from tests.commun import CARTES, _jetons as jetons_resolus, constantes_cpp, resoudre
+from tests.commun import CARTES, constantes_cpp, jetons_fenetre, resoudre
 from tests.commun import lire as _lire
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -819,10 +819,10 @@ def test_appuis_longs_et_registre():
 def test_zone_du_trace_egale_a_son_yaml(carte):
     """La hauteur de historique_zone (YAML, ramenée au corps de la carte) est celle que le
     C++ calcule (kZoneH) : le bas du tracé, l'axe et la légende en dépendent. Sur le Tab5,
-    les valeurs dessinées au pixel (344, 266, 276, 312) ; partout, la légende dans la zone
+    les valeurs au pixel (306, 228, 238, 274 : page au-dessus des onglets) ; partout, la légende dans la zone
     et la carte du graphique dans le corps."""
     popup = _lire(os.path.join(REPO, "Tab5", "ui_components", "historique_popup.yaml"))
-    jetons = jetons_resolus(carte)
+    jetons = jetons_fenetre("historique_popup.yaml", carte)
     zone = re.search(r"id: historique_zone\s+align: TOP_LEFT\s+x: 18\s+y: (.+)\s+width: .+\s+height: (.+)", popup)
     carte_graphique = re.search(r"x: 24\s+y: (\$\{ modal_body_y.+)\s+width: \$\{corps_w\}\s+height: (.+)", popup)
     assert zone and carte_graphique, "historique_popup.yaml : zone ou carte du graphique introuvable"
@@ -834,5 +834,5 @@ def test_zone_du_trace_egale_a_son_yaml(carte):
     assert carte_y + carte_h == int(jetons["modal_body_y"]) + int(jetons["corps_h"]), "bas de la carte = bas du corps"
     assert k["kTraceY0"] < k["kTraceY1"] < k["kAxeY"] < k["kLegendeY"] < k["kZoneH"]
     if carte == "tab5":
-        assert (carte_y, carte_h, zone_y, zone_h) == (238, 432, 72, 344)
-        assert (k["kTraceY1"], k["kAxeY"], k["kLegendeY"]) == (266, 276, 312)
+        assert (carte_y, carte_h, zone_y, zone_h) == (238, 386, 64, 306)
+        assert (k["kTraceY1"], k["kAxeY"], k["kLegendeY"]) == (228, 238, 274)

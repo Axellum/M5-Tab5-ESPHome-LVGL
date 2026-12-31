@@ -117,8 +117,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Mouvement": "Beweegt"
 "Volet arrêté.": "Rolluik gestopt."
 # Shutter popup (long press of a shutter tile, 2026-10-05)
-"POSITION": "POSITIE"
-"VOLETS": "ROLLUIKEN"
 "Tout ouvrir": "Alles open"
 "Tout fermer": "Alles dicht"
 "Stop": "Stop"
@@ -165,13 +163,10 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 
 # --- Lights popup ---------------------------------------------------------------
 # Lights and Shutters popups, one page per room (ADR-0046, 2026-10-09).
-"AMPOULES": "LAMPEN"
 "Tout éteindre": "Alles uit"
 # Popup Maison (ADR-0037) : titre, et le bouton de sa barre de titre.
 "Maison": "Thuis"
 "Éteindre les lumières": "Lichten uit"
-"LUMINOSITÉ": "HELDERHEID"
-"COULEURS": "KLEUREN"
 "Chaud": "Warm"
 "Crème": "Crème"
 "Froid": "Koel"
@@ -241,19 +236,16 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Image indisponible": "Geen afbeelding"
 
 # --- System console -------------------------------------------------------------
-"MÉMOIRE": "GEHEUGEN"
 "Bloc max": "Max. blok"
 "RÉSEAU": "NETWERK"
 "Adresse IP": "IP-adres"
 "Signal": "Signaal"
-"SYSTÈME": "SYSTEEM"
 "Temps actif": "Uptime"
 "Temp. CPU": "CPU-temp."
 "Temps de boucle": "Lustijd"
 "Charge CPU": "CPU-belasting"
 "Non montée": "Niet geplaatst"
 "Sur USB": "Via USB"
-"GESTION": "BEHEER"
 "MAJ Écran": "Scherm verversen"
 "Recharger autos": "Autom. herladen"
 "Redémarrer HA": "HA herstarten"
@@ -1264,8 +1256,6 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Auto": "Auto"
 
 # Réglages de la tablette (popup de l'engrenage, 06/10/2026)
-"ÉCRAN": "SCHERM"
-"APPARENCE": "WEERGAVE"
 "Luminosité": "Helderheid"
 "Extinction auto": "Automatisch uit"
 "Jamais": "Nooit"
@@ -1274,8 +1264,8 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "5 min": "5 min"
 "10 min": "10 min"
 "30 min": "30 min"
-"Rallumer l'écran à « Okay Nabu »": "Scherm aan bij „Okay Nabu”"
-"Rallumer l'écran d'une tape": "Scherm aan met een tik"
+"Allumer par « Okay Nabu »": "Aan met „Okay Nabu”"
+"Allumer d'une tape": "Aan met een tik"
 "Caméra": "Camera"
 "Détection de mouvement": "Bewegingsdetectie"
 "Réveil de l'écran": "Scherm wekken"
@@ -1375,7 +1365,7 @@ _statut: complet   # couvre tout ce que l'écran affiche (tests/test_i18n.py)
 "Jeux": "Spellen"
 # Popup Météo (ADR-0043, 09/10/2026). Contexte « uv » : niveau d'indice UV.
 "Météo": "Weer"
-"10 jours": "10 dagen"
+"%d jours": "%d dagen"
 "Pluie dans l'heure": "Regen het komende uur"
 "Pluie sur %d h": "Regen in %d u"
 "Minimum %s · Maximum %s": "Min. %s · Max. %s"
