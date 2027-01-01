@@ -194,13 +194,13 @@ def test_chaque_style_de_role_sert():
             assert re.search(rf"\b{style['id']}\b", corpus), f"{style['id']} n'est posé par aucun widget"
 
 
-def _reglettes(noeud) -> list[dict]:
-    """Chaque `slider:` d'un YAML d'écran, à toute profondeur."""
+def _reglettes(noeud, genre: str = "slider") -> list[dict]:
+    """Chaque `slider:` (ou `bar:`) d'un YAML d'écran, à toute profondeur."""
     if isinstance(noeud, list):
-        return [r for n in noeud for r in _reglettes(n)]
+        return [r for n in noeud for r in _reglettes(n, genre)]
     if not isinstance(noeud, dict):
         return []
-    return ([noeud["slider"]] if isinstance(noeud.get("slider"), dict) else []) + _reglettes(list(noeud.values()))
+    return ([noeud[genre]] if isinstance(noeud.get(genre), dict) else []) + _reglettes(list(noeud.values()), genre)
 
 
 def test_chaque_reglette_prend_les_couleurs_du_theme():
@@ -240,6 +240,31 @@ def test_la_partie_vide_d_une_reglette_se_voit_partout():
             pire = min(max(_contraste(p[fond], d), _contraste(vu, d)) for d in dessous)
             if pire < 1.5:
                 faibles[theme.fichier, mode] = round(pire, 2)
+    assert faibles == {}
+
+
+def test_la_partie_vide_d_une_barre_se_voit():
+    """Une `bar:` sans `bg_opa` garde les 20 % du thème de LVGL : invisible. Celle du petit
+    lecteur (4 px, sans place pour un trait) se détache de sa carte et de la partie lue."""
+    barres = {r["id"]: r for p in sorted((TAB5 / "ui_components").glob("*.yaml"))
+              for r in _reglettes(yaml.load(p.read_text(encoding="utf-8"), Loader=_Chargeur), "bar")}
+    assert {"bar_sys_sram", "bar_sys_psram", "lecteur_zone_barre"} <= set(barres)
+    assert [i for i, r in barres.items() if "bg_opa" not in r] == []
+    barre = barres["lecteur_zone_barre"]
+    assert (barre["styles"], barre["indicator"]["styles"]) == ("style_bg_dim", "style_bg_accent")
+    opa = round(int(barre["bg_opa"].rstrip("%")) * 255 / 100)
+    compiles = gen_themes.styles_compiles()
+    faibles = {}
+    for theme in gen_themes.charger():
+        formes = gen_themes.formes_resolues(theme, compiles)
+        for mode, p in theme.modes.items():
+            props = {**compiles["style_clim_btn_page"], **formes[mode].get("style_clim_btn_page", {})}
+            for v in (props["bg_color"][1], props["bg_grad_color"][1]):
+                carte = v if isinstance(v, int) else p[v]
+                vide = gen_themes.melange(p["TEXT_DIM"], carte, opa)
+                lus = round(_contraste(vide, carte), 2), round(_contraste(vide, p["ACCENT"]), 2)
+                if lus[0] < 1.5 or lus[1] < 1.8:
+                    faibles[theme.fichier, mode] = lus
     assert faibles == {}
 
 
