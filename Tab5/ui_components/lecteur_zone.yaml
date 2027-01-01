@@ -60,7 +60,8 @@ button:
     - label: { id: lecteur_zone_titre, text: "", align: TOP_LEFT, x: 182, y: 18, text_font: roboto_22 }
     - label: { id: lecteur_zone_artiste, text: "", align: TOP_LEFT, x: 182, y: 46, text_font: roboto_22, styles: style_text_dim }
     # Barre de lecture fine, sans curseur (la position se règle dans le popup) ; masquée
-    # pour un direct (durée inconnue) et quand rien ne se lit.
+    # pour un direct (durée inconnue) et quand rien ne se lit. Sa partie vide : la couleur
+    # des textes atténués à 35 %, la piste se confondant avec la carte dans plusieurs thèmes (01/01/2027).
     - bar:
         id: lecteur_zone_barre
         align: TOP_LEFT
@@ -73,7 +74,8 @@ button:
         value: 0
         clickable: false
         hidden: true
-        styles: style_bg_arc_track
+        styles: style_bg_dim
+        bg_opa: 35%
         radius: 2
         indicator:
           styles: style_bg_accent
