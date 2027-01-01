@@ -101,8 +101,7 @@ obj:
                           min_value: 10
                           max_value: 100
                           value: 100
-                          # Mêmes styles que le curseur du volume (console_sys.yaml) : couleurs du thème.
-                          styles: style_bg_arc_track
+                          styles: style_reglette
                           radius: 10
                           indicator:
                             styles: style_bg_accent

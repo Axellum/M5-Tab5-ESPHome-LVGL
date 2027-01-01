@@ -422,6 +422,8 @@ script:
           lv_style_set_bg_color(id(style_clim_btn), lv_color_hex(UIColor.GLASS_HI));
           lv_style_set_bg_grad_color(id(style_clim_btn), lv_color_hex(UIColor.GLASS_LO));
           lv_style_set_border_color(id(style_clim_btn), lv_color_hex(UIColor.GLASS_RIM));
+          lv_style_set_bg_color(id(style_reglette), lv_color_hex(UIColor.PISTE));
+          lv_style_set_border_color(id(style_reglette), lv_color_hex(UIColor.TEXT_DIM));
           lv_style_set_bg_color(id(style_modal_card), lv_color_hex(UIColor.GLASS_HI_MODAL));
           lv_style_set_bg_grad_color(id(style_modal_card), lv_color_hex(UIColor.GLASS_LO_MODAL));
           lv_style_set_border_color(id(style_modal_card), lv_color_hex(UIColor.GLASS_RIM));

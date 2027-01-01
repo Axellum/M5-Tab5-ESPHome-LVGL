@@ -1043,6 +1043,15 @@ lvgl:
       bg_opa: 0%
       border_width: 0
       shadow_width: 0
+    # Partie vide d'un curseur (`slider:`, 01/01/2027) : pleine, le thème de LVGL la laissant à
+    # 20 %, et cernée d'un trait fin, car la piste seule se confond avec les cartes ou les boutons
+    # de plusieurs thèmes (Relief doux, Pixel, Ardoise…). tests/test_themes.py mesure les deux.
+    - id: style_reglette
+      bg_color: !lambda 'return lv_color_hex(UIColor.PISTE);'
+      bg_opa: 100%
+      border_width: 1
+      border_color: !lambda 'return lv_color_hex(UIColor.TEXT_DIM);'
+      border_opa: 50%
 
     # --- Fenêtre plein écran (31/12/2026) ---
     # Ni fond, ni cadre : le fond de la page est derrière (modal_scrim.yaml).
