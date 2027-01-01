@@ -174,29 +174,34 @@ def test_arcade_puis_console(carte):
 
 
 @pytest.mark.parametrize("carte", AUTRES)
-def test_popup_musique_au_meme_endroit_de_sa_carte(carte):
-    """Rendu du 18/10/2026 (ADR-0067) : sur la 7B, les gestes du popup Musique, ramenés comme
-    dans la carte modale, ne changeaient pas de page (même image que la page Lecture). Sa
-    carte est la même sur toutes les cartes, centrée : un point y garde sa place."""
-    jetons = charger("Tab5", "paquets", "tab5-ui-tokens.yaml")["substitutions"]
-    assert V.LECTEUR_CARTE == (int(jetons["lecteur_card_w"]), int(jetons["lecteur_card_h"]))
+def test_gestes_de_musique_sur_la_carte(carte):
+    """Rendu du 18/10/2026 (ADR-0067) : sur la 7B, des gestes du popup Musique tombaient à côté et la
+    capture montrait la page d'avant. Le glissement passe entre les deux rangées de cartes de Pièces
+    et à côté des commandes de Lecture ; l'appui long tombe sur la carte du Salon, hors de ses
+    boutons ; sa roue s'ouvre autour."""
     l, h = V.taille_carte(carte)
-    dx = (V.TAB5[0] - V.LECTEUR_CARTE[0]) // 2 - (l - V.LECTEUR_CARTE[0]) // 2
-    dy = (V.TAB5[1] - V.LECTEUR_CARTE[1]) // 2 - (h - V.LECTEUR_CARTE[1]) // 2
-    if carte == "waveshare-7b":
-        assert (dx, dy) == (128, 60)
+
+    def b(ident, sur=carte):
+        return boite("lecteur_popup.yaml", ident, sur)
+
     # Deux glissements depuis le 10/11/2026 : avec Music Assistant, la page Playlists passe
     # avant Pièces (ADR-0068).
-    glissers = [e for e in V.adapter(_ecran("musique-pieces"), carte)[0] if isinstance(e, E.Glisser)]
-    assert len(glissers) == 2
-    s = E.MUSIQUE_PAGE_SUIVANTE
-    for glisser in glissers:
-        assert (glisser.x1, glisser.y1, glisser.x2, glisser.y2) == (s.x1 - dx, s.y1 - dy, s.x2 - dx, s.y2 - dy)
+    for sur in ("tab5", carte):
+        glissers = [e for e in V.adapter(_ecran("musique-pieces"), sur)[0] if isinstance(e, E.Glisser)]
+        assert len(glissers) == 2
+        for g in glissers:
+            assert g.y1 == g.y2 and g.x1 - g.x2 >= 200
+            assert b("musique_piece_0", sur).bas <= g.y1 < b("musique_piece_0", sur).bas + 12, sur
+            assert b("lecteur_pochette_img", sur).parent.droite < g.x1 < b("lecteur_btn_3", sur).x - 10, sur
     gestes = [e for e in V.adapter(_ecran("musique-sources"), carte)[0] if isinstance(e, (E.Glisser, E.Toucher))]
     assert len(gestes) == 4
     long, roue = gestes[-2], gestes[-1]
-    ancre = (E.MUSIQUE_SALON_ICONE[0] - dx, E.MUSIQUE_SALON_ICONE[1] - dy)
-    assert (long.x, long.y, long.duree) == (*ancre, 1200)
+    salon = b("musique_piece_0")
+    fenetre_l = jeton("modal_card_w", carte)
+    x = (l - fenetre_l) // 2 + (fenetre_l - 4 * salon.l - 36) // 2  # posée par le C++ (x0, tab5_musique.cpp)
+    assert x < long.x < x + 54 and salon.y < long.y < salon.y + 54 and long.duree == 1200
+    ancre = V.Carte((l, h)).popup(*E.MUSIQUE_SALON_ICONE)
+    assert (long.x, long.y) == ancre
     assert (roue.x, roue.y) == E.roue_centres(*ancre, E.MUSIQUE_ROUE_SALON, ecran=(l, h))[0]
 
 

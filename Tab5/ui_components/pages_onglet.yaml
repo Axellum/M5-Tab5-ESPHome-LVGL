@@ -4,11 +4,10 @@
 # (`choisir`) ; un tap au bout d'un glissement ne fait rien (appui_parti).
 # Place, largeur, affichage et couleur de la page affichée (accent plein) : posés par
 # pages_onglets() (tab5_pages.cpp), aucun sous deux pages. Le nom aussi, sauf `label_text`
-# (Réglages, Météo, Réveil : traduit au démarrage). Musique (musique_calques.yaml) place les
-# siens elle-même (tab5_musique.cpp : sa fenêtre est plus petite).
+# (Réglages, Météo, Réveil : traduit au démarrage).
 # vars : id, page (0 à 9, en nombre NON quoté), choisir (nom de la fonction C++, sans
 #        parenthèses : popup_lumiere_page, popup_volet_page, reglages_afficher_page…) ;
-#        facultatives : label_text, y, h (Musique).
+#        facultative : label_text.
 # @architecture_constraint Le nom est le PREMIER enfant (lu par pages_onglets et
 #        choix_peindre).
 # ═══════════════════════════════════════════════════════
@@ -16,9 +15,9 @@ button:
   id: ${id}
   align: TOP_LEFT
   x: 24
-  y: ${ y | default((onglets_y | int) + 5) }
+  y: ${ (onglets_y | int) + 5 }
   width: 100
-  height: ${ h | default((onglets_h | int) - 10) }
+  height: ${ (onglets_h | int) - 10 }
   pad_all: 0   # positions exactes : le thème ajoutait ~21 px
   hidden: true
   scrollable: false

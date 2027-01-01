@@ -2,6 +2,7 @@
 
 **Status:** Proposed (2026-10-10, asked for by the author; not tried on a tablet when written). Amends the long press of a `med` tile in [ADR-0023](0023-rooms-generic-tiles.md).
 **Date:** 2026-10-10
+**Amended by:** [ADR-0092](0092-full-screen-windows.md) (2026-12-31): the popup is a full-screen window like the others; no card, no 70 % scrim, the cover fills the height of the page.
 
 ## Context
 

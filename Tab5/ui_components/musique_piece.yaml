@@ -11,15 +11,17 @@
 #       MDI_CODE_TARGETS, règle 7), masquages, couleurs d'état et bord du lecteur montré
 #       (accent) ou de son groupe (accent plus fin) : tab5_musique.cpp (peindre_piece).
 #       Rayon 18 du verre (style_clim_btn) : l'effet d'appui des boutons (tab5_anim.cpp).
+#       Une cote verticale v, dessinée pour une carte de 188 px, s'écrit
+#       `${ v * (musique_piece_h | int) // 188 }` ; les trois boutons se partagent la largeur.
 # vars : n (0 à 7)
 # ═══════════════════════════════════════════════════════
 button:
   id: musique_piece_${n}
   align: TOP_LEFT
   x: 0
-  y: 128
-  width: 214
-  height: 188
+  y: ${musique_grille_y}
+  width: ${musique_piece_l}
+  height: ${musique_piece_h}
   pad_all: 0
   hidden: true
   scrollable: false
@@ -30,22 +32,23 @@ button:
     - lambda: 'musique_piece_long(${n});'
   widgets:
     - label: { id: "musique_piece_icone_${n}", text: "\U000F04C3", align: TOP_LEFT, x: 14, y: 14, text_font: mdi_font_32, styles: style_text_soft }
-    - label: { id: "musique_piece_nom_${n}", text: "", align: TOP_LEFT, x: 54, y: 17, width: 146, long_mode: CLIP, text_font: roboto_22 }
-    - label: { id: "musique_piece_etat_${n}", text: "", align: TOP_LEFT, x: 14, y: 54, width: 186, long_mode: CLIP, text_font: roboto_22, styles: style_text_dim }
+    - label: { id: "musique_piece_nom_${n}", text: "", align: TOP_LEFT, x: 54, y: 17, width: "${ musique_piece_l | int - 68 }", long_mode: CLIP, text_font: roboto_22 }
+    - label: { id: "musique_piece_etat_${n}", text: "", align: TOP_LEFT, x: 14, y: "${ 54 * (musique_piece_h | int) // 188 }", width: "${ musique_piece_l | int - 28 }", long_mode: CLIP, text_font: roboto_22, styles: style_text_dim }
     # Volume : l'icône dit le son ou le muet (glyphe_son), le curseur le règle.
-    - label: { id: "musique_piece_son_${n}", text: "\U000F057E", align: TOP_LEFT, x: 12, y: 86, text_font: mdi_font_32, styles: style_text_dim, hidden: true }
+    - label: { id: "musique_piece_son_${n}", text: "\U000F057E", align: TOP_LEFT, x: 12, y: "${ 102 * (musique_piece_h | int) // 188 - 16 }", text_font: mdi_font_32, styles: style_text_dim, hidden: true }
     - slider:
         id: musique_piece_volume_${n}
         align: TOP_LEFT
         x: 56
-        y: 96
-        width: 140
+        y: ${ 102 * (musique_piece_h | int) // 188 - 6 }
+        width: ${ musique_piece_l | int - 74 }
         height: 12
         min_value: 0
         max_value: 100
         value: 0
         hidden: true
-        styles: style_bg_arc_track
+        styles: style_bg_piste
+        bg_opa: 100%
         radius: 6
         indicator:
           styles: style_bg_accent
@@ -61,9 +64,9 @@ button:
         id: musique_piece_btn_${n}_0
         align: TOP_LEFT
         x: 14
-        y: 126
-        width: 56
-        height: 48
+        y: ${ musique_piece_h | int - 14 - 48 * (musique_piece_h | int) // 188 }
+        width: ${ (musique_piece_l | int - 48) // 3 }
+        height: ${ 48 * (musique_piece_h | int) // 188 }
         pad_all: 0
         hidden: true
         styles: style_clim_btn
@@ -75,10 +78,10 @@ button:
     - button:
         id: musique_piece_btn_${n}_1
         align: TOP_LEFT
-        x: 80
-        y: 126
-        width: 56
-        height: 48
+        x: ${ 14 + 1 * ((musique_piece_l | int - 48) // 3 + 10) }
+        y: ${ musique_piece_h | int - 14 - 48 * (musique_piece_h | int) // 188 }
+        width: ${ (musique_piece_l | int - 48) // 3 }
+        height: ${ 48 * (musique_piece_h | int) // 188 }
         pad_all: 0
         hidden: true
         styles: style_clim_btn
@@ -90,10 +93,10 @@ button:
     - button:
         id: musique_piece_btn_${n}_2
         align: TOP_LEFT
-        x: 144
-        y: 126
-        width: 56
-        height: 48
+        x: ${ 14 + 2 * ((musique_piece_l | int - 48) // 3 + 10) }
+        y: ${ musique_piece_h | int - 14 - 48 * (musique_piece_h | int) // 188 }
+        width: ${ (musique_piece_l | int - 48) // 3 }
+        height: ${ 48 * (musique_piece_h | int) // 188 }
         pad_all: 0
         hidden: true
         styles: style_clim_btn

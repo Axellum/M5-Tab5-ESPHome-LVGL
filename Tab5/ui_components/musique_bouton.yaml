@@ -15,9 +15,9 @@ button:
   id: musique_btn_${n}
   align: TOP_LEFT
   x: ${x}
-  y: 72
+  y: ${modal_body_y}
   width: ${w}
-  height: 44
+  height: ${onglets_h}
   pad_all: 0
   hidden: true
   scrollable: false

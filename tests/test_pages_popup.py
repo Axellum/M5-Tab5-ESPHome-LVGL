@@ -85,8 +85,8 @@ def test_geste_curseur_arc_et_lever_du_doigt():
     assert "lv_anim" not in _cpp()
 
 
-# Musique est une petite fenêtre : ses quatre onglets, sans piste, restent à côté du titre.
-A_PAGES = tuple(f for f in FENETRES if "file: pages_onglet.yaml" in lire(TAB5 / "ui_components" / f))
+# Les onglets de Musique sont dans son calque (musique_calques.yaml), inclus dans sa fenêtre.
+A_PAGES = tuple(f for f in FENETRES if f == "lecteur_popup.yaml" or "file: pages_onglet.yaml" in lire(TAB5 / "ui_components" / f))
 
 
 def _noms(motif: str, fichier: str) -> list[str]:
@@ -112,6 +112,7 @@ def _pages() -> dict[str, list[str]]:
         "maison_popup.yaml": ["Pièces %d à %d"] * 4,
         "light_popup.yaml": pieces, "volet_popup.yaml": pieces, "historique_popup.yaml": pieces,
         "tv_remote_popup.yaml": ["Télécommande"] * 4,
+        "lecteur_popup.yaml": ["lecteur|Lecture", "Playlists", "Pièces", "Bibliothèque"],
     }
 
 
@@ -126,7 +127,7 @@ def _dans_la_langue(noms: list[str], langue: str) -> list[str]:
 def test_chaque_fenetre_a_pages_a_ses_vrais_noms_ici():
     assert set(_pages()) == set(A_PAGES), "fenêtre à pages sans noms à vérifier"
     for fichier, noms in _pages().items():
-        assert len(noms) >= 4 and len(noms) <= lire(TAB5 / "ui_components" / fichier).count("file: pages_onglet.yaml"), fichier
+        assert 4 <= len(noms) <= sum("_onglet_" in str(p.get("id")) for _t, p in widgets(fenetre(fichier))), fichier
 
 
 @pytest.mark.parametrize("fichier", A_PAGES)
@@ -219,7 +220,7 @@ def test_onglets_dans_leur_piste_en_bas(carte):
     marge = _constante("kPisteMarge")
     for fichier in A_PAGES:
         piste = next(b for b in boites(fichier, carte) if b.props.get("styles") == "style_bg_piste"
-                     and b.parent.props.get("styles") == "style_fenetre")
+                     and str(b.props.get("y")) == str(jeton("onglets_y", carte)))
         onglet = next(b for b in boites(fichier, carte) if "_onglet_" in str(b.props.get("id")))
         assert (onglet.y - piste.y, piste.bas - onglet.bas) == (marge, marge), (fichier, carte)
         assert piste.y >= jeton("modal_body_y", carte) + jeton("page_h", carte) and piste.bas < jeton("modal_card_h", carte)
@@ -261,9 +262,9 @@ def test_toutes_les_fenetres_a_pages_par_la_brique():
     appels = {f.name for f in (TAB5 / "ecran").glob("*.cpp")
               if f.name != "tab5_pages.cpp" and "pages_onglets(" in lire(f)}
     assert appels == {"alarm_render.cpp", "tab5_energie.cpp", "tab5_historique.cpp", "tab5_maison.cpp", "tab5_meteo.cpp",
-                      "tab5_reglages.cpp", "tab5_telecommande.cpp", "tab5_tuiles_popups.cpp", "tab5_voitures.cpp"}
+                      "tab5_musique.cpp", "tab5_reglages.cpp", "tab5_telecommande.cpp", "tab5_tuiles_popups.cpp", "tab5_voitures.cpp"}
     for f in (TAB5 / "ecran").glob("*.cpp"):
-        if f.name in ("tab5_pages.cpp", "tab5_musique.cpp"):
+        if f.name == "tab5_pages.cpp":
             continue
         assert not re.search(r"\bconstexpr int32_t kOnglet(L|Ecart|sX|sDebut|sFin)\w*", lire(f)), f.name
 

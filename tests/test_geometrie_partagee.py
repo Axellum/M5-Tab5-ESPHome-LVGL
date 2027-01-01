@@ -30,7 +30,7 @@ import re
 import yaml
 import pytest
 from tests.commun import (CARTES, DRAPEAUX_CARTE, FENETRES, LANGUES, ChargeurSansBalises as _Chargeur,
-                          _jetons as jetons_resolus, boite, boites, charger, constantes_cpp, geometrie,
+                          _jetons as jetons_resolus, boite, boites, charger, constantes_cpp, contrat, fenetre, geometrie,
                           geometrie_cpp, jeton, jetons_fenetre, largeur_texte as _largeur_roboto_22, lire as _lire,
                           resoudre, source, sources, taille_police, textes, widgets)
 
@@ -49,13 +49,17 @@ GEOMETRIE = "tab5_geometrie.h"
 GEOMETRIE_NOMS = ("kEcranL", "kEcranH", "kCarteL", "kCarteH", "kCorpsY", "kCorpsX", "kCorpsW", "kCorpsH",
                   "kCartesEcart", "kGraphiqueL", "kAxeLibelleL", "kDemiL", "kDemiX", "kPiecesMax", "kTuilesMax",
                   "kPlacesTuiles", "kAccCaseEcart",
-                  "kLecteurCarteL", "kLecteurCarteH", "kPageMarge", "kOngletsH", "kOngletsY", "kPageAirBas",
+                  "kLecteurPochette", "kLecteurColX", "kLecteurColL", "kMusiqueGrilleY", "kMusiqueGrilleH",
+                  "kMusiquePieceL", "kMusiquePieceH", "kMusiqueCadre", "kMusiqueElementL", "kMusiqueElementH", "kPageMarge", "kOngletsH", "kOngletsY", "kPageAirBas",
                   "kPageH", "kPageHTab5", "kMeteoHautH", "kCalColPas", "kCalColW", "kCalColX0",
                   "kPieceLignePas", "kPieceLigneH", "kCentralCarteL", "kPanneauCentralL",
                   "kCorpsWTab5", "kCorpsHTab5", "kPieceLigneL", "kPieceLigneTexteX")
 # Le même nombre, jeton YAML (tab5-ui-tokens.yaml) ↔ constante C++, sur chaque carte.
 JETONS_CPP = {"corps_w": "kCorpsW", "corps_h": "kCorpsH", "graphique_l": "kGraphiqueL", "demi_w": "kDemiL",
               "demi_x": "kDemiX", "page_marge": "kPageMarge", "onglets_h": "kOngletsH",
+              "lecteur_pochette_c": "kLecteurPochette", "lecteur_col_x": "kLecteurColX", "lecteur_col_l": "kLecteurColL",
+              "musique_grille_y": "kMusiqueGrilleY", "musique_piece_l": "kMusiquePieceL",
+              "musique_piece_h": "kMusiquePieceH", "musique_cadre": "kMusiqueCadre", "musique_element_l": "kMusiqueElementL",
               "onglets_y": "kOngletsY", "page_h": "kPageH", "meteo_haut_h": "kMeteoHautH", "cal_col_pas": "kCalColPas",
               "cal_col_w": "kCalColW", "cal_col_x0": "kCalColX0", "piece_ligne_pas": "kPieceLignePas",
               "piece_ligne_h": "kPieceLigneH", "central_carte_w": "kCentralCarteL", "central_w": "kPanneauCentralL",
@@ -77,7 +81,7 @@ TAB5_AU_PIXEL = {"kPageMarge": 39, "kCarteL": 1250, "kCarteH": 720, "kCorpsY": 8
 GEOMETRIE_UTILISATEURS = ("tab5_energie.cpp", "tab5_historique.cpp", "tab5_maison.cpp", "tab5_zones.cpp",
                           "tab5_tuiles.cpp", "tab5_tuiles_popups.cpp", "tab5_tuiles_roue.cpp", "tab5_tuiles_cases.cpp",
                           "tab5_tuiles_priv.h", "tab5_roue.cpp", "tab5_clim.cpp", "tab5_lecteur.cpp",
-                          "tab5_calendar.cpp", "tab5_central.cpp", "tab5_pages.cpp")
+                          "tab5_calendar.cpp", "tab5_central.cpp", "tab5_pages.cpp", "tab5_musique.cpp")
 
 
 def _geometrie(carte=None):
@@ -309,6 +313,72 @@ def test_volet_dessine_et_commandes_aux_memes_marges(carte):
 
 
 @pytest.mark.parametrize("carte", CARTES)
+def test_musique_pochette_et_colonne(carte):
+    """Musique, page Lecture : la pochette, carrée, de la marge gauche et du haut de la page à 24 px
+    des pastilles ; la colonne du morceau 32 px à sa droite, jusqu'à la marge droite et au bas de la
+    pochette ; les cinq commandes centrées dans la colonne, à pas égal, chacune touchable."""
+    def b(ident):
+        return boite("lecteur_popup.yaml", ident, carte)
+
+    page = next(x for x in boites("lecteur_popup.yaml", carte) if x.props.get("styles") == "style_fenetre")
+    pochette, colonne, puce = b("lecteur_pochette_img").parent, b("lecteur_lecture"), b("lecteur_puce_0")
+    haut = page.y + jeton("modal_body_y", carte)
+    assert pochette.l == pochette.h and pochette.l % 4 == 0 and pochette.y == haut and pochette.x == page.x + 24
+    assert 24 <= puce.y - pochette.bas < 28 and puce.bas == haut + jeton("page_h", carte), carte
+    assert colonne.x - pochette.droite == 32 and colonne.droite == page.droite - 24 and abs(colonne.bas - pochette.bas) <= 1
+    rangee = [b(f"lecteur_btn_{n}") for n in (3, 1, 0, 2, 4)]
+    milieux = [x.x + x.l // 2 for x in rangee]
+    pas = {b_ - a for a, b_ in zip(milieux, milieux[1:])}
+    assert max(pas) - min(pas) <= 1 and abs(milieux[2] - (colonne.x + colonne.l // 2)) <= 1, (carte, milieux)
+    assert len({x.y + x.h // 2 for x in rangee}) == 1 and all(x.l == x.h >= 64 for x in rangee), carte
+    assert all(d.x - g.droite >= 12 for g, d in zip(rangee, rangee[1:])), carte
+    muet, volume = b("lecteur_btn_5"), b("lecteur_volume")
+    assert abs((volume.y + volume.bas) - (muet.y + muet.bas)) <= 1, (carte, "le curseur au milieu du bouton muet")
+    assert muet.x == colonne.x and volume.x - muet.droite == 20 and muet.y - rangee[2].bas >= 20
+    assert colonne.droite - volume.droite >= _largeur_roboto_22("100 %") + 12, (carte, "la valeur à droite du curseur")
+
+
+@pytest.mark.parametrize("carte", CARTES)
+@pytest.mark.parametrize("langue", LANGUES)
+def test_musique_categories_entieres(langue, carte):
+    """Les sept catégories de la Bibliothèque, dans leur piste, à côté des deux flèches : chaque nom
+    en entier dans les sept langues, l'air autour d'eux rétréci s'il le faut (peindre_rangee)."""
+    cpp = _lire(source("tab5_musique.cpp"))
+    c = {**_geometrie(carte), **constantes_cpp(contrat() + cpp, carte)}
+    noms = re.findall(r'tr_noop\("([^"]+)"\)', cpp.split("kCategoriesNoms[kMusiqueCategories] = {", 1)[1].split("};", 1)[0])
+    assert len(noms) == 7
+    largeurs = [_largeur_roboto_22(textes(n)[langue]) for n in noms]
+    place = c["kRangeeL"] - c["kFlechesL"] - c["kFlechesEcart"] - 2 * c["kCategoriePiste"] - 6 * c["kCategorieEcart"]
+    air = min(c["kCategorieMarge"], (place - sum(largeurs)) // 14)
+    assert air >= c["kCategorieMargeMin"], (carte, langue, air)
+    assert sum(max(c["kCategorieMinL"], l + 2 * air) for l in largeurs) <= place, (carte, langue, "partager() couperait")
+    assert "(place - noms_l) / (2 * kMusiqueCategories), kCategorieMargeMin, kCategorieMarge);" in cpp
+
+
+@pytest.mark.parametrize("carte", CARTES)
+def test_musique_grilles_entre_la_rangee_et_les_onglets(carte):
+    """Pièces, Bibliothèque et Playlists : la rangée du haut, puis deux rangées de cartes ou de
+    pochettes qui finissent au bas de la page ; la pochette, plus petite que l'image reçue (160 px)
+    seulement où la place manque ; le nom et la 2e ligne dessous, dans leur case."""
+    g = _geometrie(carte)
+    piece = boite("lecteur_popup.yaml", "musique_piece_0", carte)
+    fenetre_y = next(x for x in boites("lecteur_popup.yaml", carte) if x.props.get("styles") == "style_fenetre").y
+    rangee = boite("lecteur_popup.yaml", "musique_btn_0", carte)
+    assert 8 <= piece.y - rangee.bas <= 12 and rangee.y == fenetre_y + g["kCorpsY"]
+    assert (piece.l, piece.h) == (g["kMusiquePieceL"], g["kMusiquePieceH"]) and 4 * piece.l + 36 <= g["kCorpsW"]
+    assert 0 <= g["kCorpsY"] + g["kPageH"] - (g["kMusiqueGrilleY"] + 2 * piece.h + 12) <= 1, carte
+    trois = [boite("lecteur_popup.yaml", f"musique_piece_btn_0_{n}", carte) for n in range(3)]
+    assert len({(x.y, x.l, x.h) for x in trois}) == 1 and piece.bas - trois[0].bas == trois[0].x - piece.x == 14
+    assert 0 <= piece.droite - 14 - trois[-1].droite <= 2 and {b.x - a.droite for a, b in zip(trois, trois[1:])} == {10}
+    element = boite("lecteur_popup.yaml", "musique_element_0", carte)
+    cadre = next(x for x in boites("lecteur_popup.yaml", carte) if x.parent is element)
+    assert cadre.l == cadre.h == g["kMusiqueCadre"] <= 160 and cadre.l < element.l and element.h == g["kMusiqueElementH"]
+    assert 5 * element.l + 48 <= g["kCorpsW"] and 2 * element.h <= g["kMusiqueGrilleH"]
+    if carte == "tab5":
+        assert (g["kLecteurPochette"], g["kLecteurColL"], piece.l, piece.h, cadre.l) == (456, 714, 291, 227, 160)
+
+
+@pytest.mark.parametrize("carte", CARTES)
 def test_lumieres_trois_colonnes(carte):
     """Lumières : lampes, luminosité et couleurs côte à côte, 20 px d'air au moins entre elles, de
     la marge gauche à la marge droite ; « Tout éteindre » et les quatre niveaux sur une même ligne,
@@ -345,7 +415,8 @@ def test_lumieres_trois_colonnes(carte):
 def test_une_fenetre_a_onglets_a_le_corps_d_une_page(fichier):
     """Une fenêtre à onglets reçoit `corps_h` = `page_h` à son inclusion (tab5-lvgl.yaml), une autre
     non : sinon ses cartes passent sous les onglets, ou laissent un vide en bas."""
-    piste = "pages_piste.yaml" in _lire("Tab5", "ui_components", fichier)
+    piste = any(p.get("styles") == "style_bg_piste" and str(p.get("y")) == str(jeton("onglets_y"))
+                for _t, p in widgets(fenetre(fichier)))
     for carte in CARTES:
         corps = int(jetons_fenetre(fichier, carte)["corps_h"])
         assert corps == jeton("page_h" if piste else "corps_h", carte), (fichier, carte)
@@ -354,19 +425,19 @@ def test_une_fenetre_a_onglets_a_le_corps_d_une_page(fichier):
 def test_le_cpp_d_une_fenetre_a_onglets_compte_en_pages():
     """Le même choix en C++ : un fichier qui pose des onglets (pages_onglets) mesure avec kPageH
     et hauteur_page(), jamais avec le corps des fenêtres sans onglets. À part :
-    la brique elle-même, Musique (petite fenêtre) et la page d'un appareil (kAppareil…, sans
-    onglets, à côté des Volets et des Lumières)."""
+    la brique elle-même et la page d'un appareil (kAppareil…, sans onglets, à côté des Volets et
+    des Lumières)."""
     vus = set()
     for chemin in sources("*.cpp"):
         code = "\n".join(l.split("//", 1)[0] for l in re.sub(r"/\*.*?\*/", "", _lire(chemin), flags=re.S).splitlines())
-        if not re.search(r"\bpages_onglets\(", code) or chemin.name in ("tab5_pages.cpp", "tab5_musique.cpp"):
+        if not re.search(r"\bpages_onglets\(", code) or chemin.name == "tab5_pages.cpp":
             continue
         vus.add(chemin.name)
         fautes = [l.strip() for l in code.splitlines()
                   if re.search(r"\b(?:kCorpsH|hauteur_carte|taille_carte)\b", l) and "kAppareil" not in l]
         assert not fautes, (chemin.name, fautes)
     assert {"tab5_energie.cpp", "tab5_historique.cpp", "tab5_maison.cpp", "tab5_meteo.cpp", "tab5_voitures.cpp",
-            "tab5_tuiles_popups.cpp"} <= vus, vus
+            "tab5_tuiles_popups.cpp", "tab5_musique.cpp"} <= vus, vus
 
 
 @pytest.mark.parametrize("carte", CARTES)
@@ -549,12 +620,6 @@ def test_geometrie_partagee_egale_aux_jetons_et_aux_popups():
         assert corps, f"{popup} : pas de corps x {g['kCorpsX']}, largeur {g['kCorpsW']}"
         zones = [p for _t, p in widgets if p.get("id") == zone]
         assert len(zones) == 1 and _resolu(zones[0].get("width")) == g["kGraphiqueL"], f"{popup} : {zone}"
-    # Carte du popup Musique (ADR-0050) : égale à ses jetons, centrée, plus petite que la
-    # carte modale, et le popup la prend par ses jetons.
-    assert (g["kLecteurCarteL"], g["kLecteurCarteH"]) == (jeton("lecteur_card_w"), jeton("lecteur_card_h"))
-    assert g["kLecteurCarteL"] < g["kCarteL"] and g["kLecteurCarteH"] < g["kCarteH"]
-    popup = _lire("Tab5", "ui_components", "lecteur_popup.yaml")
-    assert "width: ${lecteur_card_w}" in popup and "height: ${lecteur_card_h}" in popup
     # Pièces : dix au plus depuis l'ADR-0066 (lot A), cinq sans « pn », cinq pages de météo ;
     # éléments d'une pièce : vingt (lot B), sur cinq places coupées en deux ou en quatre ;
     # moitiés de 230 × 135 et quarts de 113 × 135 sur le Tab5 (disposition::case_rect, 4 px
