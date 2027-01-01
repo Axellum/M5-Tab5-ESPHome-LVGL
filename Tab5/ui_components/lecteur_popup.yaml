@@ -156,8 +156,7 @@ obj:
                     min_value: 0
                     max_value: 1000
                     value: 0
-                    styles: style_bg_piste
-                    bg_opa: 100%   # le thème de LVGL le laissait à 20 % : la partie vide ne se voyait pas
+                    styles: style_reglette
                     radius: 7
                     indicator:
                       styles: style_bg_accent
@@ -219,8 +218,7 @@ obj:
                     max_value: 100
                     value: 0
                     hidden: true
-                    styles: style_bg_piste
-                    bg_opa: 100%   # le thème de LVGL le laissait à 20 % : la partie vide ne se voyait pas
+                    styles: style_reglette
                     radius: 7
                     indicator:
                       styles: style_bg_accent

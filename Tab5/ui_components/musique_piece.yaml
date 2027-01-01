@@ -47,8 +47,7 @@ button:
         max_value: 100
         value: 0
         hidden: true
-        styles: style_bg_piste
-        bg_opa: 100%
+        styles: style_reglette
         radius: 6
         indicator:
           styles: style_bg_accent

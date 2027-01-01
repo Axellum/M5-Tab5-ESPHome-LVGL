@@ -205,18 +205,42 @@ def _reglettes(noeud) -> list[dict]:
 
 def test_chaque_reglette_prend_les_couleurs_du_theme():
     """Une réglette sans ces trois styles garde le bleu d'usine de LVGL dans tous les thèmes
-    (volume de l'Assistant, 27/12/2026). Sa partie vide : la piste des arcs, ou celle des onglets,
-    pleine (Musique, 31/12/2026 : le thème LVGL la laisse sinon à 20 %, invisible sur la page)."""
+    (volume de l'Assistant, 27/12/2026). Sa partie vide est `style_reglette`, jamais un style de
+    rôle seul : le thème de LVGL la laisserait à 20 %, invisible (Musique 31/12/2026, puis les
+    Réglages, le Réveil et l'Assistant le 01/01/2027)."""
     trouvees = {}
     for p in sorted((TAB5 / "ui_components").glob("*.yaml")):
         for r in _reglettes(yaml.load(p.read_text(encoding="utf-8"), Loader=_Chargeur)):
             trouvees[f"{p.name} : {r.get('id')}"] = (
                 r.get("styles"), (r.get("indicator") or {}).get("styles"), (r.get("knob") or {}).get("styles"))
-            if r.get("styles") == "style_bg_piste" and r.get("bg_opa") in ("100%", "COVER", 1.0):
-                trouvees[f"{p.name} : {r.get('id')}"] = ("style_bg_arc_track", *trouvees[f"{p.name} : {r.get('id')}"][1:])
+            assert not {"bg_opa", "bg_color", "border_width", "border_opa"} & set(r), f"{r.get('id')} défait style_reglette"
     assert "assistant_popup.yaml : slider_assist_volume" in trouvees
-    attendu = ("style_bg_arc_track", "style_bg_accent", "style_bg_soft")
+    attendu = ("style_reglette", "style_bg_accent", "style_bg_soft")
     assert {nom: s for nom, s in trouvees.items() if s != attendu} == {}
+
+
+def test_la_partie_vide_d_une_reglette_se_voit_partout():
+    """Sur la page d'une fenêtre, sur une carte et sur un bouton, formes du thème comprises : le
+    fond ou le trait se détache. Le fond seul ne suffit pas (Pixel sombre : 1,00 sur un bouton)."""
+    style = next(s for s in _lvgl()["style_definitions"] if s["id"] == "style_reglette")
+    assert style["bg_opa"] == "100%" and style["border_width"] >= 1
+    opa = round(int(style["border_opa"].rstrip("%")) * 255 / 100)
+    fond, trait = (RE_LAMBDA.match(style[c].strip()).group(1) for c in ("bg_color", "border_color"))
+    compiles = gen_themes.styles_compiles()
+    faibles = {}
+    for theme in gen_themes.charger():
+        formes = gen_themes.formes_resolues(theme, compiles)
+        for mode, p in theme.modes.items():
+            dessous = {p["PAGE"]}
+            for sid in ("style_glass_card", "style_clim_btn"):
+                props = {**compiles[sid], **formes[mode].get(sid, {})}
+                dessous |= {v if isinstance(v, int) else p[v]
+                            for v in (props["bg_color"][1], props["bg_grad_color"][1])}
+            vu = gen_themes.melange(p[trait], p[fond], opa)
+            pire = min(max(_contraste(p[fond], d), _contraste(vu, d)) for d in dessous)
+            if pire < 1.5:
+                faibles[theme.fichier, mode] = round(pire, 2)
+    assert faibles == {}
 
 
 def test_chaque_role_de_la_palette_est_lu():
