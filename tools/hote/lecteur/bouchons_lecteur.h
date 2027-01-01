@@ -25,6 +25,7 @@ inline int32_t lv_obj_get_style_width(lv_obj_t*, int) { return 400; }
 inline int32_t lv_obj_get_style_height(lv_obj_t*, int) { return 200; }
 inline int32_t lv_obj_get_style_radius(lv_obj_t*, int) { return 24; }
 inline int32_t lv_obj_get_style_border_width(lv_obj_t*, int) { return 2; }
+inline const char* lv_label_get_text(const lv_obj_t* o) { return o != nullptr ? o->texte.c_str() : ""; }
 inline const lv_font_t* lv_obj_get_style_text_font(lv_obj_t*, int) { return nullptr; }
 inline int32_t lv_font_get_line_height(const lv_font_t*) { return 26; }
 inline void lv_obj_set_width(lv_obj_t*, int32_t) {}
@@ -54,7 +55,6 @@ inline bool ui_appui_glisse() { return false; }
 inline void highlight_button_border(lv_obj_t* o, bool actif, uint32_t, int32_t = 2) {
     if (o != nullptr) o->valeur = actif ? 1 : 0;
 }
-inline void popup_voile_carte(lv_obj_t*, lv_obj_t*) {}
 inline void texte_ha_copier(char* dst, size_t cap, const char* src, size_t n) {
     if (n > cap - 1) n = cap - 1;
     if (n > 0) std::memcpy(dst, src, n);
@@ -70,11 +70,10 @@ inline bool ha_injoignable() { return g_test_ha_injoignable; }
 inline void nabu_masquer(bool) {}
 inline void zone_gauche_appliquer() {}
 inline bool interface_grande() { return false; }  // l'accueil classique (ADR-0090)
-constexpr int32_t kLecteurAppFinX = kLecteurCarteL - 100;
 inline void musique_ouvrir() {}
 inline bool musique_page_lecture() { return true; }
 inline void musique_playlists_revoir() {}
-inline int32_t musique_onglets_peindre() { return kLecteurAppFinX; }
+inline void musique_onglets_peindre() {}
 inline int32_t musique_entete_reserve() { return 0; }
 inline void musique_entete_peindre(lv_obj_t*) {}
 inline void musique_lecture_peindre(bool) {}

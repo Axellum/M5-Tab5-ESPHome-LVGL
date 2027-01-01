@@ -1083,8 +1083,6 @@ LECTEUR_ETEINT = Service("tab5_maj_lecteur", (
 # Après chaque capture : plus aucun lecteur, la barre « en lecture » s'en va et le cadre
 # Ok Nabu revient pour les captures suivantes.
 LECTEUR_AUCUN = Service("tab5_maj_lecteur", (("lecteurs", ""), ("etat", "")))
-# Le voile autour de la carte (940 × 536 centrée) ferme le popup.
-LECTEUR_VOILE = Toucher(60, 360)
 # Lecteur compact de la zone à gauche de l'horloge (ADR-0051, lot 2) : le blueprint le met
 # au départ (clé « gauche » de tab5_maj_emplacements, il s'affiche tout de suite) ;
 # ZONE_VOCAL remet le vocal au départ et le cycle par défaut d'un blueprint d'avant.
@@ -1154,15 +1152,15 @@ MUSIQUE_SOURCES = Service("tab5_maj_musique_liste", (
     ("contexte", "src|Salon · sources|0|0|1"),
     ("elements", "Music Assistant||s|0|;HDMI 1||s|1|;Bluetooth||s|2|;Optique||s|3|"),
 ))
-# Page suivante : un glissement vers la gauche dans la rangée vide entre les deux rangées de
-# cartes de la page Pièces (y 410..422 de l'écran du Tab5), sur la pochette de la page
-# Lecture : rien de touchable, le geste remonte au popup (tab5_pages.cpp).
-MUSIQUE_PAGE_SUIVANTE = Glisser(560, 416, 240, 416, dans_popup=True)
+# Page suivante : un glissement vers la gauche entre les deux rangées de cartes de la page
+# Pièces (y 385 à 397 de l'écran du Tab5), à gauche des commandes de la page Lecture : rien de
+# touchable, le geste remonte au popup (tab5_pages.cpp).
+MUSIQUE_PAGE_SUIVANTE = Glisser(560, 391, 240, 391, dans_popup=True)
 # Page précédente : le même glissement vers la droite.
-MUSIQUE_PAGE_PRECEDENTE = Glisser(240, 416, 560, 416, dans_popup=True)
+MUSIQUE_PAGE_PRECEDENTE = Glisser(240, 391, 560, 391, dans_popup=True)
 # Icône de la première carte de la page Pièces (le salon, le lecteur montré) : la carte en
-# (24, 128) de la carte du lecteur (940 × 536, centrée en 170, 92), l'icône à (14, 14).
-MUSIQUE_SALON_ICONE = (226, 252)
+# (40, 158) de l'écran, l'icône à (14, 14).
+MUSIQUE_SALON_ICONE = (72, 190)
 # Sa roue : Source, Muet, Séparer (le lecteur montré n'a pas « Musique ici »). Sur une
 # autre carte, tools/rendu/vers_carte.py la recalcule autour de la même ancre de la carte.
 MUSIQUE_ROUE_SALON = 3
@@ -1174,12 +1172,6 @@ PLAYLISTS = Service("tab5_maj_emplacements", (
     ("payload", "playlists|Jazz du dimanche|Rock des années 80|Cuisine en musique|Chill du soir|"
                 "Réveil en douceur|Les grands classiques de la chanson française;"),))
 PLAYLISTS_AUCUNE = Service("tab5_maj_emplacements", (("payload", "playlists|;"),))
-# Page « Playlists » (sans Music Assistant, la grille des noms du blueprint depuis le
-# 10/11/2026) : un glissement vers la gauche parti du milieu de la pochette (rien
-# n'y est touchable ; le geste remonte au popup, tab5_pages.cpp). Parti de x 540, ramené
-# sur la 7B (vers_carte.py) il tombait à x 433, hors de la pochette (427) : la page ne
-# changeait pas (capture « doublon » du rendu 1024×600, 18/10/2026).
-PLAYLISTS_PAGE = Glisser(470, 346, 150, 346, dans_popup=True)
 
 
 # Capteurs suivis (ADR-0054, suivi_popup.yaml et suivi_zone.yaml) : quatre capteurs au
@@ -2079,65 +2071,65 @@ ECRANS: tuple[Ecran, ...] = (
           (VERS_LA_DROITE, STYLE_CLASSIQUE) + METEO_SCENE_3),
     # Popup Musique (ADR-0050) : vide (« En attente de Home Assistant »), en pause avec ses
     # trois lecteurs, éteint ; la barre « en lecture » de l'accueil, sur le cadre Ok Nabu.
-    Ecran("musique-vide", (Aller("Music"),), (LECTEUR_VOILE,)),
-    Ecran("musique", (LECTEUR_EN_PAUSE, Aller("Music")), (LECTEUR_VOILE, LECTEUR_AUCUN)),
-    Ecran("musique-eteint", (LECTEUR_ETEINT, Aller("Music")), (LECTEUR_VOILE, LECTEUR_AUCUN)),
+    Ecran("musique-vide", (Aller("Music"),), (Toucher(*FERMER_POPUP),)),
+    Ecran("musique", (LECTEUR_EN_PAUSE, Aller("Music")), (Toucher(*FERMER_POPUP), LECTEUR_AUCUN)),
+    Ecran("musique-eteint", (LECTEUR_ETEINT, Aller("Music")), (Toucher(*FERMER_POPUP), LECTEUR_AUCUN)),
     # Musique de toute la maison (ADR-0067) : la page Lecture avec Music Assistant (noms des
     # pages, « + 1 », « À suivre »), Pièces avec un groupe, Bibliothèque en attente puis avec
     # ses favoris, les sources d'une pièce, la petite installation sans Music Assistant.
     Ecran("musique-ma", (LECTEUR_EN_PAUSE, MUSIQUE_PIECES_MA, Aller("Music")),
-          (LECTEUR_VOILE, MUSIQUE_PIECES_AUCUNE, LECTEUR_AUCUN)),
+          (Toucher(*FERMER_POPUP), MUSIQUE_PIECES_AUCUNE, LECTEUR_AUCUN)),
     # Avec Music Assistant, la page Playlists (ses favorites, ADR-0068) vient avant Pièces
     # (10/11/2026) : un glissement de plus pour Pièces et Bibliothèque.
     Ecran("musique-playlists-ma-chargement",
           (LECTEUR_EN_PAUSE, MUSIQUE_PIECES_MA, Aller("Music"), MUSIQUE_PAGE_SUIVANTE),
-          (LECTEUR_VOILE, MUSIQUE_PIECES_AUCUNE, LECTEUR_AUCUN)),
+          (Toucher(*FERMER_POPUP), MUSIQUE_PIECES_AUCUNE, LECTEUR_AUCUN)),
     Ecran("musique-playlists-ma",
           (LECTEUR_EN_PAUSE, MUSIQUE_PIECES_MA, Aller("Music"), MUSIQUE_PAGE_SUIVANTE, MUSIQUE_PLAYLISTS_MA),
-          (LECTEUR_VOILE, MUSIQUE_PIECES_AUCUNE, LECTEUR_AUCUN)),
+          (Toucher(*FERMER_POPUP), MUSIQUE_PIECES_AUCUNE, LECTEUR_AUCUN)),
     Ecran("musique-pieces",
           (LECTEUR_EN_PAUSE, MUSIQUE_PIECES_MA, Aller("Music"), MUSIQUE_PAGE_SUIVANTE, MUSIQUE_PAGE_SUIVANTE),
-          (LECTEUR_VOILE, MUSIQUE_PIECES_AUCUNE, LECTEUR_AUCUN)),
+          (Toucher(*FERMER_POPUP), MUSIQUE_PIECES_AUCUNE, LECTEUR_AUCUN)),
     Ecran("musique-bibliotheque-chargement",
           (LECTEUR_EN_PAUSE, MUSIQUE_PIECES_MA, Aller("Music"), MUSIQUE_PAGE_SUIVANTE, MUSIQUE_PAGE_SUIVANTE,
            MUSIQUE_PAGE_SUIVANTE),
-          (LECTEUR_VOILE, MUSIQUE_PIECES_AUCUNE, LECTEUR_AUCUN)),
+          (Toucher(*FERMER_POPUP), MUSIQUE_PIECES_AUCUNE, LECTEUR_AUCUN)),
     Ecran("musique-bibliotheque",
           (LECTEUR_EN_PAUSE, MUSIQUE_PIECES_MA, Aller("Music"), MUSIQUE_PAGE_SUIVANTE, MUSIQUE_PAGE_SUIVANTE,
            MUSIQUE_PAGE_SUIVANTE, MUSIQUE_FAVORIS),
-          (LECTEUR_VOILE, MUSIQUE_PIECES_AUCUNE, LECTEUR_AUCUN)),
+          (Toucher(*FERMER_POPUP), MUSIQUE_PIECES_AUCUNE, LECTEUR_AUCUN)),
     Ecran("musique-sources",
           (LECTEUR_EN_PAUSE, MUSIQUE_PIECES_MA, Aller("Music"), MUSIQUE_PAGE_SUIVANTE, MUSIQUE_PAGE_SUIVANTE,
            Long(*MUSIQUE_SALON_ICONE), MUSIQUE_SOURCE, MUSIQUE_SOURCES),
-          (LECTEUR_VOILE, MUSIQUE_PIECES_AUCUNE, LECTEUR_AUCUN)),
+          (Toucher(*FERMER_POPUP), MUSIQUE_PIECES_AUCUNE, LECTEUR_AUCUN)),
     Ecran("musique-pieces-sans-ma", (LECTEUR_EN_PAUSE, MUSIQUE_PIECES_SANS_MA, Aller("Music"), MUSIQUE_PAGE_SUIVANTE),
-          (LECTEUR_VOILE, MUSIQUE_PIECES_AUCUNE, LECTEUR_AUCUN)),
+          (Toucher(*FERMER_POPUP), MUSIQUE_PIECES_AUCUNE, LECTEUR_AUCUN)),
     # Playlists favorites du blueprint, sans Music Assistant (ADR-0068) : les noms des pages
-    # contre la croix sur la page Lecture, puis la page Playlists (la grille de pochettes,
+    # en bas de la page Lecture, puis la page Playlists (la grille de pochettes,
     # l'icône playlist, depuis le 10/11/2026).
     Ecran("musique-avec-playlists", (LECTEUR_EN_PAUSE, PLAYLISTS, Aller("Music")),
-          (LECTEUR_VOILE, PLAYLISTS_AUCUNE, LECTEUR_AUCUN)),
-    Ecran("musique-playlists", (LECTEUR_EN_PAUSE, PLAYLISTS, Aller("Music"), PLAYLISTS_PAGE),
-          (LECTEUR_VOILE, PLAYLISTS_AUCUNE, LECTEUR_AUCUN)),
+          (Toucher(*FERMER_POPUP), PLAYLISTS_AUCUNE, LECTEUR_AUCUN)),
+    Ecran("musique-playlists", (LECTEUR_EN_PAUSE, PLAYLISTS, Aller("Music"), MUSIQUE_PAGE_SUIVANTE),
+          (Toucher(*FERMER_POPUP), PLAYLISTS_AUCUNE, LECTEUR_AUCUN)),
     # Les quatre pages ensemble (ADR-0067 et ADR-0068, une seule brique de pages) : leurs
-    # noms sur la ligne du titre de la page Lecture, puis Playlists et Pièces par glissements.
+    # noms en bas de la page Lecture, puis Playlists et Pièces par glissements.
     Ecran("musique-quatre-pages", (LECTEUR_EN_PAUSE, PLAYLISTS, MUSIQUE_PIECES_MA, Aller("Music")),
-          (LECTEUR_VOILE, MUSIQUE_PIECES_AUCUNE, PLAYLISTS_AUCUNE, LECTEUR_AUCUN)),
+          (Toucher(*FERMER_POPUP), MUSIQUE_PIECES_AUCUNE, PLAYLISTS_AUCUNE, LECTEUR_AUCUN)),
     # Avec Music Assistant, la page Playlists montre ses favorites (la liste du blueprint
     # attend) : la réponse poussée juste après le glissement.
     Ecran("musique-quatre-pages-playlists",
           (LECTEUR_EN_PAUSE, PLAYLISTS, MUSIQUE_PIECES_MA, Aller("Music"), MUSIQUE_PAGE_SUIVANTE,
            MUSIQUE_PLAYLISTS_MA),
-          (LECTEUR_VOILE, MUSIQUE_PIECES_AUCUNE, PLAYLISTS_AUCUNE, LECTEUR_AUCUN)),
+          (Toucher(*FERMER_POPUP), MUSIQUE_PIECES_AUCUNE, PLAYLISTS_AUCUNE, LECTEUR_AUCUN)),
     Ecran("musique-quatre-pages-pieces",
           (LECTEUR_EN_PAUSE, PLAYLISTS, MUSIQUE_PIECES_MA, Aller("Music"), MUSIQUE_PAGE_SUIVANTE,
            MUSIQUE_PLAYLISTS_MA, MUSIQUE_PAGE_SUIVANTE),
-          (LECTEUR_VOILE, MUSIQUE_PIECES_AUCUNE, PLAYLISTS_AUCUNE, LECTEUR_AUCUN)),
+          (Toucher(*FERMER_POPUP), MUSIQUE_PIECES_AUCUNE, PLAYLISTS_AUCUNE, LECTEUR_AUCUN)),
     # Retour sur Playlists depuis Pièces : la grille gardée, sans nouvelle demande.
     Ecran("musique-quatre-pages-retour",
           (LECTEUR_EN_PAUSE, PLAYLISTS, MUSIQUE_PIECES_MA, Aller("Music"), MUSIQUE_PAGE_SUIVANTE,
            MUSIQUE_PLAYLISTS_MA, MUSIQUE_PAGE_SUIVANTE, MUSIQUE_PAGE_PRECEDENTE),
-          (LECTEUR_VOILE, MUSIQUE_PIECES_AUCUNE, PLAYLISTS_AUCUNE, LECTEUR_AUCUN)),
+          (Toucher(*FERMER_POPUP), MUSIQUE_PIECES_AUCUNE, PLAYLISTS_AUCUNE, LECTEUR_AUCUN)),
     Ecran("accueil-musique", (LECTEUR_EN_PAUSE,), (LECTEUR_AUCUN,)),
     # Lecteur compact dans la zone à gauche de l'horloge (ADR-0051, lot 2) : en pause (la
     # barre « en lecture » se masque, le cadre Ok Nabu reste), allumé sans rien en lecture,

@@ -30,7 +30,7 @@ Verified on the author's Apple TV 4K (tvOS, `apple_tv` integration / pyatv) on 2
 
 - **Links on the tablet**, or an entity in the event: against ADR-0025 — another ESPHome device could send any link; the tablet would need the links to send them back.
 - **A « Tab5 · » list or an `input_text` per playlist**: a list's options are entity IDs, not links, and eight helpers are eight things to create by hand; the blueprint input is one text box the author fills once.
-- **`pages_onglets()` for the page names**: it places names on the modal card (from 1148 px on the Tab5), the music card is 940 px wide; a second set of constants for one popup would be a copy, not a reuse.
+- **`pages_onglets()` for the page names**: it places names on the modal card (from 1148 px on the Tab5), the music card is 940 px wide; a second set of constants for one popup would be a copy, not a reuse. (No longer true since 2026-12-31: the window is full screen and uses `pages_onglets()`, [ADR-0092](0092-full-screen-windows.md).)
 - **An `https://` link or the YouTube Music app**: refused by tvOS / does not exist on tvOS.
 - **Other players** (Chromecast, a smart TV, Spotify): not asked for and not tried; one more player = one more branch of the script.
 

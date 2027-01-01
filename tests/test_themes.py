@@ -205,12 +205,15 @@ def _reglettes(noeud) -> list[dict]:
 
 def test_chaque_reglette_prend_les_couleurs_du_theme():
     """Une réglette sans ces trois styles garde le bleu d'usine de LVGL dans tous les thèmes
-    (volume de l'Assistant, 27/12/2026)."""
+    (volume de l'Assistant, 27/12/2026). Sa partie vide : la piste des arcs, ou celle des onglets,
+    pleine (Musique, 31/12/2026 : le thème LVGL la laisse sinon à 20 %, invisible sur la page)."""
     trouvees = {}
     for p in sorted((TAB5 / "ui_components").glob("*.yaml")):
         for r in _reglettes(yaml.load(p.read_text(encoding="utf-8"), Loader=_Chargeur)):
             trouvees[f"{p.name} : {r.get('id')}"] = (
                 r.get("styles"), (r.get("indicator") or {}).get("styles"), (r.get("knob") or {}).get("styles"))
+            if r.get("styles") == "style_bg_piste" and r.get("bg_opa") in ("100%", "COVER", 1.0):
+                trouvees[f"{p.name} : {r.get('id')}"] = ("style_bg_arc_track", *trouvees[f"{p.name} : {r.get('id')}"][1:])
     assert "assistant_popup.yaml : slider_assist_volume" in trouvees
     attendu = ("style_bg_arc_track", "style_bg_accent", "style_bg_soft")
     assert {nom: s for nom, s in trouvees.items() if s != attendu} == {}

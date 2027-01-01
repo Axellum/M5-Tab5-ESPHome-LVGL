@@ -19,8 +19,8 @@
 #       nomme aucune entité, elle dit « l'index i de la liste » ou « la tuile tRT ». Chargé
 #       APRÈS tab5_lvgl : il référence des widgets. Aucun lv_* ici. La pochette est une
 #       image `online_image` comme celle de l'assistant (tab5-assist.yaml : même
-#       http_request) : décodée en RGB565 dans la PSRAM, ramenée dans 360 × 360 en gardant
-#       ses proportions, format lu dans la réponse (JPEG le plus souvent).
+#       http_request) : décodée en RGB565 dans la PSRAM, ramenée dans son cadre (456 px
+#       sur le Tab5, 360 sur la 7B) en gardant ses proportions, format lu dans la réponse (JPEG le plus souvent).
 # @ai_instruction Un widget de plus = son champ dans LecteurUI (tab5_lecteur.h) et sa ligne
 #       ici. Les commandes sont des lambdas SANS capture (pointeurs de fonction), comme
 #       celles de tab5-tuiles.yaml.
@@ -32,7 +32,7 @@ image:
     url: "http://127.0.0.1/pochette.jpg"   # remplacé au runtime par set_url
     format: AUTO
     type: RGB565
-    resize: 360x360
+    resize: ${lecteur_pochette_c}x${lecteur_pochette_c}
     on_download_finished:
       - lambda: 'lecteur_image_prete(id(lecteur_pochette)->get_lv_image_dsc());'
     on_error:
@@ -44,7 +44,6 @@ script:
       - lambda: |-
           LecteurUI& u = g_lecteur_ui;
           if (u.popup != nullptr) return;
-          u.carte = id(lecteur_carte);
           u.nom = id(lecteur_popup_titre);
           u.app = id(lecteur_app);
           u.app_texte = id(lecteur_app_texte);
@@ -112,7 +111,7 @@ script:
           };
           u.image = [](const char* url) { id(tab5_lecteur_image).execute(std::string(url)); };
           // Curseurs : 7 px aux deux bouts comme avant, l'air libre au-dessus et au-dessous
-          // (sans atteindre les boutons, y 64 et 160 : lecteur_popup.yaml).
+          // (sans atteindre les boutons : tests/test_zones_tactiles.py).
           zone_curseur(u.position, {7, 8, 7, 36});
           zone_curseur(u.volume, {7, 32, 7, 18});
           // En dernier : le C++ ne peint rien tant que popup est nul.

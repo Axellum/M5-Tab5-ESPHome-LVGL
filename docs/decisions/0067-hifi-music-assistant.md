@@ -101,7 +101,7 @@ Home Assistant rebuilds the list of pieces the same way to resolve an index (an 
 ## Consequences
 
 - API contract 1.3.0 → 1.4.0 (two actions and one event added). Update order: the firmware first; new HA files with an older firmware: the two pushes fail with `continue_on_error`, nothing else stops. An older HA with the new firmware: no Pièces / Bibliothèque page (nothing pushed).
-- The page names on the title line: Lecture, [Playlists], Pièces, [Bibliothèque] — up to four on a 940 px card next to the player's name; to be judged on the 7B.
+- The page names on the title line: Lecture, [Playlists], Pièces, [Bibliothèque] — up to four on a 940 px card next to the player's name; to be judged on the 7B. (At the bottom of the full-screen window since 2026-12-31, [ADR-0092](0092-full-screen-windows.md).)
 - New glyphs (speaker, TV, group, link / unlink, power, transfer, album, artist, playlist, radio, podcast, history, back), new screen texts in the six languages, new screens in the off-device render (Pièces with a group, Bibliothèque with and without covers, the sources).
 - Search by text needs a keyboard on the screen: a later lot, with a `chercher` action (`texte|page`) already reserved in this table.
 - Not measured when written: the ten downloads' time and memory on the 7B, the time of `get_library` with a large library, a push of eight pieces during a volume drag.

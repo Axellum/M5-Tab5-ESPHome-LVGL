@@ -8,7 +8,7 @@
 
 ![Home Assistant wall screen (ESP32-P4): the music window: cover, title, artist and album, the position bar, playback and volume buttons](../images/notice/musique-en.webp)
 
-A music player for any media player of Home Assistant (an Apple TV, a TV, a Freebox, a speaker, the tablet itself…), in a window that leaves the edges of the screen visible.
+A music player for any media player of Home Assistant (an Apple TV, a TV, a Freebox, a speaker, the tablet itself…), in a full-screen window.
 
 - **Header**: the player's name and, on the right, the app it plays from (when Home Assistant knows it; on the « Now playing » page only).
 - **Cover** on the left; a music note when the player sends none.
@@ -23,7 +23,7 @@ A button only shows when the player can do it: a TV that cannot skip tracks has 
 
 **The compact player** can take the place of the voice controls left of the clock (chosen in the « Tab5 — emplacements » blueprint, section « Left of the clock », or by a tap on the second temperature): the cover, the title and the artist, a thin position bar, and previous, play / pause and next — the same player and the same buttons as this window. A tap elsewhere on it opens this window. While it shows, the « now playing » bar stays hidden and the Ok Nabu button stays in place; the bar comes back when the area shows something else. With no player chosen, the tablet skips it.
 
-**Pages**: the window shows the track on « Now playing » and can have up to three more pages, named on the title line next to the ×, in this order: « Playlists » (your favourite playlists, with Music Assistant or written in the blueprint), « Rooms » (two players or more) and « Library » (Music Assistant only). Tap a name or swipe left / right; a page only shows when it has something to show.
+**Pages**: the window shows the track on « Now playing » and can have up to three more pages, named at the bottom of the screen, in this order: « Playlists » (your favourite playlists, with Music Assistant or written in the blueprint), « Rooms » (two players or more) and « Library » (Music Assistant only). Tap a name or swipe left / right; a page only shows when it has something to show.
 
 **Favourite playlists** (the « Playlists » page, after « Now playing »): a grid of covers like « Library », ten per page (five by two), each with its name (on two lines when it is long) and « Playlist » under it. A tap starts the playlist: its cover stays in the accent colour for 30 s and the window comes back to « Now playing ».
 
@@ -41,7 +41,7 @@ Without Music Assistant, only « Rooms » with the players of the list below: vo
 
 **Music in every room** ([ADR-0067](../decisions/0067-hifi-music-assistant.md)) needs the `tab5_musique.yaml` package and `custom_templates/tab5_musique.jinja`, nothing to set. With **Music Assistant** installed in Home Assistant, the rooms are its players (eight at most, by name) and its library, queue and transfer come with them; without it, the rooms are the players of the list above and there is no library. A room is named after its player in Home Assistant: rename the entity for a shorter name. « Recent » lists what Home Assistant saw playing on a Music Assistant player (twenty at most).
 
-Like every window, it closes with its **×**, a tap on the dark area around it, or after 45 s without a touch.
+Like every window, it closes with its **×**, or after 45 s without a touch.
 
 ---
 
@@ -53,7 +53,7 @@ Like every window, it closes with its **×**, a tap on the dark area around it, 
 
 ![Écran mural Home Assistant (ESP32-P4) : la fenêtre de la musique : pochette, titre, artiste et album, la barre de position, les boutons de lecture et le volume](../images/notice/musique-fr.webp)
 
-Un lecteur de musique pour n'importe quel lecteur multimédia de Home Assistant (une Apple TV, une TV, une Freebox, une enceinte, la tablette elle-même…), dans une fenêtre qui laisse voir les bords de l'écran.
+Un lecteur de musique pour n'importe quel lecteur multimédia de Home Assistant (une Apple TV, une TV, une Freebox, une enceinte, la tablette elle-même…), dans une fenêtre plein écran.
 
 - **En-tête** : le nom du lecteur et, à droite, l'application d'où vient la musique (quand Home Assistant la connaît ; sur la page « Lecture » seulement).
 - **Pochette** à gauche ; une note de musique quand le lecteur n'en envoie pas.
@@ -68,7 +68,7 @@ Un bouton n'apparaît que si le lecteur sait le faire : une TV qui ne sait pas c
 
 **Le lecteur compact** peut prendre la place des commandes vocales à gauche de l'horloge (choisi dans le blueprint « Tab5 — emplacements », section « Zone à gauche de l'horloge », ou par un tap sur la seconde température) : la pochette, le titre et l'artiste, une fine barre de position, et précédent, lecture / pause et suivant — le même lecteur et les mêmes boutons que cette fenêtre. Un tap ailleurs l'ouvre. Pendant qu'il s'affiche, la barre « en lecture » reste masquée et le bouton Ok Nabu reste en place ; la barre revient quand la zone montre autre chose. Sans lecteur choisi, la tablette le saute.
 
-**Les pages** : la fenêtre montre le morceau sur « Lecture » et peut avoir jusqu'à trois autres pages, nommées sur la ligne du titre à côté de la ×, dans cet ordre : « Playlists » (vos playlists favorites, avec Music Assistant ou écrites dans le blueprint), « Pièces » (à partir de deux lecteurs) et « Bibliothèque » (avec Music Assistant seulement). Un tap sur un nom ou un glissement à gauche / à droite ; une page ne s'affiche que si elle a quelque chose à montrer.
+**Les pages** : la fenêtre montre le morceau sur « Lecture » et peut avoir jusqu'à trois autres pages, nommées en bas de l'écran, dans cet ordre : « Playlists » (vos playlists favorites, avec Music Assistant ou écrites dans le blueprint), « Pièces » (à partir de deux lecteurs) et « Bibliothèque » (avec Music Assistant seulement). Un tap sur un nom ou un glissement à gauche / à droite ; une page ne s'affiche que si elle a quelque chose à montrer.
 
 **Playlists favorites** (la page « Playlists », après « Lecture ») : une grille de pochettes comme « Bibliothèque », dix par page (cinq sur deux), chacune avec son nom (sur deux lignes quand il est long) et « Playlist » dessous. Un tap lance la playlist : sa pochette reste en couleur 30 s et la fenêtre revient à « Lecture ».
 
@@ -86,4 +86,4 @@ Sans Music Assistant, seulement « Pièces » avec les lecteurs de la liste ci-d
 
 **La musique de toute la maison** ([ADR-0067](../decisions/0067-hifi-music-assistant.md)) demande le package `tab5_musique.yaml` et `custom_templates/tab5_musique.jinja`, rien à régler. Avec **Music Assistant** installé dans Home Assistant, les pièces sont ses lecteurs (huit au plus, par nom) et sa bibliothèque, sa file et le transfert viennent avec ; sans lui, les pièces sont les lecteurs de la liste ci-dessus, sans bibliothèque. Une pièce porte le nom de son lecteur dans Home Assistant : renommer l'entité pour un nom plus court. « Récents » montre ce que Home Assistant a vu jouer sur un lecteur Music Assistant (vingt au plus).
 
-Comme toute fenêtre, elle se ferme par sa **×**, un tap sur la zone sombre autour, ou après 45 s sans toucher.
+Comme toute fenêtre, elle se ferme par sa **×**, ou après 45 s sans toucher.

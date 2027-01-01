@@ -12,7 +12,8 @@
 # @architecture_constraint Place, textes, glyphe (glyphe_element : MDI_CODE_TARGETS, règle 7),
 #       image et accent du cadre : tab5_musique.cpp (peindre_element). La pochette (image
 #       musique_image_${n}, musique_pochette.yaml : 160 × 160) est montrée à sa taille,
-#       centrée dans le cadre de 144 px qui la rogne (clip_corner) : aucune mise à l'échelle.
+#       centrée dans le cadre (musique_cadre : 160 px sur le Tab5, 133 sur la 7B, où il la
+#       rogne ; clip_corner) : aucune mise à l'échelle.
 #       Le cadre et les textes ne sont pas cliquables : le bouton reçoit l'appui.
 # vars : n (0 à 9)
 # ═══════════════════════════════════════════════════════
@@ -20,9 +21,9 @@ button:
   id: musique_element_${n}
   align: TOP_LEFT
   x: 0
-  y: 124
-  width: 168
-  height: 196
+  y: ${musique_grille_y}
+  width: ${musique_element_l}
+  height: ${ musique_cadre | int + 52 }
   pad_all: 0
   hidden: true
   scrollable: false
@@ -39,8 +40,8 @@ button:
         align: TOP_MID
         x: 0
         y: 0
-        width: 144
-        height: 144
+        width: ${musique_cadre}
+        height: ${musique_cadre}
         pad_all: 0
         radius: 16
         bg_opa: 100%
@@ -59,5 +60,5 @@ button:
               src: musique_image_${n}
               align: CENTER
               hidden: true
-    - label: { id: "musique_element_nom_${n}", text: "", align: TOP_MID, x: 0, y: 146, width: 160, long_mode: CLIP, text_align: CENTER, text_font: roboto_22 }
-    - label: { id: "musique_element_sous_${n}", text: "", align: TOP_MID, x: 0, y: 170, width: 160, long_mode: CLIP, text_align: CENTER, text_font: roboto_22, styles: style_text_dim, hidden: true }
+    - label: { id: "musique_element_nom_${n}", text: "", align: TOP_MID, x: 0, y: "${ musique_cadre | int + 2 }", width: "${musique_element_l}", long_mode: CLIP, text_align: CENTER, text_font: roboto_22 }
+    - label: { id: "musique_element_sous_${n}", text: "", align: TOP_MID, x: 0, y: "${ musique_cadre | int + 26 }", width: "${musique_element_l}", long_mode: CLIP, text_align: CENTER, text_font: roboto_22, styles: style_text_dim, hidden: true }

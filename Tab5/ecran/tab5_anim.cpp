@@ -28,7 +28,6 @@
 #include <cmath>
 #include <ctime>
 #include <cstring>
-#include <vector>
 #include <map>
 
 // Callback d'animation d'opacite : signature compatible lv_anim_exec_xcb_t (void*, int32_t).
@@ -219,11 +218,12 @@ void animate_popup_close(lv_obj_t* card) {
 
 // =============================================================================
 // Popup à voile translucide : sa carte dessinée sans ce qu'elle cache (17/10/2026)
-// Musique (voile à 70 %) et détail du jour du calendrier (voile à 60 % sur le calendrier)
+// Le détail du jour du calendrier (voile à 60 % sur le calendrier) ; Musique jusqu'au 31/12/2026
 // =============================================================================
 // Un voile opaque couvre tout l'écran : LVGL commence l'image par lui et ne dessine pas le
-// tableau de bord caché (lv_refr_get_top_obj, essai D7 du 26/09/2026). Le voile à 70 % du
-// popup Musique (ADR-0050) ne couvre rien : son ouverture invalide l'écran d'une seule
+// tableau de bord caché (lv_refr_get_top_obj, essai D7 du 26/09/2026). Un voile translucide
+// (70 % sous Musique, tant qu'elle était une petite carte) ne couvre rien : l'ouverture
+// invalide l'écran d'une seule
 // zone, et LVGL redessinait tout le tableau de bord, puis le voile, puis la carte, même
 // sous la carte opaque (110 ms sur la Waveshare 7B contre 37 à 69 pour les autres popups,
 // nuit du 16 au 17/10/2026). LVGL cherche l'objet du dessus zone par zone : il suffit de
@@ -250,7 +250,7 @@ struct VoileCarte {
     lv_obj_t* popup = nullptr;
     lv_obj_t* carte = nullptr;
 };
-VoileCarte s_voiles[2];  // Musique, détail du jour
+VoileCarte s_voiles[1];  // détail du jour
 int s_nb_voiles = 0;
 decoupe::Zone s_couverte;    // vide hors de la fenêtre REFR_START → RENDER_START d'un popup ouvert
 bool s_voile_coupe = false;  // les morceaux repassent par lv_inv_area : ne pas les recouper
@@ -827,15 +827,9 @@ void zone_curseur(lv_obj_t* curseur, ZoneTactile z) {
 
 // La croix est au milieu de sa bande (modal_header.yaml) : la zone en prend toute la hauteur et
 // va jusqu'au bord. Les onglets, en bas : jusqu'au bord de l'écran, et presque tout l'air
-// au-dessus de leur piste ; rien sur les côtés, le voisin est à 4 px. Ceux de Musique, sur la ligne
-// du titre : jusqu'en haut de sa carte et jusqu'à la page dessous ; au-dessus de la carte, le voile
-// leur rend encore 20 px (voile_onglet_touche).
+// au-dessus de leur piste ; rien sur les côtés, le voisin est à 4 px.
 static constexpr ZoneTactile kZoneOnglet = {0, 14, 0, 20};
-static constexpr ZoneTactile kZoneOngletTitre = {0, 14, 0, 14};
-static constexpr ZoneTactile kZoneOngletVoile = {0, 34, 0, 0};
 static constexpr ZoneTactile kZoneCroix = {0, 16, 24, 16};
-
-static std::vector<lv_obj_t*> s_onglets;  // tous les onglets, posés une fois
 
 // Un objet marqué qui a déjà sa zone (« ⋯ ») garde la sienne.
 static void zones_marques_poser(lv_obj_t* parent) {
@@ -846,9 +840,7 @@ static void zones_marques_poser(lv_obj_t* parent) {
             (o->spec_attr == nullptr || o->spec_attr->ext_click_pad == 0)) {
             // La croix est dans l'en-tête, premier enfant de la fenêtre ; un onglet, non.
             const bool croix = lv_obj_get_index(parent) == 0;
-            const bool titre = lv_obj_get_style_y(o, LV_PART_MAIN) < kCorpsY;
-            zone_tactile(o, croix ? kZoneCroix : (titre ? kZoneOngletTitre : kZoneOnglet));
-            if (!croix) s_onglets.push_back(o);
+            zone_tactile(o, croix ? kZoneCroix : kZoneOnglet);
         }
         zones_marques_poser(o);
     }
@@ -856,27 +848,6 @@ static void zones_marques_poser(lv_obj_t* parent) {
 
 void zones_entete_poser(lv_obj_t* popup) {
     if (popup != nullptr) zones_marques_poser(popup);
-}
-
-// Musique (petite fenêtre) : au-dessus d'elle, LVGL trouve le voile, jamais l'onglet : un
-// onglet raté de 0,7 mm vers le haut fermait la fenêtre.
-bool voile_onglet_touche() {
-    lv_indev_t* const indev = lv_indev_active();
-    lv_obj_t* const voile = indev != nullptr ? lv_indev_get_active_obj() : nullptr;
-    if (voile == nullptr) return false;
-    lv_point_t p;
-    lv_indev_get_point(indev, &p);
-    const lv_obj_t* const popup = lv_obj_get_parent(voile);
-    for (lv_obj_t* const o : s_onglets) {
-        if (!dans_zone(o, kZoneOngletVoile, p)) continue;
-        // Visible, et dans la fenêtre de ce voile.
-        const lv_obj_t* a = o;
-        while (a != nullptr && a != popup && !lv_obj_is_hidden(a)) a = lv_obj_get_parent(a);
-        if (a == nullptr || a != popup) continue;
-        lv_obj_send_event(o, LV_EVENT_SHORT_CLICKED, indev);
-        return true;
-    }
-    return false;
 }
 
 // Heuristique : objet clickable + radius 18 = bouton verre (style_clim_btn).

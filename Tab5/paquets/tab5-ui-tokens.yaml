@@ -20,11 +20,6 @@ substitutions:
   page_marge: ${ (39 * (carte_ecran_l | int) + 640) // 1280 }
   modal_card_w: ${ carte_ecran_l | int - 2 * (page_marge | int) + 48 }
   modal_card_h: ${ carte_ecran_h | int }
-  # Carte du popup Musique (ADR-0050) : centrée et plus petite, le tableau de bord voilé
-  # reste visible autour. Le C++ la reprend (kLecteurCarteL/H, Tab5/socle/tab5_geometrie.h) :
-  # tests/test_geometrie_partagee.py tient les deux égales.
-  lecteur_card_w: "940"
-  lecteur_card_h: "536"
   # Premier y du corps, sous le titre et la croix, au milieu de cette bande : 88 (80 sur la 7B).
   modal_body_y: ${ 40 + (carte_ecran_h | int) // 15 }
   # Croix carrée (56, 52) ; un bouton de plus sur la ligne du titre a sa hauteur et son y (16,
@@ -128,6 +123,22 @@ substitutions:
   volet_col_l: ${ corps_w | int - 52 * (corps_w | int) // 100 - 32 }
   volet_tout_h: ${ 16 * (page_h | int) // 100 }
   volet_cmd_h: ${ 29 * (page_h | int) // 100 }
+  # Musique, page Lecture (lecteur_popup.yaml) : la pochette, carrée (456, 360), au-dessus des
+  # pastilles des lecteurs (56 px, 24 d'air) ; à sa droite, 32 px plus loin, la colonne du
+  # morceau (714, 570). Ce qu'elle contient suit la pochette : `v * lecteur_pochette_c // 360`
+  # (lecteur_px, tab5_geometrie.h). Un multiple de 4 : la taille où l'image est téléchargée.
+  lecteur_pochette_c: ${ (page_h | int - 80) // 4 * 4 }
+  lecteur_col_x: ${ 24 + (page_h | int - 80) // 4 * 4 + 32 }
+  lecteur_col_l: ${ corps_w | int - (page_h | int - 80) // 4 * 4 - 32 }
+  # Ses autres pages (musique_calques.yaml) : une rangée en haut, de la hauteur des onglets, puis
+  # une grille à musique_grille_y. Pièces : 4 × 2 cartes (291 × 227, 231 × 185), 12 px entre deux.
+  # Bibliothèque et Playlists : 5 × 2 pochettes, à la taille des images reçues au plus (160, 133),
+  # le nom et la 2e ligne dessous, chacune dans sa case (230, 182), 12 px entre deux.
+  musique_grille_y: ${ (modal_body_y | int) + (onglets_h | int) + 12 * (page_h | int) // 598 }
+  musique_piece_l: ${ (corps_w | int - 36) // 4 }
+  musique_piece_h: ${ (page_h | int - (onglets_h | int) - 12 * (page_h | int) // 598 - 12) // 2 }
+  musique_cadre: ${ [160, (page_h | int - (onglets_h | int) - 12 * (page_h | int) // 598 - 12) // 2 - 52] | min }
+  musique_element_l: ${ (corps_w | int - 48) // 5 }
   # Hauteur d'une ligne de Roboto Bold (roboto_700.ttf : ascendante 1900, descendante 500
   # sur 2048, arrondies vers le haut comme FreeType) à la taille de la carte (polices
   # × carte_police_echelle) : le pas des rouleaux du Réveil (rouleau.yaml) et ses lignes
