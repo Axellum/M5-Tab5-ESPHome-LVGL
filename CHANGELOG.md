@@ -6,6 +6,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates 
 
 ### Ajouté
 
+- **Style météo « Ciel dessiné »** : troisième choix de « Tab5 Style météo » (Réglages ▸ Apparence, ou Home Assistant). La page « Aujourd'hui » de la météo peint le ciel des prochaines heures : jour et nuit, nuages, lumière, pluie, températures et vent. On glisse le doigt sur les heures : la carte du haut détaille celle qu'on touche. L'accueil prend les heures et les jours de « Nuages ». « Classique » reste au départ. L'arc du soleil, l'aube et le crépuscule attendent que Home Assistant envoie le lever et le coucher : son package ne le fait pas encore. [ADR-0091](docs/decisions/0091-painted-sky.md).
+- **Style « Nuages » sur les cartes des jours** : avec « Tab5 Style météo » sur « Nuages », les cartes des jours n'ont plus d'icône : les nuages par étage de minuit à minuit, des gouttes ou des flocons au moment où il pleut, un éclair pour l'orage, une courbe de température heure par heure qui passe d'une carte à l'autre, avec la plus basse et la plus haute de chaque jour à leur heure, la pluie du jour et le vent. Quand la source ne donne plus les heures, la courbe continue en pointillé pâle par la plus basse et la plus haute du jour. Un jour sans nuages par étage montre une seule bande, dorée pour le soleil, grise pour les nuages. « Classique », au départ, ne change pas, ni l'interface « Journée ». [ADR-0088](docs/decisions/0088-weather-styles.md).
+- **Vent, pluie, nuages et température des heures par jour** : le package `tab5_push.yaml` les ajoute à la fin de chaque jour envoyé, tirés des prévisions du jour et de celles des heures, quand la source météo les donne. Un firmware d'avant les ignore : la tablette et Home Assistant se mettent à jour dans l'ordre qu'on veut.
+- **Style des heures de la météo, « Classique » ou « Nuages »** : réglable dans Réglages ▸ Apparence et dans Home Assistant (« Tab5 Style météo »). « Nuages » montre, sur les tuiles des heures et la page « Aujourd'hui » de la météo, les nuages par étage, la lumière, la pluie et le vent. « Classique », l'écran d'avant, reste au départ. Une donnée que Home Assistant n'envoie pas n'est pas dessinée. [ADR-0088](docs/decisions/0088-weather-styles.md).
+- **Vent, nuages et lumière par heure** : le package `tab5_push.yaml` les ajoute à la fin de chaque heure envoyée, quand la source météo les donne. Un firmware d'avant les ignore : la tablette et Home Assistant se mettent à jour dans l'ordre qu'on veut.
+- **Accueil au démarrage, « Météo » ou « Appareils »** : réglable dans Réglages ▸ Écran et dans Home Assistant (« Tab5 Accueil au démarrage »). Avec « Appareils », le mode appareils revient après un redémarrage, au réveil de l'écran et quand l'accueil est demandé, sous tout le haut de l'accueil habituel (planning, pluie, vigilance, alertes, températures) ; le nom de la pièce prend un tour de plus dans la carte centrale. « Météo », l'écran d'avant, reste au départ ; le bouton Home Assistant passe toujours de l'un à l'autre. [ADR-0089](docs/decisions/0089-devices-home.md).
+- **« Éteindre l'écran » au choix sur un bouton** : dans le blueprint « Tab5 — emplacements », section « Horloge et boutons du haut », un tap ou un appui long sur l'horloge ou sur un des trois boutons du haut peut éteindre l'écran. Un toucher le rallume, sans actionner ce qu'il y a dessous ; le réveil, la sonnette et « Okay Nabu » le rallument comme avant. Un firmware plus ancien lit ce choix comme « Automatique ».
+- **Caméra interne du Tab5 : réglable sur la tablette et dans Home Assistant** (firmware compilé avec `-s tab5_camera_interne oui`) : nouvel interrupteur général « Tab5 Caméra », **coupé par défaut** et gardé au redémarrage. Coupé, aucune image ne sort plus (au bout d'une demi-seconde), ni aperçu, ni Home Assistant, ni mouvement ; ce qui s'arrête dans le capteur est écrit dans la [notice Caméras](docs/notice/cameras.md). Les Réglages gagnent une page « Caméra » : Caméra, Détection de mouvement et Réveil de l'écran, dans les sept langues, les mêmes interrupteurs que dans Home Assistant. Sans la caméra dans le firmware, cette page n'existe pas.
+- **Présence : la tablette ou un capteur de Home Assistant (Frigate par exemple), au choix** : expliqué dans la notice et dans la vue Réglages du tableau de bord, où la liste « Presence sensor » est maintenant à côté des réglages de la caméra.
 - **Mémoire basse** : Home Assistant prévient (notification et téléphone) quand la mémoire
   interne libre de la tablette reste sous 100 Ko pendant 30 minutes, avant qu'elle ne redémarre
   seule. Rien à régler ; nouvelle entité « Tab5 · low memory ». Fichier
@@ -34,6 +43,22 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates 
 
 ### Modifié
 
+- **La Musique aussi en plein écran** : le lecteur et ses pages « Playlists », « Pièces » et « Bibliothèque » suivent la règle des autres fenêtres ([ADR-0092](docs/decisions/0092-full-screen-windows.md)) — grand titre, croix à droite, noms des pages en bas, plus de tableau de bord autour. La pochette et les commandes grandissent sur le Tab5 (456 px au lieu de 360), les cartes des pièces et les pochettes de la bibliothèque prennent toute la largeur, les catégories sont dans une piste, comme les onglets, et leurs noms tiennent en entier dans les sept langues. La partie vide des curseurs se voit. Rien ne change côté Home Assistant.
+- **Fenêtres en plein écran** : toutes les fenêtres de l'écran suivent la même règle. Plus de cadre : un grand titre à gauche, une croix carrée à droite, les noms des pages en bas, sous le pouce. Partout, le choix en cours est rempli de la couleur du thème, et seul ce qui se touche est en relief. Seule la croix ferme : il n'y a plus de bord sombre à toucher autour (le détail d'un jour garde le sien). Les 32 thèmes, l'accueil et Home Assistant ne changent pas. [ADR-0092](docs/decisions/0092-full-screen-windows.md).
+- **Volets** : un volet à la fois, plus grand, ‹ › pour passer au suivant de la pièce. La liste des volets n'y est plus, ni ses deux raccourcis (toucher la pastille d'un volet, appui long pour sa roue) : ils restent sur les tuiles de l'accueil et dans Maison.
+- **Réglages** : un réglage par carte, un interrupteur pour Oui ou Non, ‹ › pour le thème et la langue.
+- **Page des jours de la météo** : elle reprend la page « Aujourd'hui », une colonne par jour, dans le style choisi (« Classique », « Nuages » ou « Ciel dessiné »), avec une seule courbe de température d'un jour à l'autre. Elle montre les jours que la source météo donne, 14 au plus au lieu de 10, et son onglet dit combien. Environ sept jours tiennent à l'écran, avec le nom du jour en entier et le vent en km/h ; on fait défiler pour voir la suite. En « Ciel dessiné », toucher un jour le montre dans la carte du haut. [ADR-0088](docs/decisions/0088-weather-styles.md), [ADR-0091](docs/decisions/0091-painted-sky.md).
+- **Températures heure par heure sur 14 jours** : le package `tab5_push.yaml` en envoyait dix. La tablette et Home Assistant se mettent à jour dans l'ordre qu'on veut ; sans lui, les derniers jours sont en pointillé.
+- **Roue de navigation** : l'entrée « Météo » disparaît quand aucune météo n'est reliée à Home Assistant (blueprint « Tab5 — emplacements » à mettre à jour). Une météo en panne la garde.
+- **Carte centrale : le fond des tuiles météo** : en clair, elle restait noire ou presque dans la plupart des thèmes, à côté de tuiles claires. Dans les 32 thèmes, en clair comme en sombre, elle prend maintenant la couleur, les bords et l'ombre des tuiles météo (sans l'ombre dans « Béton brut », où elle cachait les points de page). Les alertes gardent leur rouge, leur orange et leur jaune ; sur une carte claire, la vigilance, les barres de pluie et le givre sont dessinés pour s'y lire.
+- **Des réponses courtes quand quelque chose ne va pas** : la
+  [FAQ](docs/faq.md#quand-quelque-chose-ne-va-pas) répond en mots simples aux ennuis de tous
+  les jours (écran noir, écran qui s'éteint seul, tablette qui redémarre, « Okay Nabu » ou son
+  muet, carte qui ne fait rien, réveil, heure), et la page
+  [dépannage](docs/troubleshooting.md) commence par y renvoyer.
+- **Réveil, volume progressif : départ plus fort**. Il commence à 60 % du volume choisi au lieu de
+  35 %, et l'atteint au cinquième passage au lieu du sixième.
+- **Après mise à jour, la caméra interne est coupée** : la remettre sur Oui dans Réglages ▸ Caméra ou dans Home Assistant.
 - **Compiler soi-même** : la [page](docs/installation/build.md) fait prendre une version publiée
   plutôt que `main`.
 - **Images de l'installation** : la page d'installation (en français aussi, avec l'écran « Erase
@@ -70,6 +95,123 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Dates 
 
 ### Corrigé
 
+- **Petit lecteur à côté de l'horloge : la barre de lecture se voit en entier**. Ce qui reste à écouter était presque transparent et se confondait avec la carte. Il prend la couleur des textes discrets et se voit dans les 32 thèmes, en clair comme en sombre.
+- **Curseurs : la partie vide se voit**. Luminosité et volume dans les Réglages, volume du Réveil et de l'Assistant : le fond du curseur, presque transparent, se confondait avec la page. Il est plein et cerné d'un trait fin, le même pour tous les curseurs, Musique comprise, et il se voit dans les 32 thèmes, en clair comme en sombre.
+- **Roue de navigation : « Météo » revient avec les prévisions.** Quand Home Assistant annonçait un instant qu'aucune météo n'était reliée (à son démarrage), l'entrée restait masquée jusqu'au prochain changement des prévisions ; la prévision suivante, même identique, la remet. Firmware seul.
+- **Heures sans prévision reçue** : au changement de thème, ou de clair à sombre, leurs tuiles prennent tout de suite les nouvelles couleurs. Firmware seul.
+- **Notice** : la page Météo décrit les styles « Nuages » et « Ciel dessiné », avec une image de chacun.
+- **Tableau de bord Home Assistant : « Style météo » sans « (heures) »** : le réglage change aussi les cartes des jours. Fichier `custom_templates/tab5_dashboard.jinja` à remettre dans Home Assistant.
+- **Textes presque invisibles** : le pourcentage et « Allumé » d'une lampe de couleur, le mot « Hors ligne » d'un appareil et le total de pluie (« 17.0 mm ») se lisent dans les 32 thèmes, en clair comme en sombre. La couleur garde sa teinte : elle est seulement foncée ou éclaircie quand le texte ne se lirait pas.
+- **Roues d'actions et de navigation** : chaque mot, et le nom de l'appareil, est posé sur une petite pastille de verre. « Musique » et « Volets » ne se mélangent plus à l'heure, ni « Détails » à une carte météo. Quand la roue s'ouvre vers le bas, « Détails » est au-dessus de son bouton : il ne couvre pas le bouton voisin. Le voile ne revient pas. Un mot long prend la place que son voisin court lui laisse : « Températures » est entier sur la Waveshare 7B, et deux noms de pièces longs ne s'y recouvrent plus.
+- **Fenêtre Volets** : le volet dessiné et les boutons ont la même marge de chaque côté, et il y a maintenant un espace net entre eux ; le nom, la position et l'état sont au milieu des boutons. Un volet qui bouge dit « Mouvement » partout, au lieu de deux mots sur le même écran. Sur la Waveshare 7B, « Schließen » tient dans son bouton. « Tout ouvrir » et « Tout fermer » sont plus courts en allemand (« Alle auf », « Alle zu ») et en turc.
+- **Waveshare 7B, textes coupés** : « Normale » et « sur 16.0 Go » entiers dans le Serveur IA, « Marche / Arrêt » sur une ligne et « Reproducir » (espagnol) entier dans la télécommande, « Volet du salon » entier dans la liste des volets.
+- **Réveil** : la phrase sous les chiffres est plus courte (« Glisser les chiffres pour régler l'heure. ») et ne touche plus les bords de sa carte sur la Waveshare 7B.
+- **Noms longs** : sur les tuiles, dans la rangée sous l'horloge et pour les pièces, un nom trop long finit par « … » au lieu d'être tranché net.
+- **Réveil éteint** : la phrase nomme le bouton que l'écran montre, « Touchez « Réveil éteint » pour l'activer », au lieu d'un interrupteur qui n'existe pas. « Tester » ne l'affiche plus pendant la sonnerie.
+- **Petits boutons plus faciles à toucher, dessin inchangé** : la croix et les onglets des fenêtres,
+  − et + de l'accueil, « ⋯ » de Maison et les curseurs de Musique répondent aussi juste à côté
+  de leur dessin. Un onglet raté de peu vers le haut ne ferme plus la fenêtre. Un glissement
+  parti de − ou de + ne règle rien ; à côté d'un curseur non plus, sauf
+  à quelques pixels de lui, où le doigt le tient comme avant.
+- **Prévisions : plus de « 0 ° » inventé** : une température que la source ne donne pas s'affiche « -- » (tuiles, fenêtre Météo, courbe à gauche de l'horloge), un jour sans prévision n'a plus de ligne dans la fenêtre Météo, et « -0 ° » s'écrit « 0 ° ».
+- **Tuiles : plus de code de Home Assistant à l'écran** : un capteur de texte montre le mot de Home Assistant (« Premier croissant » au lieu de « waxing_crescent »), dans la langue de Home Assistant, et une date se lit « 28 Déc, 6 h 30 ». Le mot demande le firmware **et** les fichiers Home Assistant de cette version ; la date, le firmware seul. Un mot que les polices de l'écran ne savent pas écrire en entier (russe, grec, chinois, certaines lettres polonaises) laisse le code, lisible, plutôt qu'une tuile vide.
+- **Tuile − / + : un ventilateur sans réglage de vitesse obéit** : + l'allume, − l'éteint ; Home Assistant refusait l'ordre jusque-là.
+- **Fenêtres vides : le nom des listes à chercher dans Home Assistant est le bon** : Serveur IA, Suivi, Musique et Frigos citent « Tab5 · AI server », « Tab5 · tracked sensors », « Tab5 · music players », « Tab5 · fridges » et « Tab5 · freezers », comme Home Assistant les affiche, dans les sept langues. Un test (`tests/test_noms_ha_cites.py`) compare chaque nom cité par l'écran aux vrais noms.
+- **« Okay Nabu » ne se coupe plus tout seul** quand Home Assistant ne suit personne (aucun
+  téléphone relié à une personne) : il croyait la maison vide et coupait le mot de réveil à
+  chaque connexion de la tablette. Si aucune personne n'est reliée à un appareil, un micro coupé
+  ainsi se rallume à la connexion suivante de la tablette. Fichiers Home Assistant seulement.
+- **Un retour pendant que la tablette est hors ligne** : le mot de réveil se rallume maintenant
+  quand elle se reconnecte ; il restait coupé.
+- **Voix : l'écran s'éteint de nouveau si Home Assistant se coupe pendant une conversation** :
+  ESPHome ne signale alors ni fin ni erreur, la tablette se croyait en pleine réponse et
+  l'extinction automatique ne jouait plus, la nuit comprise, jusqu'à la conversation suivante.
+  La fenêtre de l'assistant ne reste plus sur « Écoute… » ou « Analyse… ».
+- **Voix : sans Home Assistant, la tablette le dit** : « Okay Nabu » ou un toucher sur le micro
+  ne donnait aucun signe. Le micro passe au rouge et la carte centrale écrit « Home Assistant
+  ne répond pas ». Un écran éteint le reste. Si Home Assistant disparaît d'un coup (panne de
+  courant, réseau), la tablette ne le sait qu'au bout de 2 à 3 minutes.
+- **Icône de liaison** : quand le Wi-Fi marche mais que Home Assistant ne répond plus, l'icône en haut à
+  gauche devient orange avec un « ! », au lieu de rester verte.
+- **Serveur IA hors ligne** : la dernière courbe passe en gris, au lieu de rester en couleur comme une
+  mesure en cours.
+- **Notice en anglais** : les pages [Frigos](docs/notice/fridge.md) et
+  [Serveur IA](docs/notice/ai-server.md) citent les mots de l'écran anglais au lieu des
+  mots français. La [liste des fenêtres](docs/notice/README.md) dit que l'écran peut aussi s'éteindre
+  quand le téléphone choisi quitte la maison ou quand le capteur de présence ne voit personne.
+- **Réveil qui sonne pendant qu'on écoute une mélodie dans les réglages** : la fin de l'écoute ne
+  change plus son volume et ne rouvre plus le micro en pleine sonnerie.
+- **Réveil : écouter une mélodie juste à la fin d'une réponse vocale** ne reste plus muet.
+- **Réveil : l'annonce parlée s'entend**. Elle sortait au volume de départ de la mélodie, le plus
+  bas du volume progressif : presque rien. Elle vise maintenant la force de la mélodie à son plein
+  volume, sans saturer le haut-parleur, et suit « Réveil : volume ».
+- **Réveil : écouter une mélodie dans les réglages ne reste plus muet**. Une fois de temps en temps,
+  le micro se rouvrait juste avant la première note et gardait le haut-parleur.
+- **Tuile − / + : un ventilateur à trois, six ou huit vitesses n'est plus bloqué** : chaque appui change d'une vitesse, dans les deux sens. À trois vitesses, + restait sur 33 % et − restait sur 100 %. Firmware seul.
+- **Tuiles de capteur et rangée sous l'horloge : plus de « -0 °C »** : une mesure entre -0,05 et 0 s'écrit « 0 °C ».
+- **Réveil : plus de sonnerie muette quand l'assistant vocal vient d'être appelé**. Une écoute
+  ouverte à l'instant où le réveil sonne pouvait garder le micro ouvert, et le haut-parleur muet
+  jusqu'à la durée maximale. Une erreur de l'assistant, ou le micro touché juste avant, pouvait
+  aussi rendre le premier passage muet.
+- **« Okay Nabu » qui se coupe tout seul, expliqué** : sans personne reliée à un téléphone,
+  Home Assistant croit la maison vide et l'automatisation « Tab5 — mute the mic when away »
+  recoupe le mot de réveil à chaque démarrage. La page [voix](docs/notice/voice.md) dit
+  comment l'éviter.
+- **Pages d'accord avec le code** : redémarrages sans Wi-Fi, délai du réseau « Tab5 Fallback
+  AP » (une minute et demie), le seul bouton du Tab5 (pas de « reset », un double clic pour éteindre). Les pages anglaises Météo,
+  Musique, Maison, Lumières, Volets et Suivi citent les mots de l'écran anglais.
+- **Guide d'installation, côté Home Assistant** : suivi mot à mot dans un Home Assistant neuf (2026.12.3), avec une tablette simulée. L'étape 4 nomme le bon bouton (*Ajouter*, et non *Configurer*) et dit comment fermer la fenêtre « Voice Satellite setup » qui s'ouvre ensuite ; l'étape 1 montre le premier écran du Marketplace et ne demande plus un redémarrage inutile ; l'étape 7 prévient du message sur les commentaires, où *Annuler* n'enregistre rien. Pour redémarrer le Tab5, l'étape 4 nomme son bouton d'alimentation. Images du Marketplace et de l'ajout de la tablette, en français et en anglais.
+- **Guide d'installation, de la boîte au Wi-Fi** : quatre endroits où l'on restait coincé. La case
+  « Erase device » à cocher et le bouton *Next* sont nommés ; la liste des réseaux arrive sans
+  passer par *Connect to Wi-Fi* sur une tablette neuve ; que faire si la fenêtre ne propose pas le
+  Wi-Fi ; quoi toucher sur la page du téléphone. Le Tab5 n'a pas de bouton « reset », mais un seul
+  bouton, celui d'alimentation. Le réseau de secours revient après une minute et demie, pas une.
+- **Waveshare 7B** : le guide et la page d'installation déconseillent la 3.13.0-rc.1, qui peut
+  planter au démarrage sur cette carte.
+- **Canal Bêta** : une tablette en Bêta reçoit les bêtas suivantes, puis la stable, et reste ensuite en
+  Stable ; le guide et la page d'installation disaient qu'elle suivait toujours la Bêta.
+- **Guide : mettre à jour et essayer une bêta, pas à pas** : la page des mises à jour commence par quatre étapes simples, avec ce qu'on doit voir à la fin. Une nouvelle partie dit comment essayer une bêta (Marketplace, HACS ou à la main, puis la tablette) et comment elle se termine : la tablette revient en Stable à la version stable suivante, ce que le guide disait à l'envers ([mises à jour](docs/installation/updates.md#version-française)).
+- **Guide : revenir à la version précédente** : ignorer la version fautive pour que Home Assistant ne la repropose plus, couper les bêtas dans HACS, remettre l'ancien tableau de bord ([retour en arrière](docs/installation/going-back.md#version-française)).
+- **Météo du moment absente après un démarrage** : quand Home Assistant se connectait juste à
+  la fin des 30 secondes d'attente de la tablette, elle ne lui demandait pas ses données : les
+  prévisions pouvaient manquer dix minutes, la météo du moment et le volet jusqu'à leur
+  prochain changement. Elle lui laisse maintenant jusqu'à 10 secondes de plus pour être prêt.
+- **Home Assistant absent, l'écran ne montre plus un ordre perdu** : une scène ne dit plus « OK » (ni « Confirmer ? »), le volet et la luminosité reprennent leur vraie valeur au relâcher, la clim et la tuile − / + ne bougent plus (avant, la valeur demandée restait 10 s, une minute pour un volet), le serveur d'IA ne dit plus « Envoyé », la page Système plus « Redémarrage... », et le mode de l'assistant (Domotique / Discussion) ne change plus à l'insu de Home Assistant. Tant que la consigne de la clim n'est pas connue (« -- »), − et + n'envoient rien ; ils partaient de 20 °. L'ordre n'est pas rejoué au retour. Si Home Assistant disparaît d'un coup (panne de courant, réseau), la tablette ne le sait qu'au bout de 2 à 3 minutes ; d'ici là, un appui montre encore son effet.
+- **Mode démo** : le script se présente comme Home Assistant, pour que les appuis répondent encore. Avec un script plus ancien, ils n'ont plus d'effet à l'écran.
+- **Serveur IA, côté Home Assistant** (`packages/tab5_llm.yaml` et `tab5_serveur_ia.yaml`, sans
+  nouveau firmware) :
+    - un serveur hors ligne, ou dont le modèle est inconnu, affiche « — » et non plus « Aucun
+      modèle chargé » ;
+    - « Redémarrer » touché pendant qu'un déchargement attend un serveur planté part vraiment (il
+      était perdu, jusqu'à 10 s par modèle) et arrête le reste du déchargement ;
+    - une lecture demandée pendant une autre ne fait plus passer la fenêtre à « État inconnu »,
+      et « None » choisi à ce moment-là est bien pris en compte ;
+    - serveur éteint depuis 10 minutes : une lecture toutes les 5 minutes au lieu de 30 secondes,
+      dix fois moins d'erreurs dans le journal de Home Assistant (et une seule requête au lieu de
+      quatre pour llama.cpp). Un PC allumé à la main peut mettre jusqu'à 5 minutes à repasser
+      « En ligne ».
+- **Waveshare 7B : boutons « Interface » lisibles en entier**. Dans Réglages, page Écran, les trois
+  boutons (« Classique », « Alertes », « Journée ») sont plus larges : leur texte était coupé sur les
+  bords, surtout en allemand et en néerlandais. Le curseur de luminosité est un peu plus court.
+- **Accueil « Journée » sur la Waveshare 7B** : le bandeau « Prévisions périmées » ne touche plus les
+  cartes du dessous.
+- **Plantes et capteurs sous l'horloge** : ils se lisent aussi en clair dans Art Déco, Conte victorien, Chalet d'hiver et Saint-Nicolas, dans les trois accueils. Les icônes d'état en haut à gauche, la mention des prévisions trop anciennes, le nom de la pièce en « Journée » et l'alerte de froid aussi : elle était rouge sur rouge dans Saint-Nicolas. Sous l'horloge, un appareil éteint ou fermé reste plus discret qu'un appareil allumé, et un appareil hors ligne s'efface.
+- **Accueil « Journée », petites cartes** : un mot trop long pour tenir à côté de l'icône (« Schließen » et « Abspielen » en allemand, « Confirmer ? » sur la Waveshare 7B) passe au-dessus d'elle, sur toute la largeur, au lieu d'être coupé.
+- **Deux rendez-vous à la même heure** : chacun a son bandeau et sa phrase, à 20 secondes d'écart. Le second remplaçait le premier au bout d'une seconde, et sa phrase était refusée par Home Assistant. Avec un rappel « 0 min avant », quatre au plus ont le temps de passer, et aucun pendant que le réveil sonne.
+- **Rendez-vous après un redémarrage** : un rendez-vous déjà annoncé ne l'est plus une seconde fois. S'il change d'heure ou de titre après l'annonce, il est annoncé de nouveau.
+- **Un congélateur dont la sonde s'est figée ne reste plus « Conforme »** : quand sa pile meurt, une sonde laisse souvent sa dernière température dans Home Assistant, et la tablette la montrait sans fin. Après 24 heures sans aucun signe de la sonde, la fenêtre dit « Capteur muet », la vieille température disparaît et l'alerte orange s'affiche. Un redémarrage ou un arrêt de Home Assistant, ou une passerelle coupée (sonde « indisponible »), ne comptent pas comme un silence de la sonde. Un appareil déjà en alerte rouge reste rouge. À faire : copier `packages/tab5_froid.yaml`, puis recharger les scripts.
+- **« Stop » d'un volet n'attend plus un appareil lent** : une lampe ou une TV qui tardait à répondre retenait toutes les commandes suivantes de la tablette, « Stop » compris, et les tuiles se figeaient. Chaque appareil a maintenant sa propre file ; deux touchers sur le même appareil gardent leur ordre. « Stop » n'attend plus la fin de l'ouverture d'un volet dont la commande dure toute la course ; touché dans les 3 premières secondes, il part à la fin de l'ordre ou de ces 3 s, pour ne pas arriver avant le départ d'un volet lent. Pendant le démarrage d'une TV, les touches de la télécommande et marche/arrêt suivent l'application demandée avant eux, sans retenir les lampes. À faire : copier `packages/tab5_commandes.yaml` (nouveau), `packages/tab5_tv.yaml` et le blueprint, puis redémarrer Home Assistant.
+- **Réveil : moins de petits clacs entre les passages de la mélodie**. L'ampli est éteint pendant
+  que la sortie son s'ouvre et se ferme. Le volume progressif et l'arrêt à la voix ne changent pas.
+- **Réveil : il sonne à l'heure réglée**. Il sonnait décalé de votre fuseau : en France, une
+  heure trop tard en hiver et deux en été. La tablette affichait la bonne heure, mais calculait
+  celle de la sonnerie en heure universelle. Le bouton de test et la répétition n'étaient pas
+  touchés. Si vous aviez changé l'heure du réveil pour compenser, remettez la vraie. Rien à changer
+  dans Home Assistant.
+- **Réveil : l'annonce parlée ne coupe plus la mélodie**. Elle pouvait tomber pendant un passage :
+  un clac, puis environ 3 secondes de silence. Elle est maintenant dite entre deux passages.
+- **Caméra de la tablette et capteur de présence de Home Assistant ne se contredisent plus** : Home Assistant n'éteint plus l'écran, après 15 min sans présence ou au départ du téléphone, pendant que la tablette voit bouger, si son « Réveil de l'écran » est sur Oui ; au départ du téléphone, il attend la fin du mouvement puis éteint. Sur Non, avec le capteur de la tablette choisi comme capteur de présence, c'est Home Assistant qui allume l'écran, la nuit aussi. Détection arrêtée ou pièce noire, le capteur « Tab5 Caméra Mouvement » dit « inconnu » et non plus « pas de mouvement », qui faisait croire la pièce vide. Côté Home Assistant : `tab5_tablette.jinja` à mettre à jour d'abord, puis l'action `homeassistant.reload_custom_templates`, puis `packages/tab5_push.yaml` ; dans l'autre ordre, l'écran ne s'éteindrait plus au départ du téléphone (l'intégration HACS suit déjà cet ordre).
+- **Mouvement vu par la caméra** : l'image analysée ne peut plus être remplacée pendant sa lecture, ce qui pouvait fausser le calcul du mouvement (défaut lu dans le code, jamais constaté).
 - **Waveshare 7B : plantage au démarrage, parfois** : un défaut
   d'ESP-IDF 6.1 ([espressif/esp-idf#19369](https://github.com/espressif/esp-idf/issues/19369))
   pouvait arrêter la carte avant l'affichage. Après une mise à jour, elle revenait alors seule à

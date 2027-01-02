@@ -1,3 +1,0 @@
-### Modifié
-
-- **La Musique aussi en plein écran** : le lecteur et ses pages « Playlists », « Pièces » et « Bibliothèque » suivent la règle des autres fenêtres ([ADR-0092](docs/decisions/0092-full-screen-windows.md)) — grand titre, croix à droite, noms des pages en bas, plus de tableau de bord autour. La pochette et les commandes grandissent sur le Tab5 (456 px au lieu de 360), les cartes des pièces et les pochettes de la bibliothèque prennent toute la largeur, les catégories sont dans une piste, comme les onglets, et leurs noms tiennent en entier dans les sept langues. La partie vide des curseurs se voit. Rien ne change côté Home Assistant.
