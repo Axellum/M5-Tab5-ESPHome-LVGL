@@ -529,7 +529,7 @@ def test_reglages_libelles_devant_leur_commande(carte):
     suit sur sa ligne, dans les sept langues."""
     bascules = [b for b in boites("reglages_popup.yaml", carte)
                 if b.type == "button" and len(b.props.get("widgets") or []) == 3 and "obj" in b.props["widgets"][2]]
-    assert len(bascules) == 5, "un interrupteur par réglage Oui / Non"
+    assert len(bascules) == {"tab5": 8, "waveshare-7b": 5}[carte], "un interrupteur par réglage (trois pour la caméra)"
     for b in bascules:
         piste = b.props["widgets"][2]["obj"]
         nom, fin = b.props["widgets"][1]["label"], b.l + int(piste["x"]) - int(piste["width"])

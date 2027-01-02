@@ -2,8 +2,8 @@
 # [AI-CONTEXT]
 # @file tab5-camera-interne-absente.yaml
 # @role À la place de tab5-camera-interne.yaml quand la caméra interne du Tab5
-#       est désactivée (`tab5_camera_interne: non`, valeur par défaut).
+#       n'est pas dans le firmware : Waveshare 7B, ou `tab5_camera_interne: non`.
 #       Volontairement vide : zéro composant, zéro broche, zéro impact sur la
-#       configuration résolue, la flash ou la RAM du firmware par défaut.
+#       configuration résolue, la flash ou la RAM de ce firmware.
 # ============================================================================
 {}

@@ -20,6 +20,9 @@ substitutions:
   # commande, prioritaire sur ces valeurs par défaut).
   rendu_nom: tab5-rendu
   rendu_nom_affiche: Tab5 rendu
+  # Le rendu n'a pas de capteur d'image : sans la caméra interne du Tab5, sauf demande
+  # (`-s tab5_camera_interne oui`, entrée « camera » de rendu-host.yml).
+  tab5_camera_interne: non
 
 esphome:
   name: ${rendu_nom}

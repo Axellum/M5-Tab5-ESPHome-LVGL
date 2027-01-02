@@ -335,12 +335,12 @@ def test_bouchon_du_rendu_comme_le_vrai_select():
 
 
 def test_page_camera_seulement_avec_la_camera():
-    """Le firmware publié (sans la caméra interne) : quatre pages, aucun réglage de caméra."""
+    """Sans la caméra interne (7B) : quatre pages, aucun réglage de caméra."""
     popup = _lire(POPUP)
-    assert popup.count("!include reglages_camera${ '' if (tab5_camera_interne | default('non') | lower) == 'oui' "
-                       "else '-absente' }.yaml") == 1
-    idents = {str(p.get("id")) for _t, p in widgets(fenetre("reglages_popup.yaml"))}
+    assert popup.count("!include reglages_camera${ '' if (tab5_camera_interne | default(") == 1
+    idents = {str(p.get("id")) for _t, p in widgets(fenetre("reglages_popup.yaml", "waveshare-7b"))}
     assert "reglages_page_systeme" in idents and not [i for i in idents if "camera" in i]
+    assert "reglages_page_camera" in {str(p.get("id")) for _t, p in widgets(fenetre("reglages_popup.yaml"))}
     # Les widgets de la caméra ne sont nommés que par son paquet.
     assert "reglages_camera" not in _lire(SCRIPTS)
     absente = yaml.load(_lire(PAGE_CAMERA.with_name("reglages_camera-absente.yaml")), Loader=_Chargeur)

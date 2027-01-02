@@ -1,11 +1,12 @@
 # ============================================================================
 # [AI-CONTEXT]
 # @file tab5-camera-interne.yaml
-# @role Paquet OPTIONNEL (exploration) : caméra frontale intégrée du M5Stack Tab5
+# @role Caméra frontale intégrée du M5Stack Tab5
 #       (capteur SmartSens SC2356, 2 Mpx, 1600×1200, MIPI-CSI 1 voie) via le
 #       composant officiel ESPHome `mipi_csi` (ESPHome >= 2026.12.x, ESP-IDF).
-#       Inactif par défaut (`tab5_camera_interne: non` dans tab5-ha-hmi.yaml).
-#       Activer pour un essai : `-s tab5_camera_interne oui`.
+#       Dans le firmware du Tab5 par défaut depuis la 3.13.0-rc.4 (tab5-ha-hmi.yaml) ;
+#       jamais dans celui de la 7B. L'interrupteur « Tab5 Caméra » est coupé au départ.
+#       Firmware sans la caméra : `-s tab5_camera_interne non`.
 # @architecture_constraint
 #   - Pilote capteur : `SC2356` n'est pas listé sous ce nom dans `SENSOR_FORMATS`
 #     d'ESPHome 2026.12.2 (`espressif/esp_cam_sensor` 2.7.0). Espressif renvoie
@@ -36,7 +37,7 @@
 #     (`rtsp_server/__init__.py`) exige encore un bloc `esp32_camera:` dans
 #     `_final_validate()`. Tant que ce verrou n'est pas levé en amont dans
 #     ESPHome, `rtsp_server:` ne passe pas la validation avec `mipi_csi:` seul.
-# @ai_instruction Ne pas activer par défaut ni fusionner sans essai matériel sur
+# @ai_instruction Ne pas fusionner un changement d'ici sans essai matériel sur
 #       un vrai M5Stack Tab5 (détection SCCB 0x36/0xeb52, cohabitation I2S/Wi-Fi,
 #       température, RAM interne et latence LVGL).
 # ============================================================================

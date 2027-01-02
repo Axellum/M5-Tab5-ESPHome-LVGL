@@ -15,8 +15,8 @@
 #           tab5-sensors-diagnostics.yaml). Mode de charge, Wi-Fi éco et animations :
 #           09/10/2026, ADR-0045 ;
 #         - « Système » : l'ancienne console système (console_sys.yaml) ;
-#         - « Caméra » : seulement si le firmware contient la caméra interne
-#           (`tab5_camera_interne: oui`, reglages_camera.yaml).
+#         - « Caméra » : sur le Tab5, sauf firmware compilé sans la caméra
+#           interne (`tab5_camera_interne: non`, reglages_camera.yaml).
 #       Ouvert par un tap sur le bouton central du haut (engrenage, btn_control_console :
 #       page Écran), son appui long (page Système) ou par « Aller à l'écran → Réglages /
 #       Console système ».
@@ -376,4 +376,4 @@ obj:
           - !include console_sys.yaml
 
           # ═══ PAGE CAMÉRA (son nom et ses réglages), avec la caméra interne seulement ═══
-          - !include reglages_camera${ '' if (tab5_camera_interne | default('non') | lower) == 'oui' else '-absente' }.yaml
+          - !include reglages_camera${ '' if (tab5_camera_interne | default('oui' if (tab5_carte | default('tab5') | lower) == 'tab5' else 'non') | lower) == 'oui' else '-absente' }.yaml

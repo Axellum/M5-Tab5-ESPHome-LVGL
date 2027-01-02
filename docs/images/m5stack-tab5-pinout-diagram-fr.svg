@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 790" width="960" height="790" role="img" aria-labelledby="titre desc" xml:lang="fr">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 806" width="960" height="806" role="img" aria-labelledby="titre desc" xml:lang="fr">
   <title id="titre">Câblage du M5Stack Tab5 : ESP32-P4, ESP32-C6, expandeurs d'E/S, codecs et bus I2C</title>
-  <desc id="desc">Schéma fonctionnel du M5Stack Tab5 tel que ce firmware le configure. L'ESP32-P4 parle au co-processeur Wi-Fi ESP32-C6 par SDIO (horloge GPIO 12, commande GPIO 13, données GPIO 11, 10, 9 et 8, reset GPIO 15). Un seul bus I2C (SDA GPIO 31, SCL GPIO 32, 400 kHz) atteint deux expandeurs d'E/S PI4IOE5V6408 (0x43 et 0x44), le contrôleur tactile, les codecs audio ES8388 et ES7210, le capteur de mouvement BMI270 (0x68), l'horloge RX8130CE et le moniteur de batterie INA226 (0x41). L'écran est en MIPI-DSI, le rétroéclairage sur GPIO 22 et l'interruption du tactile sur GPIO 23. Les deux codecs partagent un bus I2S : horloge bit GPIO 27, sélection de mot GPIO 29, horloge maître GPIO 30, données du micro GPIO 28, données du haut-parleur GPIO 26. Les expandeurs portent les resets, l'ampli, les interrupteurs d'alimentation et les lignes du chargeur de batterie.</desc>
+  <desc id="desc">Schéma fonctionnel du M5Stack Tab5 tel que ce firmware le configure. L'ESP32-P4 parle au co-processeur Wi-Fi ESP32-C6 par SDIO (horloge GPIO 12, commande GPIO 13, données GPIO 11, 10, 9 et 8, reset GPIO 15). Un seul bus I2C (SDA GPIO 31, SCL GPIO 32, 400 kHz) atteint deux expandeurs d'E/S PI4IOE5V6408 (0x43 et 0x44), le contrôleur tactile, les codecs audio ES8388 et ES7210, le capteur de mouvement BMI270 (0x68), l'horloge RX8130CE et le moniteur de batterie INA226 (0x41). L'écran est en MIPI-DSI, le rétroéclairage sur GPIO 22 et l'interruption du tactile sur GPIO 23. Les deux codecs partagent un bus I2S : horloge bit GPIO 27, sélection de mot GPIO 29, horloge maître GPIO 30, données du micro GPIO 28, données du haut-parleur GPIO 26. Les expandeurs portent les resets, l'ampli, les interrupteurs d'alimentation et les lignes du chargeur de batterie. La caméra en façade envoie son image par MIPI-CSI, avec son horloge sur GPIO 36 et son reset sur l'expandeur 0x43, P6.</desc>
   <style>
     .fond{fill:#f6f7f9}
     .carte{fill:#ffffff;stroke:#d9dee7;stroke-width:1.5}
@@ -45,7 +45,7 @@
       .ecr{fill:#16283d;stroke:#4ea1f3}
     }
   </style>
-  <rect x="0" y="0" width="960" height="790" rx="18" class="fond"/>
+  <rect x="0" y="0" width="960" height="806" rx="18" class="fond"/>
   <text x="480" y="34" class="t" font-size="22" font-weight="700" text-anchor="middle">M5Stack Tab5 : ce qui est relié à quoi</text>
   <text x="480" y="56" class="d" font-size="14" text-anchor="middle">Broches et adresses telles qu'écrites dans le YAML du firmware</text>
   <rect x="20" y="78" width="108" height="58" rx="8" class="puce"/>
@@ -98,6 +98,13 @@
   <text x="282" y="396" class="t" font-size="12" text-anchor="middle">données GPIO 11 · 10 · 9 · 8</text>
   <line x1="194" y1="425" x2="370" y2="425" class="gpio"/>
   <text x="282" y="445" class="t" font-size="12" text-anchor="middle">reset GPIO 15</text>
+  <rect x="24" y="475" width="170" height="80" rx="14" class="puce"/>
+  <text x="109" y="511" class="t" font-size="17" font-weight="700" text-anchor="middle">Caméra</text>
+  <text x="109" y="533" class="d" font-size="12" text-anchor="middle">SC2356, en façade</text>
+  <line x1="194" y1="498" x2="370" y2="498" class="dsi"/>
+  <text x="282" y="488" class="t" font-size="12" font-weight="700" text-anchor="middle">MIPI-CSI</text>
+  <line x1="194" y1="530" x2="370" y2="530" class="gpio"/>
+  <text x="282" y="522" class="t" font-size="12" text-anchor="middle">horloge GPIO 36</text>
   <rect x="730" y="262" width="206" height="100" rx="14" class="ecr"/>
   <text x="833" y="306" class="i2c-t" font-size="17" font-weight="700" text-anchor="middle">Écran et tactile</text>
   <text x="833" y="330" class="d" font-size="12" text-anchor="middle">ILI9881C · ST7123 · ST7121</text>
@@ -119,20 +126,21 @@
   <text x="670" y="510" class="t" font-size="12" text-anchor="middle">micro, entrée GPIO 28</text>
   <line x1="610" y1="527" x2="730" y2="527" class="i2s"/>
   <text x="670" y="545" class="t" font-size="12" text-anchor="middle">haut-parleur GPIO 26</text>
-  <rect x="20" y="590" width="450" height="148" rx="12" class="carte"/>
+  <rect x="20" y="590" width="450" height="165" rx="12" class="carte"/>
   <text x="36" y="613" class="i2c-t" font-size="14" font-weight="700">PI4IOE5V6408 0x43</text>
   <text x="36" y="636" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x43 P0</tspan>  antenne Wi-Fi, interne ou externe</text>
   <text x="36" y="653" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x43 P1</tspan>  activation de l'ampli du haut-parleur</text>
   <text x="36" y="670" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x43 P2</tspan>  alimentation 5 V externe</text>
   <text x="36" y="687" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x43 P4</tspan>  reset de l'écran</text>
   <text x="36" y="704" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x43 P5</tspan>  reset du tactile</text>
-  <text x="36" y="721" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x43 P7</tspan>  détection de la prise casque</text>
-  <rect x="490" y="590" width="450" height="148" rx="12" class="carte"/>
+  <text x="36" y="721" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x43 P6</tspan>  reset de la caméra</text>
+  <text x="36" y="738" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x43 P7</tspan>  détection de la prise casque</text>
+  <rect x="490" y="590" width="450" height="165" rx="12" class="carte"/>
   <text x="506" y="613" class="i2c-t" font-size="14" font-weight="700">PI4IOE5V6408 0x44</text>
   <text x="506" y="636" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x44 P0</tspan>  alimentation du Wi-Fi</text>
   <text x="506" y="653" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x44 P3</tspan>  alimentation USB</text>
   <text x="506" y="670" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x44 P5</tspan>  charge rapide (active à 0)</text>
   <text x="506" y="687" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x44 P6</tspan>  état de charge de la batterie</text>
   <text x="506" y="704" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x44 P7</tspan>  activation de la charge</text>
-  <text x="480" y="768" class="d" font-size="12" text-anchor="middle">La caméra, la microSD, le RS485 et les connecteurs d'extension ne sont pas utilisés par ce firmware.</text>
+  <text x="480" y="784" class="d" font-size="12" text-anchor="middle">La microSD, le RS485 et les connecteurs d'extension ne sont pas utilisés par ce firmware.</text>
 </svg>

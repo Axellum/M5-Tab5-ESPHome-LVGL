@@ -78,9 +78,9 @@ NON_MONTREES = {
     "nuages-meteo-jours": "meteo-jours en Nuages, style montré par nuages-meteo (contrôle du rendu)",
     "ciel-meteo-jours": "meteo-jours en Ciel dessiné, style montré par ciel-meteo-heure (contrôle du rendu)",
     "ciel-meteo-retour-classique": "retour de Ciel dessiné à Classique (contrôle du rendu)",
-    # Caméra interne (26/12/2026) : seulement dans un firmware compilé avec elle.
-    "reglages-camera": "page Caméra des Réglages, avec la caméra interne seulement, absente des binaires publiés",
-    "reglages-camera-coupee": "la même page, la caméra coupée : absente des binaires publiés",
+    # Caméra interne (26/12/2026) : page décrite dans cameras.md, sans image (le rendu de la notice est sans capteur).
+    "reglages-camera": "page Caméra des Réglages, décrite dans cameras.md (contrôle du rendu)",
+    "reglages-camera-coupee": "la même page, la caméra coupée (contrôle du rendu)",
     # Page « Normale » du popup Météo (ADR-0087, 29/11/2026) : pas encore décrite dans weather.md ;
     # à faire une fois le rendu validé par Axel (images à tirer du rendu de la PR), puis retirer ces lignes.
     "meteo-normale": "page Normale du popup Météo ; à décrire, image à tirer du rendu",

@@ -1,16 +1,30 @@
 # -*- coding: utf-8 -*-
-"""Caméra interne optionnelle (SC2356 / SC202CS via mipi_csi) : réglages HA,
-détection de mouvement locale et zéro impact lorsque `tab5_camera_interne: non`."""
+"""Caméra interne du Tab5 (SC2356 / SC202CS via mipi_csi) : réglages HA, détection de
+mouvement locale et zéro impact là où elle n'est pas (7B, `tab5_camera_interne: non`)."""
 import re
 
+import jinja2
 import yaml
 
 from tests.commun import ChargeurBalisesBrutes, lire
 
 
-def test_camera_interne_absente_par_defaut():
-    racine = lire("tab5-ha-hmi.yaml")
-    assert "tab5_camera_interne | default('non')" in racine
+CHOIX = re.compile(r"\$\{ ('' if \(tab5_camera_interne .+? else '-absente') \}\.yaml")
+
+
+def test_camera_interne_sur_le_tab5_seulement():
+    """Tab5 : dans le firmware publié, sans option (décision du 02/01/2027). 7B : jamais.
+    La fenêtre Réglages suit la même règle que le paquet, sinon sa page manque ou ne fait rien."""
+    for chemin in (("tab5-ha-hmi.yaml",), ("Tab5", "ui_components", "reglages_popup.yaml")):
+        (choix,) = CHOIX.findall(lire(*chemin))
+        suffixe = jinja2.Environment().compile_expression(choix)
+        assert suffixe() == "" and suffixe(tab5_carte="tab5") == "", chemin
+        assert suffixe(tab5_carte="waveshare-7b") == "-absente", chemin
+        assert suffixe(tab5_camera_interne="non") == "-absente", chemin
+        assert suffixe(tab5_camera_interne="Oui") == "", chemin
+    # Aucune publication ne l'enlève ; le rendu, sans capteur, la refuse lui-même.
+    assert "tab5_camera_interne" not in lire(".github", "workflows", "publication.yml")
+    assert "\n  tab5_camera_interne: non\n" in lire("tab5-rendu-host.yaml")
     absente = lire("Tab5", "paquets", "tab5-camera-interne-absente.yaml")
     assert "{}" in absente.splitlines()
 

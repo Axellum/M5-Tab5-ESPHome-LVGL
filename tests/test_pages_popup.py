@@ -106,7 +106,7 @@ def _pages() -> dict[str, list[str]]:
     return {
         "alarm_popup.yaml": _noms_du_yaml("alarm_popup.yaml"),
         "meteo_popup.yaml": _noms_du_yaml("meteo_popup.yaml"),
-        "reglages_popup.yaml": _noms_du_yaml("reglages_popup.yaml"),
+        "reglages_popup.yaml": _noms_du_yaml("reglages_popup.yaml") + _noms_du_yaml("reglages_camera.yaml"),
         "energie_popup.yaml": _noms(r"kNomsPages\[\w*\] = \{(.*?)\};", "tab5_energie.cpp"),
         "voitures_popup.yaml": _noms(r"kPages\[\w*\] = \{(.*?)\n\};", "tab5_voitures.cpp"),
         "maison_popup.yaml": ["Pièces %d à %d"] * 4,
@@ -128,6 +128,7 @@ def test_chaque_fenetre_a_pages_a_ses_vrais_noms_ici():
     assert set(_pages()) == set(A_PAGES), "fenêtre à pages sans noms à vérifier"
     for fichier, noms in _pages().items():
         assert 4 <= len(noms) <= sum("_onglet_" in str(p.get("id")) for _t, p in widgets(fenetre(fichier))), fichier
+    assert len(_pages()["reglages_popup.yaml"]) == 5, "la page Caméra compte sur le Tab5"
 
 
 @pytest.mark.parametrize("fichier", A_PAGES)
@@ -138,7 +139,9 @@ def test_la_piste_est_posee_juste_avant_le_premier_onglet(fichier):
     rangees = [props["widgets"] for _t, props in widgets(fenetre(fichier)) if isinstance(props.get("widgets"), list)]
 
     def est_onglet(w):
-        return "button" in w and "_onglet_" in str(w["button"].get("id"))
+        # La page Caméra (Tab5) pose son onglet dans son propre calque, après les autres.
+        ident = str(w.get("button", {}).get("id"))
+        return "_onglet_" in ident and ident != "reglages_onglet_camera"
 
     def est_piste(w):
         obj = w.get("obj") or {}

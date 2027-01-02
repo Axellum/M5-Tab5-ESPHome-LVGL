@@ -235,7 +235,7 @@ def _inclusions_de_la_page() -> dict[str, dict]:
 def jetons_fenetre(fichier: str, carte: str = "tab5") -> dict:
     """Jetons de géométrie vus par une fenêtre (`light_popup.yaml`) : ceux de la carte, avec
     les `vars` de son `!include` dans tab5-lvgl.yaml (`corps_h: "${page_h}"`)."""
-    jetons = dict(_jetons(carte))
+    jetons = {**_jetons(carte), "tab5_carte": carte}
     variables = _inclusions_de_la_page()[fichier]
     return {**jetons, **{k: str(resoudre(v, jetons)) for k, v in variables.items()}}
 
@@ -461,12 +461,11 @@ def constantes_cpp(texte: str, carte: str | None = None) -> dict[str, int]:
 
 def vue_tab5(chemins) -> list[Path]:
     """`chemins` sans les packages des autres cartes (`carte-<x>.yaml`, `geometrie-<x>.yaml`
-    et `tab5-imu-absente.yaml`, ADR-0061) ni les explorations inactives par défaut
-    (`tab5-camera-interne.yaml` et ses réglages, `tab5_camera_interne: non`) : le firmware tel que le Tab5
-    le compile, pour les gardes qui comptent une marque ou une broche par firmware."""
+    et `tab5-imu-absente.yaml`, ADR-0061) : le firmware tel que le Tab5 le compile,
+    pour les gardes qui comptent une marque ou une broche par firmware."""
     autres = (
         {f"{p}-{c}.yaml" for c in CARTES[1:] for p in ("carte", "geometrie")}
-        | {"tab5-imu-absente.yaml", "tab5-camera-interne.yaml", "tab5-camera-reglages.yaml"}
+        | {"tab5-imu-absente.yaml"}
     )
     return [c for c in chemins if Path(c).name not in autres]
 
