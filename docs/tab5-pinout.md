@@ -41,10 +41,13 @@ Every pin the firmware configures, as written in its YAML. "PI4IOE 0x43, P1" mea
 | ESP32-C6 link (SDIO), data 2 | GPIO 9 | `esp32_hosted` · `d2_pin` |
 | ESP32-C6 link (SDIO), data 3 | GPIO 8 | `esp32_hosted` · `d3_pin` |
 | ESP32-C6 reset | GPIO 15 | `esp32_hosted` · `reset_pin` |
+| Camera master clock (24 MHz) | GPIO 36 | `tab5_camera_sc2356` · `pin` |
+| Camera reset | PI4IOE 0x43, P6 | `tab5_camera_sc2356` · `reset_pin` |
+| Camera held in reset while it is off at startup | PI4IOE 0x43, P6 | `tab5_camera_reset` · `pin` |
 
 ## I2C bus and chip addresses
 
-The firmware declares a single I2C bus (`bsp_bus`, GPIO 31 and 32, 400 kHz), so every I2C chip it drives is on it. The camera of the Tab5 shares these two lines too ([M5Stack's PinMap](https://docs.m5stack.com/en/core/Tab5)); the published firmware does not use it, only the optional package `tab5-camera-interne.yaml` does. Four addresses are written in the YAML and checked by the same test; the others are the chips' own, as M5Stack's PinMap gives them (read on 2026-11-06).
+The firmware declares a single I2C bus (`bsp_bus`, GPIO 31 and 32, 400 kHz), so every I2C chip it drives is on it. The camera of the Tab5 shares these two lines too ([M5Stack's PinMap](https://docs.m5stack.com/en/core/Tab5)); see [Cameras](notice/cameras.md). Four addresses are written in the YAML and checked by the same test; the others are the chips' own, as M5Stack's PinMap gives them (read on 2026-11-06).
 
 | Chip | Address | Source |
 |---|---|---|
@@ -61,7 +64,7 @@ The firmware declares a single I2C bus (`bsp_bus`, GPIO 31 and 32, 400 kHz), so 
 
 On 2026-11-06 the pins of this table were compared with two other sources, read that day:
 
-- **M5Stack's PinMap** ([docs.m5stack.com/en/core/Tab5](https://docs.m5stack.com/en/core/Tab5)): the same I2C pins (GPIO 31 and 32), touch interrupt (GPIO 23), backlight (GPIO 22), I2S pins of the two codecs (GPIO 27, 29, 30, 28 and 26) and ESP32-C6 link: SDIO data 0 to 3 on GPIO 11, 10, 9 and 8, command GPIO 13, clock GPIO 12, reset GPIO 15. The expanders agree too (0x43: antenna select P0, speaker amplifier P1, external 5 V P2, display reset P4, touch reset P5, headphone detect P7; 0x44: Wi-Fi power P0, USB power P3, quick charge P5, charging status P6, charge enable P7). M5Stack also lists a GPIO 14 wired to the C6's IO2, the camera reset on 0x43 P6 and a power-off pulse on 0x44 P4: this firmware configures none of them.
+- **M5Stack's PinMap** ([docs.m5stack.com/en/core/Tab5](https://docs.m5stack.com/en/core/Tab5)): the same I2C pins (GPIO 31 and 32), touch interrupt (GPIO 23), backlight (GPIO 22), I2S pins of the two codecs (GPIO 27, 29, 30, 28 and 26) and ESP32-C6 link: SDIO data 0 to 3 on GPIO 11, 10, 9 and 8, command GPIO 13, clock GPIO 12, reset GPIO 15. The expanders agree too (0x43: antenna select P0, speaker amplifier P1, external 5 V P2, display reset P4, touch reset P5, camera reset P6, headphone detect P7; 0x44: Wi-Fi power P0, USB power P3, quick charge P5, charging status P6, charge enable P7). M5Stack also lists a GPIO 14 wired to the C6's IO2 and a power-off pulse on 0x44 P4: this firmware configures neither. The camera's clock (GPIO 36) agrees too.
 - **ESPHome's device page** ([the page](https://devices.esphome.io/devices/m5stack-tab5/), its `config.yaml` read in the [devices.esphome.io repository](https://github.com/esphome/devices.esphome.io/tree/main/src/docs/devices/M5Stack-Tab5)): the same SDIO, I2C, I2S, touch, backlight and expander pins.
 
 This table was not compared with pinouts published elsewhere. If one disagrees with it, this table is what the firmware's YAML configures, and the CI compares it with the YAML at every change.
@@ -72,7 +75,6 @@ From M5Stack's PinMap (read on 2026-11-06), for readers who want the whole board
 
 | Part | Pins (M5Stack's PinMap) |
 |---|---|
-| Camera SC2356 (MIPI-CSI) | I2C on GPIO 31 and 32 (shared), master clock GPIO 36, data on the dedicated CSI lanes; reset on the expander (0x43 P6) |
 | microSD, SPI mode | MISO GPIO 39, CS GPIO 42, SCK GPIO 43, MOSI GPIO 44 |
 | microSD, SDIO mode | DAT0 GPIO 39, DAT1 GPIO 40, DAT2 GPIO 41, DAT3 GPIO 42, CLK GPIO 43, CMD GPIO 44 |
 | RS485 (SIT3088) | RX GPIO 21, TX GPIO 20, direction GPIO 34 |
@@ -143,10 +145,13 @@ Toutes les broches que le firmware configure, telles qu'écrites dans son YAML. 
 | Liaison ESP32-C6 (SDIO), données 2 | GPIO 9 | `esp32_hosted` · `d2_pin` |
 | Liaison ESP32-C6 (SDIO), données 3 | GPIO 8 | `esp32_hosted` · `d3_pin` |
 | Reset de l'ESP32-C6 | GPIO 15 | `esp32_hosted` · `reset_pin` |
+| Horloge maître de la caméra (24 MHz) | GPIO 36 | `tab5_camera_sc2356` · `pin` |
+| Reset de la caméra | PI4IOE 0x43, P6 | `tab5_camera_sc2356` · `reset_pin` |
+| Caméra tenue en reset quand elle est coupée au démarrage | PI4IOE 0x43, P6 | `tab5_camera_reset` · `pin` |
 
 ## Bus I2C et adresses des puces
 
-Le firmware ne déclare qu'un bus I2C (`bsp_bus`, GPIO 31 et 32, 400 kHz) : toutes les puces I2C qu'il pilote y sont. La caméra du Tab5 partage aussi ces deux lignes ([brochage de M5Stack](https://docs.m5stack.com/en/core/Tab5)) ; le firmware publié ne s'en sert pas, seul le paquet facultatif `tab5-camera-interne.yaml` le fait. Quatre adresses sont écrites dans le YAML et vérifiées par le même test ; les autres sont celles des puces elles-mêmes, telles que le brochage de M5Stack les donne (lu le 06/11/2026).
+Le firmware ne déclare qu'un bus I2C (`bsp_bus`, GPIO 31 et 32, 400 kHz) : toutes les puces I2C qu'il pilote y sont. La caméra du Tab5 partage aussi ces deux lignes ([brochage de M5Stack](https://docs.m5stack.com/en/core/Tab5)) ; voir [Caméras](notice/cameras.md#version-française). Quatre adresses sont écrites dans le YAML et vérifiées par le même test ; les autres sont celles des puces elles-mêmes, telles que le brochage de M5Stack les donne (lu le 06/11/2026).
 
 | Puce | Adresse | Source |
 |---|---|---|
@@ -163,7 +168,7 @@ Le firmware ne déclare qu'un bus I2C (`bsp_bus`, GPIO 31 et 32, 400 kHz) : tout
 
 Le 06/11/2026, les broches de ce tableau ont été comparées à deux autres sources, lues ce jour-là :
 
-- **Le brochage de M5Stack** ([docs.m5stack.com/en/core/Tab5](https://docs.m5stack.com/en/core/Tab5)) : les mêmes broches I2C (GPIO 31 et 32), d'interruption du tactile (GPIO 23), de rétroéclairage (GPIO 22), I2S des deux codecs (GPIO 27, 29, 30, 28 et 26) et de la liaison ESP32-C6 : données SDIO 0 à 3 sur GPIO 11, 10, 9 et 8, commande GPIO 13, horloge GPIO 12, reset GPIO 15. Les expandeurs s'accordent aussi (0x43 : choix d'antenne P0, ampli du haut-parleur P1, 5 V externe P2, reset de l'écran P4, reset du tactile P5, détection du casque P7 ; 0x44 : alimentation du Wi-Fi P0, alimentation USB P3, charge rapide P5, état de charge P6, activation de la charge P7). M5Stack liste en plus un GPIO 14 relié à l'IO2 du C6, le reset de la caméra sur 0x43 P6 et une impulsion d'extinction sur 0x44 P4 : ce firmware n'en configure aucun.
+- **Le brochage de M5Stack** ([docs.m5stack.com/en/core/Tab5](https://docs.m5stack.com/en/core/Tab5)) : les mêmes broches I2C (GPIO 31 et 32), d'interruption du tactile (GPIO 23), de rétroéclairage (GPIO 22), I2S des deux codecs (GPIO 27, 29, 30, 28 et 26) et de la liaison ESP32-C6 : données SDIO 0 à 3 sur GPIO 11, 10, 9 et 8, commande GPIO 13, horloge GPIO 12, reset GPIO 15. Les expandeurs s'accordent aussi (0x43 : choix d'antenne P0, ampli du haut-parleur P1, 5 V externe P2, reset de l'écran P4, reset du tactile P5, reset de la caméra P6, détection du casque P7 ; 0x44 : alimentation du Wi-Fi P0, alimentation USB P3, charge rapide P5, état de charge P6, activation de la charge P7). M5Stack liste en plus un GPIO 14 relié à l'IO2 du C6 et une impulsion d'extinction sur 0x44 P4 : ce firmware ne configure ni l'un ni l'autre. L'horloge de la caméra (GPIO 36) s'accorde aussi.
 - **La page ESPHome de l'appareil** ([la page](https://devices.esphome.io/devices/m5stack-tab5/), son `config.yaml` lu dans le [dépôt devices.esphome.io](https://github.com/esphome/devices.esphome.io/tree/main/src/docs/devices/M5Stack-Tab5)) : les mêmes broches SDIO, I2C, I2S, tactile, rétroéclairage et expandeurs.
 
 Ce tableau n'a pas été comparé aux brochages publiés ailleurs. Si l'un d'eux diffère, ce tableau est ce que le YAML du firmware configure, et la CI le compare au YAML à chaque changement.
@@ -174,7 +179,6 @@ D'après le brochage de M5Stack (lu le 06/11/2026), pour qui veut toute la carte
 
 | Pièce | Broches (brochage de M5Stack) |
 |---|---|
-| Caméra SC2356 (MIPI-CSI) | I2C sur GPIO 31 et 32 (partagé), horloge maître GPIO 36, données sur les voies CSI dédiées ; reset sur l'expandeur (0x43 P6) |
 | microSD, mode SPI | MISO GPIO 39, CS GPIO 42, SCK GPIO 43, MOSI GPIO 44 |
 | microSD, mode SDIO | DAT0 GPIO 39, DAT1 GPIO 40, DAT2 GPIO 41, DAT3 GPIO 42, CLK GPIO 43, CMD GPIO 44 |
 | RS485 (SIT3088) | RX GPIO 21, TX GPIO 20, direction GPIO 34 |

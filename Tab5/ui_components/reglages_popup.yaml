@@ -376,4 +376,4 @@ obj:
           - !include console_sys.yaml
 
           # ═══ PAGE CAMÉRA (son nom et ses réglages), avec la caméra interne seulement ═══
-          - !include reglages_camera${ '' if (tab5_camera_interne | default('non') | lower) == 'oui' else '-absente' }.yaml
+          - !include reglages_camera${ '' if (tab5_camera_interne | default('oui' if (tab5_carte | default('tab5') | lower) == 'tab5' else 'non') | lower) == 'oui' else '-absente' }.yaml

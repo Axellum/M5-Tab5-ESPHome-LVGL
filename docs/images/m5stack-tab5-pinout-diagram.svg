@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 790" width="960" height="790" role="img" aria-labelledby="titre desc" xml:lang="en">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 806" width="960" height="806" role="img" aria-labelledby="titre desc" xml:lang="en">
   <title id="titre">M5Stack Tab5 wiring: ESP32-P4, ESP32-C6, I/O expanders, codecs and the I2C bus</title>
-  <desc id="desc">Functional diagram of the M5Stack Tab5 as this firmware configures it. The ESP32-P4 talks to the ESP32-C6 Wi-Fi co-processor over SDIO (clock GPIO 12, command GPIO 13, data GPIO 11, 10, 9 and 8, reset GPIO 15). One I2C bus (SDA GPIO 31, SCL GPIO 32, 400 kHz) reaches two PI4IOE5V6408 I/O expanders (0x43 and 0x44), the touch controller, the ES8388 and ES7210 audio codecs, the BMI270 motion sensor (0x68), the RX8130CE clock and the INA226 battery monitor (0x41). The display is on MIPI-DSI with the backlight on GPIO 22 and the touch interrupt on GPIO 23. The two codecs share one I2S bus: bit clock GPIO 27, word select GPIO 29, master clock GPIO 30, microphone data GPIO 28, speaker data GPIO 26. The expanders carry the resets, the amplifier, the power switches and the battery charger lines.</desc>
+  <desc id="desc">Functional diagram of the M5Stack Tab5 as this firmware configures it. The ESP32-P4 talks to the ESP32-C6 Wi-Fi co-processor over SDIO (clock GPIO 12, command GPIO 13, data GPIO 11, 10, 9 and 8, reset GPIO 15). One I2C bus (SDA GPIO 31, SCL GPIO 32, 400 kHz) reaches two PI4IOE5V6408 I/O expanders (0x43 and 0x44), the touch controller, the ES8388 and ES7210 audio codecs, the BMI270 motion sensor (0x68), the RX8130CE clock and the INA226 battery monitor (0x41). The display is on MIPI-DSI with the backlight on GPIO 22 and the touch interrupt on GPIO 23. The two codecs share one I2S bus: bit clock GPIO 27, word select GPIO 29, master clock GPIO 30, microphone data GPIO 28, speaker data GPIO 26. The expanders carry the resets, the amplifier, the power switches and the battery charger lines. The front camera sends its picture over MIPI-CSI, with its clock on GPIO 36 and its reset on the expander 0x43, P6.</desc>
   <style>
     .fond{fill:#f6f7f9}
     .carte{fill:#ffffff;stroke:#d9dee7;stroke-width:1.5}
@@ -45,7 +45,7 @@
       .ecr{fill:#16283d;stroke:#4ea1f3}
     }
   </style>
-  <rect x="0" y="0" width="960" height="790" rx="18" class="fond"/>
+  <rect x="0" y="0" width="960" height="806" rx="18" class="fond"/>
   <text x="480" y="34" class="t" font-size="22" font-weight="700" text-anchor="middle">M5Stack Tab5: what is wired to what</text>
   <text x="480" y="56" class="d" font-size="14" text-anchor="middle">Pins and addresses as written in the firmware's YAML</text>
   <rect x="20" y="78" width="108" height="58" rx="8" class="puce"/>
@@ -98,6 +98,13 @@
   <text x="282" y="396" class="t" font-size="12" text-anchor="middle">data GPIO 11 · 10 · 9 · 8</text>
   <line x1="194" y1="425" x2="370" y2="425" class="gpio"/>
   <text x="282" y="445" class="t" font-size="12" text-anchor="middle">reset GPIO 15</text>
+  <rect x="24" y="475" width="170" height="80" rx="14" class="puce"/>
+  <text x="109" y="511" class="t" font-size="17" font-weight="700" text-anchor="middle">Camera</text>
+  <text x="109" y="533" class="d" font-size="12" text-anchor="middle">SC2356, front</text>
+  <line x1="194" y1="498" x2="370" y2="498" class="dsi"/>
+  <text x="282" y="488" class="t" font-size="12" font-weight="700" text-anchor="middle">MIPI-CSI</text>
+  <line x1="194" y1="530" x2="370" y2="530" class="gpio"/>
+  <text x="282" y="522" class="t" font-size="12" text-anchor="middle">clock GPIO 36</text>
   <rect x="730" y="262" width="206" height="100" rx="14" class="ecr"/>
   <text x="833" y="306" class="i2c-t" font-size="17" font-weight="700" text-anchor="middle">Display and touch</text>
   <text x="833" y="330" class="d" font-size="12" text-anchor="middle">ILI9881C · ST7123 · ST7121</text>
@@ -119,20 +126,21 @@
   <text x="670" y="510" class="t" font-size="12" text-anchor="middle">mic in GPIO 28</text>
   <line x1="610" y1="527" x2="730" y2="527" class="i2s"/>
   <text x="670" y="545" class="t" font-size="12" text-anchor="middle">speaker out GPIO 26</text>
-  <rect x="20" y="590" width="450" height="148" rx="12" class="carte"/>
+  <rect x="20" y="590" width="450" height="165" rx="12" class="carte"/>
   <text x="36" y="613" class="i2c-t" font-size="14" font-weight="700">PI4IOE5V6408 0x43</text>
   <text x="36" y="636" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x43 P0</tspan>  Wi-Fi antenna, internal or external</text>
   <text x="36" y="653" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x43 P1</tspan>  speaker amplifier enable</text>
   <text x="36" y="670" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x43 P2</tspan>  external 5 V power</text>
   <text x="36" y="687" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x43 P4</tspan>  display reset</text>
   <text x="36" y="704" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x43 P5</tspan>  touch reset</text>
-  <text x="36" y="721" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x43 P7</tspan>  headphone jack detect</text>
-  <rect x="490" y="590" width="450" height="148" rx="12" class="carte"/>
+  <text x="36" y="721" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x43 P6</tspan>  camera reset</text>
+  <text x="36" y="738" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x43 P7</tspan>  headphone jack detect</text>
+  <rect x="490" y="590" width="450" height="165" rx="12" class="carte"/>
   <text x="506" y="613" class="i2c-t" font-size="14" font-weight="700">PI4IOE5V6408 0x44</text>
   <text x="506" y="636" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x44 P0</tspan>  Wi-Fi power</text>
   <text x="506" y="653" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x44 P3</tspan>  USB power</text>
   <text x="506" y="670" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x44 P5</tspan>  battery quick charge (active low)</text>
   <text x="506" y="687" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x44 P6</tspan>  battery charging status</text>
   <text x="506" y="704" class="t" font-size="12.5"><tspan class="m" font-weight="700">0x44 P7</tspan>  battery charge enable</text>
-  <text x="480" y="768" class="d" font-size="12" text-anchor="middle">The camera, the microSD slot, the RS485 port and the expansion connectors are not used by this firmware.</text>
+  <text x="480" y="784" class="d" font-size="12" text-anchor="middle">The microSD slot, the RS485 port and the expansion connectors are not used by this firmware.</text>
 </svg>

@@ -138,7 +138,9 @@ def test_la_piste_est_posee_juste_avant_le_premier_onglet(fichier):
     rangees = [props["widgets"] for _t, props in widgets(fenetre(fichier)) if isinstance(props.get("widgets"), list)]
 
     def est_onglet(w):
-        return "button" in w and "_onglet_" in str(w["button"].get("id"))
+        # La page Caméra (Tab5) pose son onglet dans son propre calque, après les autres.
+        ident = str(w.get("button", {}).get("id"))
+        return "_onglet_" in ident and ident != "reglages_onglet_camera"
 
     def est_piste(w):
         obj = w.get("obj") or {}
