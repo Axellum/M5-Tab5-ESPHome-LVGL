@@ -3,7 +3,8 @@
  * @file tab5_camera_mouvement.h
  * @role Fonctions pures des caméras (tailles cibles « contenue » et « couvrante »,
  *       réduction d'échelle RGB565 en place par moyenne de zone, grille de luminance
- *       16×9 et détecteur de mouvement insensible aux dérives globales d'exposition).
+ *       16×9 et détecteur de mouvement insensible aux dérives globales d'exposition),
+ *       et gain de couleur que l'ISP accepte (gain_borne).
  *       Sans dépendance ESPHome ni LVGL : compilé et testé sur PC par
  *       tools/test_tab5_socle.cpp.
  * @architecture_constraint
@@ -41,6 +42,17 @@ struct TailleCible {
     int largeur = 0;
     int hauteur = 0;
 };
+
+// Gain de couleur que l'ISP acceptera : il multiplie une colonne de la matrice de couleur, dont
+// aucun terme ne doit dépasser `limite` en valeur absolue. Rend le gain reçu s'il convient déjà.
+inline float gain_borne(const float (&matrice)[3][3], int colonne, float gain, float limite) {
+    float plus_grand = 0.0f;
+    for (const auto& ligne : matrice) {
+        const float v = ligne[colonne] < 0.0f ? -ligne[colonne] : ligne[colonne];
+        if (v > plus_grand) plus_grand = v;
+    }
+    return plus_grand * gain > limite ? limite / plus_grand : gain;
+}
 
 // Taille homothétique tenant dans (max_l, max_h), sans agrandir, dimensions paires (>= 2).
 inline TailleCible taille_ajustee(int src_l, int src_h, int max_l, int max_h) {

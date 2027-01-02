@@ -1694,6 +1694,19 @@ static void test_boite_grille() {
     expect(boite.verrou.prises == 14 && boite.verrou.tenu == 0, "boite grille : verrou toujours rendu");
 }
 
+static void test_camera_gain_borne() {
+    // Le cas du 02/01/2027 : bleu 7,56 sur la diagonale, l'ISP refuse au-delà de 4.
+    const float m[3][3] = {{1.8f, -0.5f, -0.3f}, {-0.4f, 1.6f, -0.2f}, {0.0f, -0.9f, 1.9f}};
+    const float bleu = camera_local::gain_borne(m, 2, 3.98f, 3.99f);
+    expect(bleu < 3.98f && m[2][2] * bleu < 4.0f && m[2][2] * bleu > 3.98f, "gain borné : juste sous la limite");
+    expect(camera_local::gain_borne(m, 0, 2.0f, 3.99f) == 2.0f, "gain borné : accepté tel quel");
+    const float chaud[3][3] = {{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 4.5445f}};
+    expect(4.5445f * camera_local::gain_borne(chaud, 2, 1.0f, 3.99f) < 4.0f, "gain borné : matrice seule trop forte");
+    const float n[3][3] = {{0.0f, 0.0f, -3.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
+    expect(3.0f * camera_local::gain_borne(n, 2, 2.0f, 3.99f) < 4.0f, "gain borné : terme négatif compté");
+    expect(camera_local::gain_borne(n, 0, 2.0f, 3.99f) == 2.0f, "gain borné : colonne nulle, pas de division");
+}
+
 static void test_camera_reduction() {
     // 1. Taille couvrante : plus petite homothétique avec largeur >= min ET hauteur >= min.
     auto t = camera_local::taille_couvrante(1280, 720, 480, 270);
@@ -1955,6 +1968,7 @@ int main() {
     test_plages_charge();
     test_camera_mouvement();
     test_boite_grille();
+    test_camera_gain_borne();
     test_camera_reduction();
 
     std::printf("=== %s (%d OK, %d FAIL) ===\n", g_fail ? "FAILED" : "ALL PASSED", g_ok, g_fail);

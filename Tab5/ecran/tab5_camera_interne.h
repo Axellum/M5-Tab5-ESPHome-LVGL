@@ -18,19 +18,24 @@
  *           écrire « éteinte » dans une notice.
  *       Hors boucle, le composant ne sert plus aucune demande d'image : verrou logiciel, même
  *       si STREAMOFF échouait.
+ *       Le rallumage borne d'abord la balance des blancs : borner_couleurs().
  * @ai_warning [AI-WARNING] Relire mipi_csi.cpp à chaque montée d'ESPHome : ce fichier dépend
  *       de l'ordre setup() / boucle et du nombre de tampons (`frame_buffer_count`).
  */
 #pragma once
 
 #include "esphome/components/mipi_csi/mipi_csi.h"
+#include "tab5_camera_mouvement.h"
 
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
 #include <sys/ioctl.h>
 
+#include <unistd.h>
+
 #include <esp_video_device.h>
+#include <esp_video_isp_ioctl.h>
 #include <linux/videodev2.h>
 
 namespace camera_interne {
@@ -44,6 +49,56 @@ inline bool s_refus = false;    // le dernier allumage a raté
 inline bool s_arret_refuse = false;   // STREAMOFF refusé : état du capteur inconnu
 inline int s_fd = -1;           // seconde ouverture du périphérique, gardée
 
+// [AI-WARNING] Sans elle, la caméra coupée sous une lumière chaude ne se rallume plus (constaté
+// le 02/01/2027, esp_video 2.6.0). En marche, un gain trop fort pour la matrice de couleur est
+// refusé sans dommage, mais l'ISP le garde en mémoire ; au STREAMON suivant, le même refus
+// (« Matrix[2][2] value 7.56 is out of range [-4, 4] ») fait échouer tout le démarrage. Le gain
+// gardé est donc ramené à ce que la puce accepte, flux arrêté ; l'ISP l'ajuste ensuite seul.
+inline void borner_couleurs() {
+    constexpr float kLimite = 3.99f;   // (-4, 4) sur ESP32-P4
+    const int fd = open(ESP_VIDEO_ISP1_DEVICE_NAME, O_RDWR);
+    if (fd < 0) {
+        ESP_LOGW("tab5.camera", "ISP non ouvert : %s", strerror(errno));
+        return;
+    }
+    esp_video_isp_ccm_t matrice{};
+    esp_video_isp_wb_t blancs{};
+    v4l2_ext_control demandes[2]{};
+    demandes[0].id = V4L2_CID_USER_ESP_ISP_CCM;
+    demandes[0].p_u8 = reinterpret_cast<uint8_t*>(&matrice);
+    demandes[1].id = V4L2_CID_USER_ESP_ISP_WB;
+    demandes[1].p_u8 = reinterpret_cast<uint8_t*>(&blancs);
+    v4l2_ext_controls lot{};
+    lot.ctrl_class = V4L2_CTRL_CLASS_USER;
+    lot.count = 2;
+    lot.controls = demandes;
+    if (ioctl(fd, VIDIOC_G_EXT_CTRLS, &lot) != 0) {
+        ESP_LOGW("tab5.camera", "couleurs de l'ISP illisibles : %s", strerror(errno));
+    } else {
+        // Sous une lumière très chaude la matrice seule dépasse 4 (4,54 à 2292 K) : bornée même
+        // sans balance des blancs, dont les gains lus valent alors 1. Sans matrice,
+        // l'ISP pose les gains seuls sur la diagonale.
+        if (!matrice.enable) {
+            for (int i = 0; i < 3; i++)
+                for (int j = 0; j < 3; j++) matrice.matrix[i][j] = i == j ? 1.0f : 0.0f;
+        }
+        const float rouge = camera_local::gain_borne(matrice.matrix, 0, blancs.red_gain, kLimite);
+        const float bleu = camera_local::gain_borne(matrice.matrix, 2, blancs.blue_gain, kLimite);
+        if (rouge != blancs.red_gain || bleu != blancs.blue_gain) {
+            ESP_LOGI("tab5.camera", "balance des blancs bornée : rouge %.2f -> %.2f, bleu %.2f -> %.2f",
+                     blancs.red_gain, rouge, blancs.blue_gain, bleu);
+            blancs.enable = true;
+            blancs.red_gain = rouge;
+            blancs.blue_gain = bleu;
+            lot.count = 1;
+            lot.controls = &demandes[1];
+            if (ioctl(fd, VIDIOC_S_EXT_CTRLS, &lot) != 0)
+                ESP_LOGW("tab5.camera", "balance des blancs refusée : %s", strerror(errno));
+        }
+    }
+    close(fd);
+}
+
 // Arrête ou relance le flux du capteur. Faux si le pilote refuse.
 inline bool flux(bool marche) {
     if (s_fd < 0) s_fd = open(ESP_VIDEO_MIPI_CSI_DEVICE_NAME, O_RDWR);
@@ -53,6 +108,7 @@ inline bool flux(bool marche) {
     }
     int type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
     if (marche) {
+        borner_couleurs();
         // STREAMOFF a vidé les files : chaque tampon est rendu au pilote. EINVAL = déjà rendu
         // par la tâche de capture, qui en tenait un pendant l'arrêt.
         for (uint32_t i = 0; i < kTampons; i++) {

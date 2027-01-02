@@ -73,6 +73,18 @@ def test_camera_coupee_rien_ne_sort():
     assert int(tampons.group(1)) == arbre["mipi_csi"]["frame_buffer_count"]
 
 
+def test_rallumage_borne_la_balance_des_blancs():
+    """Coupée sous une lumière chaude, la caméra ne se rallumait plus (Tab5, 02/01/2027)."""
+    module = lire("Tab5", "ecran", "tab5_camera_interne.h")
+    relance = _fonction(module, "inline bool flux(bool marche)")
+    assert relance.index("borner_couleurs();") < relance.index("VIDIOC_STREAMON")
+    borne = _fonction(module, "inline void borner_couleurs()")
+    # Rouge = colonne 0, bleu = colonne 2 de la matrice ; le calcul : test_tab5_socle.cpp.
+    assert "gain_borne(matrice.matrix, 0, blancs.red_gain, kLimite)" in borne
+    assert "gain_borne(matrice.matrix, 2, blancs.blue_gain, kLimite)" in borne
+    assert borne.index("gain_borne(") < borne.index("VIDIOC_S_EXT_CTRLS")
+
+
 def test_detection_arretee_n_est_pas_une_absence():
     """« off » voudrait dire « personne » : une automatisation de HA éteindrait l'écran."""
     cfg = lire("Tab5", "paquets", "tab5-camera-interne.yaml")
