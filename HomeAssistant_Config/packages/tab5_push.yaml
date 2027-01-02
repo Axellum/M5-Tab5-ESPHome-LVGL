@@ -903,10 +903,13 @@ automation:
                     - condition: template
                       value_template: "{{ not is_state(reveil, 'on') }}"
                   sequence:
-                    - action: light.turn_off
-                      continue_on_error: true
+                    # Script parallèle : si la caméra de la tablette voit bouger, il attend.
+                    - action: script.turn_on
                       target:
-                        entity_id: "{{ ecran }}"
+                        entity_id: script.tab5_ecran_depart
+                      data:
+                        variables:
+                          appareil: "{{ repeat.item }}"
 
 
   - id: tab5_theme_jour_nuit
@@ -1060,6 +1063,32 @@ script:
       - variables:
           ecran: "{% from 'tab5_tablette.jinja' import tab5_entite %}{{ tab5_entite(appareil, 'ecran') }}"
           reveil: "{% from 'tab5_tablette.jinja' import tab5_entite %}{{ tab5_entite(appareil, 'reveil_en_cours') }}"
+      - condition: template
+        value_template: "{{ ecran != '' and is_state(ecran, 'on') and not is_state(reveil, 'on') }}"
+      - action: light.turn_off
+        continue_on_error: true
+        target:
+          entity_id: "{{ ecran }}"
+
+  # Téléphone parti (lancé par la même automatisation) : l'écran s'éteint tout de suite, ou,
+  # si la caméra de la tablette voit bouger (elle le rallumerait), dès qu'elle ne voit plus
+  # rien. Le départ n'arrive qu'une fois : sans cette attente, l'écran resterait allumé. Le
+  # retour du téléphone annule.
+  tab5_ecran_depart:
+    alias: "Tab5 — screen off when the phone leaves"
+    mode: parallel
+    max: 10
+    fields:
+      appareil:
+        description: "device_id de l'écran"
+    sequence:
+      - variables:
+          ecran: "{% from 'tab5_tablette.jinja' import tab5_entite %}{{ tab5_entite(appareil, 'ecran') }}"
+          reveil: "{% from 'tab5_tablette.jinja' import tab5_entite %}{{ tab5_entite(appareil, 'reveil_en_cours') }}"
+      # Tablette hors ligne : on attend son retour (« plus de mouvement » n'y veut rien dire).
+      - wait_template: "{% from 'tab5_tablette.jinja' import tab5_voit_bouger %}{{ (has_value(ecran) and tab5_voit_bouger(appareil) != 'oui') or is_state('sensor.tab5_telephone_suivi', 'home') }}"
+      - condition: template
+        value_template: "{{ not is_state('sensor.tab5_telephone_suivi', 'home') }}"
       - condition: template
         value_template: "{{ ecran != '' and is_state(ecran, 'on') and not is_state(reveil, 'on') }}"
       - action: light.turn_off

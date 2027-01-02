@@ -36,7 +36,8 @@ enum ReglagesPage : int {
     REGLAGES_PAGE_APPARENCE = 1,
     REGLAGES_PAGE_BATTERIE = 2,
     REGLAGES_PAGE_SYSTEME = 3,   // la console système (console_sys.yaml)
-    REGLAGES_NB_PAGES = 4,
+    REGLAGES_PAGE_CAMERA = 4,    // caméra interne (reglages_camera.yaml) ; sans elle, la page n'existe pas
+    REGLAGES_NB_PAGES = 5,
 };
 //
 // Réglage d'un bouton (reglages_choix_btn.yaml, reglage_bascule.yaml, flèches ; paramètre
@@ -59,7 +60,10 @@ enum ReglageId : int {
     REGLAGE_WIFI_ECO = 11,        // select « Tab5 Wi-Fi éco » (index)
     REGLAGE_ANIMATIONS = 12,      // select « Tab5 Animations » (index)
     REGLAGE_HORLOGE_FOND = 13,    // interrupteur « Tab5 Fond de l'horloge » (10/10/2026)
-    // 14 à 16 : réservés à la caméra (#710), sur une autre branche.
+    // Page Caméra (26/12/2026), seulement si le firmware contient la caméra interne.
+    REGLAGE_CAMERA = 14,            // interrupteur « Tab5 Caméra »
+    REGLAGE_CAMERA_MOUVEMENT = 15,  // interrupteur « Tab5 Caméra Détection mouvement »
+    REGLAGE_CAMERA_REVEIL = 16,     // interrupteur « Tab5 Caméra Réveil écran »
     REGLAGE_STYLE_METEO = 17,     // select « Tab5 Style météo » (ADR-0088)
     REGLAGE_ACCUEIL = 18,         // select « Tab5 Accueil au démarrage » (ADR-0089)
     REGLAGE_INTERFACE = 19,       // select « Tab5 Interface » (index, ADR-0090)
@@ -77,6 +81,7 @@ constexpr int REGLAGES_NB_STYLES_METEO = 3;  // « Classique », « Nuages », �
 constexpr int REGLAGES_NB_INTERFACES = 3;    // « Classique », « Alertes », « Journée » (InterfaceAccueil, tab5_interface.h)
 constexpr int REGLAGES_NB_ANIMATIONS = 3;    // « Complètes », « Essentielles », « Aucune »
 
+struct ReglagesEtat;
 // Widgets posés par le script tab5_reglages_ouvrir (tab5-reglages.yaml) à la première
 // ouverture : id() n'existe que dans une lambda YAML.
 struct ReglagesUI {
@@ -117,6 +122,14 @@ struct ReglagesUI {
     // Une page vient de s'afficher : script tab5_reglages_page (tab5-reglages.yaml), qui
     // remplit la console (ses valeurs viennent d'entités, lisibles seulement en YAML).
     void (*page_montree)(int page) = nullptr;
+    // Caméra interne (tab5-camera-reglages.yaml) : ses interrupteurs, et ses trois accès aux
+    // entités, posés au démarrage. Nuls dans un firmware sans la caméra : ni page ni effet.
+    lv_obj_t* camera = nullptr;
+    lv_obj_t* camera_mouvement = nullptr;
+    lv_obj_t* camera_reveil = nullptr;
+    void (*camera_poser)(ReglagesUI& u) = nullptr;
+    void (*camera_lire)(ReglagesEtat& e) = nullptr;
+    void (*camera_choisir)(int reglage, bool oui) = nullptr;
 };
 extern ReglagesUI g_reglages_ui;
 
@@ -140,6 +153,9 @@ struct ReglagesEtat {
     int style_meteo = 0;
     int animations = 0;
     bool horloge_fond = false;
+    bool camera = false;
+    bool camera_mouvement = false;
+    bool camera_reveil = false;
     int interface = 0;
 };
 

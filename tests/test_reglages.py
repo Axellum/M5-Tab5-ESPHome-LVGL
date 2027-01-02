@@ -18,7 +18,8 @@ la mauvaise entité ou reste sans surbrillance. Ce test relit :
   par une confirmation, et une langue par fichier de Tab5/lang/ ;
 - tab5_reglages_ouvrir pose chaque bouton à son index, chaque interrupteur dans son champ ;
 - les fenêtres inscrites au registre (tab5-navigation.yaml) tiennent dans ModalRegistry::MAX ;
-- quatre pages (08/10/2026) : un nom en bas et un conteneur par ReglagesPage, rangés à
+- la page Caméra (26/12/2026) n'existe que dans un firmware qui a la caméra interne ;
+- quatre pages (08/10/2026), et elle : un nom en bas et un conteneur par ReglagesPage, rangés à
   leur index, et le geste de changement de page qui ne sort pas du popup, n'est pas pris
   à un curseur et rend le lever du doigt muet."""
 import pathlib
@@ -31,6 +32,9 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 TAB5 = REPO / "Tab5"
 POPUP = TAB5 / "ui_components" / "reglages_popup.yaml"
 SCRIPTS = TAB5 / "paquets" / "tab5-reglages.yaml"
+# Page Caméra : avec la caméra interne seulement (substitution tab5_camera_interne).
+PAGE_CAMERA = TAB5 / "ui_components" / "reglages_camera.yaml"
+CAMERA = TAB5 / "paquets" / "tab5-camera-reglages.yaml"
 # Les traductions anglaises de l'écran (clé = le texte français du code).
 ANGLAIS = yaml.safe_load((TAB5 / "lang" / "en.yaml").read_text(encoding="utf-8"))
 
@@ -48,11 +52,15 @@ CHAMPS = {"REGLAGE_ACCUEIL": "accueil", "REGLAGE_EXTINCTION": "extinction", "REG
           "REGLAGE_STYLE_METEO": "style_meteo", "REGLAGE_INTERFACE": "interface"}
 OUI_NON = {"REGLAGE_OKAY_NABU": "okay_nabu", "REGLAGE_TAPE": "tape", "REGLAGE_NUIT": "nuit",
            "REGLAGE_BATTERIE_MONTEE": "montee", "REGLAGE_HORLOGE_FOND": "horloge_fond"}
+REGLAGES_CAMERA = {"REGLAGE_CAMERA": ("camera", "tab5_camera_active"),
+                   "REGLAGE_CAMERA_MOUVEMENT": ("camera_mouvement", "tab5_camera_mouvement_actif"),
+                   "REGLAGE_CAMERA_REVEIL": ("camera_reveil", "tab5_camera_reveil_ecran")}
 ONGLET = re.compile(r"file: pages_onglet\.yaml, vars: \{ id: (\w+), page: (\d+), choisir: reglages_afficher_page, "
                     r"label_text: \"([^\"]*)\" \}")
 # Conteneur de chaque page (reglages_popup.yaml ; la page Système est console_sys.yaml).
 PAGES = {"REGLAGES_PAGE_ECRAN": "reglages_page_ecran", "REGLAGES_PAGE_APPARENCE": "reglages_page_apparence",
-         "REGLAGES_PAGE_BATTERIE": "reglages_page_batterie", "REGLAGES_PAGE_SYSTEME": "reglages_page_systeme"}
+         "REGLAGES_PAGE_BATTERIE": "reglages_page_batterie", "REGLAGES_PAGE_SYSTEME": "reglages_page_systeme",
+         "REGLAGES_PAGE_CAMERA": "reglages_page_camera"}
 
 
 def _entete():
@@ -89,10 +97,10 @@ def _boutons():
     return rangees
 
 
-def _bascules():
+def _bascules(fichier=POPUP):
     """{nom du réglage: id} des interrupteurs."""
-    trouves = BASCULE.findall(_lire(POPUP))
-    assert len(trouves) == _lire(POPUP).count("file: reglage_bascule.yaml"), "interrupteur non reconnu"
+    trouves = BASCULE.findall(_lire(fichier))
+    assert len(trouves) == _lire(fichier).count("file: reglage_bascule.yaml"), "interrupteur non reconnu"
     return {_nom(reglage): ident for ident, reglage in trouves}
 
 
@@ -103,7 +111,7 @@ def _options(fichier, ident):
 
 def test_chaque_reglage_est_appele_et_traite():
     reglages = _reglages()
-    appeles = set(_boutons()) | set(_bascules()) | {_nom(r) for r, _ in FLECHE.findall(_lire(POPUP))}
+    appeles = set(_boutons()) | set(_bascules()) | set(_bascules(PAGE_CAMERA)) | {_nom(r) for r, _ in FLECHE.findall(_lire(POPUP))}
     assert appeles == set(reglages), f"réglages sans bouton : {sorted(set(reglages) - appeles)}"
     script = _lire(SCRIPTS)
     for nom in reglages:
@@ -192,7 +200,7 @@ def test_un_interrupteur_envoie_l_inverse_de_ce_qu_il_montre():
         assert script.count(f"u.{champ} = id({bascules[nom]});") == 1, nom
         # 1 allume, 0 éteint le même interrupteur de HA.
         assert re.search(rf"case {nom}:\s+if \(valeur != 0\) id\((\w+)\)\.turn_on\(\); else id\(\1\)\.turn_off\(\);", script), nom
-    assert inverse.count("case REGLAGE_") == len(OUI_NON) and "return oui ? 0 : 1;" in inverse
+    assert inverse.count("case REGLAGE_") == len(OUI_NON) + len(REGLAGES_CAMERA) and "return oui ? 0 : 1;" in inverse
 
 
 def test_les_enfants_d_un_interrupteur_dans_l_ordre_lu_par_bascule_peindre():
@@ -268,11 +276,11 @@ def _corps(texte, signature):
 def test_un_nom_et_un_conteneur_par_page():
     pages = _pages()
     nb = re.search(r"REGLAGES_NB_PAGES = (\d+),", _entete())
-    assert nb and len(pages) == int(nb.group(1)) == 4, pages
-    popup = _lire(POPUP)
+    assert nb and len(pages) == int(nb.group(1)) == 5, pages
+    popup = _lire(POPUP) + _lire(PAGE_CAMERA)
     onglets = ONGLET.findall(popup)
     assert [int(p) for _, p, _ in onglets] == sorted(pages.values()), "un nom par page, dans l'ordre"
-    script = _lire(SCRIPTS)
+    script = _lire(SCRIPTS) + _lire(CAMERA)
     systeme = _lire(TAB5 / "ui_components" / "console_sys.yaml")
     for (ident, page, _), (nom, n) in zip(onglets, sorted(pages.items(), key=lambda kv: kv[1])):
         assert int(page) == n
@@ -296,10 +304,13 @@ def test_geste_de_page_reste_dans_le_popup():
     preparer = _corps(cpp, "void reglages_preparer()")
     # Le geste passe par la brique commune des popups à pages (ADR-0046, tab5_pages.cpp :
     # arrêté au popup, ignoré sur un curseur, lever du doigt sans effet ; détail dans
-    # tests/test_pages_popup.py) : quatre pages, celle affichée, reglages_afficher_page.
+    # tests/test_pages_popup.py) : quatre pages (cinq avec la caméra), celle affichée, reglages_afficher_page.
     assert "s_pages.popup = u.popup;\n    pages_brancher(&s_pages);" in preparer
     assert "PagesPopup s_pages{nullptr, nombre_pages, page_courante, reglages_afficher_page};" in cpp
-    assert "int nombre_pages() { return REGLAGES_NB_PAGES; }" in cpp
+    assert ("int nombre_pages() { return g_reglages_ui.page[REGLAGES_PAGE_CAMERA] != nullptr ? REGLAGES_NB_PAGES"
+            " : REGLAGES_PAGE_CAMERA; }") in cpp
+    # Partout ailleurs, le nombre de pages est celui-là : sans la caméra, aucun nom ni appui pour elle.
+    assert cpp.count("nullptr, nombre_pages(), ") == 2 and "page >= nombre_pages()" in cpp
     assert "int page_courante() { return s_page; }" in cpp
     # Plus de geste écrit ici : un seul, celui de la brique.
     assert "LV_EVENT_GESTURE" not in cpp and "lv_indev_wait_release" not in cpp
@@ -321,3 +332,52 @@ def test_bouchon_du_rendu_comme_le_vrai_select():
     for ident in ("tab5_limite_charge", "tab5_mode_charge", "tab5_wifi_eco"):
         vrai = _options("tab5-sensors-diagnostics.yaml", ident)
         assert _options("rendu/bouchons.yaml", ident) == vrai, ident
+
+
+def test_page_camera_seulement_avec_la_camera():
+    """Le firmware publié (sans la caméra interne) : quatre pages, aucun réglage de caméra."""
+    popup = _lire(POPUP)
+    assert popup.count("!include reglages_camera${ '' if (tab5_camera_interne | default('non') | lower) == 'oui' "
+                       "else '-absente' }.yaml") == 1
+    idents = {str(p.get("id")) for _t, p in widgets(fenetre("reglages_popup.yaml"))}
+    assert "reglages_page_systeme" in idents and not [i for i in idents if "camera" in i]
+    # Les widgets de la caméra ne sont nommés que par son paquet.
+    assert "reglages_camera" not in _lire(SCRIPTS)
+    absente = yaml.load(_lire(PAGE_CAMERA.with_name("reglages_camera-absente.yaml")), Loader=_Chargeur)
+    assert absente["obj"]["hidden"] is True and "widgets" not in absente["obj"]
+
+
+def test_page_camera_dans_la_grille():
+    """Son calque a l'origine de la fenêtre, sinon son nom en bas et ses cartes seraient décalés ; il
+    ne prend pas les appuis des pages dessous. Ses interrupteurs ont chacun leur demi-case."""
+    calque = yaml.load(_lire(PAGE_CAMERA), Loader=_Chargeur)["obj"]
+    assert (calque["x"], calque["y"], calque["width"], calque["height"], calque["pad_all"]) == (0, 0, "100%", "100%", 0)
+    assert calque["clickable"] is False and calque["styles"] == "style_invisible"
+    page = calque["widgets"][1]["obj"]
+    assert page["id"] == PAGES["REGLAGES_PAGE_CAMERA"] and page["hidden"] is True
+    assert (page["y"], page["height"]) == ("${modal_body_y}", "${page_h}")
+    places = re.findall(r"col: (\d), rang: (\d), demi: ([01]), reglage: \d+,", _lire(PAGE_CAMERA))
+    assert len(places) == len(set(places)) == len(REGLAGES_CAMERA)
+
+
+def test_reglages_de_la_camera_dans_les_deux_sens():
+    """Un interrupteur par réglage, le même pour l'écran et pour HA : l'appui envoie l'inverse de ce
+    qui est montré, et un changement (d'où qu'il vienne) repeint le popup."""
+    bascules = _bascules(PAGE_CAMERA)
+    assert set(bascules) == set(REGLAGES_CAMERA)
+    texte = _lire(CAMERA)
+    interrupteurs = {s["id"]: s for s in yaml.load(texte, Loader=_Chargeur)["switch"]}
+    assert set(interrupteurs) == {ident for _champ, ident in REGLAGES_CAMERA.values()}
+    inverse, peindre = _corps(_cpp(), "int reglages_inverse("), _corps(_cpp(), "void reglages_peindre(")
+    for nom, (champ, ident) in REGLAGES_CAMERA.items():
+        assert {"script.execute": "tab5_reglages_sync_ui"} in interrupteurs[ident]["on_state"], ident
+        assert texte.count(f"u.{champ} = id({bascules[nom]});") == 1, nom
+        assert f"reglage == {nom}) poser(id({ident}))" in texte, nom
+        assert f"e.{champ} = id({ident}).state;" in texte, nom
+        assert f"case {nom}: oui = s_etat.{champ}; break;" in inverse, nom
+        assert f"bascule_peindre(u.{champ}, e.{champ});" in peindre, nom
+    assert interrupteurs["tab5_camera_active"]["restore_mode"] == "RESTORE_DEFAULT_OFF"
+    assert interrupteurs["tab5_camera_mouvement_actif"]["restore_mode"] == "RESTORE_DEFAULT_OFF"
+    script = _lire(SCRIPTS)
+    for crochet in ("camera_poser", "camera_lire", "camera_choisir"):
+        assert f"{crochet} != nullptr" in script and f"g_reglages_ui.{crochet} = " in texte, crochet

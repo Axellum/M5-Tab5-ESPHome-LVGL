@@ -7,7 +7,7 @@
 > Il sert de référence pour toute tâche d'inspection, de maintenance ou
 > d'extension du projet. Les chemins sont relatifs à la racine du dépôt.
 
-`Généré le 2026-08-01`, **chiffres revérifiés sur `main` le 2026-09-29**, liste des tests et des workflows complétée le 2026-10-08 (120 composants UI dont 40 inclus par `tab5-lvgl.yaml`, 38 services ; tenus par `tests/test_doc_comptes.py`) · Sources vérifiées directement dans l'arborescence du dépôt.
+`Généré le 2026-08-01`, **chiffres revérifiés sur `main` le 2026-09-29**, liste des tests et des workflows complétée le 2026-10-08 (122 composants UI dont 40 inclus par `tab5-lvgl.yaml`, 38 services ; tenus par `tests/test_doc_comptes.py`) · Sources vérifiées directement dans l'arborescence du dépôt.
 
 ---
 
@@ -43,7 +43,7 @@
 
 ### 1.3 Composants UI (`Tab5/ui_components/*.yaml`)
 
-120 fichiers, dont 40 inclus directement par `tab5-lvgl.yaml` (recompté le 31/12/2026, après les fenêtres en plein écran). Exemples :
+122 fichiers, dont 40 inclus directement par `tab5-lvgl.yaml` (recompté le 31/12/2026, après les fenêtres en plein écran). Exemples :
 
 | Fichier | Emplacement | Rôle |
 |---|---|---|

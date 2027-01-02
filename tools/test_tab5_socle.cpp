@@ -52,11 +52,13 @@
 #include "tab5_ordre.h"
 #include "tab5_themes_data.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -1472,6 +1474,61 @@ static void test_camera_mouvement() {
     r = det.evaluer(cadre, 5000, cfg);
     expect(!r.actif && !r.declenche && r.trop_sombre, "mouvement : obscurité ignorée");
 
+    // Dans le noir, le détecteur ne sait pas : ni « mouvement », ni « rien ne bouge ».
+    expect(!det.sait(), "mouvement : dans le noir, inconnu");
+    std::memset(cadre, 13, sizeof(cadre));
+    det.evaluer(cadre, 6000, cfg);  // première image après le noir : référence
+    r = det.evaluer(cadre, 6500, cfg);
+    expect(!r.masque && !r.trop_sombre && !det.sait(), "mouvement : juste au-dessus du seuil, encore inconnu");
+    std::memset(cadre, 20, sizeof(cadre));
+    det.evaluer(cadre, 7000, cfg);
+    expect(det.sait(), "mouvement : lumière revenue, on sait");
+    std::memset(cadre, 13, sizeof(cadre));
+    det.evaluer(cadre, 8000, cfg);
+    expect(det.sait(), "mouvement : juste au-dessus du seuil, on sait encore");
+    det.reinitialiser();
+    expect(!det.sait(), "mouvement : détection arrêtée, inconnu");
+    det.evaluer(base, 1000, cfg);
+    expect(!det.sait(), "mouvement : première image, rien de comparé");
+
+    // Un mouvement, puis la lumière s'éteint : « mouvement » jusqu'à la fin du maintien.
+    std::memcpy(cadre, base, sizeof(cadre));
+    for (int i = 0; i < 12; i++) cadre[i] = 180;
+    det.evaluer(cadre, 2000, cfg);
+    std::memset(cadre, 4, sizeof(cadre));
+    r = det.evaluer(cadre, 3000, cfg);
+    expect(r.actif && det.sait(), "mouvement : maintenu dans le noir");
+    r = det.evaluer(cadre, 17000, cfg);
+    expect(!r.actif && !det.sait(), "mouvement : après le maintien dans le noir, inconnu");
+
+    // Lampe et écran éteints ensemble : le noir l'emporte sur le masquage.
+    det.reinitialiser();
+    det.evaluer(base, 1000, cfg);
+    det.evaluer(base, 2000, cfg);
+    expect(det.sait(), "mouvement : scène fixe, on sait");
+    det.ignorer_pendant(2500, 2500);
+    det.evaluer(cadre, 3000, cfg);
+    expect(!det.sait(), "mouvement : noir pendant un masquage, inconnu");
+
+    // Lampe faible rallumée sur une scène contrastée : pas un mouvement.
+    std::memset(cadre, 15, sizeof(cadre));
+    for (int i = 0; i < 20; i++) cadre[i] = 100;
+    r = det.evaluer(cadre, 6000, cfg);
+    expect(!r.declenche, "mouvement : première image éclairée = référence");
+
+    // Plus d'image (vidéo d'une autre caméra) : inconnu au bout de 10 s, reprise sans alerte.
+    det.reinitialiser();
+    det.evaluer(base, 1000, cfg);
+    det.evaluer(base, 2000, cfg);
+    det.sans_image(11999, cfg.sans_image_ms);
+    expect(det.sait(), "mouvement : 9,999 s sans image, on sait encore");
+    det.sans_image(12000, cfg.sans_image_ms);
+    expect(!det.sait(), "mouvement : 10 s sans image, inconnu");
+    std::memcpy(cadre, base, sizeof(cadre));
+    for (int i = 0; i < 12; i++) cadre[i] = 180;
+    r = det.evaluer(cadre, 60000, cfg);
+    expect(!r.declenche, "mouvement : reprise sans fausse alerte");
+
     // Masquage temporaire après changement de rétroéclairage.
     det.reinitialiser();
     det.evaluer(base, 1000, cfg);
@@ -1571,6 +1628,83 @@ static bool reduction_conforme(int sl, int sh, int pas, int dl, int dh, uint32_t
     const std::vector<uint8_t> attendu = reduire_reference(src, sl, sh, pas, dl, dh);
     if (!camera_local::reduire_rgb565_moyenne_en_place(src.data(), sl, sh, pas, dl, dh)) return false;
     return std::memcmp(src.data(), attendu.data(), attendu.size()) == 0;
+}
+
+// Faux verrou : compte les prises et laisse le test agir à l'entrée et à la sortie, là où
+// l'autre cœur pourrait passer.
+struct VerrouTemoin {
+    int prises = 0, tenu = 0;
+    std::function<void()> entree, sortie;
+    void prendre() {
+        prises++;
+        tenu++;
+        if (entree) entree();
+    }
+    void rendre() {
+        if (sortie) sortie();
+        tenu--;
+    }
+};
+
+static void test_boite_grille() {
+    constexpr int n = camera_local::kGrilleN;
+    camera_local::BoiteGrille<VerrouTemoin> boite;
+    uint8_t src[n], out[n];
+    const auto plein = [](const uint8_t* g, uint8_t v) {
+        return std::all_of(g, g + n, [v](uint8_t o) { return o == v; });
+    };
+    std::memset(out, 9, n);
+    expect(!boite.prendre(out) && plein(out, 9), "boite grille : vide, rien n'est rendu ni touché");
+
+    // Dépôt : la source changée à l'entrée du verrou est vue, changée à la sortie ne l'est
+    // plus. Toute la copie se fait donc verrou tenu.
+    std::memset(src, 1, n);
+    boite.verrou.entree = [&] { std::memset(src, 2, n); };
+    boite.verrou.sortie = [&] { std::memset(src, 3, n); };
+    boite.deposer(src);
+    // Lecture : out intact à l'entrée du verrou, complet à la sortie.
+    bool intact = false, complet = false;
+    boite.verrou.entree = [&] { intact = plein(out, 9); };
+    boite.verrou.sortie = [&] { complet = plein(out, 2); };
+    expect(boite.prendre(out) && plein(out, 2), "boite grille : dépôt copié en entier sous le verrou");
+    expect(intact && complet, "boite grille : lecture copiée en entier sous le verrou");
+    boite.verrou.entree = nullptr;
+    boite.verrou.sortie = nullptr;
+    expect(!boite.prendre(out), "boite grille : une grille n'est lue qu'une fois");
+
+    // Deux dépôts sans lecture : seule la dernière grille compte.
+    std::memset(src, 4, n);
+    boite.deposer(src);
+    std::memset(src, 5, n);
+    boite.deposer(src);
+    expect(boite.prendre(out) && plein(out, 5), "boite grille : la dernière grille l'emporte");
+    expect(!boite.prendre(nullptr), "boite grille : pointeur nul refusé");
+
+    // Le drapeau aussi change verrou tenu : l'autre cœur passe juste à la sortie du verrou.
+    bool passe = false, vue = false;
+    boite.deposer(src);
+    boite.verrou.sortie = [&] { if (!passe) { passe = true; boite.deposer(src); } };
+    boite.prendre(out);
+    expect(boite.prendre(out), "boite grille : dépôt juste après une lecture, pas perdu");
+    passe = false;
+    boite.verrou.sortie = [&] { if (!passe) { passe = true; vue = boite.prendre(out); } };
+    boite.deposer(src);
+    boite.verrou.sortie = nullptr;
+    expect(vue && !boite.prendre(out), "boite grille : lecture juste après un dépôt, une seule fois");
+    expect(boite.verrou.prises == 14 && boite.verrou.tenu == 0, "boite grille : verrou toujours rendu");
+}
+
+static void test_camera_gain_borne() {
+    // Le cas du 02/01/2027 : bleu 7,56 sur la diagonale, l'ISP refuse au-delà de 4.
+    const float m[3][3] = {{1.8f, -0.5f, -0.3f}, {-0.4f, 1.6f, -0.2f}, {0.0f, -0.9f, 1.9f}};
+    const float bleu = camera_local::gain_borne(m, 2, 3.98f, 3.99f);
+    expect(bleu < 3.98f && m[2][2] * bleu < 4.0f && m[2][2] * bleu > 3.98f, "gain borné : juste sous la limite");
+    expect(camera_local::gain_borne(m, 0, 2.0f, 3.99f) == 2.0f, "gain borné : accepté tel quel");
+    const float chaud[3][3] = {{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 4.5445f}};
+    expect(4.5445f * camera_local::gain_borne(chaud, 2, 1.0f, 3.99f) < 4.0f, "gain borné : matrice seule trop forte");
+    const float n[3][3] = {{0.0f, 0.0f, -3.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
+    expect(3.0f * camera_local::gain_borne(n, 2, 2.0f, 3.99f) < 4.0f, "gain borné : terme négatif compté");
+    expect(camera_local::gain_borne(n, 0, 2.0f, 3.99f) == 2.0f, "gain borné : colonne nulle, pas de division");
 }
 
 static void test_camera_reduction() {
@@ -1833,6 +1967,8 @@ int main() {
     test_creneau();
     test_plages_charge();
     test_camera_mouvement();
+    test_boite_grille();
+    test_camera_gain_borne();
     test_camera_reduction();
 
     std::printf("=== %s (%d OK, %d FAIL) ===\n", g_fail ? "FAILED" : "ALL PASSED", g_ok, g_fail);

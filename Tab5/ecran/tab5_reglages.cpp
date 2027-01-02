@@ -8,7 +8,8 @@
  *       Wi-Fi éco, batterie montée ; état, niveau, tension et consommation lus ; mode de
  *       charge, Wi-Fi éco et animations depuis le 09/10/2026, ADR-0045) et « Système »
  *       (l'ancienne console système,
- *       console_sys.yaml, remplie par le YAML). Les noms des pages sont en bas,
+ *       console_sys.yaml, remplie par le YAML) ; « Caméra » en plus si le firmware contient la
+ *       caméra interne (reglages_camera.yaml, 26/12/2026). Les noms des pages sont en bas,
  *       celle affichée remplie d'accent. « Plein écran » (31/12/2026) : un réglage par carte
  *       (reglage_carte.yaml), un interrupteur pour Oui / Non (reglage_bascule.yaml).
  *       Ouvert par un tap sur le bouton central du haut (engrenage, page Écran), son appui
@@ -78,6 +79,12 @@ void bascule_peindre(lv_obj_t* ligne, bool oui) {
     ui_x(rond, oui ? 36 : 4);
 }
 
+// Un réglage sans effet tant qu'un autre est coupé (la détection sans la caméra) : atténué, mais
+// réglable d'avance.
+void attenuer(lv_obj_t* ligne, bool sans_effet) {
+    ui_style_num(ligne, LV_STYLE_OPA, sans_effet ? LV_OPA_40 : LV_OPA_COVER);
+}
+
 // La langue montrée : son nom natif, rempli d'accent si la toucher change la langue.
 void peindre_langue() {
     const ReglagesUI& u = g_reglages_ui;
@@ -113,8 +120,9 @@ void fermer_confirmations() {
     ui_hidden(g_reglages_ui.confirm_reboot, true);
 }
 
-// Geste gauche / droite du popup (popup à pages, ADR-0046) : quatre pages, en boucle.
-int nombre_pages() { return REGLAGES_NB_PAGES; }
+// Geste gauche / droite du popup (popup à pages, ADR-0046) : quatre pages, en boucle ; une
+// cinquième, « Caméra », si le firmware contient la caméra interne.
+int nombre_pages() { return g_reglages_ui.page[REGLAGES_PAGE_CAMERA] != nullptr ? REGLAGES_NB_PAGES : REGLAGES_PAGE_CAMERA; }
 int page_courante() { return s_page; }
 PagesPopup s_pages{nullptr, nombre_pages, page_courante, reglages_afficher_page};
 
@@ -170,6 +178,13 @@ void reglages_peindre(const ReglagesEtat& e) {
     peindre_choix(u.wifi_eco, REGLAGES_NB_WIFI_ECO, e.wifi_eco);
     bascule_peindre(u.montee, e.montee);
     bascule_peindre(u.horloge_fond, e.horloge_fond);
+
+    // Page Caméra : interrupteurs nuls sans la caméra interne.
+    bascule_peindre(u.camera, e.camera);
+    bascule_peindre(u.camera_mouvement, e.camera_mouvement);
+    bascule_peindre(u.camera_reveil, e.camera_reveil);
+    attenuer(u.camera_mouvement, !e.camera);
+    attenuer(u.camera_reveil, !e.camera || !e.camera_mouvement);
 }
 
 // Changement de thème (theme_rejouer_ui, tab5_theme.cpp) : les couleurs posées ici
@@ -177,19 +192,19 @@ void reglages_peindre(const ReglagesEtat& e) {
 // palette active.
 void reglages_rejouer_theme() {
     reglages_peindre(s_etat);
-    if (g_reglages_ui.popup != nullptr) pages_onglets(g_reglages_ui.onglet, REGLAGES_NB_PAGES, nullptr, REGLAGES_NB_PAGES, s_page);
+    if (g_reglages_ui.popup != nullptr) pages_onglets(g_reglages_ui.onglet, nombre_pages(), nullptr, nombre_pages(), s_page);
 }
 
 void reglages_afficher_page(int page) {
     const ReglagesUI& u = g_reglages_ui;
     if (u.popup == nullptr) return;
-    if (page < 0 || page >= REGLAGES_NB_PAGES) page = REGLAGES_PAGE_ECRAN;
+    if (page < 0 || page >= nombre_pages()) page = REGLAGES_PAGE_ECRAN;
     fermer_confirmations();
     s_langue_montree = -1;
     peindre_langue();
     s_page = page;
     for (int i = 0; i < REGLAGES_NB_PAGES; i++) ui_hidden(u.page[i], i != page);
-    pages_onglets(u.onglet, REGLAGES_NB_PAGES, nullptr, REGLAGES_NB_PAGES, page);
+    pages_onglets(u.onglet, nombre_pages(), nullptr, nombre_pages(), page);
     if (page == REGLAGES_PAGE_BATTERIE) peindre_batterie();
     if (u.page_montree != nullptr) u.page_montree(page);
 }
@@ -216,6 +231,9 @@ int reglages_inverse(int reglage) {
         case REGLAGE_NUIT: oui = s_etat.nuit; break;
         case REGLAGE_BATTERIE_MONTEE: oui = s_etat.montee; break;
         case REGLAGE_HORLOGE_FOND: oui = s_etat.horloge_fond; break;
+        case REGLAGE_CAMERA: oui = s_etat.camera; break;
+        case REGLAGE_CAMERA_MOUVEMENT: oui = s_etat.camera_mouvement; break;
+        case REGLAGE_CAMERA_REVEIL: oui = s_etat.camera_reveil; break;
         default: break;
     }
     return oui ? 0 : 1;

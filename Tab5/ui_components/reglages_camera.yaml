@@ -1,0 +1,37 @@
+# ═══════════════════════════════════════════════════════
+# [AI-CONTEXT] Page « Caméra » des Réglages (reglages_popup.yaml), seulement quand le firmware
+# contient la caméra interne (`tab5_camera_interne: oui`, 26/12/2026 ; une page à elle depuis
+# « Le plein écran », ADR-0092, la grille de la page Écran étant pleine) : son nom en bas, à la
+# suite des autres, et ses trois interrupteurs. À gauche la caméra ; à droite ce qui en dépend,
+# atténué quand il n'a pas d'effet (reglages_peindre) mais réglable d'avance. Leurs entités et la
+# pose de ces widgets : tab5-camera-reglages.yaml. Sans la caméra : reglages_camera-absente.yaml.
+# @architecture_constraint Calque transparent, non cliquable et de toute la fenêtre : le nom et la
+#        page y ont les mêmes coordonnées que ceux des autres pages (pages_onglets, tab5_pages.cpp).
+# ═══════════════════════════════════════════════════════
+obj:
+  align: TOP_LEFT
+  x: 0
+  y: 0
+  width: 100%
+  height: 100%
+  pad_all: 0
+  scrollable: false
+  clickable: false
+  styles: style_invisible
+  widgets:
+    - !include { file: pages_onglet.yaml, vars: { id: reglages_onglet_camera, page: 4, choisir: reglages_afficher_page, label_text: "Caméra" } }
+    - obj:
+        id: reglages_page_camera
+        align: TOP_LEFT
+        x: 0
+        y: ${modal_body_y}
+        width: 100%
+        height: ${page_h}
+        hidden: true
+        clickable: false
+        scrollable: false
+        styles: style_invisible
+        widgets:
+          - !include { file: reglage_bascule.yaml, vars: { id: reglages_camera, col: 0, rang: 0, demi: 0, reglage: 14, icon: "\U000F07AE", label_text: "Caméra" } }
+          - !include { file: reglage_bascule.yaml, vars: { id: reglages_camera_mouvement, col: 1, rang: 0, demi: 0, reglage: 15, icon: "\U000F0D91", label_text: "Détection de mouvement" } }
+          - !include { file: reglage_bascule.yaml, vars: { id: reglages_camera_reveil, col: 1, rang: 0, demi: 1, reglage: 16, icon: "\U000F0379", label_text: "Réveil de l'écran" } }

@@ -112,6 +112,9 @@ class Ecran:
     # False : l'image change d'un run à l'autre sans que l'écran ait changé (graine tirée
     # de l'horloge monotone, qui n'est pas figée) ; capturée, mais pas comparée.
     stable: bool = True
+    # True : capturé seulement s'il est nommé (`--seulement`) — un écran que le rendu ordinaire
+    # n'a pas (caméra interne : `-s tab5_camera_interne oui`).
+    a_la_demande: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -682,6 +685,9 @@ REGLAGES_ANNULER = (510, 416)
 REGLAGES_GLISSER_DEPUIS_UN_BOUTON = Glisser(1100, 402, 500, 402, dans_popup=True)
 REGLAGES_GLISSER_CURSEUR = Glisser(300, 201, 130, 201, dans_popup=True)
 REGLAGES_CURSEUR_A_100 = Glisser(130, 201, 600, 201, dans_popup=True)
+# Page Caméra, la dernière (firmware avec la caméra interne) : la page avant « Écran », en boucle.
+REGLAGES_PAGE_PRECEDENTE = Glisser(500, 402, 1100, 402, dans_popup=True)
+REGLAGES_CAMERA, REGLAGES_CAMERA_MOUVEMENT = (335, 126), (944, 126)
 
 # Popup Température (ADR-0032, historique_popup.yaml) : appui long sur la température de
 # la pièce (btn_reglables_liste, aussi le carrousel des clims au toucher court ; x 859-1051
@@ -2247,6 +2253,12 @@ ECRANS: tuple[Ecran, ...] = (
     # vers la gauche parti d'un bouton montre la page Apparence sans appuyer le bouton.
     Ecran("reglages-apparence", (Toucher(*BOUTON_SYS), REGLAGES_GLISSER_DEPUIS_UN_BOUTON)),
     Ecran("reglages", (Toucher(*BOUTON_SYS),)),
+    # Page Caméra d'un firmware avec la caméra interne : « Caméra » et « Détection de
+    # mouvement » allumées, puis éteintes (rendu-host.yml, entrée « camera »). Coupée d'abord.
+    Ecran("reglages-camera-coupee", (Toucher(*BOUTON_SYS), REGLAGES_PAGE_PRECEDENTE), a_la_demande=True),
+    Ecran("reglages-camera", (Toucher(*BOUTON_SYS), REGLAGES_PAGE_PRECEDENTE, Toucher(*REGLAGES_CAMERA),
+                              Toucher(*REGLAGES_CAMERA_MOUVEMENT)),
+          (Toucher(*REGLAGES_CAMERA_MOUVEMENT), Toucher(*REGLAGES_CAMERA)), a_la_demande=True),
     Ecran("reglages-curseur", (Toucher(*BOUTON_SYS), REGLAGES_GLISSER_CURSEUR),
           (REGLAGES_CURSEUR_A_100,)),
     Ecran("reglages-langue", (Toucher(*BOUTON_SYS), Toucher(*REGLAGES_PAGES["apparence"]),

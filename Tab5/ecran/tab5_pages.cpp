@@ -79,23 +79,28 @@ void geste_rappel(lv_event_t* e) {
 // LVGL la coupe au bord du conteneur, sauf dans sa marge de dessin, 0 quand il est transparent.
 void marge_des_ombres(lv_event_t* e) { lv_event_set_ext_draw_size(e, kPageAirBas); }
 
+// Chaque page posée dans `parent`, ou dans un calque de toute la fenêtre (reglages_camera.yaml).
+void pages_ombrer(lv_obj_t* parent, bool calque = false) {
+    for (uint32_t i = 0; i < lv_obj_get_child_count(parent); i++) {
+        lv_obj_t* const page = lv_obj_get_child(parent, static_cast<int32_t>(i));
+        const int32_t h = lv_obj_get_style_height(page, LV_PART_MAIN);
+        if (h == LV_PCT(100) && !calque) pages_ombrer(page, true);
+        if (h != kPageH) continue;
+        lv_obj_set_overflow_visible(page, true);
+        lv_obj_remove_event_cb(page, marge_des_ombres);
+        lv_obj_add_event_cb(page, marge_des_ombres, LV_EVENT_REFR_EXT_DRAW_SIZE, nullptr);
+        lv_obj_refresh_ext_draw_size(page);
+    }
+}
+
 }  // namespace
 
 void pages_brancher(PagesPopup* p) {
     if (p == nullptr || p->popup == nullptr) return;
     // Geste gauche / droite : arrêté au popup ([AI-WARNING] de l'en-tête), traité ici.
     lv_obj_set_gesture_bubble(p->popup, false);
-    for (uint32_t i = 0; i < lv_obj_get_child_count(p->popup); i++) {
-        lv_obj_t* const fenetre = lv_obj_get_child(p->popup, static_cast<int32_t>(i));
-        for (uint32_t j = 0; j < lv_obj_get_child_count(fenetre); j++) {
-            lv_obj_t* const page = lv_obj_get_child(fenetre, static_cast<int32_t>(j));
-            if (lv_obj_get_style_height(page, LV_PART_MAIN) != kPageH) continue;
-            lv_obj_set_overflow_visible(page, true);
-            lv_obj_remove_event_cb(page, marge_des_ombres);
-            lv_obj_add_event_cb(page, marge_des_ombres, LV_EVENT_REFR_EXT_DRAW_SIZE, nullptr);
-            lv_obj_refresh_ext_draw_size(page);
-        }
-    }
+    for (uint32_t i = 0; i < lv_obj_get_child_count(p->popup); i++)
+        pages_ombrer(lv_obj_get_child(p->popup, static_cast<int32_t>(i)));
     lv_obj_remove_event_cb_with_user_data(p->popup, geste_rappel, p);
     lv_obj_add_event_cb(p->popup, geste_rappel, LV_EVENT_GESTURE, p);
 }

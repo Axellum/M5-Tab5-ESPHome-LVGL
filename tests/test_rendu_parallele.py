@@ -194,3 +194,13 @@ def test_part_sans_ecran(monkeypatch, tmp_path, part, attendu):
         capturer.ecrans_a_capturer("tab5", {"calendrier"}), (i, 4), capturer.duree_ecran)]
     assert 1 in vides
     assert capturer.main() == attendu
+
+
+def test_un_ecran_a_la_demande_n_est_ni_capture_ni_attendu(tmp_path):
+    """« reglages-camera » : seulement nommé, et seulement sur le Tab5 (firmware avec caméra)."""
+    a_part = {e.nom for e in ECRANS if e.a_la_demande}
+    assert a_part == {"reglages-camera", "reglages-camera-coupee"}
+    assert not a_part & {e.nom for e in capturer.ecrans_a_capturer("tab5")}
+    assert a_part == {e.nom for e in capturer.ecrans_a_capturer("tab5", a_part)}
+    assert not capturer.ecrans_a_capturer("waveshare-7b", a_part)
+    assert not a_part & set(en_parallele.ecrans_fermes(tmp_path))
