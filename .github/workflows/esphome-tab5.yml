@@ -100,6 +100,9 @@ jobs:
               - 'Tab5/paquets/carte-tab5.yaml'
               - 'Tab5/paquets/geometrie-tab5.yaml'
               - 'Tab5/paquets/ecran-*.yaml'
+              - 'Tab5/paquets/tab5-camera-interne.yaml'
+              - 'Tab5/paquets/tab5-camera-reglages.yaml'
+              - 'Tab5/ecran/tab5_camera_interne.h'
               - '.github/workflows/esphome-tab5.yml'
             reveil:
               - 'tab5-ha-hmi.yaml'

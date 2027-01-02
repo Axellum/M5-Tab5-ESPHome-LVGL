@@ -106,7 +106,7 @@ def _pages() -> dict[str, list[str]]:
     return {
         "alarm_popup.yaml": _noms_du_yaml("alarm_popup.yaml"),
         "meteo_popup.yaml": _noms_du_yaml("meteo_popup.yaml"),
-        "reglages_popup.yaml": _noms_du_yaml("reglages_popup.yaml"),
+        "reglages_popup.yaml": _noms_du_yaml("reglages_popup.yaml") + _noms_du_yaml("reglages_camera.yaml"),
         "energie_popup.yaml": _noms(r"kNomsPages\[\w*\] = \{(.*?)\};", "tab5_energie.cpp"),
         "voitures_popup.yaml": _noms(r"kPages\[\w*\] = \{(.*?)\n\};", "tab5_voitures.cpp"),
         "maison_popup.yaml": ["Pièces %d à %d"] * 4,
@@ -128,6 +128,7 @@ def test_chaque_fenetre_a_pages_a_ses_vrais_noms_ici():
     assert set(_pages()) == set(A_PAGES), "fenêtre à pages sans noms à vérifier"
     for fichier, noms in _pages().items():
         assert 4 <= len(noms) <= sum("_onglet_" in str(p.get("id")) for _t, p in widgets(fenetre(fichier))), fichier
+    assert len(_pages()["reglages_popup.yaml"]) == 5, "la page Caméra compte sur le Tab5"
 
 
 @pytest.mark.parametrize("fichier", A_PAGES)

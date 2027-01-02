@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════
-# [AI-CONTEXT] Sans la caméra interne (le firmware publié) : rien à la place de la page « Caméra »
+# [AI-CONTEXT] Sans la caméra interne (Waveshare 7B) : rien à la place de la page « Caméra »
 # des Réglages (reglages_camera.yaml, substitution `tab5_camera_interne`). Un `!include` d'une
 # liste de widgets doit rendre un widget : celui-ci est vide et masqué.
 # ═══════════════════════════════════════════════════════

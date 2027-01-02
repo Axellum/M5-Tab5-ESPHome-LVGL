@@ -4,7 +4,7 @@
 
 ---
 
-The tablet settings you may want to change without opening Home Assistant, on four pages. **Opens with** a tap on the gear button, top right of the home screen, on the **Screen** page; a long press opens the **System** page (the [system console](console.md)).
+The tablet settings you may want to change without opening Home Assistant, on five pages on the Tab5 (the fifth, **Camera**: [Cameras](cameras.md)) and four on the Waveshare 7B. **Opens with** a tap on the gear button, top right of the home screen, on the **Screen** page; a long press opens the **System** page (the [system console](console.md)).
 
 The page names sit at the bottom: the page shown is filled with the accent colour. Tap a name to show its page, or slide your finger left (next page) or right (previous page) anywhere in the window; after the last page comes the first again. Sliding the brightness or the volume slider moves the slider, never the page, and a slide that starts on a button does not press it.
 
@@ -57,7 +57,7 @@ The filled button is the current choice. Each setting is also an entity of the t
 
 ---
 
-Les réglages de la tablette qu'on veut changer sans ouvrir Home Assistant, sur quatre pages. **S'ouvre par** un tap sur le bouton engrenage, en haut à droite de l'accueil, sur la page **Écran** ; un appui long ouvre la page **Système** (la [console système](console.md#version-française)).
+Les réglages de la tablette qu'on veut changer sans ouvrir Home Assistant, sur cinq pages sur le Tab5 (la cinquième, **Caméra** : [Caméras](cameras.md#version-française)) et quatre sur la Waveshare 7B. **S'ouvre par** un tap sur le bouton engrenage, en haut à droite de l'accueil, sur la page **Écran** ; un appui long ouvre la page **Système** (la [console système](console.md#version-française)).
 
 Les noms des pages sont en bas : la page affichée est remplie de la couleur d'accent. Un tap sur un nom montre sa page ; on peut aussi glisser le doigt vers la gauche (page suivante) ou vers la droite (page précédente) n'importe où dans la fenêtre ; après la dernière page revient la première. Glisser le curseur de la luminosité ou du volume bouge le curseur, jamais la page, et un glissement parti d'un bouton ne l'appuie pas.
 

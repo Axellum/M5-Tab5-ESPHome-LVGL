@@ -1,6 +1,6 @@
 # ═══════════════════════════════════════════════════════
 # [AI-CONTEXT] Page « Caméra » des Réglages (reglages_popup.yaml), seulement quand le firmware
-# contient la caméra interne (`tab5_camera_interne: oui`, 26/12/2026 ; une page à elle depuis
+# contient la caméra interne (le Tab5, par défaut ; 26/12/2026 ; une page à elle depuis
 # « Le plein écran », ADR-0092, la grille de la page Écran étant pleine) : son nom en bas, à la
 # suite des autres, et ses trois interrupteurs. À gauche la caméra ; à droite ce qui en dépend,
 # atténué quand il n'a pas d'effet (reglages_peindre) mais réglable d'avance. Leurs entités et la
